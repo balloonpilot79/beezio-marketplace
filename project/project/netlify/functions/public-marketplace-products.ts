@@ -8,14 +8,14 @@ import { applyCanonicalProductPricing } from '../../shared/productPricing';
 import { isSupplyLineProduct, sanitizeSupplyLineProduct } from '../../shared/publicSupplyLineProduct';
 import { getOwnedProductStorefront, getPublicSellerName } from '../../shared/publicSellerIdentity';
 
-function json(statusCode: number, body: unknown, cacheDirectory = false) {
+function json(statusCode: number, body: unknown, cacheAtEdge = false) {
   return {
     statusCode,
     headers: {
       'Content-Type': 'application/json',
       'Cache-Control': 'no-store',
-      'Netlify-Vary': 'query=stores_only|include_stores|page_size|offset',
-      ...(cacheDirectory ? {
+      'Netlify-Vary': 'query=stores_only|include_stores|page_size|offset|view',
+      ...(cacheAtEdge ? {
         'Netlify-CDN-Cache-Control': 'public, durable, s-maxage=60, stale-while-revalidate=60',
       } : {}),
     },
@@ -105,13 +105,14 @@ function publicCommissionFields(product: any) {
 const handler: Handler = async (event) => {
   try {
     const supabaseAdmin = createSupabaseAdmin();
+    const params = event.queryStringParameters || {};
+    const storesOnly = params.stores_only === '1';
+    const includeStores = storesOnly || params.include_stores === '1';
+    const homeView = params.view === 'home' && !includeStores;
     const selectFields = [
       'id',
       'title',
-      'item_condition',
-      'merchandise_types',
       'direct_marketplace_listing',
-      'description',
       'price',
       'calculated_customer_price',
       'seller_ask',
@@ -136,8 +137,6 @@ const handler: Handler = async (event) => {
       'affiliate_commission_value',
       'affiliate_payout_amount',
       'seller_id',
-      'average_rating',
-      'review_count',
       'created_at',
       'is_active',
       'is_promotable',
@@ -148,11 +147,9 @@ const handler: Handler = async (event) => {
       'source_platform',
       'source',
       'is_digital',
-      'requires_shipping',
+      ...(homeView ? [] : ['item_condition', 'merchandise_types', 'description', 'average_rating', 'review_count', 'requires_shipping']),
     ].join(',');
 
-    const params = event.queryStringParameters || {};
-    const storesOnly = params.stores_only === '1';
     const requestedSize = Number(params.page_size || 500);
     const pageSize = Number.isSafeInteger(requestedSize) ? Math.max(1, Math.min(500, requestedSize)) : 500;
     const requestedOffset = Number(params.offset || 0);
@@ -185,7 +182,6 @@ const handler: Handler = async (event) => {
       candidates.map((product: any) => text(product?.seller_id)).filter(Boolean)
     ));
     const productIds = candidates.map((product: any) => text(product?.id)).filter(Boolean);
-    const includeStores = storesOnly || params.include_stores === '1';
 
     const [categories, sellers, sellerSettings, placements, selections, verifiedRatings] = await Promise.all([
       !storesOnly && categoryIds.length
@@ -203,7 +199,7 @@ const handler: Handler = async (event) => {
       productIds.length && includeStores
         ? supabaseAdmin.from('affiliate_products').select('affiliate_id,product_id').in('product_id', productIds.slice(0, 500)).eq('is_active', true).limit(1000)
         : { data: [] },
-      fetchVerifiedRatings(supabaseAdmin, storesOnly ? [] : productIds),
+      fetchVerifiedRatings(supabaseAdmin, storesOnly || homeView ? [] : productIds),
     ]);
 
     const categoryMetaById = new Map<string, { name?: string; slug?: string; parent_id?: string | null }>();
@@ -320,6 +316,12 @@ const handler: Handler = async (event) => {
       };
     });
 
+    const nextOffset = data?.length === pageSize ? offset + pageSize : null;
+    if (homeView) {
+      const complete = directoryComplete && !('error' in categories && categories.error);
+      return json(200, { ok: true, products, next_offset: nextOffset }, complete);
+    }
+
     const { data: affiliateSelections } = selections;
     const affiliateIds = Array.from(new Set((affiliateSelections || []).map((row: any) => text(row.affiliate_id)).filter(Boolean)));
     const affiliateStores: any[] = [];
@@ -342,7 +344,7 @@ const handler: Handler = async (event) => {
     return json(200, {
       ok: true,
       products,
-      next_offset: data?.length === pageSize ? offset + pageSize : null,
+      next_offset: nextOffset,
       stores,
       counts: {
         total: products.length,

@@ -74,17 +74,18 @@
   margin-top: 22px;
 }
 .hm-hero-copy {
-  padding: 36px 38px;
+  align-self: center;
+  padding: 24px clamp(24px, 3vw, 38px);
 }
 .hm-hero .hm-kicker {
   color: #765700;
 }
 .hm-hero h1 {
-  font-size: clamp(36px, 4vw, 55px);
+  font-size: clamp(34px, 3.5vw, 48px);
   line-height: 1.04;
   font-weight: 750;
   letter-spacing: -0.05em;
-  margin: 13px 0 17px;
+  margin: 0 0 12px;
 }
 .hm-hero h1 span {
   color: #17212b;
@@ -101,7 +102,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 20px;
-  margin-top: 23px;
+  margin-top: 16px;
 }
 .hm-hero-note {
   display: flex;
@@ -160,7 +161,7 @@
 }
 .hm-spotlight-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 13px;
 }
 .hm-spotlight-product {
@@ -198,6 +199,32 @@
 .hm-spotlight-product > strong {
   font-size: 15px;
   margin: 0 4px;
+}
+.hm-spotlight-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  min-height: 3em;
+  overflow: hidden;
+}
+.hm-spotlight-skeleton .hm-spotlight-image,
+.hm-spotlight-skeleton > span,
+.hm-spotlight-skeleton > strong {
+  background: #eeeae0;
+  border-radius: 6px;
+}
+.hm-spotlight-skeleton > span,
+.hm-spotlight-skeleton > strong {
+  display: block;
+  height: 0.9em;
+  width: 60%;
+}
+.hm-spotlight-skeleton > span:first-of-type {
+  height: 3em;
+  width: 82%;
+}
+.hm-shop {
+  margin-top: 16px;
 }
 .hm-brand-feature {
   display: block;
@@ -666,6 +693,23 @@
   .hm-build {
     gap: 35px;
     padding: 32px;
+  }
+}
+@media (min-width: 1024px) {
+  .hm-page .hm-wrap {
+    width: min(1440px, 100%);
+  }
+  .hm-hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.95fr);
+  }
+  .hm-spotlight {
+    padding: 20px;
+  }
+  .hm-spotlight-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .hm-spotlight-image {
+    height: clamp(104px, 10.5vw, 148px);
   }
 }
 @media (max-width: 1023px) {

@@ -259,6 +259,9 @@
     <script>
       (function () {
         var BOOTSTRAP_VERSION = '2026-05-22-cache-reset-1';
+        // A fresh profile has no stale worker and can use the current document.
+        if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return;
+
         var STORAGE_KEY = 'beezio_bootstrap_version';
         var RELOAD_KEY = 'beezio_bootstrap_reload';
 

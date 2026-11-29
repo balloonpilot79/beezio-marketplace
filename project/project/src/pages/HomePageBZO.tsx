@@ -33,6 +33,7 @@ function ProductImage({
       src={product.image}
       alt={product.title}
       loading={eager ? "eager" : "lazy"}
+      decoding="async"
       onError={() => setFailed(true)}
     />
   ) : (
@@ -88,7 +89,7 @@ export default function HomePageBZO() {
     setError(false);
     (async () => {
       try {
-        const rows = await fetchMarketplaceCatalog(controller.signal);
+        const rows = await fetchMarketplaceCatalog(controller.signal, "home");
         if (active) setProducts(prepareHomeProducts(rows));
       } catch {
         if (active) setError(true);
@@ -153,7 +154,18 @@ export default function HomePageBZO() {
                 Shop new arrivals <ArrowRight size={15} />
               </Link>
             </div>
-            {spotlight.length ? (
+            {loading && !spotlight.length ? (
+              <div className="hm-spotlight-grid" aria-hidden="true">
+                {Array.from({ length: 4 }, (_, index) => (
+                  <div className="hm-spotlight-product hm-spotlight-skeleton" key={index}>
+                    <div className="hm-spotlight-image" />
+                    <span />
+                    <strong />
+                    <span />
+                  </div>
+                ))}
+              </div>
+            ) : spotlight.length ? (
               <div className="hm-spotlight-grid">
                 {spotlight.map((product) => (
                   <Link
@@ -166,7 +178,7 @@ export default function HomePageBZO() {
                     <div className="hm-spotlight-image">
                       <ProductImage product={product} eager />
                     </div>
-                    <span>{product.title}</span>
+                    <span className="hm-spotlight-title">{product.title}</span>
                     <strong>{money(product.price)}</strong>
                     <span>Sold by {product.seller}</span>
                   </Link>

@@ -1,6 +1,7 @@
 // Page through the entire eligible catalog, including pages whose rows are
 // removed by visibility checks. Never silently present a partial page as complete.
-export async function fetchMarketplaceCatalog(signal: AbortSignal): Promise<any[]> {
+export async function fetchMarketplaceCatalog(signal: AbortSignal, view?: 'home'): Promise<any[]> {
+  const pageQuery = view === 'home' ? 'page_size=500&view=home' : 'page_size=160';
   const rows = new Map<string, any>();
   let offset = 0;
   while (true) {
@@ -8,7 +9,7 @@ export async function fetchMarketplaceCatalog(signal: AbortSignal): Promise<any[
     let lastError: unknown;
     for (const endpoint of ['/api/public/marketplace/products', '/.netlify/functions/public-marketplace-products']) {
       try {
-        const response = await fetch(`${endpoint}?page_size=160&offset=${offset}`, { signal });
+        const response = await fetch(`${endpoint}?${pageQuery}&offset=${offset}`, { signal });
         if (!response.ok) throw new Error(`Catalog request failed: ${response.status}`);
         const data = await response.json();
         if (!Array.isArray(data?.products)) throw new Error('Invalid catalog response');

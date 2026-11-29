@@ -387,13 +387,6 @@ const AppWorking: React.FC = () => {
     console.error('Payment error:', error);
   };
 
-  const HomeOrDashboard = () => {
-    const { user } = useAuth();
-    // IMPORTANT: logged-in users should still be able to view the homepage.
-    // The dashboard is always available at /dashboard.
-    return <HomePageBZO />;
-  };
-
   const isStorefrontPath = (pathname: string) => {
     const clean = String(pathname || '/');
     if (clean === '/' || clean === '') return false;
@@ -743,8 +736,8 @@ const AppWorking: React.FC = () => {
               <StorefrontChromeGate>
                 <Suspense fallback={<RouteFallback />}>
                   <Routes>
-                    <Route path="/" element={<HomeOrDashboard />} />
-                    <Route path="/home" element={<HomeOrDashboard />} />
+                    <Route path="/" element={<HomePageBZO />} />
+                    <Route path="/home" element={<HomePageBZO />} />
                     <Route path="/revolutionary" element={<Navigate to="/how-it-works" replace />} />
                     <Route path="/marketplace" element={<MarketplacePage />} />
                     <Route path="/picks" element={<SharedProductCollectionPage />} />
