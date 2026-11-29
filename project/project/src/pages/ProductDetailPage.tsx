@@ -500,8 +500,8 @@ const ProductDetailPage: React.FC = () => {
   );
   const isMainMarketplaceProductView = !isStorefrontProductView && !isCustomDomainHost;
   const showBuyerCtas = isMainMarketplaceProductView || isStorefrontProductView || isCustomDomainHost || isTrackedPromotion;
-  const businessView = Boolean(user?.id) && location.state?.businessView === true &&
-    businessRoles.length > 0 && isMainMarketplaceProductView && !isStorefrontScope;
+  const businessView = Boolean(user?.id) && businessRoles.length > 0 &&
+    isMainMarketplaceProductView && searchParams.get('view') !== 'buyer';
   const showStoreAddCtas = businessView && (canAddToAffiliateStore || canAddToSellerStore);
 
   const isAdminRole = useMemo(() => {

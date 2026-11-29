@@ -28,9 +28,9 @@ const product = {
   flat_commission_amount: 8,
 };
 
-function renderCard(businessView: boolean, overrides = {}, viewMode: 'grid' | 'list' = 'grid') {
+function renderCard(businessView: boolean, overrides = {}, viewMode: 'grid' | 'list' = 'grid', location = '/marketplace') {
   return renderToStaticMarkup(
-    <StaticRouter location="/marketplace">
+    <StaticRouter location={location}>
       <CanonicalProductCard product={{ ...product, ...overrides }} viewMode={viewMode} businessView={businessView} />
     </StaticRouter>,
   );
@@ -59,6 +59,11 @@ describe('marketplace card account views', () => {
     expect(markup).toContain('Earn $8.00 per sale');
     expect(markup).toContain('Promote this product');
     expect(markup).toContain('Add to affiliate store');
+  });
+
+  it('carries an explicit buyer view into product links', () => {
+    account.role = 'affiliate';
+    expect(renderCard(false, {}, 'grid', '/marketplace?view=buyer')).toContain('href="/product/product-id?view=buyer"');
   });
 
   it.each(['grid', 'list'] as const)('shows shipping and review details in %s view', (viewMode) => {

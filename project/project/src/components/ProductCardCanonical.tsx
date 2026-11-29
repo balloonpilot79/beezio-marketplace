@@ -96,6 +96,9 @@ const CanonicalProductCard: React.FC<Props> = ({
     const params = new URLSearchParams();
     if (affiliateRef) params.set('ref', affiliateRef);
     if (affiliateUid) params.set('uid', affiliateUid);
+    if (ctaMode === 'marketplace' && new URLSearchParams(location.search).get('view') === 'buyer') {
+      params.set('view', 'buyer');
+    }
     const query = params.toString();
     const path = location.pathname;
     let route = `/product/${product.id}`;
@@ -114,7 +117,7 @@ const CanonicalProductCard: React.FC<Props> = ({
     }
 
     return `${route}${query ? `?${query}` : ''}`;
-  }, [affiliateRef, affiliateUid, ctaMode, location.pathname, product.id]);
+  }, [affiliateRef, affiliateUid, ctaMode, location.pathname, location.search, product.id]);
 
   const images = useMemo(() => {
     const source = product.images?.length ? product.images : product.image ? [product.image] : [];
@@ -143,7 +146,6 @@ const CanonicalProductCard: React.FC<Props> = ({
   const productNavigationState = {
     from: `${location.pathname}${location.search}`,
     fromDiscovery: ['/marketplace', '/products'].includes(location.pathname.replace(/\/$/, '')),
-    businessView: showBusinessOptions,
   };
   const purchaseVisible = forcePurchaseCtas || ctaMode === 'storefront' || product.is_active === true || product.is_promotable === true || String(product.status || '').toLowerCase() === 'active';
   const hasVariants = Boolean(product.has_variants) || (Array.isArray(product.product_variants) && product.product_variants.length > 0) || (Array.isArray(product.variants) && product.variants.length > 0);
