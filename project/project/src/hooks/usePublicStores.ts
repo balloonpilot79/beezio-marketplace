@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-type PublicStore = { slug: string; name: string; image: string | null; productCount?: number };
+type PublicStore = { slug: string; name: string; description?: string; image: string | null; productCount?: number };
 
 export function usePublicStores() {
   const [stores, setStores] = useState<PublicStore[]>([]);

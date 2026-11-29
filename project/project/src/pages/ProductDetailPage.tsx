@@ -1635,8 +1635,11 @@ const ProductDetailPage: React.FC = () => {
         <button
           type="button"
           onClick={() => {
-            // Always go back into Beezio's marketplace context (never leave the app).
-            navigate(backTarget || storeNavigationPath);
+            if (location.state?.fromDiscovery === true && window.history.state?.idx > 0) {
+              navigate(-1);
+            } else {
+              navigate(backTarget || storeNavigationPath);
+            }
           }}
           className="inline-flex items-center space-x-2 text-gray-600 hover:text-gray-900"
         >

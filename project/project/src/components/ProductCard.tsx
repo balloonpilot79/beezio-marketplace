@@ -21,7 +21,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, viewMode, affiliateR
   if (!isPublicStoreProduct(product)) return null;
 
   return (
-    <div className="relative">
+    <div className="relative" data-discovery-product={product.id}>
       <ProductCardCanonical
         product={product}
         viewMode={viewMode}

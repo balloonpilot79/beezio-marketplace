@@ -137,6 +137,7 @@ const CanonicalProductCard: React.FC<Props> = ({
   ) : null;
   const productNavigationState = {
     from: `${location.pathname}${location.search}`,
+    fromDiscovery: ['/marketplace', '/products'].includes(location.pathname.replace(/\/$/, '')),
     businessView: showBusinessOptions,
   };
   const purchaseVisible = forcePurchaseCtas || ctaMode === 'storefront' || product.is_active === true || product.is_promotable === true || String(product.status || '').toLowerCase() === 'active';

@@ -50,7 +50,7 @@ export default function MarketplaceShelf({ label, children }: { label: string; c
           </div>
         </div>
       )}
-      <div id={id} ref={rail} role="region" aria-label={`${label} products`} tabIndex={0} className="marketplace-shelf-scroll">
+      <div id={id} ref={rail} data-discovery-shelf={label} role="region" aria-label={`${label} products`} tabIndex={0} className="marketplace-shelf-scroll">
         <div className="marketplace-shelf-track">{children}</div>
       </div>
     </div>

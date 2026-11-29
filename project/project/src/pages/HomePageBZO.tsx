@@ -7,17 +7,13 @@ import {
   Store,
 } from "lucide-react";
 import { pricingExplanation } from "../components/brand/BeezioBrand";
-import { catalogRotationSlot, rotateCatalog } from "../utils/catalogRotation";
+import { orderDiscoveryProducts, rotateCatalog } from "../utils/catalogRotation";
+import { useCatalogVisit } from "../hooks/useCatalogVisit";
 import { fetchMarketplaceCatalog } from "../utils/marketplaceCatalog";
 import { prepareHomeProducts, type HomeProduct } from "../utils/homeCatalog";
 import { usePublicStores } from "../hooks/usePublicStores";
 import { withRecruitCode } from "../utils/referralSharing";
 import "../styles/beezio-home.css";
-
-const storeExamples = [
-  { slug: "marebelle", description: "Equestrian apparel and horse-inspired home accents." },
-  { slug: "redtail", description: "Graphic apparel, mugs, and gifts for first responders and outdoor enthusiasts." },
-];
 
 const money = (amount: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(
@@ -78,8 +74,12 @@ export default function HomePageBZO() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [rotationSlot] = useState(() => catalogRotationSlot());
-  const [category, setCategory] = useState("All");
+  const { visit, root, backState } = useCatalogVisit(!loading && !storesLoading);
+  const [category, setCategory] = useState(visit.category || "All");
+  const selectCategory = (name: string) => {
+    visit.category = name;
+    setCategory(name);
+  };
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
@@ -103,23 +103,32 @@ export default function HomePageBZO() {
       controller.abort();
     };
   }, [attempt]);
+  const availableProducts = useMemo(() => products.filter((product) => product.available), [products]);
   const categories = useMemo(
     () =>
-      rotateCatalog(Array.from(new Set(products.map((product) => product.category))).map((id) => ({ id })), rotationSlot).map(({ id }) => id).slice(
+      rotateCatalog(Array.from(new Set(availableProducts.map((product) => product.category))).map((id) => ({ id })), visit.hour).map(({ id }) => id).slice(
         0,
         7,
       ),
-    [products, rotationSlot],
+    [availableProducts, visit],
   );
-  // The public catalog returns newest listings first. Keep that order on the homepage.
-  const availableProducts = products.filter((product) => product.available);
-  const selected = category === "All"
-    ? availableProducts
-    : rotateCatalog(availableProducts.filter((product) => product.category === category), rotationSlot);
-  const spotlight = availableProducts.slice(0, 4);
+  const discovery = useMemo(() => orderDiscoveryProducts(availableProducts, visit), [availableProducts, visit]);
+  const spotlight = useMemo(() => discovery.slice(0, 4), [discovery]);
+  const selected = useMemo(() => {
+    if (category !== "All") {
+      return orderDiscoveryProducts(availableProducts.filter((product) => product.category === category), visit);
+    }
+    const featured = new Set(spotlight.map((product) => product.id));
+    return discovery.filter((product) => !featured.has(product.id));
+  }, [availableProducts, category, discovery, spotlight, visit]);
+  // The public directory verifies that each returned store has eligible listings.
+  const featuredStores = useMemo(() => rotateCatalog(
+    stores.filter((store) => store.productCount !== 0).map((store) => ({ ...store, id: store.slug })),
+    visit.hour,
+  ).slice(0, 2), [stores, visit]);
 
   return (
-    <div className="hm-page">
+    <div className="hm-page" ref={root}>
       <div className="hm-wrap">
         <section className="hm-hero">
           <div className="hm-hero-copy">
@@ -140,10 +149,10 @@ export default function HomePageBZO() {
           </div>
           <div className="hm-spotlight">
             <div className="hm-spotlight-heading">
-              <span>New arrivals</span>
-              <a href="#shop">
+              <span>Featured products</span>
+              <Link to="/marketplace?sort=newest">
                 Shop new arrivals <ArrowRight size={15} />
-              </a>
+              </Link>
             </div>
             {spotlight.length ? (
               <div className="hm-spotlight-grid">
@@ -151,6 +160,8 @@ export default function HomePageBZO() {
                   <Link
                     key={product.id}
                     to={`/product/${encodeURIComponent(product.id)}`}
+                    state={backState}
+                    data-discovery-product={product.id}
                     className="hm-spotlight-product"
                   >
                     <div className="hm-spotlight-image">
@@ -162,17 +173,7 @@ export default function HomePageBZO() {
                   </Link>
                 ))}
               </div>
-            ) : (
-              <Link to="/store/marebelle" className="hm-brand-feature">
-                <img
-                  src="/marebelle-editorial-logo.png"
-                  alt="Discover MareBelle’s horse-inspired clothing collection"
-                />
-                <span>
-                  Independent brands. Made to discover. <ArrowRight size={18} />
-                </span>
-              </Link>
-            )}
+            ) : null}
           </div>
         </section>
         <section id="shop" className="hm-shop">
@@ -197,9 +198,9 @@ export default function HomePageBZO() {
                 key={name}
                 type="button"
                 aria-pressed={category === name}
-                onClick={() => setCategory(name)}
+                onClick={() => selectCategory(name)}
               >
-                {name === "All" ? "Newest first" : name}
+                {name === "All" ? "All products" : name}
               </button>
             ))}
           </div>
@@ -239,6 +240,8 @@ export default function HomePageBZO() {
                 <Link
                   key={product.id}
                   to={`/product/${encodeURIComponent(product.id)}`}
+                  state={backState}
+                  data-discovery-product={product.id}
                   className="hm-product-card"
                 >
                   <div className="hm-product-image">
@@ -263,7 +266,7 @@ export default function HomePageBZO() {
                 </Link>
               ))}
             </div>
-          ) : (
+          ) : spotlight.length && category === "All" ? null : (
             <div className="hm-catalog-message">
               <h3>New finds are on their way.</h3>
               <p>Explore our stores, or bring your own products to Beezio.</p>
@@ -285,33 +288,32 @@ export default function HomePageBZO() {
             </Link>
           )}
         </section>
-        <section id="stores" className="hm-stores-section" aria-labelledby="home-stores-title">
-          <div className="hm-section-heading">
-            <div>
-              <p className="hm-kicker">Store examples</p>
-              <h2 id="home-stores-title">Featured stores</h2>
+        {(storesLoading || featuredStores.length > 0) && (
+          <section id="stores" className="hm-stores-section" aria-labelledby="home-stores-title">
+            <div className="hm-section-heading">
+              <div>
+                <h2 id="home-stores-title">Featured stores</h2>
+              </div>
+              <Link to="/stores" className="hm-all-link">
+                Browse all stores <ArrowRight size={17} />
+              </Link>
             </div>
-            <Link to="/stores" className="hm-all-link">
-              Browse all stores <ArrowRight size={17} />
-            </Link>
-          </div>
-          {storesLoading && <p role="status">Loading stores…</p>}
-          <div className="hm-store-grid">
-            {storeExamples.map(({ slug, description }) => {
-              const store = stores.find(entry => entry.slug === slug);
-              if (!store) return null;
-              return <Link key={slug} to={`/store/${encodeURIComponent(slug)}`} className="hm-store-card">
-                {store.image
-                  ? <img src={store.image} alt="" loading="lazy" />
-                  : <div className="hm-store-image-placeholder"><Store size={36} aria-hidden="true" /></div>}
-                <div>
-                  <h3>{store.name}</h3>
-                  <p>{description}</p>
-                </div>
-              </Link>;
-            })}
-          </div>
-        </section>
+            {storesLoading && <p role="status">Loading stores…</p>}
+            <div className="hm-store-grid">
+              {featuredStores.map((store) => (
+                <Link key={store.slug} to={`/store/${encodeURIComponent(store.slug)}`} className="hm-store-card">
+                  {store.image
+                    ? <img src={store.image} alt="" loading="lazy" />
+                    : <div className="hm-store-image-placeholder"><Store size={36} aria-hidden="true" /></div>}
+                  <div>
+                    <h3>{store.name}</h3>
+                    {store.description && <p>{store.description}</p>}
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
         <p className="hm-build-note">No seller fees. No listing fees or monthly subscriptions.</p>
         <section
           id="start"

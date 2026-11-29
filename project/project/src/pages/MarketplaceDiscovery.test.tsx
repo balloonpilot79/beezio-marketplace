@@ -6,7 +6,7 @@ import MarketplacePage from './MarketplacePageDual';
 const catalog = vi.hoisted(() => ({ fetch: vi.fn() }));
 vi.mock('../utils/marketplaceCatalog', () => ({ fetchMarketplaceCatalog: catalog.fetch }));
 vi.mock('../contexts/AuthContextMultiRole', () => ({ useAuth: () => ({ user: null, profile: null, userRoles: [] }) }));
-vi.mock('../lib/supabase', () => ({ supabase: { from: () => ({ select: () => ({ eq: () => ({ order: async () => ({ data: [] }) }) }) }) } }));
+vi.mock('../lib/supabase', () => ({ supabase: { from: () => ({ select: () => ({ eq: () => ({ order: () => ({ abortSignal: async () => ({ data: [] }) }) }) }) }) } }));
 vi.mock('../components/ProductCard', () => ({ default: ({ product }: any) => <article>{product.title}</article> }));
 vi.mock('../components/MarketplaceShelf', () => ({ default: () => null }));
 const digital = { id: 'download', title: 'Printable shirt pattern', price: 10, is_digital: true,

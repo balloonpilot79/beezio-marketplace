@@ -2,7 +2,7 @@ import { matchesMarketplaceSearch } from '../utils/marketplaceSearch';
 import { shoppingCategory } from "../utils/shoppingCategory";
 import { matchesMerchandiseFilter, MERCHANDISE_TYPES } from '../../shared/vendorListing';
 import { isPublicMarketplaceProduct } from '../../shared/publicProductVisibility';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Grid, List, Search, SlidersHorizontal } from 'lucide-react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import ProductCard from '../components/ProductCard';
@@ -13,7 +13,8 @@ import { supabase } from '../lib/supabase';
 import { getBusinessAccountRoles } from '../utils/accountRoles';
 import { extractUsStateFromLocation } from '../utils/locationMatching';
 import { normalizeAverageRating, normalizeReviewCount } from '../utils/socialProof';
-import { catalogRotationSlot, rotateCatalog } from '../utils/catalogRotation';
+import { isNewListing, orderDiscoveryProducts, shuffleCatalog } from '../utils/catalogRotation';
+import { useCatalogVisit } from '../hooks/useCatalogVisit';
 import { fetchMarketplaceCatalog } from '../utils/marketplaceCatalog';
 import { getBuyerFacingProductPrice } from '../utils/buyerPrice';
 
@@ -57,6 +58,15 @@ interface MarketplaceProduct {
 }
 
 type SortOption = 'featured' | 'price-low' | 'price-high' | 'commission-high' | 'commission-low' | 'popular' | 'newest';
+
+type BrowseFilters = {
+  viewMode: 'grid' | 'list';
+  searchTerm: string;
+  merchandiseFilter: string;
+  selectedCategory: string;
+  sortBy: SortOption;
+};
+const filtersByVisit = new WeakMap<object, BrowseFilters>();
 
 type CategoryRow = {
   id: string;
@@ -180,17 +190,23 @@ const MarketplacePageDual: React.FC = () => {
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [products, setProducts] = useState<MarketplaceProduct[]>([]);
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [merchandiseFilter, setMerchandiseFilter] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('All');
-  const [sortBy, setSortBy] = useState<SortOption>('featured');
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  const { visit, root, restored } = useCatalogVisit(!loading);
+  const savedFilters = filtersByVisit.get(visit);
+  const [viewMode, setViewMode] = useState<BrowseFilters['viewMode']>(savedFilters?.viewMode || 'grid');
+  const [searchTerm, setSearchTerm] = useState(savedFilters?.searchTerm ?? searchParams.get('q') ?? '');
+  const [merchandiseFilter, setMerchandiseFilter] = useState(savedFilters?.merchandiseFilter || '');
+  const [selectedCategory, setSelectedCategory] = useState(savedFilters?.selectedCategory || slugify(searchParams.get('category') || '') || 'All');
+  const [sortBy, setSortBy] = useState<SortOption>(savedFilters?.sortBy || (searchParams.get('sort') === 'newest' ? 'newest' : 'featured'));
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [categoryRows, setCategoryRows] = useState<CategoryRow[]>([]);
   const [refreshKey, setRefreshKey] = useState(0);
-  const [rotationSlot] = useState(() => catalogRotationSlot());
+  const appliedSearch = useRef(restored ? location.search : null);
+
+  useEffect(() => {
+    filtersByVisit.set(visit, { viewMode, searchTerm, merchandiseFilter, selectedCategory, sortBy });
+  }, [visit, viewMode, searchTerm, merchandiseFilter, selectedCategory, sortBy]);
 
   const businessRoles = getBusinessAccountRoles(userRoles, profile?.primary_role, profile?.role, currentRole);
   const canUseBusinessView = Boolean(user?.id) && businessRoles.length > 0;
@@ -219,14 +235,14 @@ const MarketplacePageDual: React.FC = () => {
 
   useEffect(() => {
     let isMounted = true;
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => {
+      controller.abort(new DOMException('Marketplace request timed out', 'AbortError'));
+    }, MARKETPLACE_FETCH_TIMEOUT_MS);
 
     const fetchProducts = async () => {
       setLoading(true);
       setError(null);
-      const controller = new AbortController();
-      const timeoutId = window.setTimeout(() => {
-        controller.abort(new DOMException('Marketplace request timed out', 'AbortError'));
-      }, MARKETPLACE_FETCH_TIMEOUT_MS);
       try {
         const rows = await fetchMarketplaceRows(controller.signal);
         if (!isMounted) return;
@@ -242,9 +258,6 @@ const MarketplacePageDual: React.FC = () => {
               : 'Unable to load marketplace products right now. Please try again.'
           );
         }
-      } finally {
-        window.clearTimeout(timeoutId);
-        if (isMounted) setLoading(false);
       }
     };
 
@@ -254,7 +267,8 @@ const MarketplacePageDual: React.FC = () => {
           .from('categories')
           .select('id,name,slug,parent_id')
           .eq('is_active', true)
-          .order('name', { ascending: true });
+          .order('name', { ascending: true })
+          .abortSignal(controller.signal);
         if (!error && Array.isArray(data) && isMounted) {
           setCategoryRows(data as CategoryRow[]);
         }
@@ -263,11 +277,15 @@ const MarketplacePageDual: React.FC = () => {
       }
     };
 
-    fetchProducts();
-    fetchCategories();
+    void Promise.all([fetchProducts(), fetchCategories()]).then(() => {
+      window.clearTimeout(timeoutId);
+      if (isMounted) setLoading(false);
+    });
 
     return () => {
       isMounted = false;
+      window.clearTimeout(timeoutId);
+      controller.abort();
     };
   }, [refreshKey]);
 
@@ -301,6 +319,8 @@ const MarketplacePageDual: React.FC = () => {
   );
 
   useEffect(() => {
+    if (loading || appliedSearch.current === location.search) return;
+    appliedSearch.current = location.search;
     const params = new URLSearchParams(location.search);
     setSearchTerm(params.get('q') || '');
     setSortBy(params.get('sort') === 'newest' ? 'newest' : 'featured');
@@ -318,7 +338,7 @@ const MarketplacePageDual: React.FC = () => {
     }
 
     setSelectedCategory('All');
-  }, [location.pathname, location.search, categoryLabelBySlug]);
+  }, [loading, location.search, categoryLabelBySlug]);
 
   const filteredProducts = useMemo(() => {
     let filtered = productsWithCategory.filter((product) => matchesMerchandiseFilter(product, merchandiseFilter));
@@ -331,7 +351,7 @@ const MarketplacePageDual: React.FC = () => {
       filtered = filtered.filter((product) => slugify((product as any).derivedCategory || '') === selectedCategory);
     }
 
-    if (sortBy === 'featured') return rotateCatalog(filtered, rotationSlot);
+    if (sortBy === 'featured') return orderDiscoveryProducts(filtered, visit, 'visit');
 
     filtered.sort((a, b) => {
       const aLocal = viewerState && extractUsStateFromLocation(a.profiles?.location || '') === viewerState ? 1 : 0;
@@ -358,7 +378,7 @@ const MarketplacePageDual: React.FC = () => {
     });
 
     return filtered;
-  }, [productsWithCategory, searchTerm, selectedCategory, sortBy, viewerState, rotationSlot, merchandiseFilter, businessView]);
+  }, [productsWithCategory, searchTerm, selectedCategory, sortBy, viewerState, visit, merchandiseFilter, businessView]);
 
   const shelfRows = useMemo(() => {
     const buckets = new Map<string, MarketplaceProduct[]>();
@@ -373,30 +393,27 @@ const MarketplacePageDual: React.FC = () => {
       .map(([category, rows]) => ({
         category,
         slug: slugify(category),
-        products: rotateCatalog(rows, rotationSlot).slice(0, 12),
+        products: orderDiscoveryProducts(rows, visit, 'visit').slice(0, 12),
         total: rows.length,
       }))
       .filter((row) => row.products.length > 0)
       .sort((a, b) => a.category.localeCompare(b.category));
-    return sortBy === 'featured'
-      ? rotateCatalog(shelves.map((row) => ({ ...row, id: row.slug })), rotationSlot)
-      : shelves;
-  }, [filteredProducts, sortBy, rotationSlot]);
+    return shuffleCatalog(shelves.map((row) => ({ ...row, id: row.slug })), visit.seed);
+  }, [filteredProducts, visit]);
 
   const newItemsProducts = useMemo(
     () =>
-      [...productsWithCategory]
-        .sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime())
-        .slice(0, 12),
-    [productsWithCategory]
+      orderDiscoveryProducts(productsWithCategory.filter((product) => isNewListing(product, visit.now)), visit, 'visit').slice(0, 12),
+    [productsWithCategory, visit]
   );
 
   const needsPromotingProducts = useMemo(
-    () => rotateCatalog(
+    () => orderDiscoveryProducts(
       productsWithCategory.filter((product) => product.is_promotable !== false),
-      rotationSlot,
+      visit,
+      'visit',
     ).slice(0, 12),
-    [productsWithCategory, rotationSlot]
+    [productsWithCategory, visit]
   );
 
   const selectedCategoryLabel = selectedCategory === 'All'
@@ -406,7 +423,7 @@ const MarketplacePageDual: React.FC = () => {
   const showShelves = !merchandiseFilter && selectedCategory === 'All' && !searchTerm.trim() && sortBy === 'featured';
 
   return (
-    <div className="bz-public marketplace-page min-h-screen bg-[#f7f8f8]">
+    <div className="bz-public marketplace-page min-h-screen bg-[#f7f8f8]" ref={root}>
       <section className="border-b border-amber-200 bg-[#fff8df] text-[#101820]">
         <div className="mx-auto max-w-7xl px-3 py-6 sm:px-6 sm:py-8 lg:px-8">
           <p className="bz-eyebrow">The Beezio marketplace</p>
@@ -677,7 +694,7 @@ const MarketplacePageDual: React.FC = () => {
                 <div className="mb-3 flex items-start justify-between gap-3">
                   <div>
                     <h2 className="text-lg font-bold text-slate-900 sm:text-2xl">New Items</h2>
-                    <p className="text-sm text-slate-500">Latest products added to the marketplace</p>
+                    <p className="text-sm text-slate-500">Listed in the last 48 hours</p>
                   </div>
                   <button
                     onClick={() => {

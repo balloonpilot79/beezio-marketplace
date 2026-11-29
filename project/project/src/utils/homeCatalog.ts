@@ -11,6 +11,8 @@ export interface HomeProduct {
   price: number;
   image: string | null;
   seller: string;
+  seller_id?: string;
+  created_at?: string;
   category: string;
   available: boolean;
   sellerAmount: number;
@@ -79,6 +81,8 @@ export function prepareHomeProducts(rows: any[]): HomeProduct[] {
               : row.images || row.primary_image_url || row.image_url,
           )[0] || null,
         seller: String(row.profiles?.full_name || "Independent seller"),
+        seller_id: row.seller_id,
+        created_at: row.created_at,
         category: shoppingCategory(String(row.title), String(row.category_name || row.category || "")) || "More Finds",
         available,
       };
