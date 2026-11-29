@@ -8,6 +8,7 @@ import DigitalDownloadPanel from '../components/DigitalDownloadPanel';
 import GoogleCustomerReview, { type CustomerReviewOrder } from '../components/GoogleCustomerReview';
 import { downloadReceiptHtml } from '../utils/receipt';
 import { resolveProductImageFromList } from '../utils/imageHelpers';
+import { trackShoppingEvent } from '../lib/shoppingAnalytics';
 
 interface OrderItem {
   id: string;
@@ -36,6 +37,7 @@ interface Order {
   order_number: string;
   total_amount: number;
   total_charged?: number | null;
+  currency?: string;
   status: string;
   payment_status?: string | null;
   fulfillment_status?: string | null;
@@ -87,6 +89,7 @@ const extractUuid = (value: string | null): string => {
 export default function OrderConfirmationPage() {
   const [searchParams] = useSearchParams();
   const rawOrderToken = searchParams.get('order');
+  const fromCheckout = searchParams.get('review') === '1';
   const orderId = extractUuid(rawOrderToken);
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
@@ -136,6 +139,16 @@ export default function OrderConfirmationPage() {
 
     loadOrder();
   }, [authLoading, orderId, rawOrderToken, session?.access_token]);
+
+  useEffect(() => {
+    if (!fromCheckout || paymentStatus !== 'paid' || !order || !order.buyer?.id || order.buyer.id !== profile?.id) return;
+    trackShoppingEvent('purchase', order.items.map(item => ({
+      productId: item.product_id,
+      variantId: item.variant_id,
+      price: item.price,
+      quantity: item.quantity,
+    })), order.currency, order.id);
+  }, [fromCheckout, order, paymentStatus, profile?.id]);
 
   const loadOrder = async () => {
     setLoading(true);

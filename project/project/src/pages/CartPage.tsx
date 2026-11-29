@@ -253,6 +253,9 @@ const CartPage: React.FC = () => {
             >
               {user ? 'Checkout with PayPal' : 'Continue to checkout'}
             </button>
+            {!user && (
+              <p className="mt-2 text-center text-sm text-slate-600">A free Beezio account is required to pay.</p>
+            )}
 
             {/* Trust Badges */}
             <div className="mt-6 pt-6 border-t border-gray-200">

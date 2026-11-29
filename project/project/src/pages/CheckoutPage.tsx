@@ -11,11 +11,13 @@ import { TAX_RATE } from '../lib/pricing';
 import CheckoutForm from '../components/CheckoutForm';
 import { formatMoneyDisplay, formatShippingDisplay } from '../utils/moneyDisplay';
 import { setPostAuthPath } from '../utils/storefrontScope';
+import { trackShoppingEvent } from '../lib/shoppingAnalytics';
 
 const CheckoutPage: React.FC = () => {
-  const { items, getShippingTotal, clearCart } = useCart();
-  const { user } = useAuth();
+  const { items, isCartHydrated, getShippingTotal, clearCart } = useCart();
+  const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
+  const checkoutTracked = React.useRef(false);
 
   const [pickupRequested, setPickupRequested] = React.useState(false);
   const [pickupOptions, setPickupOptions] = React.useState<{
@@ -42,16 +44,23 @@ const CheckoutPage: React.FC = () => {
   const localPickup = Boolean(options?.location && (pickupRequested || options.required));
 
   React.useEffect(() => {
-    if (items.length === 0) {
-      navigate('/cart');
+    if (isCartHydrated && !authLoading && items.length === 0) {
+      navigate('/cart', { replace: true });
     }
-  }, [items.length, navigate]);
+  }, [items.length, isCartHydrated, authLoading, navigate]);
 
   React.useEffect(() => {
-    if (!user) {
+    if (!isCartHydrated || authLoading || items.length === 0 || checkoutTracked.current) return;
+    checkoutTracked.current = true;
+    trackShoppingEvent('begin_checkout', items, items[0].currency);
+    if (!user) trackShoppingEvent('checkout_sign_in_required', items, items[0].currency);
+  }, [items, isCartHydrated, authLoading, user]);
+
+  React.useEffect(() => {
+    if (!authLoading && !user && isCartHydrated && items.length > 0) {
       setPostAuthPath(`${window.location.pathname}${window.location.search}${window.location.hash}`);
     }
-  }, [user]);
+  }, [authLoading, user, isCartHydrated, items.length]);
 
   const computeFinalUnitPrice = (item: typeof items[number]) => getOrderCartUnitPrice(item, items);
   const subtotal = items.reduce((sum, item) => sum + computeFinalUnitPrice(item) * item.quantity, 0);
@@ -59,6 +68,10 @@ const CheckoutPage: React.FC = () => {
   const tax = Math.round(((subtotal + shipping) * TAX_RATE + Number.EPSILON) * 100) / 100;
   const total = subtotal + shipping + tax;
   const hasDigitalItems = items.some((item) => item.isDigital);
+
+  if (!isCartHydrated || authLoading) {
+    return <p role="status" className="mx-auto max-w-3xl px-4 py-10 text-slate-600">Loading your checkout…</p>;
+  }
 
   if (items.length === 0) {
     return null;
@@ -70,11 +83,18 @@ const CheckoutPage: React.FC = () => {
       <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
         <div className="rounded-3xl border border-amber-200 bg-white p-8 shadow-sm">
           <p className="text-sm font-semibold uppercase tracking-[0.24em] text-amber-700">Beezio checkout</p>
-          <h1 className="mt-3 text-3xl font-bold text-slate-900">Sign in before checkout</h1>
+          <h1 className="mt-3 text-3xl font-bold text-slate-900">Continue to payment</h1>
           <p className="mt-4 text-base leading-7 text-slate-600">
-            Sign in with your shopper or business account to keep your orders, receipts, and support in one place.
+            {hasDigitalItems
+              ? 'Sign in or create a free shopper account so your digital downloads are available after payment.'
+              : 'Sign in or create a free shopper account to finish your order and access your receipt.'}
+            {' '}Your cart will be ready when you return.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
+          <div className="mt-5 flex items-center justify-between gap-3 border-y border-slate-200 py-3 text-sm text-slate-700">
+            <span>{items.reduce((count, item) => count + item.quantity, 0)} in cart</span>
+            <span className="font-semibold">Merchandise subtotal {formatMoneyDisplay(subtotal)}</span>
+          </div>
+          <div className="mt-6 flex flex-wrap gap-3">
             <Link
               to={`/account/login?next=${encodeURIComponent(nextPath)}`}
               onClick={() => setPostAuthPath(nextPath)}
@@ -87,7 +107,7 @@ const CheckoutPage: React.FC = () => {
               onClick={() => setPostAuthPath(nextPath)}
               className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
             >
-              Create a shopper account
+              Create a free shopper account
             </Link>
             <Link
               to="/cart"
@@ -135,13 +155,7 @@ const CheckoutPage: React.FC = () => {
               <h2 className="text-lg font-semibold text-gray-900">Shipping and payment</h2>
             </div>
             <p className="mb-4 max-w-3xl text-sm text-gray-600">
-              {hasDigitalItems
-                ? user
-                  ? 'Confirm your email, shipping details, and payment information below.'
-                  : 'Sign in to buy digital products, then confirm your shipping and payment details below.'
-                : user
-                  ? 'Confirm your contact details, shipping address, and payment information below.'
-                  : 'Enter your contact details, shipping address, and payment information below.'}
+              Confirm your contact and payment details below.
             </p>
 
             {options?.location && (

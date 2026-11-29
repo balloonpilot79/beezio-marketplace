@@ -5,6 +5,7 @@ import { getBuyerFacingProductPrice, getProductShipping } from '../utils/buyerPr
 import { isPublicTestProduct } from '../../shared/publicProductVisibility';
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { trackShoppingEvent } from '../lib/shoppingAnalytics';
 
 export interface CartItem {
   id: string;
@@ -47,6 +48,7 @@ export interface ShippingOptionSelection {
 
 interface CartContextType {
   items: CartItem[];
+  isCartHydrated: boolean;
   addToCart: (item: Omit<CartItem, 'id'>) => void;
   removeFromCart: (itemId: string) => void;
   updateQuantity: (itemId: string, quantity: number) => void;
@@ -68,6 +70,7 @@ export const useCart = () => {
     console.warn('useCart called outside of CartProvider or during initialization, returning safe defaults');
     return {
       items: [],
+      isCartHydrated: false,
       addToCart: () => {},
       removeFromCart: () => {},
       updateQuantity: () => {},
@@ -283,52 +286,39 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const addToCart = (newItem: Omit<CartItem, 'id'>) => {
     // Persist origin with the item before navigation or sign-in changes browser scope.
     newItem = { ...newItem, storefrontScope: newItem.storefrontScope || localStorage.getItem(STORE_SCOPE_KEY) || undefined };
+    const hasMaxQuantity = typeof newItem.maxQuantity === 'number' && Number.isFinite(newItem.maxQuantity);
+    const maxQuantity = hasMaxQuantity ? Math.max(0, Math.floor(newItem.maxQuantity as number)) : null;
+    if (maxQuantity === 0) return;
+
+    const matchesLine = (item: CartItem) =>
+      item.productId === newItem.productId && item.variantId === newItem.variantId &&
+      item.affiliateId === newItem.affiliateId && item.storefrontScope === newItem.storefrontScope;
+
+    const existingQuantity = items.find(matchesLine)?.quantity ?? 0;
+    const addedQuantity = maxQuantity === null ? newItem.quantity : Math.min(newItem.quantity, maxQuantity - existingQuantity);
+    if (addedQuantity > 0) {
+      trackShoppingEvent('add_to_cart', [{ ...newItem, price: getOrderCartUnitPrice(newItem, items), quantity: addedQuantity }], newItem.currency);
+    }
+
     setItems(prevItems => {
-      const hasMaxQuantity = typeof newItem.maxQuantity === 'number' && Number.isFinite(newItem.maxQuantity);
-      const maxQuantity = hasMaxQuantity ? Math.max(0, Math.floor(newItem.maxQuantity as number)) : null;
-
-      // If this item is out of stock, don't add it.
-      if (maxQuantity !== null && maxQuantity <= 0) {
-        return prevItems;
-      }
-
-      // Check if item already exists in cart
-      const existingItemIndex = prevItems.findIndex(
-        item => item.productId === newItem.productId && item.variantId === newItem.variantId &&
-          item.affiliateId === newItem.affiliateId && item.storefrontScope === newItem.storefrontScope
-      );
-      
-      if (existingItemIndex > -1) {
-        // Update quantity of existing item
-        const updatedItems = [...prevItems];
-        const existingItem = updatedItems[existingItemIndex];
-        const newQuantity = existingItem.quantity + newItem.quantity;
-        
-        // Check max quantity constraint
-        if (maxQuantity !== null && newQuantity > maxQuantity) {
-          updatedItems[existingItemIndex] = {
-            ...existingItem,
-            price: newItem.price,
-            quantity: maxQuantity
-          };
-        } else {
-          updatedItems[existingItemIndex] = {
-            ...existingItem,
-            price: newItem.price,
-            quantity: newQuantity
-          };
-        }
-        
-        return updatedItems;
-      } else {
-        // Add new item to cart
-        const cartItem: CartItem = {
+      const existingItemIndex = prevItems.findIndex(matchesLine);
+      if (existingItemIndex === -1) {
+        return [...prevItems, {
           ...newItem,
           ...(maxQuantity !== null ? { maxQuantity } : {}),
-          id: `cart-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
-        };
-        return [...prevItems, cartItem];
+          id: `cart-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`,
+        }];
       }
+
+      const updatedItems = [...prevItems];
+      const existingItem = updatedItems[existingItemIndex];
+      const requestedQuantity = existingItem.quantity + newItem.quantity;
+      updatedItems[existingItemIndex] = {
+        ...existingItem,
+        price: newItem.price,
+        quantity: maxQuantity === null ? requestedQuantity : Math.min(requestedQuantity, maxQuantity),
+      };
+      return updatedItems;
     });
   };
 
@@ -384,6 +374,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const value: CartContextType = {
     items,
+    isCartHydrated,
     addToCart,
     removeFromCart,
     updateQuantity,

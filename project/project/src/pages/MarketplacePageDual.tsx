@@ -301,7 +301,7 @@ const MarketplacePageDual: React.FC = () => {
   );
 
   const categoryOptions = useMemo(() => {
-    const counts = new Map<string, number>([['Clothing', 0], ['Digital Products', 0]]);
+    const counts = new Map<string, number>([['Digital Products', 0]]);
     productsWithCategory.forEach((product) => {
       const category = String((product as any).derivedCategory || '').trim();
       if (!category) return;
@@ -309,7 +309,7 @@ const MarketplacePageDual: React.FC = () => {
     });
 
     return Array.from(counts.entries())
-      .sort((a, b) => a[0].localeCompare(b[0]))
+      .sort(([first, firstCount], [second, secondCount]) => secondCount - firstCount || first.localeCompare(second))
       .map(([label, count]) => ({ label, value: slugify(label), count }));
   }, [productsWithCategory]);
 

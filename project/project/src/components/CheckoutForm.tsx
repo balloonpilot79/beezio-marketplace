@@ -11,6 +11,7 @@ import { clearReferralData, getReferralAttribution } from '../utils/referralTrac
 import { resolveCheckoutAttribution } from '../utils/checkoutAttribution';
 import { CheckoutShippingOption, ShippingQuoteItem, getCheckoutShippingQuote } from '../services/shippingService';
 import { roundUpToTwoDecimals } from '../utils/pricing';
+import { trackShoppingEvent } from '../lib/shoppingAnalytics';
 
 interface CheckoutFormProps {
   amount: number;
@@ -676,6 +677,7 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
 
       const orderID = String((data as any)?.orderID || '').trim();
       if (!orderID) throw new Error('Checkout creation failed: missing PayPal order id');
+      trackShoppingEvent('checkout_payment_started', itemsRef.current, payload.cart.currency);
       return orderID;
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Checkout failed';
