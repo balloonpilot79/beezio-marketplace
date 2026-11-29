@@ -1,9 +1,9 @@
 {
   "/": {
-    "title": "Beezio | Free Online Store With Affiliate Promotion",
-    "heading": "Free store with a built-in affiliate sales force.",
-    "description": "List your products and choose which ones affiliates can promote. You fulfill the orders and set what affiliates earn on qualifying sales.",
-    "links": [["Start Your Free Store", "/signup?intent=sell"], ["Shop the Marketplace", "/marketplace"], ["For Affiliates", "/affiliates"], ["Beezio Ambassadors", "/ambassadors"], ["See MareBelle", "/store/marebelle"], ["See RedTail", "/store/redtail"]]
+    "title": "Beezio Marketplace | Shop Products and Discover Stores",
+    "heading": "Discover products from Beezio shops.",
+    "description": "Browse gifts, clothing, home finds, and digital downloads. See the shop behind each product.",
+    "links": [["Shop the Marketplace", "/marketplace"], ["Browse Stores", "/stores"], ["Start Your Free Store", "/signup?intent=sell"], ["For Affiliates", "/affiliates"], ["Beezio Ambassadors", "/ambassadors"], ["See MareBelle", "/store/marebelle"], ["See RedTail", "/store/redtail"]]
   },
   "/sellers": {
     "title": "Open a Free Online Store for Sellers | Beezio",

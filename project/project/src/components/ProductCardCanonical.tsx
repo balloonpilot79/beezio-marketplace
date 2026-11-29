@@ -25,7 +25,12 @@ export interface CanonicalProductCardProduct {
   seller_ask?: number;
   seller_amount?: number;
   seller_id?: string;
-  shipping_cost?: number;
+  shipping_cost?: number | null;
+  shipping_price?: number | null;
+  shipping_reserve_amount?: number | null;
+  source_platform?: string;
+  source?: string;
+  catalog_preview?: boolean;
   requires_shipping?: boolean;
   stock_quantity?: number;
   total_inventory?: number;
@@ -143,6 +148,28 @@ const CanonicalProductCard: React.FC<Props> = ({
   const purchaseVisible = forcePurchaseCtas || ctaMode === 'storefront' || product.is_active === true || product.is_promotable === true || String(product.status || '').toLowerCase() === 'active';
   const hasVariants = Boolean(product.has_variants) || (Array.isArray(product.product_variants) && product.product_variants.length > 0) || (Array.isArray(product.variants) && product.variants.length > 0);
   const requiresProductDetails = shouldOpenProductDetailsBeforePurchase(product);
+  const shippingCost = getProductShipping(product);
+  const shippingSource = (product.source_platform || product.source || '').toLowerCase();
+  const knownShipping = (product.shipping_reserve_amount ?? product.shipping_price ?? product.shipping_cost) != null;
+  let deliveryLabel = 'See shipping details';
+  if (product.catalog_preview) {
+    deliveryLabel = 'Coming soon';
+  } else if (product.is_digital) {
+    deliveryLabel = 'Digital download';
+  } else if (requiresProductDetails && ['cj', 'supplyline_plus'].includes(shippingSource)) {
+    deliveryLabel = 'See shipping by option';
+  } else if (knownShipping) {
+    deliveryLabel = shippingCost > 0 ? `+ $${shippingCost.toFixed(2)} shipping` : 'Free shipping';
+  }
+  const delivery = <p className="mt-1 text-xs text-gray-500">{deliveryLabel}</p>;
+  const rating = Number(product.average_rating);
+  const reviewCount = Number(product.review_count);
+  const ratingSummary = rating > 0 && rating <= 5 && reviewCount > 0 ? (
+    <div className="mt-2 flex items-center gap-1">
+      <Star aria-hidden="true" className="h-4 w-4 fill-current text-amber-600" />
+      <span className="text-sm text-gray-600">{rating.toFixed(1)} out of 5 ({reviewCount})</span>
+    </div>
+  ) : null;
   const stock = Number.isFinite(product.stock_quantity) ? Number(product.stock_quantity) : Number.isFinite(product.total_inventory) ? Number(product.total_inventory) : null;
   const outOfStock = product.track_inventory !== false && ((stock !== null && stock <= 0) || (stock === null && product.in_stock === false));
   const sellerAsk = Number(product.seller_ask ?? product.seller_amount ?? buyerPrice);
@@ -157,7 +184,7 @@ const CanonicalProductCard: React.FC<Props> = ({
     image,
     sellerId: product.seller_id || 'unknown-seller',
     sellerName: product.profiles?.full_name || 'Seller',
-    shippingCost: getProductShipping(product),
+    shippingCost,
     combinedShipping: getCombinedShippingPolicy(product),
     maxQuantity: getProductInventoryLimit(product) ?? undefined,
     commission_rate: commission.value,
@@ -252,7 +279,9 @@ const CanonicalProductCard: React.FC<Props> = ({
         <ProductLink>
           <h3 className="text-lg font-semibold text-gray-900 hover:text-purple-600 line-clamp-2">{product.title}</h3>
           <p className="text-sm text-gray-500 mt-1 truncate">by {product.profiles?.full_name || 'Seller'}</p>
+          {ratingSummary}
           <p className="text-2xl font-bold text-gray-900 mt-3">${buyerPrice.toFixed(2)}</p>
+          {delivery}
           {affiliateEarnings}
         </ProductLink>
         <div className="mt-3 flex flex-col gap-2 [&>div]:w-full">{purchaseButtons}{storeButtons}{shareActions}</div>
@@ -268,16 +297,12 @@ const CanonicalProductCard: React.FC<Props> = ({
           {promoterBadge && <div className="marketplace-badge mb-3">{promoterBadge}</div>}
           <h3 className={`${compact ? 'text-sm' : 'text-lg'} font-semibold text-gray-900 hover:text-purple-600 line-clamp-2`}>{product.title}</h3>
           <p className="text-sm text-gray-500 mt-1 truncate">by {product.profiles?.full_name || 'Seller'}</p>
-          {Number(product.average_rating) > 0 && (
-            <div className="flex items-center gap-1 mt-2 text-yellow-400">
-              <Star className="w-4 h-4 fill-current" /><span className="text-sm text-gray-500">{Number(product.average_rating).toFixed(1)} ({product.review_count || 0})</span>
-            </div>
-          )}
+          {ratingSummary}
           <div className={`flex items-center justify-between ${compactMarketplace ? 'mt-2' : 'mt-3'}`}>
             <span className="text-2xl font-bold text-gray-900">${buyerPrice.toFixed(2)}</span>
           </div>
           {affiliateEarnings}
-          <div className="text-xs text-gray-500 mt-1">Shipping details on product page</div>
+          {delivery}
         </div>
       </ProductLink>
       <div className={compact ? 'p-3 pt-0' : 'p-5 pt-0'}>

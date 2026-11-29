@@ -12,7 +12,6 @@ import { useAuth } from '../contexts/AuthContextMultiRole';
 import { supabase } from '../lib/supabase';
 import { getBusinessAccountRoles } from '../utils/accountRoles';
 import { extractUsStateFromLocation } from '../utils/locationMatching';
-import { normalizeAverageRating, normalizeReviewCount } from '../utils/socialProof';
 import { isNewListing, orderDiscoveryProducts, shuffleCatalog } from '../utils/catalogRotation';
 import { useCatalogVisit } from '../hooks/useCatalogVisit';
 import { fetchMarketplaceCatalog } from '../utils/marketplaceCatalog';
@@ -28,6 +27,7 @@ interface MarketplaceProduct {
   title: string;
   description?: string;
   price: number;
+  buyerFacingPrice: number;
   calculated_customer_price?: number | null;
   seller_ask?: number | null;
   seller_amount?: number | null;
@@ -78,7 +78,7 @@ type CategoryRow = {
 const PAGE_SIZE = 160;
 const MARKETPLACE_FETCH_TIMEOUT_MS = 12000;
 const MARKETPLACE_SELECT_FIELDS =
-  'id,title,item_condition,merchandise_types,direct_marketplace_listing,affiliate_enabled,description,price,calculated_customer_price,seller_ask,seller_amount,seller_ask_price,is_digital,category,category_id,images,commission_rate,affiliate_commission_rate,commission_type,flat_commission_amount,affiliate_commission_type,affiliate_commission_value,affiliate_payout_amount,seller_id,average_rating,review_count,created_at,is_active,is_promotable,status';
+  'id,title,item_condition,merchandise_types,direct_marketplace_listing,affiliate_enabled,description,price,calculated_customer_price,seller_ask,seller_amount,seller_ask_price,shipping_reserve_amount,shipping_price,shipping_cost,source_platform,source,is_digital,category,category_id,images,commission_rate,affiliate_commission_rate,commission_type,flat_commission_amount,affiliate_commission_type,affiliate_commission_value,affiliate_payout_amount,seller_id,created_at,is_active,is_promotable,status';
 
 const CATEGORY_KEYWORDS: Array<{ category: string; keywords: string[] }> = [
   { category: 'Electronics', keywords: ['microphone', 'usb', 'keyboard', 'speaker', 'charger', 'camera', 'phone', 'tablet', 'laptop', 'tech', 'wireless', 'led', 'headphone'] },
@@ -134,14 +134,12 @@ const normalizeMarketplaceRows = (rows: any[]) =>
   (rows || [])
     .filter((row) => isMarketplaceVisible(row))
     .map((row) => {
-      const reviewCount = normalizeReviewCount((row as any)?.review_count);
-      const averageRating = normalizeAverageRating((row as any)?.average_rating, reviewCount);
-      const buyerFacingPrice = getBuyerFacingProductPrice(row || {});
+      const buyerFacingPrice = getBuyerFacingProductPrice(row);
       return {
         ...row,
-        price: buyerFacingPrice,
-        average_rating: averageRating,
-        review_count: reviewCount,
+        buyerFacingPrice,
+        average_rating: row.verified_average_rating ?? 0,
+        review_count: row.verified_review_count ?? 0,
       } as MarketplaceProduct;
     });
 
@@ -313,6 +311,12 @@ const MarketplacePageDual: React.FC = () => {
       .map(([label, count]) => ({ label, value: slugify(label), count }));
   }, [productsWithCategory]);
 
+  const merchandiseOptions = useMemo(
+    () => ['New', 'Used', ...MERCHANDISE_TYPES].filter(
+      (filter) => filter === merchandiseFilter || products.some((product) => matchesMerchandiseFilter(product, filter)),
+    ),
+    [merchandiseFilter, products],
+  );
   const categoryLabelBySlug = useMemo(
     () => new Map(categoryOptions.map((option) => [option.value, option.label])),
     [categoryOptions]
@@ -361,9 +365,9 @@ const MarketplacePageDual: React.FC = () => {
       }
       switch (sortBy) {
         case 'price-low':
-          return a.price - b.price;
+          return a.buyerFacingPrice - b.buyerFacingPrice;
         case 'price-high':
-          return b.price - a.price;
+          return b.buyerFacingPrice - a.buyerFacingPrice;
         case 'commission-high':
           return businessView ? getCommissionScore(b) - getCommissionScore(a) : 0;
         case 'commission-low':
@@ -431,7 +435,7 @@ const MarketplacePageDual: React.FC = () => {
           <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-600 sm:text-base">
             Discover products from independent sellers and buy right here on Beezio. Just shopping? No business account needed.
           </p>
-          <p className="mt-4 text-xs leading-6 text-slate-500">Want to earn from your recommendations? <Link to="/affiliates" className="font-semibold text-slate-700 underline underline-offset-4">Build a free affiliate website</Link> and promote eligible products.</p>
+          <Link to="/stores" className="mt-3 inline-flex text-sm font-semibold underline underline-offset-4">Browse Beezio stores</Link>
           {canUseBusinessView && (
             <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="Marketplace view">
               <button type="button" className="rounded-lg border px-3 py-2 aria-pressed:bg-slate-900 aria-pressed:text-white" aria-pressed={!businessView} onClick={() => selectBusinessView(false)}>
@@ -517,14 +521,14 @@ const MarketplacePageDual: React.FC = () => {
             </select>
           </label>
 
-          <label className="mt-2 grid gap-1 text-sm font-semibold">
+          {merchandiseOptions.length > 0 && <label className="mt-2 grid gap-1 text-sm font-semibold">
             Merchandise
             <select className="min-h-11 rounded-xl border px-3" value={merchandiseFilter}
               onChange={(event) => setMerchandiseFilter(event.target.value)}>
               <option value="">All merchandise</option>
-              {['New', 'Used', ...MERCHANDISE_TYPES].map((filter) => <option key={filter}>{filter}</option>)}
+              {merchandiseOptions.map((filter) => <option key={filter}>{filter}</option>)}
             </select>
-          </label>
+          </label>}
           {mobileFiltersOpen && (
             <div id="marketplace-mobile-filters" className="mt-3 space-y-3 rounded-3xl border border-slate-200 bg-slate-50 p-3 md:hidden">
               <div>

@@ -9,8 +9,8 @@ const PaymentsRolesPayouts: React.FC = () => (
         <li>Buyers purchase products and can view orders, receipts, tracking, and support from their customer dashboard.</li>
         <li>Sellers list, price, and fulfill products and are responsible for product accuracy and customer satisfaction.</li>
         <li>Affiliates choose eligible marketplace products, add them to their storefronts, and earn the commission set for each product.</li>
-        <li>Influencers refer sellers and affiliates and may earn the applicable referral bonus when those relationships are connected to qualifying product sales.</li>
-        <li>A single business account may use the seller, affiliate, and influencer roles from one dashboard.</li>
+        <li>Ambassadors refer sellers and affiliates and may earn the applicable referral bonus when those relationships are connected to qualifying product sales.</li>
+        <li>A single business account may use the seller, affiliate, and Ambassador roles from one dashboard.</li>
       </ul>
     </section>
 
@@ -19,10 +19,10 @@ const PaymentsRolesPayouts: React.FC = () => (
       <ul className="list-disc list-inside space-y-2">
         <li>Seller earnings and affiliate commission are calculated from the product&apos;s saved pricing terms.</li>
         <li>Eligible transactions may include a seller-referrer slot and an affiliate-referrer slot.</li>
-        <li>An influencer is not paid merely because a seller or affiliate signs up.</li>
-        <li>The applicable influencer amount is determined by Beezio&apos;s program rules for the qualifying transaction when it is recorded.</li>
-        <li>If a referral slot is not assigned to an eligible influencer, no influencer payout is owed for that unassigned slot.</li>
-        <li>Influencer bonuses do not reduce the seller amount or affiliate commission saved for the transaction.</li>
+        <li>An Ambassador is not paid merely because a seller or affiliate signs up.</li>
+        <li>The applicable Ambassador amount is determined by Beezio&apos;s program rules for the qualifying transaction when it is recorded.</li>
+        <li>If a referral slot is not assigned to an eligible Ambassador, no Ambassador payout is owed for that unassigned slot.</li>
+        <li>Ambassador bonuses do not reduce the seller amount or affiliate commission saved for the transaction.</li>
       </ul>
     </section>
 
@@ -30,7 +30,7 @@ const PaymentsRolesPayouts: React.FC = () => (
       <h2 className="text-xl font-semibold text-gray-900">3. Checkout and Ledger</h2>
       <ul className="list-disc list-inside space-y-2">
         <li>The buyer completes checkout using an available payment method.</li>
-        <li>The order ledger records the seller, affiliate, eligible influencer referral slots, Beezio allocation, processing costs, taxes, shipping, and order status when applicable.</li>
+        <li>The order ledger records the seller, affiliate, eligible Ambassador referral slots, Beezio allocation, processing costs, taxes, shipping, and order status when applicable.</li>
         <li>Only valid, completed, undisputed sales become eligible for payout.</li>
       </ul>
     </section>
@@ -38,7 +38,7 @@ const PaymentsRolesPayouts: React.FC = () => (
     <section>
       <h2 className="text-xl font-semibold text-gray-900">4. Hold and Payout Schedule</h2>
       <ul className="list-disc list-inside space-y-2">
-        <li>Seller, affiliate, and influencer earnings are held for 14 days from completed order payment, not delivery.</li>
+        <li>Seller, affiliate, and Ambassador earnings are held for 14 days from completed order payment, not delivery.</li>
         <li>Early payout cannot bypass the hold, including for administrative accounts.</li>
         <li>Eligible payouts are processed according to Beezio&apos;s current payout schedule.</li>
         <li>Physical-product seller payouts require valid shipment tracking when tracking is required for the order.</li>
@@ -51,7 +51,7 @@ const PaymentsRolesPayouts: React.FC = () => (
       <ul className="list-disc list-inside space-y-2">
         <li>Beezio does not guarantee sales, commissions, referral bonuses, or any level of earnings.</li>
         <li>Users must not make misleading or unsubstantiated earnings claims when promoting Beezio.</li>
-        <li>Participation does not make a seller, affiliate, or influencer a Beezio employee solely because the person uses the platform or earns through it.</li>
+        <li>Participation does not make a seller, affiliate, or Ambassador a Beezio employee solely because the person uses the platform or earns through it.</li>
         <li>Each user is responsible for their own tax, legal, and business obligations.</li>
       </ul>
     </section>

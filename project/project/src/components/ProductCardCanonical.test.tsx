@@ -28,10 +28,10 @@ const product = {
   flat_commission_amount: 8,
 };
 
-function renderCard(businessView: boolean, overrides = {}) {
+function renderCard(businessView: boolean, overrides = {}, viewMode: 'grid' | 'list' = 'grid') {
   return renderToStaticMarkup(
     <StaticRouter location="/marketplace">
-      <CanonicalProductCard product={{ ...product, ...overrides }} viewMode="grid" businessView={businessView} />
+      <CanonicalProductCard product={{ ...product, ...overrides }} viewMode={viewMode} businessView={businessView} />
     </StaticRouter>,
   );
 }
@@ -59,6 +59,20 @@ describe('marketplace card account views', () => {
     expect(markup).toContain('Earn $8.00 per sale');
     expect(markup).toContain('Promote this product');
     expect(markup).toContain('Add to affiliate store');
+  });
+
+  it.each(['grid', 'list'] as const)('shows shipping and review details in %s view', (viewMode) => {
+    const markup = renderCard(false, { price: 35, shipping_cost: 5, average_rating: 4.5, review_count: 2 }, viewMode);
+    expect(markup).toContain('$30.00');
+    expect(markup).toContain('+ $5.00 shipping');
+    expect(markup).toContain('4.5 out of 5 (2)');
+  });
+
+  it('distinguishes free shipping, digital delivery, and option-dependent shipping', () => {
+    expect(renderCard(false, { shipping_cost: 0 })).toContain('Free shipping');
+    expect(renderCard(false, { is_digital: true, shipping_cost: 0 })).toContain('Digital download');
+    expect(renderCard(false, { source_platform: 'supplyline_plus', shipping_cost: 0 })).toContain('See shipping by option');
+    expect(renderCard(false, { average_rating: 5, review_count: 0 })).not.toContain('out of 5');
   });
 
   it('honors a seller’s affiliate opt-out in the business view', () => {

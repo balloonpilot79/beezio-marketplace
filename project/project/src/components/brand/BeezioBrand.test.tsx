@@ -40,7 +40,7 @@ beforeEach(() => {
 });
 
 describe("Beezio public message and account boundaries", () => {
-  it("leads with the free store and its affiliate sales force", () => {
+  it("leads with shopping and keeps seller signup available", () => {
     expect(audiences.map((item) => item.id)).toEqual([
       "seller",
       "affiliate",
@@ -48,7 +48,8 @@ describe("Beezio public message and account boundaries", () => {
       "shopper",
     ]);
     const html = render(<HomePageBZO />);
-    expect(html).toContain("Free store with a <span>built-in affiliate sales force.</span>");
+    expect(html).toContain("Discover products from <span>Beezio shops.</span>");
+    expect(html.indexOf("Shop the Marketplace")).toBeLessThan(html.indexOf("Start Your Free Store"));
     expect(html).toContain('href="/ambassadors"');
     expect(html).toContain("Start Your Free Store");
     expect(html).toContain("No seller fees. No listing fees or monthly subscriptions.");

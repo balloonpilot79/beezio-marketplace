@@ -132,19 +132,18 @@ export default function HomePageBZO() {
       <div className="hm-wrap">
         <section className="hm-hero">
           <div className="hm-hero-copy">
-            <h1>Free store with a <span>built-in affiliate sales force.</span></h1>
+            <h1>Discover products from <span>Beezio shops.</span></h1>
             <p className="hm-hero-description">
-              List your products and choose which ones affiliates can promote. You fulfill the orders and set what affiliates earn on qualifying sales.
+              Browse gifts, clothing, home finds, and digital downloads. See the shop behind each product.
             </p>
             <div className="hm-actions">
-              <Link to={withRecruitCode("/signup?intent=sell", recruit)} className="bz-button bz-button-gold">
-                Start Your Free Store <ArrowRight size={17} aria-hidden="true" />
+              <Link to="/marketplace" className="bz-button bz-button-gold">
+                Shop the Marketplace <ArrowRight size={17} aria-hidden="true" />
               </Link>
             </div>
-            <nav className="hm-secondary-links" aria-label="Other ways to use Beezio">
-              <Link to="/marketplace">Shop the Marketplace</Link>
-              <Link to="/affiliates">For Affiliates</Link>
-              <Link to="/ambassadors">Beezio Ambassadors</Link>
+            <nav className="hm-secondary-links" aria-label="Explore Beezio">
+              <Link to="/stores">Browse Stores</Link>
+              <Link to={withRecruitCode("/signup?intent=sell", recruit)}>Start Your Free Store</Link>
             </nav>
           </div>
           <div className="hm-spotlight">
@@ -179,7 +178,6 @@ export default function HomePageBZO() {
         <section id="shop" className="hm-shop">
           <div className="hm-section-heading">
             <div>
-              <p className="hm-kicker">Find your next favorite</p>
               <h2>Shop Beezio sellers</h2>
               <p>See who’s selling each item, what it costs, and how it’s delivered. No business account needed.</p>
             </div>
@@ -344,9 +342,12 @@ export default function HomePageBZO() {
             Affiliate earnings come from eligible sales. Earnings
             are not guaranteed and are subject to returns and payout terms.
           </p>
-          <Link to="/how-it-works">
-            Understand the Beezio model <ArrowRight size={16} />
-          </Link>
+          <div className="flex flex-wrap gap-x-5">
+            <Link to="/how-it-works">
+              Understand the Beezio model <ArrowRight size={16} />
+            </Link>
+            <Link to="/ambassadors">Beezio Ambassadors <ArrowRight size={16} /></Link>
+          </div>
         </details>
       </div>
     </div>

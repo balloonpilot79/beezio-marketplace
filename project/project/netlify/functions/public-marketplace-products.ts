@@ -25,6 +25,38 @@ function json(statusCode: number, body: unknown, cacheDirectory = false) {
 
 const text = (value: unknown) => String(value ?? '').trim();
 
+async function fetchVerifiedRatings(db: ReturnType<typeof createSupabaseAdmin>, productIds: string[]) {
+  const ratings = new Map<string, { total: number; count: number }>();
+  if (!productIds.length) return ratings;
+
+  const pageSize = 1000;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await db.from('product_reviews')
+      .select('product_id,rating')
+      .in('product_id', productIds)
+      .eq('verified_purchase', true)
+      .not('reviewer_user_id', 'is', null)
+      .order('id', { ascending: true })
+      .range(offset, offset + pageSize - 1);
+
+    if (error) {
+      console.warn('Unable to load verified marketplace ratings', error.message);
+      return new Map<string, { total: number; count: number }>();
+    }
+
+    for (const review of data || []) {
+      const score = Number(review.rating);
+      if (!Number.isInteger(score) || score < 1 || score > 5) continue;
+      const tally = ratings.get(review.product_id) || { total: 0, count: 0 };
+      tally.total += score;
+      tally.count += 1;
+      ratings.set(review.product_id, tally);
+    }
+
+    if (!data || data.length < pageSize) return ratings;
+  }
+}
+
 function isLovingNutritionPreview(product: any): boolean {
   return (
     text(product?.source_platform).toLowerCase() === 'supliful' &&
@@ -155,7 +187,7 @@ const handler: Handler = async (event) => {
     const productIds = candidates.map((product: any) => text(product?.id)).filter(Boolean);
     const includeStores = storesOnly || params.include_stores === '1';
 
-    const [categories, sellers, sellerSettings, placements, selections] = await Promise.all([
+    const [categories, sellers, sellerSettings, placements, selections, verifiedRatings] = await Promise.all([
       !storesOnly && categoryIds.length
         ? supabaseAdmin.from('categories').select('id,name,slug,parent_id').in('id', categoryIds.slice(0, 500))
         : { data: [] },
@@ -171,6 +203,7 @@ const handler: Handler = async (event) => {
       productIds.length && includeStores
         ? supabaseAdmin.from('affiliate_products').select('affiliate_id,product_id').in('product_id', productIds.slice(0, 500)).eq('is_active', true).limit(1000)
         : { data: [] },
+      fetchVerifiedRatings(supabaseAdmin, storesOnly ? [] : productIds),
     ]);
 
     const categoryMetaById = new Map<string, { name?: string; slug?: string; parent_id?: string | null }>();
@@ -235,10 +268,13 @@ const handler: Handler = async (event) => {
       const houseStorefront = getOwnedProductStorefront(productStorefronts, raw?.seller_id);
       const publicSellerName = getPublicSellerName(sellerMeta.full_name, sellerSettingsById.get(text(raw?.seller_id)), houseStorefront);
 
+      const rating = verifiedRatings.get(raw.id);
       const publicRow: any = sanitizeSupplyLineProduct({
         ...priced,
         ...publicCommissionFields(raw),
         category_id: categoryId || null,
+        verified_average_rating: rating ? rating.total / rating.count : 0,
+        verified_review_count: rating?.count || 0,
         shipping_cost: getProductShipping(raw),
         shipping_price: getProductShipping(raw),
         category: text(raw?.category || categoryMeta.name) || null,

@@ -25,7 +25,7 @@ const TermsPage: React.FC = () => {
             <li>- Sellers may offer physical and approved digital products</li>
             <li>- Insurance storefronts are for vetted warm inbound requests only</li>
             <li>- Purchases are completed through Beezio checkout</li>
-            <li>- Partner and influencer payouts are issued by Beezio</li>
+            <li>- Partner and Ambassador payouts are issued by Beezio</li>
           </ul>
         </div>
 
@@ -38,7 +38,7 @@ const TermsPage: React.FC = () => {
             <div className="space-y-4 text-sm sm:text-base text-gray-600">
               <p>
                 Beezio provides a marketplace where sellers list products, creators offer approved digital items,
-                affiliates and influencers promote offers, and insurance agents receive vetted warm inbound quote
+                affiliates promote eligible products, Ambassadors refer new users, and insurance agents receive vetted warm inbound quote
                 requests through Beezio storefronts.
               </p>
               <p>
@@ -152,13 +152,13 @@ const TermsPage: React.FC = () => {
           <section>
             <h2 id="influencer-terms" className="text-xl sm:text-2xl font-bold text-gray-900 mb-4 flex items-center">
               <Shield className="h-5 w-5 sm:h-6 sm:w-6 mr-2 text-amber-600" />
-              8. Influencer Terms
+              8. Ambassador Terms
             </h2>
             <div className="space-y-4 text-sm sm:text-base text-gray-600">
               <ul className="list-disc list-inside space-y-2 ml-4">
-                <li>Influencers must disclose paid or incentivized promotions and comply with FTC guidelines.</li>
-                <li>Influencers may not use misleading claims, fake reviews, or prohibited content.</li>
-                <li>Influencers must not purchase through their own links or engage in self-dealing.</li>
+                <li>Ambassadors must disclose paid or incentivized promotions and comply with FTC guidelines.</li>
+                <li>Ambassadors may not use misleading claims, fake reviews, or prohibited content.</li>
+                <li>Ambassadors must not purchase through their own links or engage in self-dealing.</li>
                 <li>Beezio may remove or disable links that violate policies or provider requirements.</li>
               </ul>
             </div>
