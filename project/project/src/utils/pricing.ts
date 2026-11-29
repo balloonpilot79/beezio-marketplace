@@ -2,6 +2,7 @@ import {
   computeAffiliateAmountFromAsk,
   computeCustomerListingPrice,
   computeFixedTierPricing,
+  roundUpToCent,
 } from '../../shared/customerPrice';
 import { computeFixedBeezioPlatformFee } from '../../shared/beezioFee';
 import {
@@ -18,8 +19,7 @@ export const REFERRAL_OF_BEEZIO_RATE = 0;
 export const DEFAULT_AFFILIATE_RATE = 0;
 export const REFERRAL_PERCENT = 0;
 
-export const roundUpToTwoDecimals = (value: number): number =>
-  Math.ceil((Number(value || 0) + Number.EPSILON) * 100) / 100;
+export const roundUpToTwoDecimals = roundUpToCent;
 
 export const roundToCurrency = (value: number): number =>
   Math.round((Number(value || 0) + Number.EPSILON) * 100) / 100;

@@ -5,11 +5,15 @@ describe('pricing utilities', () => {
   it('rounds processing allowances up to the next cent', () => {
     expect(roundUpToTwoDecimals(10.231)).toBe(10.24);
     expect(roundUpToTwoDecimals(10.2)).toBe(10.2);
+    expect(roundUpToTwoDecimals(0)).toBe(0);
+    expect(roundUpToTwoDecimals(1.09)).toBe(1.09);
+    expect(roundUpToTwoDecimals(16.03)).toBe(16.03);
+    expect(roundUpToTwoDecimals(16.030001)).toBe(16.04);
   });
   it('adds a fixed affiliate payout and shipping above the seller payout', () => {
     const withoutShipping = calculateSalePriceFromSellerAsk(23.8, 5, 'flat', 0);
     const withShipping = calculateSalePriceFromSellerAsk(23.8, 5, 'flat', 9.99);
-    expect(withoutShipping).toBe(33.7);
+    expect(withoutShipping).toBe(33.69);
     expect(withShipping).toBe(44.09);
   });
   it('keeps the seller and affiliate payouts whole', () => {

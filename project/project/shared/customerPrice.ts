@@ -3,8 +3,15 @@ import { getInfluencerReserveTotal, getSmallOrderPlatformReallocation } from './
 
 export type SharedAffiliateCommissionType = 'percent' | 'flat';
 
-const ceil2 = (value: number): number =>
-  Math.ceil((Number(value || 0) + Number.EPSILON) * 100) / 100;
+export function roundUpToCent(value: number): number {
+  const cents = Number(value || 0) * 100;
+  const wholeCents = Math.round(cents);
+  // Ignore floating-point noise at whole-cent boundaries.
+  if (Math.abs(cents - wholeCents) <= Math.abs(cents) * Number.EPSILON) {
+    return wholeCents / 100;
+  }
+  return Math.ceil(cents) / 100;
+}
 
 const round2 = (value: number): number =>
   Math.round((Number(value || 0) + Number.EPSILON) * 100) / 100;
@@ -83,10 +90,10 @@ export function computeFixedTierPricing(params: {
         getSmallOrderPlatformReallocation(sellerPayout)
     );
     const estimatedTaxForProcessing = round2(finalAdvertisedPrice * estimatedTaxRate);
-    paypalProcessingAllowance = ceil2(
+    paypalProcessingAllowance = roundUpToCent(
       (finalAdvertisedPrice + estimatedTaxForProcessing) * paypalPercent + paypalFixed
     );
-    const nextPrice = ceil2(
+    const nextPrice = round2(
       requiredBase +
         influencerAllocation +
         platformFee +
@@ -104,10 +111,11 @@ export function computeFixedTierPricing(params: {
       getSmallOrderPlatformReallocation(sellerPayout)
   );
   const estimatedTaxForProcessing = round2(finalAdvertisedPrice * estimatedTaxRate);
-  paypalProcessingAllowance = ceil2(
+  paypalProcessingAllowance = roundUpToCent(
     (finalAdvertisedPrice + estimatedTaxForProcessing) * paypalPercent + paypalFixed
   );
-  const coveredPrice = ceil2(
+  // Every component is already in whole cents, including the rounded-up allowance.
+  const coveredPrice = round2(
     requiredBase +
       influencerAllocation +
       platformFee +
