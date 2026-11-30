@@ -419,12 +419,22 @@ export const handler: Handler = async (event) => {
       if (bookingError) return json(503, { error: 'The appointment could not be verified. Please retry.' });
       if (ready !== true) return json(409, { error: 'Your appointment hold expired. Reopen checkout to select an available time.' });
     }
+    const restaurantWindow = orderRow.restaurant_window_reserved === true;
+    if (restaurantWindow) {
+      const { data: ready, error } = await supabaseAdmin.rpc('begin_restaurant_window_capture', { p_order_id: orderId });
+      if (error) return json(503, { error: 'Meal capacity could not be verified. Please retry.' });
+      if (ready !== true) return json(409, { error: 'Your meal reservation expired. Reopen checkout to select an available special.' });
+    }
     const provider = getPaymentProvider('paypal');
     let capture;
     try {
       capture = await provider.captureOrder(providerOrderId, `bzo_${createHash('sha256').update(`capture:${orderId}`).digest('hex').slice(0, 32)}`);
     } catch (error) {
       if (error instanceof PayPalProviderError) {
+        if (restaurantWindow && error.code === 'PAYPAL_ORDER_VOIDED') {
+          await supabaseAdmin.from('restaurant_window_reservations').update({ status: 'cancelled' })
+            .eq('order_id', orderId).eq('status', 'capturing');
+        }
         if (serviceOrder && error.code === 'PAYPAL_ORDER_VOIDED') {
           await supabaseAdmin.from('service_bookings').update({ status: 'cancelled' }).eq('order_id', orderId).eq('status', 'capturing');
         }
@@ -699,6 +709,7 @@ export const handler: Handler = async (event) => {
 
         const template = buildOrderConfirmationEmail({
           orderId,
+          localFulfillment: serviceOrder ? 'service' : restaurantWindow ? 'restaurant' : undefined,
           buyerName: String((orderEmailRow as any)?.customer_name || '').trim() || null,
           currency: String((orderEmailRow as any)?.currency || 'USD'),
           items: lineItems,

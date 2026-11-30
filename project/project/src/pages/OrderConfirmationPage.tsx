@@ -1,3 +1,4 @@
+import { formatRestaurantWindow } from '../../shared/restaurantWindow';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { CheckCircle, Package, Printer, ArrowRight, Download } from 'lucide-react';
@@ -47,6 +48,7 @@ interface Order {
   billing_name: string;
   fulfillment_method?: string;
   restaurant_special?: boolean;
+  restaurant_window?: { starts_at: string; ends_at: string } | null;
   pickup_location?: { state?: string; zip?: string };
   picked_up_at?: string | null;
   shipping_address?: {
@@ -426,6 +428,9 @@ export default function OrderConfirmationPage() {
             )}
           </div>
 
+        {order.restaurant_window && <p className="my-3 rounded-lg border p-3 text-sm">
+          Redemption window {formatRestaurantWindow(order.restaurant_window.starts_at, order.restaurant_window.ends_at)}
+        </p>}
         {order.restaurant_special && isPaid && <RestaurantSpecialVouchers key={order.id} orderId={order.id} />}
         {serviceOrder && order?.id && <Link className="my-4 inline-flex rounded-lg bg-gray-900 px-4 py-3 font-semibold text-white"
           to={'/orders/service/' + order.id}>View appointment and service photos</Link>}

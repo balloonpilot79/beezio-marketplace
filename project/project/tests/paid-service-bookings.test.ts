@@ -35,6 +35,7 @@ beforeAll(async () => {
   `);
   await db.exec(readFileSync('supabase/migrations/20261130160000_restaurant_special_vouchers.sql', 'utf8'));
   await db.exec(readFileSync('supabase/migrations/20261130170000_paid_service_bookings.sql', 'utf8'));
+  await db.exec(readFileSync('supabase/migrations/20261130191000_customer_service_rescheduling.sql', 'utf8'));
 });
 afterAll(async () => { await db?.close(); });
 beforeEach(async () => {
@@ -124,4 +125,16 @@ it('requires buyer acceptance for an address change and sends mismatched photo l
   expect((await db.query('select status from service_bookings')).rows).toEqual([{ status: 'review' }]);
   expect(await action(staff, 'staff_resume')).toBe(true);
   expect(await action(buyer, 'confirm')).toBe(true);
+});
+
+
+it('lets the buyer request a different date and requires the provider to approve it', async () => {
+  await capture();
+  const laterSlot = id(10);
+  await db.query("insert into service_slots(id,seller_id,starts_at,ends_at) values ($1,$2,now()+interval '1 day',now()+interval '25 hours')", [laterSlot, seller]);
+  expect(await action(buyer, 'propose', { slotId: laterSlot })).toBe(true);
+  expect(await action(buyer, 'accept_change')).toBe(false);
+  expect(await action(stranger, 'accept_change')).toBe(false);
+  expect(await action(seller, 'accept_change')).toBe(true);
+  expect((await db.query('select slot_id,change_proposal from service_bookings')).rows).toEqual([{ slot_id: laterSlot, change_proposal: null }]);
 });

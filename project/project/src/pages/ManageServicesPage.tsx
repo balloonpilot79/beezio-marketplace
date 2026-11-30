@@ -18,6 +18,7 @@ export default function ManageServicesPage() {
   const [seller, setSeller] = useState('');
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
+  const [weeks, setWeeks] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -48,7 +49,14 @@ export default function ManageServicesPage() {
   function add(event: FormEvent) {
     event.preventDefault();
     if (!start || !end || !productId) return;
-    void act({ action: 'add_slot', productId, startsAt: new Date(start).toISOString(), endsAt: new Date(end).toISOString() }, 'Appointment added.');
+    const repeat = (value: string, week: number) => {
+      const time = new Date(value);
+      time.setDate(time.getDate() + week * 7);
+      return time.toISOString();
+    };
+    const slots = Array.from({ length: weeks }, (_, week) => ({ startsAt: repeat(start, week), endsAt: repeat(end, week) }));
+    void act({ action: 'add_slot', productId, slots }, weeks === 1 ? 'Appointment added.' :
+      'Weekly times saved. Existing times were kept.');
   }
 
   return (
@@ -98,6 +106,12 @@ export default function ManageServicesPage() {
           <form onSubmit={add} className="flex flex-wrap items-end gap-3">
             <label className="grid gap-1">Starts<input required className={input} type="datetime-local" value={start} onChange={event => setStart(event.target.value)} /></label>
             <label className="grid gap-1">Ends<input required className={input} type="datetime-local" value={end} onChange={event => setEnd(event.target.value)} /></label>
+            <label className="grid gap-1">Repeat weekly
+              <select className={input} value={weeks} onChange={event => setWeeks(Number(event.target.value))}>
+                <option value={1}>One time</option><option value={4}>4 weeks</option>
+                <option value={8}>8 weeks</option><option value={12}>12 weeks</option>
+              </select>
+            </label>
             <button className={button} disabled={busy}>Add time</button>
           </form>
           <ul className="divide-y">

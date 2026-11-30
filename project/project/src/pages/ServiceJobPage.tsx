@@ -10,7 +10,7 @@ type JobResponse = { buyer: boolean; seller: boolean; staff: boolean; slots: Ser
   status: string; product_id: string; service_slots: ServiceSlot; proposedTime: ServiceSlot | null;
   service_address: ServiceAddress; offer_snapshot: { title: string; terms: string };
   before_photo: Photo | null; after_photo: Photo | null; issue: string | null;
-  change_proposal: { slotId?: string; address?: ServiceAddress; returnVisit?: boolean } | null;
+  change_proposal: { slotId?: string; address?: ServiceAddress; returnVisit?: boolean; requestedBy?: 'buyer' | 'provider' } | null;
 } };
 const button = 'min-h-11 rounded-lg bg-slate-900 px-4 font-semibold text-white disabled:opacity-50';
 const field = 'min-h-11 rounded-lg border border-slate-300 p-2';
@@ -40,6 +40,26 @@ async function compressPhoto(file: File) {
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
     return canvas.toDataURL('image/jpeg', 0.84).split(',')[1] || '';
   } finally { img.close(); }
+}
+
+function downloadServiceCalendar(orderId: string, title: string, appointment: ServiceSlot) {
+  const toUtc = (value: string) => new Date(value).toISOString().replace(/[-:]|\.\d{3}/g, '');
+  const safeTitle = title.replace(/[\r\n]+/g, ' ').replace(/[\\,;]/g, character => '\\' + character);
+  const lines = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Beezio//Service bookings//EN',
+    'BEGIN:VEVENT', 'UID:' + orderId + '@beezio.co', 'DTSTAMP:' + toUtc(new Date().toISOString()),
+    'DTSTART:' + toUtc(appointment.starts_at), 'DTEND:' + toUtc(appointment.ends_at),
+    'SUMMARY:' + safeTitle, 'URL:https://beezio.co/orders/service/' + orderId,
+    'BEGIN:VALARM', 'TRIGGER:-P1D', 'ACTION:DISPLAY', 'DESCRIPTION:Beezio appointment tomorrow', 'END:VALARM',
+    'BEGIN:VALARM', 'TRIGGER:-PT1H', 'ACTION:DISPLAY', 'DESCRIPTION:Beezio appointment in one hour', 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR', '',
+  ];
+  const url = URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'beezio-appointment.ics';
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export default function ServiceJobPage() {
@@ -101,6 +121,7 @@ export default function ServiceJobPage() {
 
   const booking = data?.booking;
   const proposedAddress = changeAddress ? parseServiceAddress(address) : undefined;
+  const mayAnswerChange = booking?.change_proposal?.requestedBy === 'buyer' ? data?.seller : data?.buyer;
   return (
     <main className="mx-auto max-w-3xl space-y-4 px-4 py-8">
       <h1 className="text-2xl font-bold">{booking?.offer_snapshot.title || 'Service booking'}</h1>
@@ -113,6 +134,13 @@ export default function ServiceJobPage() {
           {booking.service_slots && <p>{formatServiceSlot(booking.service_slots)}</p>}
           <p>{addressText(booking.service_address)}</p>
           {booking.service_address.access && <p>Access instructions {booking.service_address.access}</p>}
+          {booking.status === 'scheduled' && booking.service_slots && <button type="button"
+            className="text-sm font-semibold underline"
+            onClick={() => downloadServiceCalendar(orderId, booking.offer_snapshot.title, booking.service_slots)}>
+            Add to calendar with reminders
+          </button>}
+          {data.buyer && booking.status === 'completed' && <Link className="inline-block font-semibold underline"
+            to={'/product/' + booking.product_id}>Book another visit</Link>}
           {booking.issue && <p className="font-medium text-amber-950">{booking.issue}</p>}
         </div>
 
@@ -151,15 +179,15 @@ export default function ServiceJobPage() {
           <h2 className="font-semibold">{booking.change_proposal.returnVisit ? 'Proposed return visit' : 'Proposed booking change'}</h2>
           {booking.proposedTime && <p>{formatServiceSlot(booking.proposedTime)}</p>}
           {booking.change_proposal.address && <p>{addressText(booking.change_proposal.address)}</p>}
-          {data.buyer ? <div className="flex gap-3">
+          {mayAnswerChange ? <div className="flex gap-3">
             <button className={button} disabled={busy} onClick={() => void perform({ action: 'accept_change' }, 'Booking change accepted.')}>Accept change</button>
             <button className="underline" disabled={busy} onClick={() => void perform({ action: 'decline_change' }, 'Booking change declined.')}>Decline</button>
-          </div> : <p>Awaiting customer confirmation.</p>}
+          </div> : <p>{booking.change_proposal.requestedBy === 'buyer' ? 'Awaiting provider confirmation.' : 'Awaiting customer confirmation.'}</p>}
         </section>}
 
-        {((data.seller && booking.status === 'scheduled' && !booking.before_photo) ||
+        {(((data.seller || data.buyer) && booking.status === 'scheduled' && !booking.before_photo && !booking.change_proposal) ||
           (data.staff && booking.status === 'review')) && <section className="space-y-3 rounded-xl border p-4">
-          <h2 className="font-semibold">{booking.status === 'review' ? 'Review booking' : 'Propose a booking change'}</h2>
+          <h2 className="font-semibold">{booking.status === 'review' ? 'Review booking' : data.buyer ? 'Request a booking change' : 'Propose a booking change'}</h2>
           {data.staff && booking.status === 'review' && <button className={button} disabled={busy}
             onClick={() => void perform({ action: 'staff_resume' }, 'Booking returned to its next confirmation step.')}>Resume booking</button>}
           <label className="grid gap-1">New appointment time
@@ -175,7 +203,7 @@ export default function ServiceJobPage() {
             }} />Propose a different service address</label>
             {changeAddress && <ServiceAddressInputs value={address} onChange={setAddress} />}
             <button className={button} disabled={busy || (!slotId && !proposedAddress) || (changeAddress && !proposedAddress)}
-              onClick={() => void perform({ action: 'propose', slotId, address: proposedAddress }, 'Change sent for customer confirmation.')}>Send proposal</button>
+              onClick={() => void perform({ action: 'propose', slotId, address: proposedAddress }, data.buyer ? 'Change sent to the provider.' : 'Change sent for customer confirmation.')}>Send proposal</button>
           </>}
           {booking.status === 'review' && <Link className="block underline" to="/support/ops">Open support and refund tools</Link>}
           {booking.status === 'review' && <button className={button} disabled={busy || !slotId}

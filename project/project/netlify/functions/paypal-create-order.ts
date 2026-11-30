@@ -1,3 +1,4 @@
+import { parseRestaurantWindow } from '../../shared/restaurantWindow';
 import { parseServiceAddress, parseServiceDetails, servicePricing, serviceUuid } from '../../shared/serviceBookings';
 import { DIGITAL_POLICY_VERSION } from '../../shared/digitalPolicy';
 import { extractAuthHeader } from './_lib/auth';
@@ -95,6 +96,7 @@ const PRODUCT_SELECT_COLUMNS = [
   'requires_shipping',
   'pickup_mode',
   'restaurant_special',
+  'restaurant_window',
   'service_details',
   'vendor_managed_stock',
   'pickup_state',
@@ -870,10 +872,14 @@ export const handler: Handler = async (event) => {
 
     const checkoutProducts = Array.from(productMap.values());
     const restaurantSpecial = checkoutProducts.some(product => product.restaurant_special === true);
+    const hasRestaurantWindow = restaurantSpecial && checkoutProducts.some(product => product.restaurant_window != null);
     let restaurantBuyerUserId: string | null = null;
     if (restaurantSpecial) {
       if (checkoutProducts.some(product => product.restaurant_special !== true)) {
         return json(400, { error: 'Check out restaurant specials separately from other items.' });
+      }
+      if (hasRestaurantWindow && checkoutProducts.some(product => !parseRestaurantWindow(product.restaurant_window))) {
+        return json(409, { error: 'Order specials from the same redemption window together.' });
       }
       const header = extractAuthHeader(event as any);
       if (!header) return json(401, { error: 'Sign in to buy a restaurant special.' });
@@ -1764,6 +1770,7 @@ export const handler: Handler = async (event) => {
     }
 
     const restaurantMeals = restaurantBuyerUserId ? computedItems.map(item => ({
+      productId: item.productId,
       title: item.name,
       quantity: item.quantity,
     })) : [];
@@ -1918,15 +1925,19 @@ export const handler: Handler = async (event) => {
     }
 
     if (restaurantBuyerUserId) {
-      const { error: specialError } = await supabaseAdmin.from('restaurant_special_orders').insert({
-        order_id: beezioOrderId,
-        buyer_user_id: restaurantBuyerUserId,
-        meals: restaurantMeals,
-      });
-      if (specialError) {
+      const result = hasRestaurantWindow
+        ? await supabaseAdmin.rpc('reserve_restaurant_window', {
+          p_order_id: beezioOrderId, p_buyer: restaurantBuyerUserId, p_meals: restaurantMeals,
+        })
+        : await supabaseAdmin.from('restaurant_special_orders').insert({
+          order_id: beezioOrderId, buyer_user_id: restaurantBuyerUserId, meals: restaurantMeals,
+        });
+      if (result.error || (hasRestaurantWindow && result.data !== true)) {
         await supabaseAdmin.from('order_items').delete().eq('order_id', beezioOrderId);
         await supabaseAdmin.from('orders').delete().eq('id', beezioOrderId);
-        return json(503, { error: 'Unable to prepare your meal vouchers. No payment was created.' });
+        return json(result.error ? 503 : 409, { error: result.error ?
+          'Unable to reserve your meals. No payment was created.' :
+          'The meal window or quantity is no longer available. No payment was created.' });
       }
     }
 

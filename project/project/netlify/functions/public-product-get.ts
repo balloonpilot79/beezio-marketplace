@@ -171,6 +171,7 @@ const handler: Handler = async (event) => {
       'requires_shipping',
       'is_digital',
       'restaurant_special',
+      'restaurant_window',
       'service_details',
       'track_inventory',
       'shipping_cost',

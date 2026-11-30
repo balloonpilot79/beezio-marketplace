@@ -1,3 +1,4 @@
+import { formatRestaurantWindow, type RestaurantWindow } from '../../shared/restaurantWindow';
 import type { ServiceDetails } from '../../shared/serviceBookings';
 import { useProductRemoval } from '../hooks/useProductRemoval';
 import { useSearchHead } from '../hooks/useSearchHead';
@@ -92,6 +93,7 @@ interface Product {
   requires_shipping?: boolean;
   is_digital?: boolean;
   restaurant_special?: boolean;
+  restaurant_window?: RestaurantWindow | null;
   service_details?: Pick<ServiceDetails, 'terms' | 'zipCodes'>;
   digital_download_instructions?: string;
   digital_return_policy_notice?: string;
@@ -129,6 +131,7 @@ const ProductDetailPage: React.FC = () => {
   const navigate = useNavigate();
   const { profile, user, hasRole, currentRole, userRoles } = useAuth();
   const { addToCart: addItemToCart, clearCart } = useCart();
+  const [mealAvailability, setMealAvailability] = useState<{ productId: string; remaining: number } | null>(null);
   const normalizeImageList = (value: unknown): string[] => {
     if (!Array.isArray(value)) return [];
     return value
@@ -203,6 +206,7 @@ const ProductDetailPage: React.FC = () => {
     'requires_shipping',
     'is_digital',
     'restaurant_special',
+    'restaurant_window',
     'service_details',
     'digital_download_instructions',
     'digital_return_policy_notice',
@@ -1491,6 +1495,20 @@ const ProductDetailPage: React.FC = () => {
     alert('Sample added to cart. Samples are final sale. Price includes platform + processing fees. No commissions on samples.');
   };
 
+  const restaurantProductId = product?.restaurant_window && product.restaurant_special ? product.id : '';
+  useEffect(() => {
+    if (!restaurantProductId) return;
+    let current = true;
+    void supabase.rpc('get_restaurant_special_availability', { p_product_id: restaurantProductId }).then(result => {
+      if (current && !result.error) setMealAvailability({
+        productId: restaurantProductId, remaining: Number(result.data?.remaining || 0),
+      });
+    });
+    return () => { current = false; };
+  }, [restaurantProductId]);
+  const currentMealCount = mealAvailability?.productId === restaurantProductId ? mealAvailability?.remaining : undefined;
+  const mealWindowUnavailable = currentMealCount === 0;
+
   const handleBuyNow = async () => {
     if (variantOptions.length > 1 && !selectedVariant) {
       alert('Please choose options (size/color/etc) before buying.');
@@ -1947,6 +1965,13 @@ const ProductDetailPage: React.FC = () => {
             <p className="my-2 whitespace-pre-wrap">{product.service_details.terms}</p>
             <p>ZIP codes served {product.service_details.zipCodes?.join(', ')}</p>
           </section>}
+          {product.restaurant_window && (
+            <section className="rounded-xl border bg-white p-4 text-sm">
+              <h2 className="font-semibold">Meal redemption window</h2>
+              <p>{formatRestaurantWindow(product.restaurant_window.startsAt, product.restaurant_window.endsAt)}</p>
+              {currentMealCount !== undefined && <p>{mealWindowUnavailable ? 'This window is unavailable.' : currentMealCount + ' meals available.'}</p>}
+            </section>
+          )}
           {!product.restaurant_special && !product.is_digital && !product.service_details && (
             <section className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700" aria-label="Shipping and returns">
               <h2 className="font-semibold text-gray-900">Shipping &amp; returns for this item</h2>
@@ -2106,7 +2131,7 @@ const ProductDetailPage: React.FC = () => {
 
                   <button
                     onClick={handleBuyNow}
-                    disabled={isOutOfStock}
+                    disabled={isOutOfStock || mealWindowUnavailable}
                     className={`w-full py-3 px-6 rounded-lg font-semibold transition-colors ${
                       isOutOfStock ? 'bg-gray-200 text-gray-500 cursor-not-allowed' : 'bg-gray-900 text-white hover:bg-gray-800'
                     }`}

@@ -1,0 +1,107 @@
+create or replace function public.service_booking_action(p_order_id uuid, p_actor uuid, p_action text, p_details jsonb)
+returns boolean language plpgsql security definer set search_path = '' as $$
+declare
+  b public.service_bookings%rowtype;
+  v_seller boolean;
+  v_buyer boolean;
+  v_may_answer boolean;
+  v_start timestamptz;
+  v_end timestamptz;
+  v_slot uuid;
+  v_distance numeric;
+begin
+  select * into b from public.service_bookings where order_id = p_order_id;
+  if not found then return false; end if;
+  perform pg_advisory_xact_lock(hashtextextended(b.seller_id::text, 683));
+  perform 1 from public.orders o where o.id = p_order_id
+    and lower(o.payment_status::text) in ('paid','completed')
+    and nullif(o.provider_capture_id, '') is not null
+    and coalesce(o.dispute_status::text, 'NONE') = 'NONE'
+    and coalesce(lower(o.status::text), '') !~ '(refund|cancel|revers|fail|denied)'
+    and not exists (select 1 from public.disputes d where d.order_id = o.id
+      and (d.status in ('open','investigating','awaiting_response') or coalesce(d.refund_amount, 0) > 0))
+  for update;
+  if not found then return false; end if;
+  select * into b from public.service_bookings where order_id = p_order_id for update;
+  select starts_at, ends_at into v_start, v_end from public.service_slots where id = b.slot_id;
+  v_seller := b.seller_id = p_actor or exists (
+    select 1 from public.profiles p where p.id = b.seller_id and p.user_id = p_actor
+  );
+
+  v_buyer := b.buyer_user_id = p_actor;
+  v_may_answer := case when b.change_proposal->>'requestedBy' = 'buyer' then v_seller else v_buyer end;
+
+  if p_action = 'propose' and (v_seller or v_buyer) and b.status = 'scheduled' and b.before_photo is null
+    and b.change_proposal is null
+    and (p_details ? 'slotId' or p_details ? 'address') then
+    if p_details ? 'slotId' and not exists (
+      select 1 from public.available_service_provider_slots(b.seller_id) s where s.id = (p_details->>'slotId')::uuid
+    ) then return false; end if;
+    update public.service_bookings set change_proposal = p_details || jsonb_build_object(
+      'requestedBy',case when v_buyer then 'buyer' else 'provider' end) where order_id = p_order_id;
+  elsif p_action = 'accept_change' and v_may_answer and b.change_proposal is not null
+    and ((b.status = 'scheduled' and b.before_photo is null)
+      or (b.status = 'review' and b.change_proposal->>'returnVisit' = 'true')) then
+    v_slot := (b.change_proposal->>'slotId')::uuid;
+    if v_slot is not null and not exists (
+      select 1 from public.available_service_provider_slots(b.seller_id) s where s.id = v_slot
+    ) then return false; end if;
+    if b.change_proposal->>'returnVisit' = 'true' then
+      update public.service_bookings set status = 'scheduled', slot_id = v_slot, before_photo = null,
+        after_photo = null, issue = null, change_proposal = null,
+        history = history || jsonb_build_array(jsonb_build_object('event','return_visit','at',clock_timestamp(),
+          'previousSlot',b.slot_id,'before',b.before_photo,'after',b.after_photo,'issue',b.issue)) where order_id = p_order_id;
+    else
+      update public.service_bookings set slot_id = coalesce(v_slot, slot_id),
+        service_address = coalesce(b.change_proposal->'address', service_address), change_proposal = null,
+        history = history || jsonb_build_array(jsonb_build_object('event','change_accepted','at',clock_timestamp(),
+          'previousSlot',b.slot_id,'previousAddress',b.service_address)) where order_id = p_order_id;
+    end if;
+  elsif p_action = 'decline_change' and v_may_answer and b.change_proposal is not null then
+    update public.service_bookings set change_proposal = null where order_id = p_order_id;
+  elsif p_action in ('before','after') and v_seller and b.status = 'scheduled'
+    and (b.change_proposal is null or b.before_photo is not null)
+    and clock_timestamp() >= v_start - interval '30 minutes'
+    and p_details ? 'path' then
+    if p_details ? 'position' and b.service_address ? 'position'
+      and (p_details->'position'->>'accuracy')::numeric <= 100
+      and (b.service_address->'position'->>'accuracy')::numeric <= 100 then
+      v_distance := 6371000 * acos(least(1, greatest(-1,
+        sin(radians((p_details->'position'->>'lat')::numeric)) *
+        sin(radians((b.service_address->'position'->>'lat')::numeric)) +
+        cos(radians((p_details->'position'->>'lat')::numeric)) *
+        cos(radians((b.service_address->'position'->>'lat')::numeric)) *
+        cos(radians((p_details->'position'->>'lng')::numeric - (b.service_address->'position'->>'lng')::numeric))
+      )));
+    end if;
+    p_details := (p_details - 'position') || jsonb_build_object('recordedAt', clock_timestamp(),
+      'location', case when v_distance > 200 then 'mismatch' when v_distance is not null then 'match' else 'unverified' end);
+    if p_action = 'before' and b.before_photo is null then
+      update public.service_bookings set before_photo = p_details where order_id = p_order_id;
+    elsif p_action = 'after' and b.before_photo is not null and b.after_photo is null then
+      update public.service_bookings set after_photo = p_details,
+        status = case when 'mismatch' in (b.before_photo->>'location', p_details->>'location') then 'review' else 'awaiting_customer' end,
+        issue = case when 'mismatch' in (b.before_photo->>'location', p_details->>'location') then 'Photo location requires staff review' end
+        where order_id = p_order_id;
+    else return false; end if;
+  elsif p_action = 'confirm' and b.buyer_user_id = p_actor and b.status = 'awaiting_customer'
+    and b.before_photo is not null and b.after_photo is not null then
+    update public.service_bookings set status = 'completed', completed_at = clock_timestamp() where order_id = p_order_id;
+  elsif p_action = 'report' and b.buyer_user_id = p_actor
+    and b.status in ('scheduled','awaiting_customer','review','completed')
+    and (p_details->>'issue' <> 'No-show' or clock_timestamp() >= v_end) then
+    update public.service_bookings set status = 'review', issue = concat_ws(': ', p_details->>'issue', nullif(p_details->>'notes','')) where order_id = p_order_id;
+  elsif p_action = 'staff_resume' and b.status = 'review' then
+    update public.service_bookings set status = case when b.before_photo is not null and b.after_photo is not null
+      then 'awaiting_customer' else 'scheduled' end, completed_at = null, issue = null, change_proposal = null where order_id = p_order_id;
+  elsif p_action = 'staff_revisit' and b.status = 'review' and b.completed_at is null then
+    v_slot := (p_details->>'slotId')::uuid;
+    if not exists (select 1 from public.available_service_provider_slots(b.seller_id) s where s.id = v_slot) then
+      return false;
+    end if;
+    update public.service_bookings set change_proposal = jsonb_build_object('slotId',v_slot,'returnVisit',true)
+      where order_id = p_order_id;
+  else return false; end if;
+  return true;
+end;
+$$;

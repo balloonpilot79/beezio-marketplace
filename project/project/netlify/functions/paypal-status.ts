@@ -15,11 +15,16 @@ export const handler: Handler = async () => {
     const webhookIdPresent = Boolean(String(process.env.PAYPAL_WEBHOOK_ID || '').trim());
 
     const configured = Boolean(clientId && clientSecretPresent);
+    const sandboxRef = process.env.BEEZIO_LOCAL_OFFERS_SANDBOX_DB_REF;
+    const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+    const isolatedSandbox = env === 'sandbox' && process.env.CONTEXT !== 'production' &&
+      Boolean(sandboxRef && sandboxRef !== 'jzciypbdqkuwrepbfipx' && supabaseUrl === 'https://' + sandboxRef + '.supabase.co');
 
     return json(200, {
       ok: enabled && configured,
       enabled,
       env,
+      ...(env === 'sandbox' ? { localOffersIsolatedSandbox: isolatedSandbox } : {}),
       baseUrl: await getPayPalBaseUrl(),
       configured: {
         clientId: Boolean(clientId),

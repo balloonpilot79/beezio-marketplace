@@ -414,6 +414,7 @@ const AppWorking: React.FC = () => {
       'products',
       'stores',
       'services',
+      'restaurant-specials',
       'about',
       'search',
       'product',
@@ -797,6 +798,7 @@ const AppWorking: React.FC = () => {
                     {paidServicesEnabled && <Route path="/business/services" element={<BusinessRoute><ManageServicesPage /></BusinessRoute>} />}
                     {paidServicesEnabled && <Route path="/admin/services" element={<BusinessRoute><ManageServicesPage /></BusinessRoute>} />}
                     {paidServicesEnabled && <Route path="/services" element={<LocalServicesPage />} />}
+                    {import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true' && <Route path="/restaurant-specials" element={<LocalServicesPage restaurant />} />}
                     <Route path="/business/products/add" element={<BusinessRoute><SellerProductFormPage /></BusinessRoute>} />
                     <Route path="/business/products/edit/:id" element={<BusinessRoute><ProductForm editMode={true} /></BusinessRoute>} />
                     <Route path="/business/:section" element={<BusinessRoute><Dashboard mode="business" /></BusinessRoute>} />

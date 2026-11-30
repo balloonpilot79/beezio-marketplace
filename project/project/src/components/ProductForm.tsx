@@ -1,3 +1,4 @@
+import { parseRestaurantWindow, toLocalWindowInput } from '../../shared/restaurantWindow';
 import { parseServiceDetails, serviceKinds, servicePricing, type ServiceFunding, type ServiceKind } from '../../shared/serviceBookings';
 import { uploadPrivateDigitalFile } from '../services/digitalUpload';
 import type { PickupMode } from '../../shared/vendorPickup';
@@ -249,6 +250,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
   };
   const pickupEnabled = import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true';
   const [isRestaurantSpecial, setIsRestaurantSpecial] = useState(restaurantPickup);
+  const [mealWindow, setMealWindow] = useState({ startsAt: '', endsAt: '', capacity: 1 });
   const [isService, setIsService] = useState(serviceOffer);
   const [serviceKind, setServiceKind] = useState<ServiceKind>('lawn_care');
   const [serviceFunding, setServiceFunding] = useState<ServiceFunding>('buyer_price');
@@ -500,6 +502,12 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
         if (!data) throw new Error('This product could not be loaded for editing.');
         if (!cancelled) {
           setIsRestaurantSpecial(data.restaurant_special === true);
+          const savedMealWindow = parseRestaurantWindow(data.restaurant_window);
+          if (savedMealWindow) setMealWindow({
+            startsAt: toLocalWindowInput(savedMealWindow.startsAt),
+            endsAt: toLocalWindowInput(savedMealWindow.endsAt),
+            capacity: savedMealWindow.capacity,
+          });
           const savedService = parseServiceDetails(data.service_details);
           setIsService(Boolean(data.service_details));
           if (savedService) {
@@ -1253,8 +1261,13 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
       abortSubmit('Enter the pickup location’s two-letter state and five-digit ZIP code.');
       return;
     }
+    const restaurantWindow = isRestaurantSpecial ? parseRestaurantWindow(mealWindow) : null;
+    if (isRestaurantSpecial && (!restaurantWindow || Date.parse(restaurantWindow.endsAt) <= Date.now())) {
+      abortSubmit('Choose a redemption window ending in the future and a meal limit between 1 and 1,000.');
+      return;
+    }
     const pickupDetails = pickupEnabled ? {
-      ...(isRestaurantSpecial ? { restaurant_special: true } : {}),
+      ...(isRestaurantSpecial ? { restaurant_special: true, restaurant_window: restaurantWindow } : {}),
       pickup_mode: effectivePickupMode,
       pickup_state: effectivePickupMode === 'shipping' ? null : pickupState,
       pickup_zip: effectivePickupMode === 'shipping' ? null : pickupZip,
@@ -1458,8 +1471,8 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
             category: normalizedCategoryName,
             category_id: normalizedCategoryId,
             ...(!managedStock && {
-              stock_quantity: formData.stock_quantity,
-              total_inventory: Number.isFinite(formData.stock_quantity) ? formData.stock_quantity : null,
+              stock_quantity: restaurantWindow?.capacity ?? formData.stock_quantity,
+              total_inventory: restaurantWindow?.capacity ?? (Number.isFinite(formData.stock_quantity) ? formData.stock_quantity : null),
             }),
             is_subscription: formData.is_subscription,
             subscription_interval: formData.is_subscription ? formData.subscription_interval : null,
@@ -1600,7 +1613,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
             tags: mergedTags,
             category: normalizedCategoryName,
             category_id: normalizedCategoryId,
-            stock_quantity: formData.stock_quantity,
+            stock_quantity: restaurantWindow?.capacity ?? formData.stock_quantity,
             is_subscription: formData.is_subscription,
             subscription_interval: formData.is_subscription ? formData.subscription_interval : null,
             seller_amount: pricingBreakdown.sellerAmount,
@@ -1798,6 +1811,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
       window.scrollTo({ top: 0, behavior: 'smooth' });
 
       if (addAnother) {
+        setMealWindow({ startsAt: '', endsAt: '', capacity: 1 });
         setPickupMode(restaurantPickup ? 'pickup' : 'shipping');
         setPickupState('');
         setPickupZip('');
@@ -2236,6 +2250,21 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
                   <option value="both">Shipping or local pickup</option>
                 </select>
               </label>}
+              {isRestaurantSpecial && <div className="grid gap-3 sm:grid-cols-2">
+                <label className="grid gap-1">Redemption starts
+                  <input required type="datetime-local" value={mealWindow.startsAt} className="rounded border p-2"
+                    onChange={e => setMealWindow(current => ({ ...current, startsAt: e.target.value }))} />
+                </label>
+                <label className="grid gap-1">Redemption ends
+                  <input required type="datetime-local" value={mealWindow.endsAt} className="rounded border p-2"
+                    onChange={e => setMealWindow(current => ({ ...current, endsAt: e.target.value }))} />
+                </label>
+                <label className="grid gap-1">Maximum meals for this window
+                  <input required type="number" min={1} max={1000} value={mealWindow.capacity} className="rounded border p-2"
+                    onChange={e => setMealWindow(current => ({ ...current, capacity: Number(e.target.value) }))} />
+                </label>
+                <p className="text-sm text-slate-600">Times use your device’s time zone. Add another special for a different redemption window.</p>
+              </div>}
               {pickupMode !== 'shipping' && <>
                 <label>Pickup state <input value={pickupState} maxLength={2} className="rounded border p-2"
                   onChange={(event) => setPickupState(event.target.value.toUpperCase().trim())} /></label>

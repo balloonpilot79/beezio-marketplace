@@ -3,12 +3,14 @@ import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 import { supabase } from '../lib/supabase';
 
-type Voucher = { status: 'ready' | 'redeemed' | 'already_redeemed' | 'unavailable'; title?: string; remaining?: number };
+type Voucher = { status: 'ready' | 'redeemed' | 'already_redeemed' | 'unavailable' | 'too_early' | 'window_ended'; title?: string; remaining?: number };
 const signInVoucherKey = 'beezio-restaurant-voucher';
 const isVoucherCode = (code: string) => /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(code);
 
 const messages: Record<Voucher['status'], string> = {
   ready: 'Ready to redeem',
+  too_early: 'The redemption window has not started.',
+  window_ended: 'The redemption window has ended.',
   redeemed: 'Meal redeemed',
   already_redeemed: 'Already redeemed',
   unavailable: 'Voucher unavailable for this account or order',

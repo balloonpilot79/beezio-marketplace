@@ -75,6 +75,7 @@ export function buildOrderConfirmationEmail(params: {
   shipping: number;
   tax: number;
   total: number;
+  localFulfillment?: 'service' | 'restaurant';
 }) {
   const currency = String(params.currency || 'USD').toUpperCase();
   const buyerName = String(params.buyerName || 'there').trim();
@@ -89,7 +90,13 @@ export function buildOrderConfirmationEmail(params: {
     )
     .join('');
 
-  const orderUrl = siteUrl ? `${siteUrl}/dashboard` : '#';
+  const orderUrl = params.localFulfillment === 'service'
+    ? (siteUrl || 'https://beezio.co') + '/orders/service/' + encodeURIComponent(orderId)
+    : params.localFulfillment === 'restaurant'
+      ? (siteUrl || 'https://beezio.co') + '/order-confirmation?order=' + encodeURIComponent(orderId)
+      : siteUrl ? `${siteUrl}/dashboard` : '#';
+  const orderLink = params.localFulfillment === 'service' ? 'View appointment and add reminders' :
+    params.localFulfillment === 'restaurant' ? 'View redemption time and meal vouchers' : 'View order dashboard';
   const subject = `Beezio order confirmed: ${orderId}`;
   const html = `
     <div style="font-family:Arial,sans-serif;max-width:640px;margin:0 auto;padding:20px;">
@@ -102,7 +109,7 @@ export function buildOrderConfirmationEmail(params: {
         <tr><td>Tax</td><td style="text-align:right;">${money(params.tax, currency)}</td></tr>
         <tr><td><strong>Total</strong></td><td style="text-align:right;"><strong>${money(params.total, currency)}</strong></td></tr>
       </table>
-      <p style="margin:18px 0 0;"><a href="${escapeHtml(orderUrl)}">View order dashboard</a></p>
+      <p style="margin:18px 0 0;"><a href="${escapeHtml(orderUrl)}">${escapeHtml(orderLink)}</a></p>
     </div>
   `;
   return { subject, html };

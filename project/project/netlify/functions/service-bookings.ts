@@ -1,3 +1,4 @@
+import { parseRestaurantWindow } from '../../shared/restaurantWindow';
 import { resolvePaidLocalOfferTax } from './_lib/salesTax';
 import { sendTransactionalEmail } from './_lib/email';
 import { dispatchOwnerAlerts } from './_lib/owner-alerts';
@@ -10,7 +11,7 @@ import { parseServiceAddress, parseServiceDetails, parseServicePosition, service
 import { randomUUID } from 'node:crypto';
 
 const bucket = 'service-booking-photos';
-const productFields = 'id,seller_id,title,description,is_active,affiliate_enabled,service_details,restaurant_special,pickup_zip,pickup_state';
+const productFields = 'id,seller_id,title,description,is_active,affiliate_enabled,service_details,restaurant_special,restaurant_window,pickup_zip,pickup_state';
 const bookingFields = 'order_id,product_id,seller_id,buyer_user_id,slot_id,service_address,offer_snapshot,status,before_photo,after_photo,change_proposal,issue,completed_at,service_slots(id,starts_at,ends_at)';
 const reply = (status: number, body: unknown) => json(status, body, { 'Cache-Control': 'private, no-store' });
 const verify = (error: { message: string } | null) => {
@@ -80,6 +81,10 @@ export const handler: Handler = async event => {
         if (body.businessVerified !== true) return reply(400, { error: 'Confirm the business representative and phone before approving.' });
         const details = parseServiceDetails(product.service_details);
         if (!product.restaurant_special && !details) return reply(409, { error: 'The service pricing, terms, or coverage needs correction.' });
+        const mealWindow = parseRestaurantWindow(product.restaurant_window);
+        if (product.restaurant_special && (!mealWindow || Date.parse(mealWindow.endsAt) <= Date.now())) {
+          return reply(409, { error: 'Set a current redemption window and meal limit before approving.' });
+        }
         if (product.restaurant_special && (!product.description?.trim() || !product.pickup_zip || !product.pickup_state)) {
           return reply(409, { error: 'Add the meal details, redemption terms, and restaurant location before approving.' });
         }
@@ -108,16 +113,22 @@ export const handler: Handler = async event => {
       }
       if (mode !== 'manage') return reply(400, { error: 'Unknown service action.' });
       if (body.action === 'add_slot') {
-        const start = Date.parse(body.startsAt);
-        const end = Date.parse(body.endsAt);
-        if (!Number.isFinite(start) || !Number.isFinite(end) || start <= Date.now() ||
-            end <= start || end - start > 12 * 60 * 60 * 1000) {
-          return reply(400, { error: 'Enter a future appointment with an end time less than 12 hours after it starts.' });
+        const requested = Array.isArray(body.slots) ? body.slots : [body];
+        if (!requested.length || requested.length > 12) return reply(400, { error: 'Enter between 1 and 12 appointment times.' });
+        const slots: Array<{ seller_id: string; starts_at: string; ends_at: string }> = [];
+        for (const item of requested) {
+          const start = typeof item?.startsAt === 'string' ? Date.parse(item.startsAt) : NaN;
+          const end = typeof item?.endsAt === 'string' ? Date.parse(item.endsAt) : NaN;
+          if (!Number.isFinite(start) || !Number.isFinite(end) || start <= Date.now() ||
+              end <= start || end - start > 12 * 60 * 60 * 1000) {
+            return reply(400, { error: 'Enter future appointments with an end time within 12 hours of the start.' });
+          }
+          slots.push({ seller_id: product.seller_id, starts_at: new Date(start).toISOString(), ends_at: new Date(end).toISOString() });
         }
-        const { error } = await db.from('service_slots').upsert({
-          seller_id: product.seller_id, starts_at: new Date(start).toISOString(), ends_at: new Date(end).toISOString(),
-        }, { onConflict: 'seller_id,starts_at', ignoreDuplicates: true }).select('id').single();
-        if (error) return reply(409, { error: 'A slot already starts at that time. Choose a different start time.' });
+        const { data, error } = await db.from('service_slots')
+          .upsert(slots, { onConflict: 'seller_id,starts_at', ignoreDuplicates: true }).select('id');
+        verify(error);
+        if (!data?.length) return reply(409, { error: 'Those times already exist. Choose a different start time.' });
         return reply(200, { ok: true });
       }
       if (body.action === 'close_slot' && serviceUuid(body.slotId)) {
@@ -147,7 +158,7 @@ export const handler: Handler = async event => {
       };
       const [before, after, times] = await Promise.all([
         signedPhoto(booking.before_photo), signedPhoto(booking.after_photo),
-        seller || staff ? db.rpc('available_service_provider_slots', { p_seller_id: booking.seller_id })
+        seller || buyer || staff ? db.rpc('available_service_provider_slots', { p_seller_id: booking.seller_id })
           : Promise.resolve({ data: [], error: null }),
       ]);
       verify(times.error);
@@ -165,7 +176,7 @@ export const handler: Handler = async event => {
       }
       return reply(200, { booking: { ...visible, service_address: address, before_photo: before, after_photo: after,
         offer_snapshot: publicOffer, proposedTime, change_proposal: visible.change_proposal ?
-          { slotId: proposedSlot, returnVisit: Boolean(visible.change_proposal.returnVisit), address: proposedAddress ? displayProposedAddress : undefined } : null }, buyer, seller, staff, slots: times.data });
+          { slotId: proposedSlot, requestedBy: visible.change_proposal.requestedBy || 'provider', returnVisit: Boolean(visible.change_proposal.returnVisit), address: proposedAddress ? displayProposedAddress : undefined } : null }, buyer, seller, staff, slots: times.data });
     }
 
     const action = body.action;
@@ -210,7 +221,12 @@ export const handler: Handler = async event => {
       const subject = action === 'after' ? 'Beezio service photos are ready' :
         action === 'propose' ? 'Review a change to your Beezio appointment' : 'Review a proposed Beezio return visit';
       try {
-        const { data } = await db.auth.admin.getUserById(booking.buyer_user_id);
+        let recipient = booking.buyer_user_id;
+        if (action === 'propose' && buyer) {
+          const { data: sellerProfile } = await db.from('profiles').select('user_id').eq('id', booking.seller_id).maybeSingle();
+          recipient = sellerProfile?.user_id || booking.seller_id;
+        }
+        const { data } = await db.auth.admin.getUserById(recipient);
         if (data.user?.email) await sendTransactionalEmail({ to: data.user.email, subject,
           html: '<p>Sign in to view the latest update on your service order.</p><p><a href="https://beezio.co/orders/service/' +
             orderId + '">View your service order</a></p>',

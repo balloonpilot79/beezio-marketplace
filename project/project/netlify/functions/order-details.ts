@@ -248,6 +248,10 @@ export const handler: Handler = async (event) => {
       await supabaseAdmin.from('restaurant_special_orders').select('order_id')
         .eq('order_id', orderRow.id).eq('buyer_user_id', user.id).maybeSingle() : { data: null };
 
+    const { data: restaurantWindow } = restaurantOrder ?
+      await supabaseAdmin.from('restaurant_window_reservations').select('starts_at,ends_at')
+        .eq('order_id', orderRow.id).limit(1).maybeSingle() : { data: null };
+
     const rawItems = (itemsResult.data as any[]) || [];
     const productIds = rawItems.map((item) => String(item?.product_id || '').trim()).filter(Boolean);
     const variantIds = rawItems.map((item) => String(item?.variant_id || '').trim()).filter(Boolean);
@@ -483,6 +487,7 @@ export const handler: Handler = async (event) => {
         shipping_address: orderRow.shipping_address || null,
         fulfillment_method: rawItems.length > 0 && rawItems.every(item => productById.get(String(item.product_id))?.is_digital === true) ? 'digital' : orderRow.fulfillment_method || 'shipping',
         restaurant_special: Boolean(restaurantOrder),
+        restaurant_window: restaurantWindow,
         pickup_location: orderRow.pickup_location || null,
         picked_up_at: orderRow.picked_up_at || null,
         tracking_number: String(orderRow.tracking_number || '').trim() || null,
