@@ -85,6 +85,7 @@ const ShippingPage = lazy(() => import('./pages/ShippingPage'));
 const SellerProductFormPage = lazy(() => import('./pages/SellerProductFormPage'));
 const ProfileCompletion = lazy(() => import('./components/ProfileCompletion'));
 const AffiliateGuide = lazy(() => import('./pages/AffiliateGuide'));
+const BusinessLaunchAdminPage = lazy(() => import('./pages/BusinessLaunchAdminPage'));
 const DirectDealsPage = lazy(() => import('./pages/DirectDealsPage'));
 const StoresPage = lazy(() => import('./pages/StoresPage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
@@ -799,7 +800,7 @@ const AppWorking: React.FC = () => {
                     <Route path="/business/invites" element={<BusinessRoute><InfluencerToolsPage /></BusinessRoute>} />
                     <Route path="/business" element={<BusinessRoute><Dashboard mode="business" /></BusinessRoute>} />
                     {paidServicesEnabled && <Route path="/business/services" element={<BusinessRoute><ManageServicesPage /></BusinessRoute>} />}
-                    {paidServicesEnabled && <Route path="/admin/services" element={<BusinessRoute><ManageServicesPage /></BusinessRoute>} />}
+                    {paidServicesEnabled && <Route path="/admin/services" element={<AdminRoute><ManageServicesPage /></AdminRoute>} />}
                     {paidServicesEnabled && <Route path="/services" element={<LocalServicesPage />} />}
                     {import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true' && <Route path="/restaurant-specials" element={<LocalServicesPage restaurant />} />}
                     <Route path="/business/products/add" element={<BusinessRoute><SellerProductFormPage /></BusinessRoute>} />
@@ -872,6 +873,7 @@ const AppWorking: React.FC = () => {
                     <Route path="/admin/payouts" element={<AdminRoute><AdminPayoutsQueuePage /></AdminRoute>} />
                     <Route path="/admin/users" element={<AdminRoute><AdminUsersPage /></AdminRoute>} />
                     <Route path="/admin/recruiting" element={<AdminRoute><AdminRecruitingAgentsPage /></AdminRoute>} />
+                    <Route path="/admin/business-launch" element={<AdminRoute><BusinessLaunchAdminPage /></AdminRoute>} />
                     <Route path="/admin/settings" element={<AdminRoute><PlatformSettings /></AdminRoute>} />
                     <Route path="/admin/messaging-smoke" element={<AdminRoute><MessagingSmokeTestPage /></AdminRoute>} />
                     <Route path="/support/ops" element={<SupportRoute><SupportOperationsPage /></SupportRoute>} />

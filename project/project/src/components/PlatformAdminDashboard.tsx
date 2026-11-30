@@ -1882,6 +1882,10 @@ export default function PlatformAdminDashboard() {
                     <div className="text-sm font-semibold text-sky-900">Support Workspace</div>
                     <div className="mt-1 text-sm text-sky-800">Separate support login area for disputes, customer service, and live support handling.</div>
                   </Link>
+                  <Link to="/admin/business-launch" className="rounded-xl border border-slate-200 bg-slate-50 p-4 transition hover:bg-slate-100">
+                    <div className="text-sm font-semibold text-slate-900">Business launch controls</div>
+                    <p className="mt-1 text-sm text-slate-700">Ticket seller verification and draft premium feature pricing.</p>
+                  </Link>
                   <Link to="/admin/settings" className="rounded-xl border border-slate-200 bg-slate-50 p-4 transition hover:border-slate-300 hover:bg-slate-100/80">
                     <div className="text-sm font-semibold text-slate-900">Platform Settings</div>
                     <div className="mt-1 text-sm text-slate-700">Operational settings, compliance controls, and internal platform configuration.</div>
