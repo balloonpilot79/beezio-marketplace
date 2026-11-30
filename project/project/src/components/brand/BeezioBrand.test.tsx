@@ -48,10 +48,12 @@ describe("Beezio public message and account boundaries", () => {
       "shopper",
     ]);
     const html = render(<HomePageBZO />);
-    expect(html).toContain("Discover products from <span>Beezio shops.</span>");
-    expect(html.indexOf("Shop the Marketplace")).toBeLessThan(html.indexOf("Start Your Free Store"));
+    expect(html).toContain("Beezio Marketplace <span>and Directory</span>");
+    expect(html.indexOf("Shop the Marketplace")).toBeLessThan(html.indexOf("Start Your Free Business Page"));
     expect(html).toContain('href="/ambassadors"');
-    expect(html).toContain("Start Your Free Store");
+    expect(html).toContain('href="/stores"');
+    expect(html).toContain("Browse the Directory");
+    expect(html).toContain("Start Your Free Business Page");
     expect(html).toContain("No seller fees. No listing fees or monthly subscriptions.");
     expect(html.indexOf('id="shop"')).toBeLessThan(html.indexOf('id="start"'));
     expect(html).toContain('href="/signup?intent=sell"');
