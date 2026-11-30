@@ -117,8 +117,8 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, mode: initialMod
   // An existing session should not prompt for credentials again.
   useEffect(() => {
     if (!isOpen || presentation !== 'page' || !user || authLoading || loading) return;
-    navigate(resolvePostAuthTarget(isBuyerAudience ? '/account' : '/business'), { replace: true });
-  }, [isOpen, presentation, user, authLoading, loading, isBuyerAudience, navigate, returnTo, ignoreReturnTo]);
+    navigate(resolvePostAuthTarget(mode === 'login' ? '/' : isBuyerAudience ? '/account' : '/business'), { replace: true });
+  }, [isOpen, presentation, user, authLoading, loading, isBuyerAudience, mode, navigate, returnTo, ignoreReturnTo]);
 
   // Reset form state when modal opens/closes
   useEffect(() => {
@@ -304,13 +304,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, mode: initialMod
           // Page forms navigate directly; closing a page also navigates home.
           if (presentation === 'modal') onClose();
 
-          if (isBuyerAudience) {
-            navigate(resolvePostAuthTarget('/account'));
-            setLoading(false);
-            return;
-          }
-
-          navigate(resolvePostAuthTarget('/business'));
+          navigate(resolvePostAuthTarget('/'));
         } else {
           console.warn('Sign in returned no user/session.');
           setError('Sign in failed. Please check your credentials and try again.');

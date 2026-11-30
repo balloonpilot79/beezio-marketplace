@@ -505,7 +505,7 @@ const StoreCustomization: React.FC<{ userId: string; role: 'seller' | 'affiliate
   };
 
   const directoryListing = storeSettings.layout_config?.business_directory || {
-    enabled: false, category: '', city: '', state: '', phone: '',
+    enabled: false, category: '', city: '', state: '', phone: '', zip: '', serviceZips: '',
   };
   const updateDirectoryListing = (changes: Partial<BusinessDirectoryListing>) => {
     handleLayoutChange('business_directory', { ...directoryListing, ...changes });
@@ -859,6 +859,14 @@ const StoreCustomization: React.FC<{ userId: string; role: 'seller' | 'affiliate
                         <label>State
                           <input className="block w-full rounded border p-2" value={directoryListing.state} maxLength={2}
                             onChange={event => updateDirectoryListing({ state: event.target.value.toUpperCase() })} />
+                        </label>
+                        <label>Business ZIP code (optional)
+                          <input className="block w-full rounded border p-2" inputMode="numeric" value={directoryListing.zip || ''}
+                            maxLength={5} onChange={event => updateDirectoryListing({ zip: event.target.value.replace(/\D/g, '') })} />
+                        </label>
+                        <label>ZIP codes you travel to for services (optional)
+                          <input className="block w-full rounded border p-2" placeholder="52501, 52530" value={directoryListing.serviceZips || ''}
+                            maxLength={1200} onChange={event => updateDirectoryListing({ serviceZips: event.target.value })} />
                         </label>
                         <label>Public business phone (optional)
                           <input type="tel" className="block w-full rounded border p-2" value={directoryListing.phone} maxLength={24}

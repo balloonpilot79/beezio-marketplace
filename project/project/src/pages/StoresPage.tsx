@@ -1,25 +1,40 @@
 import React, { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowRight, Search, Store } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ArrowRight, MapPin, Search, Store } from 'lucide-react';
 import PublicLayout from '../components/layout/PublicLayout';
 
 import { trackBusinessDirectoryEvent } from '../lib/businessDirectoryAnalytics';
 import { usePublicStores } from '../hooks/usePublicStores';
+import { useAuth } from '../contexts/AuthContextMultiRole';
+import { useDirectoryCoordinates } from '../hooks/useDirectoryCoordinates';
+import { directoryPriority, readDirectoryLocation } from '../utils/directoryLocation';
 
 const StoresPage: React.FC = () => {
   const { stores, loading, error, retry } = usePublicStores();
   const [query, setQuery] = useState('');
+  const [category, setCategory] = useState('');
+  const [params] = useSearchParams();
+  const { profile, user } = useAuth();
+  const location = readDirectoryLocation(params, user ? profile : null);
+  const coordinates = useDirectoryCoordinates(Boolean(location?.zip && stores.some(store => store.directory?.zip)));
+  const areaName = location ? location.city ? `${location.city}, ${location.state}` : location.state : '';
+  const categories = [...new Set(stores.filter(store => directoryPriority(store.directory, location, coordinates).rank < 3 || !location)
+    .map(store => store.directory?.category).filter((name): name is string => Boolean(name)))].sort();
   const visibleStores = useMemo(() => stores.filter(store => {
+    if (category && store.directory?.category !== category) return false;
     const terms = query.toLowerCase().trim().split(/[\s,]+/);
     const directory = store.directory;
     const searchable = [store.name, directory?.category, directory?.city, directory?.state].join(' ').toLowerCase();
     return terms.every(term => searchable.includes(term));
-  }), [stores, query]);
+  }).map(store => ({ store, ...directoryPriority(store.directory, location, coordinates) }))
+    .sort((a, b) => a.rank - b.rank || a.distance - b.distance)
+    .map(item => item.store), [stores, query, category, location?.city, location?.state, location?.zip, coordinates]);
   return (
     <PublicLayout>
       <header className="max-w-2xl">
-        <p className="bz-eyebrow">Discover Beezio businesses</p>
-        <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-5xl">Business Directory</h1>
+        {areaName && <p className="bz-eyebrow flex items-center gap-2"><MapPin className="h-4 w-4" aria-hidden="true" /> {areaName}</p>}
+        <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-5xl">{location?.city ? `${location.city} Business Directory` : 'Business Directory'}</h1>
+        {areaName && <Link to="/" className="bz-text-link mt-3">Choose another area</Link>}
         <p className="mt-5 leading-7 text-slate-600">Search by business name, category, city, or state. Visit business pages to shop or contact a local provider.</p>
       </header>
       <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -29,10 +44,25 @@ const StoresPage: React.FC = () => {
         </label>
         <Link to="/signup?intent=sell" className="bz-text-link">Start your free business page <ArrowRight className="h-4 w-4" /></Link>
       </div>
+      {categories.length > 0 && (
+        <div aria-label="Business categories" className="mt-4 flex flex-wrap gap-2">
+          {['', ...categories].map(name => (
+            <button type="button" key={name} aria-pressed={category === name}
+              className={`rounded-full border px-4 py-2 text-sm ${category === name ? 'border-amber-500 bg-amber-100 font-semibold' : 'border-slate-300 bg-white'}`}
+              onClick={() => setCategory(name)}>{name || 'All categories'}</button>
+          ))}
+        </div>
+      )}
       {loading ? <p className="mt-8 text-slate-600" role="status">Loading stores…</p> : error ? (
         <div className="bz-panel mt-8 p-6" role="alert"><p>We couldn’t load the stores right now.</p><button className="bz-button bz-button-gold mt-4" onClick={retry}>Try again</button></div>
       ) : (
         <>
+          {areaName && !query.trim() && !category && !visibleStores.some(store => directoryPriority(store.directory, location, coordinates).rank === 0) && (
+            <div className="bz-panel mt-6 p-5">
+              <p>Listings for {areaName} are getting started. Browse other businesses below.</p>
+              <Link to="/signup?intent=sell" className="bz-text-link mt-2">Add your local business</Link>
+            </div>
+          )}
           <p className="mt-6 text-sm text-slate-500">{visibleStores.length} {visibleStores.length === 1 ? 'store' : 'stores'}</p>
           <div className="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {visibleStores.map(store => (

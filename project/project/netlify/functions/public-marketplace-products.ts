@@ -1,3 +1,4 @@
+import { readBusinessDirectoryListing } from '../../shared/businessDirectoryListing';
 import { buildPublicStoreDirectory } from '../../shared/publicStoreDirectory';
 import { getProductShipping } from '../../shared/productShipping';
 import { isPublicMarketplaceProduct } from '../../shared/publicProductVisibility';
@@ -191,7 +192,7 @@ const handler: Handler = async (event) => {
         ? supabaseAdmin.from('profiles').select('id,full_name,location').in('id', sellerIds.slice(0, 500))
         : { data: [] },
       sellerIds.length
-        ? supabaseAdmin.from('store_settings').select('seller_id,store_name,subdomain').in('seller_id', sellerIds.slice(0, 500))
+        ? supabaseAdmin.from('store_settings').select('seller_id,store_name,subdomain,layout_config').in('seller_id', sellerIds.slice(0, 500))
         : { data: [] },
       productIds.length
         ? supabaseAdmin.from('storefront_products').select('product_id,storefront_id').in('product_id', productIds.slice(0, 500))
@@ -264,6 +265,9 @@ const handler: Handler = async (event) => {
       const houseStorefront = getOwnedProductStorefront(productStorefronts, raw?.seller_id);
       const publicSellerName = getPublicSellerName(sellerMeta.full_name, sellerSettingsById.get(text(raw?.seller_id)), houseStorefront);
 
+      const directory = homeView
+        ? readBusinessDirectoryListing(sellerSettingsById.get(text(raw.seller_id))?.layout_config?.business_directory)
+        : null;
       const rating = verifiedRatings.get(raw.id);
       const publicRow: any = sanitizeSupplyLineProduct({
         ...priced,
@@ -278,6 +282,7 @@ const handler: Handler = async (event) => {
         category_slug: text(categoryMeta.slug) || null,
         category_parent_id: categoryMeta.parent_id || null,
         storefront_slug: houseStorefront?.slug || null,
+        ...(directory ? { business_location: { city: directory.city, state: directory.state, zip: directory.zip } } : {}),
         profiles: {
           full_name: publicSellerName,
           location: sellerMeta.location,

@@ -4,6 +4,8 @@ export type BusinessDirectoryListing = {
   city: string;
   state: string;
   phone: string;
+  zip?: string;
+  serviceZips?: string;
 };
 
 export function readBusinessDirectoryListing(value: unknown): BusinessDirectoryListing | null {
@@ -16,5 +18,8 @@ export function readBusinessDirectoryListing(value: unknown): BusinessDirectoryL
   const state = clean(listing.state, 2).toUpperCase();
   const phone = clean(listing.phone, 24).replace(/\D/g, '');
   if (!category || !city || !/^[A-Z]{2}$/.test(state) || (phone && !/^(1)?\d{10}$/.test(phone))) return null;
-  return { enabled: true, category, city, state, phone };
+  const rawZip = clean(listing.zip, 5);
+  const zip = /^\d{5}$/.test(rawZip) ? rawZip : '';
+  const serviceZips = Array.from(new Set(clean(listing.serviceZips, 1200).split(/[\s,]+/).filter(part => /^\d{5}$/.test(part)))).join(',');
+  return { enabled: true, category, city, state, phone, ...(zip ? { zip } : {}), ...(serviceZips ? { serviceZips } : {}) };
 }

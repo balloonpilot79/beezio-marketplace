@@ -5,6 +5,7 @@ import {
   Globe,
   Package,
   Store,
+  MapPin,
 } from "lucide-react";
 import { pricingExplanation } from "../components/brand/BeezioBrand";
 import { orderDiscoveryProducts, rotateCatalog } from "../utils/catalogRotation";
@@ -13,6 +14,9 @@ import { fetchMarketplaceCatalog } from "../utils/marketplaceCatalog";
 import { prepareHomeProducts, type HomeProduct } from "../utils/homeCatalog";
 import { usePublicStores } from "../hooks/usePublicStores";
 import { withRecruitCode } from "../utils/referralSharing";
+import { useAuth } from "../contexts/AuthContextMultiRole";
+import { useDirectoryCoordinates } from "../hooks/useDirectoryCoordinates";
+import { directoryLocationPath, directoryPriority, readDirectoryLocation } from "../utils/directoryLocation";
 import "../styles/beezio-home.css";
 
 const money = (amount: number) =>
@@ -68,7 +72,26 @@ const paths = [
 ];
 
 export default function HomePageBZO() {
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  const { user, profile } = useAuth();
+  const location = readDirectoryLocation(params, user ? profile : null);
+  const [locationError, setLocationError] = useState(false);
+  const changeLocation = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const next = new URLSearchParams(params);
+    next.set('city', String(form.get('city') || '').trim());
+    next.set('state', String(form.get('state') || '').trim());
+    const zip = String(form.get('zip') || '').trim();
+    if (zip) next.set('zip', zip);
+    else next.delete('zip');
+    if (!readDirectoryLocation(next)) {
+      setLocationError(true);
+      return;
+    }
+    setLocationError(false);
+    setParams(next);
+  };
   const recruit = params.get("recruit") || params.get("influencer") || params.get("ic");
   const { stores, loading: storesLoading } = usePublicStores();
   const [products, setProducts] = useState<HomeProduct[]>([]);
@@ -114,7 +137,24 @@ export default function HomePageBZO() {
     [availableProducts, visit],
   );
   const discovery = useMemo(() => orderDiscoveryProducts(availableProducts, visit), [availableProducts, visit]);
-  const spotlight = useMemo(() => discovery.slice(0, 4), [discovery]);
+  const coordinates = useDirectoryCoordinates(Boolean(location?.zip && (
+    discovery.some(product => product.businessLocation?.zip) || stores.some(store => store.directory?.zip)
+  )));
+  const nearbyBusinesses = stores
+    .map(store => ({ store, ...directoryPriority(store.directory, location, coordinates) }))
+    .filter(item => item.rank < 3)
+    .sort((a, b) => a.rank - b.rank || a.distance - b.distance)
+    .slice(0, 4);
+  const regionalProducts = discovery
+    .map(product => ({ product, ...directoryPriority(product.businessLocation, location, coordinates) }))
+    .filter(item => item.rank < 3)
+    .sort((a, b) => a.rank - b.rank || a.distance - b.distance);
+  const shelves = [
+    { title: location?.city ? `Products from ${location.city}` : "Local products", rank: 0 },
+    { title: "Products from nearby towns", rank: 1 },
+    { title: `More products from ${location?.state || "your state"}`, rank: 2 },
+  ];
+  const spotlight = location ? [] : discovery.slice(0, 4);
   const selected = useMemo(() => {
     if (category !== "All") {
       return orderDiscoveryProducts(availableProducts.filter((product) => product.category === category), visit);
@@ -135,19 +175,34 @@ export default function HomePageBZO() {
           <div className="hm-hero-copy">
             <h1>Beezio Marketplace <span>and Directory</span></h1>
             <p className="hm-hero-description">
-              Find independent businesses and shop products from Beezio sellers.
+              Find services close to home, browse local businesses, and discover products from Beezio sellers.
             </p>
             <div className="hm-actions">
               <Link to="/marketplace" className="bz-button bz-button-gold">
                 Shop the Marketplace <ArrowRight size={17} aria-hidden="true" />
               </Link>
             </div>
+            <form className="mt-5 space-y-2" onSubmit={changeLocation}
+              key={`${location?.city || ""}:${location?.state || ""}`}>
+              <p className="flex items-center gap-2 font-semibold"><MapPin size={16} aria-hidden="true" /> Shop by area</p>
+              <div className="flex flex-wrap gap-2">
+                <input aria-label="City" name="city" defaultValue={location?.city} placeholder="City" maxLength={80}
+                  className="min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2" />
+                <input aria-label="State" name="state" defaultValue={location?.state} placeholder="State" maxLength={20} required
+                  className="w-24 rounded-lg border border-slate-300 bg-white px-3 py-2" />
+                <input aria-label="ZIP code (optional)" name="zip" defaultValue={params.get('zip') || ''} placeholder="ZIP (optional)"
+                  inputMode="numeric" pattern="[0-9]{5}" maxLength={5}
+                  className="w-28 rounded-lg border border-slate-300 bg-white px-3 py-2" />
+                <button type="submit" className="bz-button bz-button-ink">Show area</button>
+              </div>
+              {locationError && <p role="alert" className="text-sm text-red-800">Enter a U.S. state to choose your area.</p>}
+            </form>
             <nav className="hm-secondary-links" aria-label="Explore Beezio">
-              <Link to="/stores">Browse the Directory</Link>
+              <Link to={directoryLocationPath(location, params.get('zip'))}>Browse the Directory</Link>
               <Link to={withRecruitCode("/signup?intent=sell", recruit)}>Start Your Free Business Page</Link>
             </nav>
           </div>
-          <div className="hm-spotlight">
+          {!location && <div className="hm-spotlight">
             <div className="hm-spotlight-heading">
               <span>Featured products</span>
               <Link to="/marketplace?sort=newest">
@@ -185,12 +240,64 @@ export default function HomePageBZO() {
                 ))}
               </div>
             ) : null}
-          </div>
+          </div>}
         </section>
+        {location && (
+          <section className="hm-shop" aria-label="Local and statewide shopping">
+            <div className="hm-section-heading">
+              <div>
+                <h2>Shop near {location.city ? `${location.city}, ` : ""}{location.state}</h2>
+                <p>Explore businesses in your area and nearby towns.</p>
+              </div>
+              <Link to={directoryLocationPath(location, params.get('zip'))} className="hm-all-link">
+                Browse nearby businesses <ArrowRight size={17} />
+              </Link>
+            </div>
+            <div className="mt-6">
+              <h3 className="mb-3 text-lg font-bold">Local businesses and services</h3>
+              {nearbyBusinesses.length > 0 ? (
+                <div className="hm-store-grid">
+                  {nearbyBusinesses.map(({ store }) => (
+                    <Link key={store.slug} to={`/store/${encodeURIComponent(store.slug)}`} className="hm-store-card">
+                      {store.image
+                        ? <img src={store.image} alt="" loading="lazy" />
+                        : <div className="hm-store-image-placeholder"><Store size={36} aria-hidden="true" /></div>}
+                      <div>
+                        <h4 className="font-semibold">{store.name}</h4>
+                        <p>{store.directory?.category} · {store.directory?.city}, {store.directory?.state}</p>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              ) : !storesLoading && <p>No businesses in this area have added their location yet.</p>}
+            </div>
+            {!loading && !regionalProducts.length && <p>There are no nearby products yet. Browse the wider marketplace below.</p>}
+            {shelves.map(({ title, rank }) => {
+              const items = regionalProducts.filter(item => item.rank === rank).slice(0, 4);
+              if (!items.length) return null;
+              return (
+                <div className="mt-6" key={rank}>
+                  <h3 className="mb-3 text-lg font-bold">{title}</h3>
+                  <div className="hm-spotlight-grid">
+                    {items.map(({ product }) => (
+                      <Link key={product.id} to={`/product/${encodeURIComponent(product.id)}`} state={backState}
+                        className="hm-spotlight-product">
+                        <div className="hm-spotlight-image"><ProductImage product={product} /></div>
+                        <span className="hm-spotlight-title">{product.title}</span>
+                        <strong>{money(product.price)}</strong>
+                        <span>{product.businessLocation?.city}, {product.businessLocation?.state}</span>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </section>
+        )}
         <section id="shop" className="hm-shop">
           <div className="hm-section-heading">
             <div>
-              <h2>Shop Beezio sellers</h2>
+              <h2>{location ? "Shop the nationwide marketplace" : "Shop Beezio sellers"}</h2>
               <p>See who’s selling each item, what it costs, and how it’s delivered. No business account needed.</p>
             </div>
             <Link to="/marketplace" className="hm-all-link">

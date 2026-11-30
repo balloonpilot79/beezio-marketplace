@@ -17,6 +17,7 @@ export interface HomeProduct {
   available: boolean;
   sellerAmount: number;
   affiliateAmount: number;
+  businessLocation?: { city: string; state: string; zip?: string };
 }
 
 export function prepareHomeProducts(rows: any[]): HomeProduct[] {
@@ -69,6 +70,7 @@ export function prepareHomeProducts(rows: any[]): HomeProduct[] {
       return {
         sellerAmount,
         affiliateAmount,
+        businessLocation: row.business_location,
         id: String(row.id),
         title: String(row.title),
         price: getBuyerFacingProductPrice(row),
