@@ -90,6 +90,7 @@ interface Product {
   }>;
   requires_shipping?: boolean;
   is_digital?: boolean;
+  restaurant_special?: boolean;
   digital_download_instructions?: string;
   digital_return_policy_notice?: string;
   is_subscription?: boolean;
@@ -199,6 +200,7 @@ const ProductDetailPage: React.FC = () => {
     'direct_marketplace_listing',
     'requires_shipping',
     'is_digital',
+    'restaurant_special',
     'digital_download_instructions',
     'digital_return_policy_notice',
     'stock_quantity',
@@ -1907,7 +1909,7 @@ const ProductDetailPage: React.FC = () => {
                 <span data-testid="product-detail-price" className="text-3xl font-bold text-gray-900">
                   {formatMoneyDisplay(finalDisplayPrice)}
                 </span>
-                {showBuyerCtas && product.requires_shipping && (
+                {showBuyerCtas && product.requires_shipping && !product.restaurant_special && (
                   <span className="text-sm text-gray-600">
                     {getProductShipping(productWithSelectedVariant(product, selectedVariant)) === 0 ? 'Free shipping' : 'Shipping at checkout'}
                   </span>
@@ -1937,7 +1939,7 @@ const ProductDetailPage: React.FC = () => {
             </div>
           </div>
 
-          {!product.is_digital && (
+          {!product.is_digital && !product.restaurant_special && (
             <section className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700" aria-label="Shipping and returns">
               <h2 className="font-semibold text-gray-900">Shipping &amp; returns for this item</h2>
               <p className="mt-2"><strong>Shipping:</strong> {formatShippingDisplay(getProductShipping(productWithSelectedVariant(product, selectedVariant)))}</p>
@@ -2080,8 +2082,8 @@ const ProductDetailPage: React.FC = () => {
 
               {/* Main Action Buttons */}
               {showBuyerCtas && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <button
+                <div className={product.restaurant_special ? '' : 'grid grid-cols-1 sm:grid-cols-2 gap-3'}>
+                  {!product.restaurant_special && <button
                     onClick={() => addToCart()}
                     disabled={isOutOfStock}
                     className={`w-full py-3 px-6 rounded-lg font-semibold transition-colors flex items-center justify-center space-x-2 ${
@@ -2092,7 +2094,7 @@ const ProductDetailPage: React.FC = () => {
                   >
                     <ShoppingCart className="w-5 h-5" />
                     <span>Add to Cart</span>
-                  </button>
+                  </button>}
 
                   <button
                     onClick={handleBuyNow}
@@ -2101,13 +2103,13 @@ const ProductDetailPage: React.FC = () => {
                       isOutOfStock ? 'bg-gray-200 text-gray-500 cursor-not-allowed' : 'bg-gray-900 text-white hover:bg-gray-800'
                     }`}
                   >
-                    Buy Now
+                    {product.restaurant_special ? 'Order Special' : 'Buy Now'}
                   </button>
                 </div>
               )}
 
               {/* Shipping (after primary CTAs) */}
-              {showBuyerCtas && product && productId && !isOutOfStock && (
+              {showBuyerCtas && product && productId && !isOutOfStock && !product.restaurant_special && (
                 <div className="border-t border-gray-200 pt-4">
                   <ShippingSelector
                     productId={productId}

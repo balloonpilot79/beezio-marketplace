@@ -20,26 +20,35 @@ const CheckoutPage: React.FC = () => {
   const checkoutTracked = React.useRef(false);
 
   const [pickupRequested, setPickupRequested] = React.useState(false);
+  const [pickupErrorKey, setPickupErrorKey] = React.useState('');
+  const pickupEnabled = import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true';
   const [pickupOptions, setPickupOptions] = React.useState<{
-    key: string; location: ReturnType<typeof getCartPickupLocation>; required: boolean;
+    key: string; location: ReturnType<typeof getCartPickupLocation>; required: boolean; restaurant: boolean; mixed: boolean;
   } | null>(null);
   const productKey = [...new Set(items.map(item => item.productId))].sort().join(',');
   React.useEffect(() => {
-    if (import.meta.env.VITE_BEEZIO_LOCAL_PICKUP !== 'true' || !productKey) return;
+    if (!pickupEnabled || !productKey) return;
     let canceled = false;
     const ids = productKey.split(',');
     void supabase.from('products')
-      .select('id,seller_id,pickup_mode,pickup_state,pickup_zip,is_digital,dropship_provider,source_platform')
-      .in('id', ids).then(({ data }) => {
-        if (canceled || !data || data.length !== ids.length) return;
+      .select('id,seller_id,pickup_mode,pickup_state,pickup_zip,is_digital,dropship_provider,source_platform,restaurant_special')
+      .in('id', ids).then(({ data, error }) => {
+        if (canceled) return;
+        if (error || !data || data.length !== ids.length) {
+          setPickupErrorKey(productKey);
+          return;
+        }
+        setPickupErrorKey('');
         setPickupOptions({
           key: productKey,
           location: getCartPickupLocation(data),
           required: data.some(item => item.pickup_mode === 'pickup'),
+          restaurant: data.some(item => item.restaurant_special),
+          mixed: data.some(item => item.restaurant_special) && data.some(item => !item.restaurant_special),
         });
       });
     return () => { canceled = true; };
-  }, [productKey]);
+  }, [productKey, pickupEnabled]);
   const options = pickupOptions?.key === productKey ? pickupOptions : null;
   const localPickup = Boolean(options?.location && (pickupRequested || options.required));
 
@@ -152,13 +161,16 @@ const CheckoutPage: React.FC = () => {
           <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
             <div className="mb-3 flex items-center space-x-2">
               <CreditCard className="h-5 w-5 text-gray-600" />
-              <h2 className="text-lg font-semibold text-gray-900">Shipping and payment</h2>
+              <h2 className="text-lg font-semibold text-gray-900">{options?.restaurant ? 'Payment' : 'Shipping and payment'}</h2>
             </div>
             <p className="mb-4 max-w-3xl text-sm text-gray-600">
               Confirm your contact and payment details below.
             </p>
 
-            {options?.location && (
+            {options?.restaurant && !options.mixed && options.location && (
+              <p className="mb-3 text-sm text-gray-700">Your one-time meal vouchers will appear on the order confirmation after payment.</p>
+            )}
+            {options?.location && !options.restaurant && (
               <label className="mb-3 block rounded-lg border p-3 text-sm">
                 <input type="checkbox" checked={localPickup} disabled={options.required}
                   onChange={(event) => setPickupRequested(event.target.checked)} className="mr-2" />
@@ -166,10 +178,17 @@ const CheckoutPage: React.FC = () => {
                 {localPickup && <span className="mt-1 block">Arrange pickup with the seller after payment.</span>}
               </label>
             )}
-            {options?.required && !options.location ? (
+            {pickupEnabled && !options ? (
+              pickupErrorKey === productKey ?
+                <p role="alert">Could not confirm the items in your cart. Reload the page to try again.</p> :
+                <p role="status">Checking the items in your cart…</p>
+            ) : options?.mixed ? (
+              <p role="alert">Check out restaurant specials separately from other items.</p>
+            ) : options?.required && !options.location ? (
               <p role="alert">Pickup-only items must be checked out with items from the same pickup location.</p>
             ) : <CheckoutForm
               localPickup={localPickup}
+              restaurantSpecial={options?.restaurant}
               amount={total}
               onSuccess={() => {
                 clearCart();
@@ -210,7 +229,7 @@ const CheckoutPage: React.FC = () => {
                         {formatMoneyDisplay(computeFinalUnitPrice(item) * item.quantity)}
                       </p>
                       {item.isDigital !== true && (
-                        <p className="text-xs text-gray-600">{localPickup ? 'Local pickup' : formatShippingDisplay(item.shippingCost || 0)}</p>
+                        <p className="text-xs text-gray-600">{options?.restaurant ? 'Restaurant special' : localPickup ? 'Local pickup' : formatShippingDisplay(item.shippingCost || 0)}</p>
                       )}
                     </div>
                   </div>

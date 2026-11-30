@@ -16,6 +16,7 @@ import { trackShoppingEvent } from '../lib/shoppingAnalytics';
 interface CheckoutFormProps {
   amount: number;
   localPickup?: boolean;
+  restaurantSpecial?: boolean;
   onSuccess: (orderId: string) => void;
   onError: (error: string) => void;
 }
@@ -39,7 +40,7 @@ const requireSignedInBuyer = (userId: string | null | undefined) => {
   throw new Error('You must sign in before checkout so your order, receipt, and buyer dashboard stay linked.');
 };
 
-const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPickup = false }) => {
+const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPickup = false, restaurantSpecial = false }) => {
   const localPickupRef = useRef(localPickup);
   useEffect(() => { localPickupRef.current = localPickup; }, [localPickup]);
   const paymentsEnabled = String((import.meta as any)?.env?.VITE_PAYMENTS_ENABLED || 'true').toLowerCase() === 'true';
@@ -1551,7 +1552,7 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
         </div>
       )}
 
-      <div className="rounded-lg border border-gray-200 bg-white p-2.5">
+      <div hidden={restaurantSpecial} className="rounded-lg border border-gray-200 bg-white p-2.5">
         <label className="flex items-center gap-3 text-sm font-medium text-gray-900">
           <input
             type="checkbox"
@@ -1655,7 +1656,7 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
         )}
       </div>
 
-      <div className="space-y-2">
+      <div hidden={restaurantSpecial} className="space-y-2">
         <div>
           <div className="text-sm font-medium text-gray-900">Shipping at checkout</div>
           <div className="mt-0.5 text-xs text-gray-600">

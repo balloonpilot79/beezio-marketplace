@@ -55,6 +55,7 @@ const SellerAboutPage = lazy(() => import('./pages/SellerAboutPage'));
 const AffiliateAboutPage = lazy(() => import('./pages/AffiliateAboutPage'));
 const CartPage = lazy(() => import('./pages/CartPage'));
 const WriteReview = lazy(() => import('./pages/WriteReview'));
+const RedeemRestaurantSpecialPage = lazy(() => import('./pages/RedeemRestaurantSpecialPage'));
 const OrderConfirmationPage = lazy(() => import('./pages/OrderConfirmationPage'));
 const EarningsDashboard = lazy(() => import('./components/EarningsDashboard'));
 const PlatformAdminDashboard = lazy(() => import('./components/PlatformAdminDashboard'));
@@ -875,6 +876,7 @@ const AppWorking: React.FC = () => {
                     <Route path="/change-password" element={<ChangePasswordPage />} />
                     <Route path="/orders" element={<BusinessRoute><OrderManagement /></BusinessRoute>} />
                     <Route path="/order-confirmation" element={<OrderConfirmationPage />} />
+                    <Route path="/orders/redeem-special" element={<RedeemRestaurantSpecialPage />} />
                     <Route path="/contact-support" element={<ContactSupport />} />
                     <Route path="/inbox" element={<UniversalInbox />} />
                     <Route path="/messages" element={<UniversalInbox />} />

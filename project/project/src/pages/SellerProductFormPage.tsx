@@ -22,9 +22,9 @@ const SellerProductFormPage: React.FC = () => {
 
         {restaurantPickup && (
           <div className="mb-4 rounded-xl border border-amber-300 bg-white p-4">
-            <h1 className="text-xl font-bold">Add a restaurant pickup special</h1>
+            <h1 className="text-xl font-bold">Add a restaurant special</h1>
             <p className="mt-2 text-sm text-slate-700">
-              Describe what’s included, the pickup date and time, and how many meals are available.
+              Describe what’s included, when the special is available, and how customers redeem it. Each paid meal gets a one-time QR voucher.
               Set an affiliate commission if you want affiliates to share the offer.
             </p>
           </div>

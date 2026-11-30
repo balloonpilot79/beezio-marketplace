@@ -93,6 +93,7 @@ const PRODUCT_SELECT_COLUMNS = [
   'dropship_provider',
   'requires_shipping',
   'pickup_mode',
+  'restaurant_special',
   'vendor_managed_stock',
   'pickup_state',
   'pickup_zip',
@@ -865,9 +866,29 @@ export const handler: Handler = async (event) => {
       return json(400, { error: 'Seller mismatch for cart items.' });
     }
 
-    const localPickup = body?.fulfillment_method === 'pickup';
     const pickupEnabled = process.env.BEEZIO_LOCAL_PICKUP === 'true';
     const checkoutProducts = Array.from(productMap.values());
+    const restaurantSpecial = checkoutProducts.some(product => product.restaurant_special === true);
+    let restaurantBuyerUserId: string | null = null;
+    if (restaurantSpecial) {
+      if (checkoutProducts.some(product => product.restaurant_special !== true)) {
+        return json(400, { error: 'Check out restaurant specials separately from other items.' });
+      }
+      const header = extractAuthHeader(event as any);
+      if (!header) return json(401, { error: 'Sign in to buy a restaurant special.' });
+      const { data: auth, error: authError } = await supabaseAdmin.auth.getUser(header.replace(/^Bearer /, ''));
+      if (authError || !auth.user?.email_confirmed_at) {
+        return json(403, { error: 'Use a verified account to buy a restaurant special.' });
+      }
+      const { data: profile, error: profileError } = await supabaseAdmin.from('profiles')
+        .select('id').eq('user_id', auth.user.id).maybeSingle();
+      if (profileError || !profile?.id || (buyerId && buyerId !== profile.id)) {
+        return json(403, { error: 'Buyer account does not match your session.' });
+      }
+      buyerId = profile.id;
+      restaurantBuyerUserId = auth.user.id;
+    }
+    const localPickup = restaurantSpecial || body?.fulfillment_method === 'pickup';
     if (process.env.BEEZIO_VENDOR_STOCK_RESERVATIONS !== 'true' &&
       checkoutProducts.some(product => product.vendor_managed_stock === true)) {
       return json(503, { error: 'Inventory checkout is temporarily unavailable for an item in your cart.' });
@@ -1696,6 +1717,17 @@ export const handler: Handler = async (event) => {
     );
     const reviewWindows = reviewDeliveryWindows(checkoutProducts, localPickup, cjShippingSnapshot?.logistic_aging);
 
+    const restaurantMeals = restaurantBuyerUserId ? computedItems.map(item => ({
+      title: item.name,
+      quantity: item.quantity,
+    })) : [];
+    if (restaurantBuyerUserId) {
+      const mealCount = restaurantMeals.reduce((total, item) => total + item.quantity, 0);
+      if (!Number.isSafeInteger(mealCount) || mealCount < 1 || mealCount > 100) {
+        return json(400, { error: 'Order between 1 and 100 restaurant vouchers at a time.' });
+      }
+    }
+
     // Persist DB order draft (schema-flexible)
     const orderPayload = {
       id: beezioOrderId,
@@ -1837,6 +1869,19 @@ export const handler: Handler = async (event) => {
       // best-effort rollback
       await supabaseAdmin.from('orders').delete().eq('id', beezioOrderId);
       return json(500, { error: 'Failed to create order items', details: itemsError.message });
+    }
+
+    if (restaurantBuyerUserId) {
+      const { error: specialError } = await supabaseAdmin.from('restaurant_special_orders').insert({
+        order_id: beezioOrderId,
+        buyer_user_id: restaurantBuyerUserId,
+        meals: restaurantMeals,
+      });
+      if (specialError) {
+        await supabaseAdmin.from('order_items').delete().eq('order_id', beezioOrderId);
+        await supabaseAdmin.from('orders').delete().eq('id', beezioOrderId);
+        return json(503, { error: 'Unable to prepare your meal vouchers. No payment was created.' });
+      }
     }
 
     if (process.env.BEEZIO_VENDOR_STOCK_RESERVATIONS === 'true') {

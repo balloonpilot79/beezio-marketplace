@@ -244,6 +244,10 @@ export const handler: Handler = async (event) => {
       return json(500, { error: String((itemsResult.error as any)?.message || 'Failed to load order items') });
     }
 
+    const { data: restaurantOrder } = orderRow.fulfillment_method === 'pickup' ?
+      await supabaseAdmin.from('restaurant_special_orders').select('order_id')
+        .eq('order_id', orderRow.id).eq('buyer_user_id', user.id).maybeSingle() : { data: null };
+
     const rawItems = (itemsResult.data as any[]) || [];
     const productIds = rawItems.map((item) => String(item?.product_id || '').trim()).filter(Boolean);
     const variantIds = rawItems.map((item) => String(item?.variant_id || '').trim()).filter(Boolean);
@@ -478,6 +482,7 @@ export const handler: Handler = async (event) => {
         billing_name: String(orderRow.customer_name || '').trim() || '',
         shipping_address: orderRow.shipping_address || null,
         fulfillment_method: rawItems.length > 0 && rawItems.every(item => productById.get(String(item.product_id))?.is_digital === true) ? 'digital' : orderRow.fulfillment_method || 'shipping',
+        restaurant_special: Boolean(restaurantOrder),
         pickup_location: orderRow.pickup_location || null,
         picked_up_at: orderRow.picked_up_at || null,
         tracking_number: String(orderRow.tracking_number || '').trim() || null,
