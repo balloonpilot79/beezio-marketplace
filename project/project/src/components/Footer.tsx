@@ -7,6 +7,7 @@ const groups = [
     title: "Shop",
     links: [
       ["Marketplace", "/marketplace"],
+      ["Business directory", "/stores"],
       ["Shopper account", "/account"],
       ["Orders & support", "/account?tab=orders"],
       ["Shipping", "/shipping"],
@@ -16,9 +17,9 @@ const groups = [
   {
     title: "Build & earn",
     links: [
-      ["Free seller websites", "/sellers"],
-      ["Free affiliate websites", "/affiliates"],
-      ["Beezio Ambassadors", "/ambassadors"],
+      ["Free seller pages", "/sellers"],
+      ["Affiliate storefronts", "/affiliates"],
+      ["Referral program", "/ambassadors"],
       ["How it works", "/how-it-works"],
       ["Business Center", "/business"],
     ],
@@ -53,8 +54,7 @@ const Footer: React.FC = () => (
             <BeezioMark />
           </Link>
           <p className="mt-5 max-w-xs text-sm leading-6">
-            Free custom websites. Sellers, affiliates, and ambassadors growing
-            together. A marketplace everyone can shop.
+            Shop products and discover independent businesses on Beezio Marketplace and Directory.
           </p>
           <a
             href="mailto:support@beezio.co"

@@ -133,9 +133,9 @@ export default function HomePageBZO() {
       <div className="hm-wrap">
         <section className="hm-hero">
           <div className="hm-hero-copy">
-            <h1>Discover products from <span>Beezio shops.</span></h1>
+            <h1>Beezio Marketplace <span>and Directory</span></h1>
             <p className="hm-hero-description">
-              Browse gifts, clothing, home finds, and digital downloads. See the shop behind each product.
+              Find independent businesses and shop products from Beezio sellers.
             </p>
             <div className="hm-actions">
               <Link to="/marketplace" className="bz-button bz-button-gold">
@@ -143,8 +143,8 @@ export default function HomePageBZO() {
               </Link>
             </div>
             <nav className="hm-secondary-links" aria-label="Explore Beezio">
-              <Link to="/stores">Browse Stores</Link>
-              <Link to={withRecruitCode("/signup?intent=sell", recruit)}>Start Your Free Store</Link>
+              <Link to="/stores">Browse the Directory</Link>
+              <Link to={withRecruitCode("/signup?intent=sell", recruit)}>Start Your Free Business Page</Link>
             </nav>
           </div>
           <div className="hm-spotlight">
@@ -358,7 +358,7 @@ export default function HomePageBZO() {
             <Link to="/how-it-works">
               Understand the Beezio model <ArrowRight size={16} />
             </Link>
-            <Link to="/ambassadors">Beezio Ambassadors <ArrowRight size={16} /></Link>
+            <Link to="/ambassadors">Referral Program <ArrowRight size={16} /></Link>
           </div>
         </details>
       </div>

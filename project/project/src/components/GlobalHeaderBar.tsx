@@ -26,7 +26,8 @@ import MarketplaceSearch from "./MarketplaceSearch";
 const publicLinks = [
   { label: "Sellers", href: "/sellers" },
   { label: "Affiliates", href: "/affiliates" },
-  { label: "Beezio Ambassadors", href: "/ambassadors" },
+  { label: "Referral program", href: "/ambassadors" },
+  { label: "Directory", href: "/stores" },
   { label: "Shop marketplace", href: "/marketplace" },
 ];
 
