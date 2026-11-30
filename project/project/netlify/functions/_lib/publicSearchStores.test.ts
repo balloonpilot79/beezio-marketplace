@@ -21,7 +21,10 @@ describe('public store directory', () => {
           business_directory: { enabled: true, category: 'Restaurant', city: 'Ottumwa', state: 'ia', phone: '(641) 555-0101' },
         } },
       ],
-      affiliate_store_settings: [{ affiliate_id: 'promoter', subdomain: 'promoter-shop' }],
+      affiliate_store_settings: [
+        { affiliate_id: 'promoter', subdomain: 'promoter-shop' },
+        { affiliate_id: 'member-auth', subdomain: 'duplicate-member-shop' },
+      ],
       profiles: [
         { id: 'member-profile', user_id: 'member-auth' },
         { id: 'restaurant', role: 'seller' },

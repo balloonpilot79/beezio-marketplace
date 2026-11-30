@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
   Globe,
   Package,
   Store,
   MapPin,
+  Search,
 } from "lucide-react";
 import { pricingExplanation } from "../components/brand/BeezioBrand";
 import { orderDiscoveryProducts, rotateCatalog } from "../utils/catalogRotation";
@@ -57,7 +58,7 @@ const paths = [
     text: "Build your own free online store, list your products, and fulfill your orders. Choose which products affiliates can promote.",
     signup: "/signup?intent=sell" as const,
     href: "/sellers",
-    action: "Start selling",
+    action: "Start Your Free Business Page",
     icon: Store,
     tone: "seller",
   },
@@ -75,6 +76,8 @@ const paths = [
 
 export default function HomePageBZO() {
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const [editLocation, setEditLocation] = useState(false);
   const { user, profile, loading: authLoading } = useAuth();
   const location = useShoppingArea(params, user ? profile : null, authLoading);
   const [locationError, setLocationError] = useState(false);
@@ -93,6 +96,7 @@ export default function HomePageBZO() {
     }
     setLocationError(false);
     setParams(next);
+    setEditLocation(false);
   };
   const recruit = params.get("recruit") || params.get("influencer") || params.get("ic");
   const { stores, loading: storesLoading } = usePublicStores();
@@ -156,14 +160,22 @@ export default function HomePageBZO() {
     { title: "Products from nearby towns", rank: 1 },
     { title: `More products from ${location?.state || "your state"}`, rank: 2 },
   ];
-  const spotlight = location ? [] : discovery.slice(0, 4);
-  const selected = useMemo(() => {
-    if (category !== "All") {
-      return orderDiscoveryProducts(availableProducts.filter((product) => product.category === category), visit);
+  const selected = useMemo(() => category === "All" ? discovery :
+    orderDiscoveryProducts(availableProducts.filter(product => product.category === category), visit),
+  [availableProducts, category, discovery, visit]);
+  const localCategories = [...new Set(nearbyBusinesses.map(({ store }) => store.directory?.category).filter(Boolean))];
+  const areaName = location ? [location.city, location.state].filter(Boolean).join(', ') : 'Choose your area';
+  const directoryPath = directoryLocationPath(location, location?.zip);
+  const shoppingPath = (scope: 'local' | 'state' | 'nationwide', query = '') => {
+    const area = new URLSearchParams({ area: scope });
+    if (scope !== 'nationwide' && location) {
+      area.set('state', location.state);
+      if (location.city) area.set('city', location.city);
+      if (location.zip) area.set('zip', location.zip);
     }
-    const featured = new Set(spotlight.map((product) => product.id));
-    return discovery.filter((product) => !featured.has(product.id));
-  }, [availableProducts, category, discovery, spotlight, visit]);
+    if (query) area.set('q', query);
+    return '/marketplace?' + area;
+  };
   // The public directory verifies that each returned store has eligible listings.
   const featuredStores = useMemo(() => rotateCatalog(
     stores.filter((store) => !store.directoryOnly && store.productCount !== 0).map((store) => ({ ...store, id: store.slug })),
@@ -173,85 +185,63 @@ export default function HomePageBZO() {
   return (
     <div className="hm-page" ref={root}>
       <div className="hm-wrap">
-        <section className="hm-hero">
-          <div className="hm-hero-copy">
-            <h1>Beezio Marketplace <span>and Directory</span></h1>
-            <p className="hm-hero-description">
-              Find services close to home, browse local businesses, and discover products from Beezio sellers.
-            </p>
-            <div className="hm-actions">
-              <Link to="/marketplace" className="bz-button bz-button-gold">
-                Shop the Marketplace <ArrowRight size={17} aria-hidden="true" />
-              </Link>
-            </div>
-            <form className="mt-5 space-y-2" onSubmit={changeLocation}
-              key={`${location?.city || ""}:${location?.state || ""}:${location?.zip || ""}`}>
-              <p className="flex items-center gap-2 font-semibold"><MapPin size={16} aria-hidden="true" /> Shop by area</p>
-              <div className="flex flex-wrap gap-2">
-                <input aria-label="City" name="city" defaultValue={location?.city} placeholder="City" maxLength={80}
-                  className="min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2" />
-                <input aria-label="State" name="state" defaultValue={location?.state} placeholder="State" maxLength={20} required
-                  className="w-24 rounded-lg border border-slate-300 bg-white px-3 py-2" />
-                <input aria-label="ZIP code (optional)" name="zip" defaultValue={location?.zip || ''} placeholder="ZIP (optional)"
-                  inputMode="numeric" pattern="[0-9]{5}" maxLength={5}
-                  className="w-28 rounded-lg border border-slate-300 bg-white px-3 py-2" />
-                <button type="submit" className="bz-button bz-button-ink">Show area</button>
-              </div>
-              {locationError && <p role="alert" className="text-sm text-red-800">Enter a U.S. state to choose your area.</p>}
-            </form>
-            <nav className="hm-secondary-links" aria-label="Explore Beezio">
-              <Link to={directoryLocationPath(location, params.get('zip'))}>Browse the Directory</Link>
-              {location && (['local', 'state'] as const).map(scope => {
-                const area = new URLSearchParams({ area: scope, state: location.state, city: location.city, zip: location.zip });
-                return <Link key={scope} to={`/marketplace?${area}`}>{scope === 'local' ? 'Shop Local' : 'Shop Statewide'}</Link>;
-              })}
-              <Link to="/deals">Direct Deals</Link>
-              {import.meta.env.VITE_BEEZIO_SERVICE_BOOKINGS === 'true' &&
-                <Link to={`/services?zip=${location?.zip || ''}`}>Book Local Services</Link>}
-              <Link to={withRecruitCode("/signup?intent=sell", recruit)}>Start Your Free Business Page</Link>
-            </nav>
+        <section className="hm-local-header" aria-label="Shop Beezio">
+          <h1 className="sr-only">Beezio Marketplace and Directory</h1>
+          <div className="hm-local-location">
+            <span className="flex min-w-0 items-center gap-2 font-semibold"><MapPin className="h-5 w-5 shrink-0 text-amber-300" aria-hidden="true" />{areaName}</span>
+            <button type="button" aria-expanded={editLocation} aria-controls="hm-area-editor" onClick={() => setEditLocation(value => !value)}>Change location</button>
           </div>
-          {!location && <div className="hm-spotlight">
-            <div className="hm-spotlight-heading">
-              <span>Featured products</span>
-              <Link to="/marketplace?sort=newest">
-                Shop new arrivals <ArrowRight size={15} />
-              </Link>
-            </div>
-            {loading && !spotlight.length ? (
-              <div className="hm-spotlight-grid" aria-hidden="true">
-                {Array.from({ length: 4 }, (_, index) => (
-                  <div className="hm-spotlight-product hm-spotlight-skeleton" key={index}>
-                    <div className="hm-spotlight-image" />
-                    <span />
-                    <strong />
-                    <span />
-                  </div>
-                ))}
-              </div>
-            ) : spotlight.length ? (
-              <div className="hm-spotlight-grid">
-                {spotlight.map((product) => (
-                  <Link
-                    key={product.id}
-                    to={`/product/${encodeURIComponent(product.id)}`}
-                    state={backState}
-                    data-discovery-product={product.id}
-                    className="hm-spotlight-product"
-                  >
-                    <div className="hm-spotlight-image">
-                      <ProductImage product={product} eager />
-                    </div>
-                    <span className="hm-spotlight-title">{product.title}</span>
-                    <strong>{money(product.price)}</strong>
-                    <span>Sold by {product.seller}</span>
-                  </Link>
-                ))}
-              </div>
-            ) : null}
-          </div>}
+          {editLocation && (
+            <form id="hm-area-editor" className="hm-area-editor" onSubmit={changeLocation}
+              key={`${location?.city || ''}:${location?.state || ''}:${location?.zip || ''}`}>
+              <label>City<input name="city" defaultValue={location?.city} maxLength={80} /></label>
+              <label>State<input name="state" defaultValue={location?.state} maxLength={20} required /></label>
+              <label>ZIP code<input name="zip" defaultValue={location?.zip || ''} inputMode="numeric" pattern="[0-9]{5}" maxLength={5} /></label>
+              <button className="bz-button bz-button-gold" type="submit">Save location</button>
+              {locationError && <p role="alert" className="text-sm text-amber-200">Enter a U.S. state to choose your area.</p>}
+            </form>
+          )}
+          <form aria-label="Search Beezio" className="hm-local-search" onSubmit={event => {
+            event.preventDefault();
+            const query = String(new FormData(event.currentTarget).get('q') || '').trim();
+            navigate(shoppingPath(location ? 'local' : 'nationwide', query));
+          }}>
+            <Search aria-hidden="true" size={20} />
+            <input name="q" aria-label="Search products" type="search" placeholder="What are you looking for?" maxLength={100} />
+            <button type="submit">Search</button>
+          </form>
+          <nav className="hm-local-scopes" aria-label="Shopping area">
+            {location ? (
+              <>
+                <Link to={shoppingPath('local')}>Local</Link>
+                <Link to={shoppingPath('state')}>Statewide</Link>
+              </>
+            ) : (
+              <>
+                <button type="button" onClick={() => setEditLocation(true)}>Local</button>
+                <button type="button" onClick={() => setEditLocation(true)}>Statewide</button>
+              </>
+            )}
+            <Link to={shoppingPath('nationwide')}>Nationwide</Link>
+          </nav>
         </section>
         <HomeLocalOffers location={location} />
+        <section className="hm-shop" aria-label="Explore local businesses">
+          <div className="hm-section-heading">
+            <h2>Explore local businesses</h2>
+            <Link to={directoryPath} className="hm-all-link">Business directory <ArrowRight size={17} /></Link>
+          </div>
+          <nav className="hm-local-categories" aria-label="Local business categories">
+            {localCategories.map(name => <Link key={name} to={directoryPath + (directoryPath.includes('?') ? '&' : '?') + new URLSearchParams({ category: String(name) })}>{name}</Link>)}
+            <Link to="/deals">Direct Deals</Link>
+            {import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true' && (
+              <Link to={`/restaurant-specials?zip=${location?.zip || ''}`}>Restaurant Specials</Link>
+            )}
+            {import.meta.env.VITE_BEEZIO_SERVICE_BOOKINGS === 'true' && (
+              <Link to={`/services?zip=${location?.zip || ''}`}>Book Local Services</Link>
+            )}
+          </nav>
+        </section>
         {location && (nearbyBusinesses.length > 0 || regionalProducts.length > 0) && (
           <section className="hm-shop" aria-label="Local and statewide shopping">
             <div className="hm-section-heading">
@@ -301,11 +291,37 @@ export default function HomePageBZO() {
             })}
           </section>
         )}
+        {(storesLoading || featuredStores.length > 0) && (
+          <section id="stores" className="hm-stores-section" aria-labelledby="home-stores-title">
+            <div className="hm-section-heading">
+              <div>
+                <h2 id="home-stores-title">Featured stores</h2>
+              </div>
+              <Link to="/stores" className="hm-all-link">
+                Browse all stores <ArrowRight size={17} />
+              </Link>
+            </div>
+            {storesLoading && <p role="status">Loading stores…</p>}
+            <div className="hm-store-grid">
+              {featuredStores.map((store) => (
+                <Link key={store.slug} to={`/store/${encodeURIComponent(store.slug)}`} className="hm-store-card">
+                  {store.image
+                    ? <img src={store.image} alt="" loading="lazy" />
+                    : <div className="hm-store-image-placeholder"><Store size={36} aria-hidden="true" /></div>}
+                  <div>
+                    <h3>{store.name}</h3>
+                    {store.description && <p>{store.description}</p>}
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
         <section id="shop" className="hm-shop">
           <div className="hm-section-heading">
             <div>
               <h2>{location ? "Shop the nationwide marketplace" : "Shop Beezio sellers"}</h2>
-              <p>See who’s selling each item, what it costs, and how it’s delivered. No business account needed.</p>
+
             </div>
             <Link to="/marketplace" className="hm-all-link">
               Shop all products <ArrowRight size={17} />
@@ -390,7 +406,7 @@ export default function HomePageBZO() {
                 </Link>
               ))}
             </div>
-          ) : spotlight.length && category === "All" ? null : (
+          ) : (
             <div className="hm-catalog-message">
               <h3>New finds are on their way.</h3>
               <p>Explore our stores, or bring your own products to Beezio.</p>
@@ -412,33 +428,7 @@ export default function HomePageBZO() {
             </Link>
           )}
         </section>
-        {(storesLoading || featuredStores.length > 0) && (
-          <section id="stores" className="hm-stores-section" aria-labelledby="home-stores-title">
-            <div className="hm-section-heading">
-              <div>
-                <h2 id="home-stores-title">Featured stores</h2>
-              </div>
-              <Link to="/stores" className="hm-all-link">
-                Browse all stores <ArrowRight size={17} />
-              </Link>
-            </div>
-            {storesLoading && <p role="status">Loading stores…</p>}
-            <div className="hm-store-grid">
-              {featuredStores.map((store) => (
-                <Link key={store.slug} to={`/store/${encodeURIComponent(store.slug)}`} className="hm-store-card">
-                  {store.image
-                    ? <img src={store.image} alt="" loading="lazy" />
-                    : <div className="hm-store-image-placeholder"><Store size={36} aria-hidden="true" /></div>}
-                  <div>
-                    <h3>{store.name}</h3>
-                    {store.description && <p>{store.description}</p>}
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </section>
-        )}
-        <p className="hm-build-note">No seller fees. No listing fees or monthly subscriptions.</p>
+        <p className="hm-build-note">Free storefronts. No listing fees or monthly subscriptions.</p>
         <section
           id="start"
           aria-label="Start your business on Beezio"

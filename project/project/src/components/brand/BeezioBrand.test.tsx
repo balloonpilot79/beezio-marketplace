@@ -48,21 +48,29 @@ describe("Beezio public message and account boundaries", () => {
       "shopper",
     ]);
     const html = render(<HomePageBZO />);
-    expect(html).toContain("Beezio Marketplace <span>and Directory</span>");
-    expect(html.indexOf("Shop the Marketplace")).toBeLessThan(html.indexOf("Start Your Free Business Page"));
+    expect(html).toContain("Beezio Marketplace and Directory");
+    expect(html).toContain('aria-label="Search Beezio"');
+    expect(html).toContain('aria-label="Shopping area"');
+    expect(html.indexOf('aria-label="Search Beezio"')).toBeLessThan(html.indexOf("Start Your Free Business Page"));
     expect(html).toContain('href="/ambassadors"');
     expect(html).toContain('href="/stores"');
-    expect(html).toContain("Browse the Directory");
+    expect(html).toContain("Business directory");
     expect(html).toContain("Start Your Free Business Page");
-    expect(html).toContain("No seller fees. No listing fees or monthly subscriptions.");
+    expect(html).toContain("Free storefronts. No listing fees or monthly subscriptions.");
     expect(html.indexOf('id="shop"')).toBeLessThan(html.indexOf('id="start"'));
     expect(html).toContain('href="/signup?intent=sell"');
     expect(html).toContain('href="/marketplace"');
-    expect(html).toContain("No business account needed.");
     expect(html).toContain('aria-label="Filter homepage products by category"');
-    expect(html).toContain('href="/marketplace?sort=newest"');
+    expect(html).toContain('href="/marketplace?area=nationwide"');
     expect(html).toContain("Earnings are not guaranteed");
     expect(html).not.toContain("fixed inset-x");
+  });
+  it("carries a chosen area into local and statewide shopping links", () => {
+    const html = render(<HomePageBZO />, "/?city=Ottumwa&state=IA&zip=52501");
+    expect(html).toContain("Ottumwa, IA");
+    for (const scope of ["local", "state"]) {
+      expect(html).toContain(`/marketplace?area=${scope}&amp;state=IA&amp;city=Ottumwa&amp;zip=52501`);
+    }
   });
   it("keeps a referral code when the homepage opens seller signup directly", () => {
     const html = render(<HomePageBZO />, "/?recruit=example");

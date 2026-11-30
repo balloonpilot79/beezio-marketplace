@@ -1,3 +1,5 @@
+import { useDirectoryCoordinates } from '../hooks/useDirectoryCoordinates';
+import { directoryPriority } from '../utils/directoryLocation';
 import { matchesOfferArea, type OfferFulfillment } from '../../shared/marketplaceOffers';
 import { useShoppingArea } from '../hooks/useShoppingArea';
 import { matchesMarketplaceSearch } from '../utils/marketplaceSearch';
@@ -350,9 +352,19 @@ const MarketplacePageDual: React.FC = () => {
     setSelectedCategory('All');
   }, [loading, location.search, categoryLabelBySlug]);
 
-  const scopedProducts = useMemo(() => scope === 'nationwide' ? productsWithCategory :
-    productsWithCategory.filter(product => product.fulfillment && matchesOfferArea(product.fulfillment, area || {}, scope)),
-  [area, productsWithCategory, scope]);
+  const localCoordinates = useDirectoryCoordinates(Boolean(area?.zip && scope === 'local'));
+  const scopedProducts = useMemo(() => productsWithCategory.filter(product => {
+    const offer = product.fulfillment;
+    if (scope === 'nationwide') {
+      return requestedScope !== 'nationwide' || !offer || ['shipping', 'digital', 'both'].includes(offer.kind);
+    }
+    if (!offer || !area) return false;
+    if (matchesOfferArea(offer, area, scope)) return true;
+    if (scope !== 'local' || offer.kind === 'service') return false;
+    const region = 'region' in offer ? offer.region :
+      { city: offer.city, state: offer.state || '', zip: offer.zipCodes[0] };
+    return Boolean(region && directoryPriority(region, area, localCoordinates).rank <= 1);
+  }), [area, localCoordinates, productsWithCategory, requestedScope, scope]);
 
   const filteredProducts = useMemo(() => {
     let filtered = scopedProducts.filter((product) => matchesMerchandiseFilter(product, merchandiseFilter));

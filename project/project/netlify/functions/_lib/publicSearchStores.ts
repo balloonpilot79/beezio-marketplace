@@ -105,8 +105,13 @@ export async function loadPublicSearchStores(db: any, { ownListingsOnly = false 
   // Match the public slug resolver's precedence; never turn buyer profiles into stores.
   brands.forEach(r => add(r,true));
   sellers.forEach(r => add(r));
-  affiliates.forEach(r => add(r));
-  const settingsOwners = new Set([...sellers.map(r => r.seller_id), ...affiliates.map(r => r.affiliate_id)]);
-  profiles.filter(r => !settingsOwners.has(r.id) && ['seller','affiliate'].includes(String(r.primary_role || r.role).toLowerCase())).forEach(r => add(r));
+  if (!ownListingsOnly) affiliates.forEach(r => add(r));
+  const settingsOwners = new Set([
+    ...sellers.map(r => canonicalOwner(r.seller_id)),
+    ...affiliates.map(r => canonicalOwner(r.affiliate_id)),
+  ]);
+  profiles.filter(r => !settingsOwners.has(r.id) &&
+    (sellerProfile(r) || (!ownListingsOnly && String(r.primary_role || r.role).toLowerCase() === 'affiliate')))
+    .forEach(r => add(r));
   return [...result.values()].filter((store): store is SearchStore => store !== null).sort((a,b) => a.name.localeCompare(b.name));
 }

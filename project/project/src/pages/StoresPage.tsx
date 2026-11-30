@@ -11,9 +11,9 @@ import { directoryPriority, readDirectoryLocation } from '../utils/directoryLoca
 
 const StoresPage: React.FC = () => {
   const { stores, loading, error, retry } = usePublicStores();
-  const [query, setQuery] = useState('');
-  const [category, setCategory] = useState('');
   const [params] = useSearchParams();
+  const [query, setQuery] = useState(params.get('q') || '');
+  const [category, setCategory] = useState(params.get('category') || '');
   const { profile, user } = useAuth();
   const location = readDirectoryLocation(params, user ? profile : null);
   const coordinates = useDirectoryCoordinates(Boolean(location?.zip && stores.some(store => store.directory?.zip)));

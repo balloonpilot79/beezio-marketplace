@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HandlerEvent } from '@netlify/functions';
-import { handler } from './business-follows';
+import { handler } from '../../netlify/functions/business-follows';
 
 const mocks = vi.hoisted(() => ({
   authenticate: vi.fn(),
@@ -8,8 +8,8 @@ const mocks = vi.hoisted(() => ({
   filter: vi.fn(),
   from: vi.fn(),
 }));
-vi.mock('./_lib/auth', () => ({ requireAuthenticatedProfile: mocks.authenticate }));
-vi.mock('./_lib/supabase', () => ({ createSupabaseAdmin: () => ({ from: mocks.from }) }));
+vi.mock('../../netlify/functions/_lib/auth', () => ({ requireAuthenticatedProfile: mocks.authenticate }));
+vi.mock('../../netlify/functions/_lib/supabase', () => ({ createSupabaseAdmin: () => ({ from: mocks.from }) }));
 
 const event = (following: boolean): HandlerEvent => ({
   httpMethod: 'POST',
