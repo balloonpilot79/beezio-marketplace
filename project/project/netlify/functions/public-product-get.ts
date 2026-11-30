@@ -1,3 +1,4 @@
+import { hidePublicProductEconomics } from '../../shared/publicProductEconomics';
 import { getCombinedShippingPolicy } from '../../shared/combinedShipping';
 import { getProductShipping, getProductShippingTiming } from '../../shared/productShipping';
 import { isPublicStoreProduct } from '../../shared/publicProductVisibility';
@@ -364,7 +365,7 @@ const handler: Handler = async (event) => {
     const responseBody = {
       ok: true,
       product: {
-        ...(normalizedProduct as any),
+        ...hidePublicProductEconomics(normalizedProduct),
         ...(normalizedProduct?.service_details ? { service_details: {
           terms: normalizedProduct.service_details.terms, zipCodes: normalizedProduct.service_details.zipCodes,
         } } : {}),

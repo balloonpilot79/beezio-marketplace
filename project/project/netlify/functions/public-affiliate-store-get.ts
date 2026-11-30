@@ -1,3 +1,4 @@
+import { hidePublicProductEconomics } from '../../shared/publicProductEconomics';
 import { fetchPublicSellerNames } from './_lib/publicSellerNames';
 import { isPublicAffiliateProduct } from '../../shared/publicProductVisibility';
 import type { Handler } from '@netlify/functions';
@@ -368,7 +369,7 @@ const handler: Handler = async (event) => {
       canonical_affiliate_id: canonicalAffiliateId,
       affiliate: profileRow || null,
       store_settings: settingsRow || null,
-      rows: rowsWithProducts,
+      rows: rowsWithProducts.map(row => ({ ...row, products: row.products ? hidePublicProductEconomics(row.products) : null })),
       insurance_listings: insuranceListings,
       custom_pages: customPages,
       collections: collectionsResult.data || [],

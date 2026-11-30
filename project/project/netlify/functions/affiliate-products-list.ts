@@ -1,3 +1,4 @@
+import { requireAffiliateMarketplaceAccess } from './_lib/auth';
 import type { Handler } from '@netlify/functions';
 import { createClient } from '@supabase/supabase-js';
 import { applyCanonicalProductPricing } from '../../shared/productPricing';
@@ -152,6 +153,8 @@ const handler: Handler = async (event) => {
     const { user, error: authErr } = await getAuthedUser({ supabaseUrl, apiKey: serviceRoleKey, authHeader });
     if (!user) return json(401, { ok: false, error: 'Unauthorized', details: authErr });
 
+    await requireAffiliateMarketplaceAccess({ headers: { authorization: authHeader } });
+
     const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey);
     const userId = String(user.id || '').trim();
     const aliases = new Set(await resolveProfileAliases(supabaseAdmin, userId));
@@ -270,6 +273,7 @@ const handler: Handler = async (event) => {
 
     return json(200, { ok: true, rows, affiliate_ids: affiliateIds });
   } catch (e) {
+    if ([401, 403].includes((e as any)?.statusCode)) return json((e as any).statusCode, { ok: false, error: (e as Error).message });
     return json(500, { ok: false, error: 'Unexpected error', details: e instanceof Error ? e.message : String(e) });
   }
 };

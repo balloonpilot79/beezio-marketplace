@@ -275,7 +275,7 @@ const RouteFallback = () => (
   </div>
 );
 
-const BusinessRoute = ({ children }: { children: React.ReactNode }) => {
+const BusinessRoute = ({ children, affiliateOnly = false }: { children: React.ReactNode; affiliateOnly?: boolean }) => {
   const { user, profile, userRoles, loading } = useAuth();
   const location = useLocation();
 
@@ -284,6 +284,8 @@ const BusinessRoute = ({ children }: { children: React.ReactNode }) => {
 
   const roles = getNormalizedAccountRoles(userRoles, profile?.primary_role, profile?.role);
   const isAdmin = roles.includes('admin') || canAccessCJImport(user.email || profile?.email || '');
+
+  if (affiliateOnly && !roles.includes('affiliate')) return <Navigate to="/marketplace" replace />;
 
   if (!isAdmin && !hasBusinessAccountAccess(roles)) {
     return <Navigate to="/account" replace />;
@@ -796,7 +798,7 @@ const AppWorking: React.FC = () => {
                     <Route path="/affiliate" element={<BusinessLandingPage audience="affiliate" />} />
                     <Route path="/affiliate/signup" element={<SignUpPage defaultIntent="earn" />} />
                     <Route path="/affiliate-signup" element={<SignUpPage defaultIntent="earn" />} />
-                    <Route path="/affiliate/products" element={<BusinessRoute><AffiliateProductsPage /></BusinessRoute>} />
+                    <Route path="/affiliate/products" element={<BusinessRoute affiliateOnly><AffiliateProductsPage /></BusinessRoute>} />
                     <Route path="/affiliate/dashboard" element={<AffiliateDashboardPage />} />
                     <Route path="/store-builder" element={<BusinessRoute><StoreBuilderPage /></BusinessRoute>} />
                     <Route path="/business/promote" element={<BusinessRoute><PromoteProductToolsPage /></BusinessRoute>} />

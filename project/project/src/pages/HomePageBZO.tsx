@@ -178,7 +178,7 @@ export default function HomePageBZO() {
   };
   // The public directory verifies that each returned store has eligible listings.
   const featuredStores = useMemo(() => rotateCatalog(
-    stores.filter((store) => !store.directoryOnly && store.productCount !== 0).map((store) => ({ ...store, id: store.slug })),
+    stores.filter((store) => store.storePath && !store.directoryOnly && store.productCount !== 0).map((store) => ({ ...store, id: store.slug })),
     visit.hour,
   ).slice(0, 2), [stores, visit]);
 
@@ -256,8 +256,8 @@ export default function HomePageBZO() {
             {nearbyBusinesses.length > 0 && <div className="mt-6">
               <h3 className="mb-3 text-lg font-bold">Local businesses and services</h3>
                 <div className="hm-store-grid">
-                  {nearbyBusinesses.map(({ store }) => (
-                    <Link key={store.slug} to={`/store/${encodeURIComponent(store.slug)}`} className="hm-store-card">
+                  {nearbyBusinesses.map(({ store }) => {
+                    const content = <>
                       {store.image
                         ? <img src={store.image} alt="" loading="lazy" />
                         : <div className="hm-store-image-placeholder"><Store size={36} aria-hidden="true" /></div>}
@@ -265,8 +265,11 @@ export default function HomePageBZO() {
                         <h4 className="font-semibold">{store.name}</h4>
                         <p>{store.directory?.category} · {store.directory?.city}, {store.directory?.state}</p>
                       </div>
-                    </Link>
-                  ))}
+                    </>;
+                    return store.storePath
+                      ? <Link key={store.slug} to={store.storePath} className="hm-store-card">{content}</Link>
+                      : <div key={store.listingId} className="hm-store-card">{content}</div>;
+                  })}
                 </div>
             </div>}
             {shelves.map(({ title, rank }) => {
@@ -304,7 +307,7 @@ export default function HomePageBZO() {
             {storesLoading && <p role="status">Loading stores…</p>}
             <div className="hm-store-grid">
               {featuredStores.map((store) => (
-                <Link key={store.slug} to={`/store/${encodeURIComponent(store.slug)}`} className="hm-store-card">
+                <Link key={store.slug} to={store.storePath!} className="hm-store-card">
                   {store.image
                     ? <img src={store.image} alt="" loading="lazy" />
                     : <div className="hm-store-image-placeholder"><Store size={36} aria-hidden="true" /></div>}

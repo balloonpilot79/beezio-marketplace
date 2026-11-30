@@ -83,7 +83,7 @@ type CategoryRow = {
 const PAGE_SIZE = 160;
 const MARKETPLACE_FETCH_TIMEOUT_MS = 12000;
 const MARKETPLACE_SELECT_FIELDS =
-  'id,title,item_condition,merchandise_types,direct_marketplace_listing,affiliate_enabled,description,price,calculated_customer_price,seller_ask,seller_amount,seller_ask_price,shipping_reserve_amount,shipping_price,shipping_cost,source_platform,source,is_digital,category,category_id,images,commission_rate,affiliate_commission_rate,commission_type,flat_commission_amount,affiliate_commission_type,affiliate_commission_value,affiliate_payout_amount,seller_id,created_at,is_active,is_promotable,status';
+  'id,title,item_condition,merchandise_types,direct_marketplace_listing,affiliate_enabled,description,price,calculated_customer_price,shipping_price,shipping_cost,source_platform,source,is_digital,category,category_id,images,seller_id,created_at,is_active,is_promotable,status';
 
 const CATEGORY_KEYWORDS: Array<{ category: string; keywords: string[] }> = [
   { category: 'Electronics', keywords: ['microphone', 'usb', 'keyboard', 'speaker', 'charger', 'camera', 'phone', 'tablet', 'laptop', 'tech', 'wireless', 'led', 'headphone'] },
@@ -148,8 +148,12 @@ const normalizeMarketplaceRows = (rows: any[]) =>
       } as MarketplaceProduct;
     });
 
-const fetchMarketplaceRows = async (signal: AbortSignal) => {
+const fetchMarketplaceRows = async (signal: AbortSignal, affiliate: boolean) => {
   try {
+    if (affiliate) {
+      const { data } = await supabase.auth.getSession();
+      if (data.session?.access_token) return await fetchMarketplaceCatalog(signal, 'affiliate-shopping', data.session.access_token);
+    }
     return await fetchMarketplaceCatalog(signal, 'shopping');
   } catch (error) {
     if (signal.aborted) throw error;
@@ -157,7 +161,7 @@ const fetchMarketplaceRows = async (signal: AbortSignal) => {
     const rows: any[] = [];
     for (let offset = 0; ; offset += PAGE_SIZE) {
       const { data, error: queryError } = await supabase
-        .from('products')
+        .from('buyer_products')
         .select(MARKETPLACE_SELECT_FIELDS)
         .order('created_at', { ascending: false })
         .order('id', { ascending: true })
@@ -215,9 +219,9 @@ const MarketplacePageDual: React.FC = () => {
   }, [visit, viewMode, searchTerm, merchandiseFilter, selectedCategory, sortBy]);
 
   const businessRoles = getBusinessAccountRoles(userRoles, profile?.primary_role, profile?.role, currentRole);
-  const canUseBusinessView = Boolean(user?.id) && businessRoles.length > 0;
-  // Business accounts see earnings by default; an explicit Shop choice remains available.
-  const businessView = canUseBusinessView && searchParams.get('view') !== 'buyer';
+  const canUseBusinessView = Boolean(user?.id) && businessRoles.includes('affiliate');
+  // Shopper pricing is the default, including for users with affiliate access.
+  const businessView = canUseBusinessView && searchParams.get('view') === 'business';
   const isAffiliateViewer = businessView && businessRoles.includes('affiliate');
   const affiliateRef = isAffiliateViewer ? (profile?.id || user?.id || null) : null;
   const affiliateUid = isAffiliateViewer ? (user?.id || affiliateRef) : null;
@@ -250,7 +254,7 @@ const MarketplacePageDual: React.FC = () => {
       setLoading(true);
       setError(null);
       try {
-        const rows = await fetchMarketplaceRows(controller.signal);
+        const rows = await fetchMarketplaceRows(controller.signal, businessView);
         if (!isMounted) return;
         const normalizedRows = normalizeMarketplaceRows(rows as any[]);
         setProducts(normalizedRows);
@@ -293,7 +297,7 @@ const MarketplacePageDual: React.FC = () => {
       window.clearTimeout(timeoutId);
       controller.abort();
     };
-  }, [refreshKey]);
+  }, [refreshKey, businessView]);
 
   const categoryById = useMemo(() => new Map(categoryRows.map((row) => [row.id, row])), [categoryRows]);
 
@@ -480,7 +484,7 @@ const MarketplacePageDual: React.FC = () => {
               <button type="button" className="rounded-lg border px-3 py-2 aria-pressed:bg-slate-900 aria-pressed:text-white" aria-pressed={businessView} onClick={() => selectBusinessView(true)}>
                 Business tools
               </button>
-              {businessView && <Link to="/business/promote" className="font-semibold text-[#0f6cbf] hover:underline">Open promotion kit</Link>}
+              {businessView && <Link to="/affiliate/products" className="font-semibold text-[#0f6cbf] hover:underline">Open Affiliate Marketplace</Link>}
             </div>
           )}
         </div>

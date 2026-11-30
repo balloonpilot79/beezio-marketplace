@@ -486,7 +486,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
         // Always load seller-owned active products.
         // Important: if a seller curates marketplace products, we must not accidentally hide their own catalog.
         const { data: sellerOwnedProducts, error: sellerOwnedError } = await supabase
-          .from('products')
+          .from('buyer_products')
           .select('*')
           .in('seller_id', sellerIds)
           .eq('is_active', true)
@@ -500,7 +500,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
         if (orderIds.length > 0) {
           console.log('[SellerStorePage] Loading curated product list:', orderIds.length, 'items');
           const { data: curatedProducts, error: curatedError } = await supabase
-            .from('products')
+            .from('buyer_products')
             .select('*')
             .in('id', orderIds)
             .eq('is_active', true);
@@ -544,7 +544,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
 
               if (affiliateProductIds.length) {
                 const { data: promotedProducts, error: promotedError } = await supabase
-                  .from('products')
+                  .from('buyer_products')
                   .select('*')
                   .in('id', affiliateProductIds);
 

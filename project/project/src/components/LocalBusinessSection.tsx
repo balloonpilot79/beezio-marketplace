@@ -33,7 +33,7 @@ const LocalBusinessSection: React.FC = () => {
       setError(null);
       
       const { data, error } = await supabase
-        .from('products')
+        .from('buyer_products')
         .select(`
           *,
           profiles:profile_directory (

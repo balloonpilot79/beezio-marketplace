@@ -70,7 +70,7 @@ const StoreSlugCustomPageRoute: React.FC = () => {
           try {
             const [sellerProductsRes, sellerOrderRes, affiliateProductsRes] = await Promise.all([
               supabase
-                .from('products')
+                .from('buyer_products')
                 .select('id', { count: 'exact', head: true })
                 .eq('seller_id', sellerMatch.seller_id)
                 .eq('is_active', true),

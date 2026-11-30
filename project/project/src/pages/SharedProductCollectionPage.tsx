@@ -11,7 +11,7 @@ export default function SharedProductCollectionPage() {
     let cancelled=false;setLoading(true);setError(''); const ids=parseCollectionIds(raw);
     (async()=>{
       if(!ids.length){if(!cancelled){setProducts([]);setLoading(false);}return;}
-      const {data,error}=await supabase.from('products').select(PROMOTION_FIELDS).in('id',ids);
+      const {data,error}=await supabase.from('buyer_products').select(PROMOTION_FIELDS).in('id',ids);
       if(!cancelled){setProducts((data||[]).filter(isPublicAffiliateProduct).sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id)) as PromotionProduct[]);setLoading(false);if(error)setError('Could not load these products. Please refresh to try again.');}
     })();return()=>{cancelled=true;};
   },[raw]);

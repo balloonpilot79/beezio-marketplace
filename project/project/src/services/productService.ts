@@ -485,7 +485,7 @@ export const getVariantOptions = async (productId: string): Promise<ProductVaria
 
   const queryNormalized = async (filterActive: boolean) => {
     let query = supabase
-      .from('product_variants')
+      .from('buyer_product_variants')
       .select('*')
       .eq('product_id', productId)
       .order('created_at', { ascending: true });

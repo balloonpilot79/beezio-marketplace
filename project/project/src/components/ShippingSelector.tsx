@@ -121,7 +121,7 @@ const ShippingSelector: React.FC<ShippingSelectorProps> = ({
 
       for (let attempt = 0; attempt < 4; attempt += 1) {
         const result = await supabase
-          .from('products')
+          .from('buyer_products')
           .select(selectedColumns.join(','))
           .eq('id', productId)
           .single();

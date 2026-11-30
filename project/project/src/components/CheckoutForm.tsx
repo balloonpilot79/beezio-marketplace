@@ -765,7 +765,7 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
 
     if (variantUuidIds.length) {
       const { data: variants } = await supabase
-        .from('product_variants')
+        .from('buyer_product_variants')
         .select('id,product_id')
         .in('id', variantUuidIds);
 
@@ -791,7 +791,7 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
     const byExternalProductId = new Map<string, string>();
     if (unresolvedTokens.length) {
       const { data: products } = await supabase
-        .from('products')
+        .from('buyer_products')
         .select('id,external_id')
         .in('external_id', unresolvedTokens);
 
@@ -818,7 +818,7 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
     const unresolvedVariantTokens = Array.from(new Set(variantTokens.filter((variantId) => !isUuid(variantId))));
     if (unresolvedVariantTokens.length && canonicalProductIds.length) {
       const { data: variants } = await supabase
-        .from('product_variants')
+        .from('buyer_product_variants')
         .select('id,product_id,external_variant_id,cj_variant_id,cj_vid,sku,variant_display_sku,searchable_codes')
         .in('product_id', canonicalProductIds);
 

@@ -304,7 +304,7 @@ const EnhancedBuyerDashboard: React.FC<EnhancedBuyerDashboardProps> = ({
             *,
             order_items(
               *,
-              products(title, seller_id)
+              products:buyer_products(title, seller_id)
             )
           `)
           .order('created_at', { ascending: false });

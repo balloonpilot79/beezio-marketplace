@@ -18,7 +18,7 @@ const BuyerOrders: React.FC<{ buyerId: string }> = ({ buyerId }) => {
     setError(null);
     const { data, error } = await supabase
       .from('orders')
-      .select('*, products(*)')
+      .select('*, products:buyer_products(*)')
       .eq('buyer_id', buyerId)
       .order('created_at', { ascending: false });
     if (error) setError(error.message);

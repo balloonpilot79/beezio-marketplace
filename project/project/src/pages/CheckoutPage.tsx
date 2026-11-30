@@ -34,7 +34,7 @@ const CheckoutPage: React.FC = () => {
     if ((!servicesEnabled && !pickupEnabled) || !productKey) return;
     let canceled = false;
     const ids = productKey.split(',');
-    void supabase.from('products')
+    void supabase.from('buyer_products')
       .select('id,seller_id,pickup_mode,pickup_state,pickup_zip,is_digital,dropship_provider,source_platform' + (servicesEnabled ? ',service_details' : '') + (pickupEnabled ? ',restaurant_special' : ''))
       .in('id', ids).then(result => {
         if (canceled) return;

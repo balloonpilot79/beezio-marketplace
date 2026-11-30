@@ -721,7 +721,7 @@ const ProductDetailPage: React.FC = () => {
     if (Number.isFinite(exactVariantPayout) && exactVariantPayout >= 0) return exactVariantPayout;
     return getAffiliateAmount(derivedSellerAsk, commissionType, commissionValue);
   }, [commissionType, commissionValue, derivedSellerAsk, selectedVariant]);
-  const showAffiliatePayoutPreview = businessView && isPublicAffiliateProduct(product) && affiliateEarnings > 0;
+  const showAffiliatePayoutPreview = businessRoles.includes('affiliate') && businessView && isPublicAffiliateProduct(product) && affiliateEarnings > 0;
 
   const displayDescription = useMemo(() => {
     return sanitizeDescriptionForDisplay(product?.description, product?.lineage);
@@ -1116,7 +1116,7 @@ const ProductDetailPage: React.FC = () => {
       };
 
       const preferLightweight = Boolean(initialPrefill?.lineage === 'CJ' || product?.lineage === 'CJ');
-      const preferPublicEndpoint = !user;
+      const preferPublicEndpoint = !businessRoles.includes('affiliate') && !isAdminRole && !canAddToSellerStore;
       let data: any = null;
       let publicStoreSettings: any = null;
       let minimalLoaded = false;

@@ -64,7 +64,7 @@ const FundraiserStorePage: React.FC<FundraiserStorePageProps> = ({ fundraiserId:
             .from('fundraiser_products')
             .select(`
               *,
-              products (
+              products:buyer_products (
                 id,
                 title,
                 description,

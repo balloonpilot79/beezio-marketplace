@@ -106,7 +106,7 @@ const StoreCustomPageView: React.FC<StoreCustomPageViewProps> = ({ ownerId, owne
         const productIds = (placementRows || []).map((row: any) => row.product_id).filter(Boolean);
         if (productIds.length) {
           const { data: productRows, error: productError } = await supabase
-            .from('products')
+            .from('buyer_products')
             .select('*')
             .in('id', productIds);
           if (productError) {

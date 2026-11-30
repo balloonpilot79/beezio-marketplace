@@ -34,7 +34,7 @@ const WriteReview: React.FC = () => {
     if (!productId) return;
     
     const { data, error } = await supabase
-      .from('products')
+      .from('buyer_products')
       .select('id, title, images')
       .eq('id', productId)
       .single();

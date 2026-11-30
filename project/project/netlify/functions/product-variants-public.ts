@@ -1,3 +1,4 @@
+import { hidePublicProductEconomics } from '../../shared/publicProductEconomics';
 import type { Handler } from '@netlify/functions';
 import { createClient } from '@supabase/supabase-js';
 import { isSupplyLineProduct, sanitizeSupplyLineVariant } from '../../shared/publicSupplyLineProduct';
@@ -59,9 +60,9 @@ const handler: Handler = async (event) => {
 
     const variants = Array.isArray(data) ? data : [];
     return json(200, {
-      variants: isSupplyLineProduct(product)
-        ? variants.map((variant: any) => sanitizeSupplyLineVariant(variant || {}))
-        : variants,
+      variants: variants.map((variant: any) => hidePublicProductEconomics(
+        isSupplyLineProduct(product) ? sanitizeSupplyLineVariant(variant || {}) : variant || {},
+      )),
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Failed to load variants';

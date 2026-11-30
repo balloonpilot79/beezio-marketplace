@@ -1,3 +1,4 @@
+import { hidePublicProductEconomics } from '../../shared/publicProductEconomics';
 import { fetchPublicSellerNames } from './_lib/publicSellerNames';
 import { getCombinedShippingPolicy } from '../../shared/combinedShipping';
 import { getProductShipping, getProductShippingTiming } from '../../shared/productShipping';
@@ -552,7 +553,7 @@ const handler: Handler = async (event) => {
       storefront_id: brandStorefront?.id || null,
       store_slug: mergedSeller.subdomain || null,
       seller: mergedSeller,
-      products: orderedProducts,
+      products: orderedProducts.map(hidePublicProductEconomics),
       review_summary: reviewCount > 0 ? { count: reviewCount, average: ratingTotal / reviewCount } : null,
       insurance_listings: insuranceListings,
       custom_pages: pagesData || [],

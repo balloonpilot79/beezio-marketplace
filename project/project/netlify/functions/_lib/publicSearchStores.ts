@@ -4,7 +4,7 @@ import { isPublicAffiliateProduct, isPublicStoreProduct } from '../../../shared/
 import { normalizeStoreSlug } from '../../../src/utils/normalizeStoreSlug';
 import { RESERVED_STORE_SLUGS } from '../../../src/utils/storeSlug';
 
-export type SearchStore = { slug: string; name: string; description: string; image: string | null; directory?: BusinessDirectoryListing; directoryOnly?: boolean };
+export type SearchStore = { slug: string; name: string; description: string; image: string | null; directory?: BusinessDirectoryListing; directoryOnly?: boolean; listingId?: string; storePath?: string };
 
 // Page storefronts and their catalog sources independently.
 export async function loadPublicSearchStores(db: any, { ownListingsOnly = false } = {}): Promise<SearchStore[]> {
@@ -87,19 +87,28 @@ export async function loadPublicSearchStores(db: any, { ownListingsOnly = false 
     return row.store_logo || row.store_logo_url || profile?.store_logo_url || profile?.avatar_url || row.avatar_url || null;
   };
   const result = new Map<string, SearchStore | null>();
+  const unlinked: SearchStore[] = [];
   const inactiveBrands = new Set(brands.filter(r => r.is_active === false).map(r => normalizeStoreSlug(r.slug)));
   const add = (row: any, brand = false) => {
-    const slug = normalizeStoreSlug(brand ? row.slug : row.subdomain);
-    if (!/^[a-z0-9][a-z0-9-]{0,99}$/.test(slug) || RESERVED_STORE_SLUGS.has(slug) || SEARCH_APP_ROUTES.has(slug) || ['ambassadors','earn-by-referring','business','store-builder'].includes(slug) || row.is_active === false || inactiveBrands.has(slug)) return;
-    if (result.has(slug)) return;
-    const hasProducts = brand
-      ? brandStoresWithProducts.has(row.id)
-      : memberStoresWithProducts.has(canonicalOwner(row.seller_id || row.affiliate_id || row.id));
+    const rawSlug = String((brand ? row.slug : row.subdomain) || '').trim();
+    const slug = normalizeStoreSlug(rawSlug);
     const owner = profileByOwner.get(row.seller_id);
     const directory = owner && (sellerProfile(owner) || sellerRoleIds.has(owner.user_id))
       ? directoryCandidates.get(row.seller_id) : null;
+    const validPage = rawSlug === slug && /^[a-z0-9][a-z0-9-]{0,99}$/.test(slug) &&
+      !RESERVED_STORE_SLUGS.has(slug) && !SEARCH_APP_ROUTES.has(slug) && !inactiveBrands.has(slug);
+    if (!validPage || row.is_active === false || result.has(slug)) {
+      if (ownListingsOnly && directory && row.is_active !== false) {
+        unlinked.push({ slug: '', listingId: 'directory:' + row.seller_id, name: row.store_name || owner.full_name || directory.category,
+          description: row.store_description || '', image: logoFor(row, brand), directory, directoryOnly: true });
+      }
+      return;
+    }
+    const hasProducts = brand
+      ? brandStoresWithProducts.has(row.id)
+      : memberStoresWithProducts.has(canonicalOwner(row.seller_id || row.affiliate_id || row.id));
     result.set(slug, (hasProducts || directory)
-      ? { slug, name: String((brand ? row.name : row.store_name || row.full_name) || slug), description: String((brand ? row.description : row.store_description || row.bio) || ''), image: logoFor(row, brand), ...(directory ? { directory, directoryOnly: !hasProducts } : {}) }
+      ? { slug, storePath: '/store/' + encodeURIComponent(slug), name: String((brand ? row.name : row.store_name || row.full_name) || slug), description: String((brand ? row.description : row.store_description || row.bio) || ''), image: logoFor(row, brand), ...(directory ? { directory, directoryOnly: !hasProducts } : {}) }
       : null);
   };
   // Match the public slug resolver's precedence; never turn buyer profiles into stores.
@@ -113,5 +122,5 @@ export async function loadPublicSearchStores(db: any, { ownListingsOnly = false 
   profiles.filter(r => !settingsOwners.has(r.id) &&
     (sellerProfile(r) || (!ownListingsOnly && String(r.primary_role || r.role).toLowerCase() === 'affiliate')))
     .forEach(r => add(r));
-  return [...result.values()].filter((store): store is SearchStore => store !== null).sort((a,b) => a.name.localeCompare(b.name));
+  return [...result.values(), ...unlinked].filter((store): store is SearchStore => store !== null).sort((a,b) => a.name.localeCompare(b.name));
 }

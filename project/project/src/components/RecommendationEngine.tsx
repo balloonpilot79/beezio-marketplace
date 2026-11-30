@@ -123,7 +123,7 @@ const RecommendationEngine: React.FC<RecommendationEngineProps> = ({
         // Get full product details
         const productIds = data.map((r: any) => r.product_id);
         const { data: products, error: prodError } = await supabase
-          .from('products')
+          .from('buyer_products')
           .select(`
             id,
             title,
@@ -134,10 +134,7 @@ const RecommendationEngine: React.FC<RecommendationEngineProps> = ({
           shipping_cost,
             images,
             average_rating,
-            review_count,
-            commission_rate,
-            commission_type,
-            flat_commission_amount
+            review_count
           `)
           .in('id', productIds)
           .eq('is_active', true);
@@ -174,7 +171,7 @@ const RecommendationEngine: React.FC<RecommendationEngineProps> = ({
   const loadFallbackRecommendations = async () => {
     try {
       const { data, error } = await supabase
-        .from('products')
+        .from('buyer_products')
         .select(`
           id,
           title,
@@ -185,10 +182,7 @@ const RecommendationEngine: React.FC<RecommendationEngineProps> = ({
           shipping_cost,
           images,
           average_rating,
-          review_count,
-          commission_rate,
-          commission_type,
-          flat_commission_amount
+          review_count
         `)
         .eq('is_active', true)
         .order('average_rating', { ascending: false })

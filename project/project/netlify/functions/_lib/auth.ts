@@ -299,15 +299,10 @@ export async function requireAffiliateMarketplaceAccess(event: { headers: Record
   if (!user) throw Object.assign(new Error('Sign in to browse affiliate offers.'), { statusCode: 401 });
   assertEmailVerified(user);
 
-  const db = createSupabaseAdmin();
-  const profileId = await resolveProfileId(user);
-  const [profile, roles] = await Promise.all([
-    db.from('profiles').select('role,primary_role').eq('id', profileId || user.id).maybeSingle(),
-    db.from('user_roles').select('role').eq('user_id', user.id).eq('is_active', true),
-  ]);
-  if (profile.error || roles.error) throw new Error('Could not verify affiliate access');
-  const accountRoles = [profile.data?.role, profile.data?.primary_role, ...(roles.data || []).map(row => row.role)];
-  if (!accountRoles.some(role => ['affiliate', 'partner', 'seller', 'business', 'admin'].includes(String(role).toLowerCase()))) {
-    throw Object.assign(new Error('Affiliate offers require a business or affiliate account.'), { statusCode: 403 });
+  const { data, error } = await createSupabaseAdmin().from('user_roles')
+    .select('role').eq('user_id', user.id).eq('is_active', true).in('role', ['affiliate', 'partner']).limit(1);
+  if (error) throw new Error('Could not verify affiliate access');
+  if (!data?.length) {
+    throw Object.assign(new Error('Affiliate offers require an affiliate account.'), { statusCode: 403 });
   }
 }

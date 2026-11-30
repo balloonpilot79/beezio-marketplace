@@ -74,7 +74,7 @@ const StoresPage: React.FC = () => {
           <p className="mt-6 text-sm text-slate-500">{visibleStores.length} {visibleStores.length === 1 ? 'store' : 'stores'}</p>
           <div className="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {visibleStores.map(store => (
-              <article key={store.slug} className="bz-panel overflow-hidden">
+              <article key={store.listingId || store.slug} className="bz-panel overflow-hidden">
                 <div className="flex h-56 items-center justify-center bg-[#faf9f5] p-5">
                   {store.image
                     ? <img src={store.image} alt="" loading="lazy" className="h-full w-full object-contain" />
@@ -90,10 +90,10 @@ const StoresPage: React.FC = () => {
                   {store.directory?.hours && <p className="mt-2 whitespace-pre-line text-sm text-slate-600">{store.directory.hours}</p>}
                   {store.description && <p className="mt-2 line-clamp-3 text-sm text-slate-600">{store.description}</p>}
                   <div className="mt-5 flex flex-wrap gap-4">
-                    <Link to={`/store/${encodeURIComponent(store.slug)}`} className="bz-text-link"
+                    {store.storePath && <Link to={store.storePath} className="bz-text-link"
                       onClick={() => trackBusinessDirectoryEvent('directory_listing_open', store.slug)}>
                       Visit business <ArrowRight className="h-4 w-4" />
-                    </Link>
+                    </Link>}
                     {store.directory?.phone && (
                       <a href={`tel:${store.directory.phone}`} className="text-sm underline">
                         {store.directory.phone.slice(-10).replace(/^(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3')}

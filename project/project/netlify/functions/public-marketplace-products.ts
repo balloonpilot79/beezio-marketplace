@@ -1,10 +1,11 @@
+import { hidePublicProductEconomics } from '../../shared/publicProductEconomics';
 import { requireAffiliateMarketplaceAccess } from './_lib/auth';
 import { DIRECT_DEAL_TAG, getOfferCommission, offerFulfillment } from '../../shared/marketplaceOffers';
 import { readBusinessDirectoryListing } from '../../shared/businessDirectoryListing';
 import { buildPublicStoreDirectory } from '../../shared/publicStoreDirectory';
 import { getProductShipping } from '../../shared/productShipping';
 import { isPublicMarketplaceProduct } from '../../shared/publicProductVisibility';
-import { isPublicTestProduct } from '../../shared/publicProductVisibility';
+import { isPublicTestProduct, isPublicAffiliateProduct } from '../../shared/publicProductVisibility';
 import type { Handler } from '@netlify/functions';
 import { createSupabaseAdmin } from './_lib/supabase';
 import { applyCanonicalProductPricing } from '../../shared/productPricing';
@@ -78,32 +79,6 @@ function isLiveMarketplaceProduct(product: any): boolean {
   );
 }
 
-function publicCommissionFields(product: any) {
-  const direct = Number(product?.affiliate_payout_amount ?? 0);
-  const storedFlat = Number(product?.flat_commission_amount ?? 0);
-  const affiliateValue = Number(product?.affiliate_commission_value ?? 0);
-  const amount = [direct, storedFlat, affiliateValue].find((value) => Number.isFinite(value) && value > 0) || 0;
-  if (amount > 0) {
-    return {
-      commission_type: 'flat_rate',
-      affiliate_commission_type: 'flat',
-      commission_rate: 0,
-      affiliate_commission_rate: 0,
-      affiliate_commission_value: amount,
-      flat_commission_amount: amount,
-      affiliate_payout_amount: amount,
-    };
-  }
-  return {
-    commission_type: product?.commission_type || 'percentage',
-    affiliate_commission_type: product?.affiliate_commission_type || 'percent',
-    commission_rate: Number(product?.commission_rate || 0),
-    affiliate_commission_rate: Number(product?.affiliate_commission_rate || 0),
-    affiliate_commission_value: Number(product?.affiliate_commission_value || 0),
-    flat_commission_amount: Number(product?.flat_commission_amount || 0),
-    affiliate_payout_amount: Number(product?.affiliate_payout_amount || 0),
-  };
-}
 
 const handler: Handler = async (event) => {
   try {
@@ -115,9 +90,10 @@ const handler: Handler = async (event) => {
     const affiliateView = params.view === 'affiliate';
     const directDealsView = params.view === 'direct-deals';
     const offerView = affiliateView || directDealsView;
-    const shoppingView = params.view === 'shopping' && !includeStores;
+    const affiliateShopping = params.view === 'affiliate-shopping';
+    const shoppingView = (params.view === 'shopping' || affiliateShopping) && !includeStores;
     if (offerView && includeStores) return json(400, { ok: false, error: 'Invalid offers view' });
-    if (affiliateView) await requireAffiliateMarketplaceAccess(event);
+    if (affiliateView || affiliateShopping) await requireAffiliateMarketplaceAccess(event);
 
     const selectFields = [
       'id',
@@ -306,9 +282,8 @@ const handler: Handler = async (event) => {
         ? readBusinessDirectoryListing(sellerSettingsById.get(text(raw.seller_id))?.layout_config?.business_directory)
         : null;
       const rating = verifiedRatings.get(raw.id);
-      const publicRow: any = sanitizeSupplyLineProduct({
+      const publicRow: any = hidePublicProductEconomics(sanitizeSupplyLineProduct({
         ...priced,
-        ...publicCommissionFields(raw),
         category_id: categoryId || null,
         verified_average_rating: rating ? rating.total / rating.count : 0,
         verified_review_count: rating?.count || 0,
@@ -324,7 +299,7 @@ const handler: Handler = async (event) => {
           full_name: publicSellerName,
           location: sellerMeta.location,
         },
-      });
+      }));
 
       if (offerView) return {
         id: raw.id,
@@ -339,7 +314,12 @@ const handler: Handler = async (event) => {
       };
       if (shoppingView) {
         const { service_details, restaurant_window, ...row } = publicRow;
-        return { ...row, fulfillment: offerFulfillment(raw, directory) };
+        const commission = affiliateShopping && isPublicAffiliateProduct(raw) ? getOfferCommission(raw) : null;
+        return { ...row, fulfillment: offerFulfillment(raw, directory), ...(commission ? {
+          affiliate_commission_type: commission.type,
+          affiliate_commission_value: commission.value,
+          ...(commission.type === 'flat' ? { affiliate_payout_amount: commission.value } : {}),
+        } : {}) };
       }
       if (!preview) return publicRow;
 

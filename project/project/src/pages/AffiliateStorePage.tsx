@@ -272,7 +272,7 @@ const AffiliateStorePage: React.FC<AffiliateStorePageProps> = ({ affiliateId: pr
             .from('affiliate_products')
             .select(`
               *,
-              products (
+              products:buyer_products (
                 id,
                 title,
                 description,
