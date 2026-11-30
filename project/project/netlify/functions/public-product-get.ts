@@ -170,6 +170,7 @@ const handler: Handler = async (event) => {
       'direct_marketplace_listing',
       'requires_shipping',
       'is_digital',
+      'service_details',
       'track_inventory',
       'shipping_cost',
       'shipping_price',
@@ -362,6 +363,9 @@ const handler: Handler = async (event) => {
       ok: true,
       product: {
         ...(normalizedProduct as any),
+        ...(normalizedProduct?.service_details ? { service_details: {
+          terms: normalizedProduct.service_details.terms, zipCodes: normalizedProduct.service_details.zipCodes,
+        } } : {}),
         ...purchaseAttribution,
         profiles: sellerName ? { full_name: sellerName } : undefined,
         seller_name: sellerName || null,
