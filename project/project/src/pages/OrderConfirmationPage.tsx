@@ -4,6 +4,7 @@ import { CheckCircle, Package, Printer, ArrowRight, Download } from 'lucide-reac
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 import AffiliateShareWidget from '../components/AffiliateShareWidget';
+import RestaurantSpecialVouchers from '../components/RestaurantSpecialVouchers';
 import DigitalDownloadPanel from '../components/DigitalDownloadPanel';
 import GoogleCustomerReview, { type CustomerReviewOrder } from '../components/GoogleCustomerReview';
 import { downloadReceiptHtml } from '../utils/receipt';
@@ -45,6 +46,7 @@ interface Order {
   billing_email: string;
   billing_name: string;
   fulfillment_method?: string;
+  restaurant_special?: boolean;
   pickup_location?: { state?: string; zip?: string };
   picked_up_at?: string | null;
   shipping_address?: {
@@ -114,7 +116,15 @@ export default function OrderConfirmationPage() {
   const buyerEmail = String(order?.buyer?.email || order?.billing_email || '').trim();
   const fulfillmentStatus = String(order?.fulfillment_status || '').trim().toLowerCase();
   const paymentStatus = String(order?.payment_status || order?.status || '').trim().toLowerCase();
+  const isPaid = paymentStatus === 'paid' || paymentStatus === 'completed';
+  const serviceOrder = order?.fulfillment_method === 'service';
   const buyerOrderStatus = (() => {
+    if (order?.restaurant_special && isPaid) {
+      return { label: order.picked_up_at ? 'Redeemed' : 'Ordered', tone: 'bg-emerald-100 text-emerald-800' };
+    }
+    if (serviceOrder && ['paid', 'completed'].includes(paymentStatus)) {
+      return { label: 'Service booked', tone: 'bg-emerald-100 text-emerald-800' };
+    }
     if (fulfillmentStatus === 'delivered') return { label: 'Delivered', tone: 'bg-green-100 text-green-800' };
     if (fulfillmentStatus === 'shipped') return { label: 'Shipped', tone: 'bg-blue-100 text-blue-800' };
     if (fulfillmentStatus === 'processing') return { label: 'Preparing for shipment', tone: 'bg-amber-100 text-amber-800' };
@@ -369,7 +379,7 @@ export default function OrderConfirmationPage() {
             </div>
           </div>
 
-          <div className="border-t border-gray-200 mt-6 pt-6">
+          <div className="border-t border-gray-200 mt-6 pt-6" hidden={order.restaurant_special || serviceOrder}>
             <h3 className="font-bold text-gray-900 mb-3">{order?.fulfillment_method === 'digital' ? 'Digital delivery' : order?.fulfillment_method === 'pickup' ? 'Local pickup' : 'Shipping Address'}</h3>
             {order?.fulfillment_method === 'digital' ? <p className="text-gray-600">No shipping address needed. Your files are available in Digital Delivery below.</p> : order?.fulfillment_method === 'pickup' ? (
               <p className="text-gray-600">
@@ -398,7 +408,7 @@ export default function OrderConfirmationPage() {
                 })}
               </span>
             </div>
-            {(paymentStatus === 'paid' || paymentStatus === 'completed') && (
+            {isPaid && order.fulfillment_method === 'shipping' && (
               <div className="mt-2 text-sm text-gray-600">Payment confirmed. Fulfillment updates will appear here as the seller ships the order.</div>
             )}
             {order.tracking_number && (
@@ -416,7 +426,10 @@ export default function OrderConfirmationPage() {
             )}
           </div>
 
-        {user && order?.id && (
+        {order.restaurant_special && isPaid && <RestaurantSpecialVouchers key={order.id} orderId={order.id} />}
+        {serviceOrder && order?.id && <Link className="my-4 inline-flex rounded-lg bg-gray-900 px-4 py-3 font-semibold text-white"
+          to={'/orders/service/' + order.id}>View appointment and service photos</Link>}
+        {user && order?.id && !serviceOrder && !order.restaurant_special && (
           <div className="mb-6">
             <DigitalDownloadPanel orderId={order.id} />
           </div>

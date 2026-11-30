@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { fulfillmentQueueBucket } from '../../shared/orderDelivery';
 import DigitalOrderFulfillment from './DigitalOrderFulfillment';
 import { useEffect, useMemo, useState } from 'react';
@@ -22,6 +23,7 @@ type QueueItem = {
   customerEmail: string | null;
   customerPhone: string | null;
   fulfillmentMethod?: string;
+  restaurantSpecial?: boolean;
   pickedUpAt?: string | null;
   shippingAddress: Record<string, unknown> | null;
   trackingNumber: string | null;
@@ -775,7 +777,7 @@ export default function ManualFulfillmentQueue({
                         </div>
 
                         <div className="mt-4 flex flex-wrap gap-3">
-                          {scope !== 'seller' && rawBucket === 'needs_ordering' ? (
+                          {item.fulfillmentMethod !== 'service' && scope !== 'seller' && rawBucket === 'needs_ordering' ? (
                             <button
                               type="button"
                               onClick={() => void submitAction('mark_ordered', item)}
@@ -786,13 +788,18 @@ export default function ManualFulfillmentQueue({
                               Mark Ordered
                             </button>
                           ) : null}
-                          {item.fulfillmentMethod === 'pickup' && scope === 'seller' && !item.pickedUpAt && (
+                          {item.restaurantSpecial && !item.pickedUpAt && (
+                            <p className="text-sm font-semibold">Scan each meal voucher with your phone to redeem it.</p>
+                          )}
+                          {item.fulfillmentMethod === 'pickup' && !item.restaurantSpecial && scope === 'seller' && !item.pickedUpAt && (
                             <button type="button" disabled={submittingOrderId === item.orderId}
                               className="rounded-lg bg-emerald-700 px-4 py-2 font-semibold text-white"
                               onClick={() => void confirmPickup(item)}>Confirm pickup</button>
                           )}
-                          {item.pickedUpAt && <p className="text-sm font-semibold">Pickup confirmed</p>}
-                          {item.fulfillmentMethod !== 'pickup' && bucket !== 'shipped' ? (
+                          {item.pickedUpAt && <p className="text-sm font-semibold">{item.restaurantSpecial ? 'All meals redeemed' : 'Pickup confirmed'}</p>}
+                          {item.fulfillmentMethod === 'service' && <Link className="rounded-lg bg-slate-900 px-4 py-2 font-semibold text-white"
+                            to={'/orders/service/' + item.orderId}>Open service appointment</Link>}
+                          {!['pickup', 'service'].includes(item.fulfillmentMethod || '') && bucket !== 'shipped' ? (
                             <button
                               type="button"
                               onClick={() => void submitAction('mark_shipped', item)}
@@ -815,7 +822,7 @@ export default function ManualFulfillmentQueue({
                           <div><span className="font-semibold text-gray-900">Email:</span> {item.customerEmail || 'N/A'}</div>
                           <div><span className="font-semibold text-gray-900">Phone:</span> {item.customerPhone || 'N/A'}</div>
                         </div>
-                        <div className="mt-3 text-sm text-gray-700">{item.fulfillmentMethod === 'pickup' ? 'Local pickup. Contact the buyer to arrange handoff.' : formatAddress(item.shippingAddress)}</div>
+                        <div className="mt-3 text-sm text-gray-700">{item.restaurantSpecial ? 'Restaurant special' : item.fulfillmentMethod === 'service' ? 'On-site service' : item.fulfillmentMethod === 'pickup' ? 'Local pickup. Contact the buyer to arrange handoff.' : formatAddress(item.shippingAddress)}</div>
                       </div>
 
                       <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 text-sm text-gray-700">

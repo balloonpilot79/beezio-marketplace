@@ -1,3 +1,5 @@
+import ServiceBookingFields from '../components/ServiceBookingFields';
+import type { ServiceAddress } from '../../shared/serviceBookings';
 import { getCartPickupLocation } from '../../shared/vendorPickup';
 import { supabase } from '../lib/supabase';
 import { getCombinedShippingSavings } from '../../shared/combinedShipping';
@@ -19,29 +21,47 @@ const CheckoutPage: React.FC = () => {
   const navigate = useNavigate();
   const checkoutTracked = React.useRef(false);
 
+  const servicesEnabled = import.meta.env.VITE_BEEZIO_SERVICE_BOOKINGS === 'true';
+  const [serviceBooking, setServiceBooking] = React.useState<{ key: string; slotId: string; address: ServiceAddress } | null>(null);
+  const [productCheckError, setProductCheckError] = React.useState('');
   const [pickupRequested, setPickupRequested] = React.useState(false);
+  const pickupEnabled = import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true';
   const [pickupOptions, setPickupOptions] = React.useState<{
-    key: string; location: ReturnType<typeof getCartPickupLocation>; required: boolean;
+    key: string; location: ReturnType<typeof getCartPickupLocation>; required: boolean; restaurant: boolean; mixed: boolean; service: boolean; snowRemoval: boolean; serviceTerms: string;
   } | null>(null);
   const productKey = [...new Set(items.map(item => item.productId))].sort().join(',');
   React.useEffect(() => {
-    if (import.meta.env.VITE_BEEZIO_LOCAL_PICKUP !== 'true' || !productKey) return;
+    if ((!servicesEnabled && !pickupEnabled) || !productKey) return;
     let canceled = false;
     const ids = productKey.split(',');
     void supabase.from('products')
-      .select('id,seller_id,pickup_mode,pickup_state,pickup_zip,is_digital,dropship_provider,source_platform')
-      .in('id', ids).then(({ data }) => {
-        if (canceled || !data || data.length !== ids.length) return;
+      .select('id,seller_id,pickup_mode,pickup_state,pickup_zip,is_digital,dropship_provider,source_platform' + (servicesEnabled ? ',service_details' : '') + (pickupEnabled ? ',restaurant_special' : ''))
+      .in('id', ids).then(result => {
+        if (canceled) return;
+        const data = result.data as any[] | null;
+        if (result.error || !data || data.length !== ids.length) {
+          setProductCheckError(productKey);
+          return;
+        }
+        setProductCheckError('');
         setPickupOptions({
           key: productKey,
           location: getCartPickupLocation(data),
           required: data.some(item => item.pickup_mode === 'pickup'),
+          restaurant: data.some(item => item.restaurant_special),
+          mixed: data.some(item => item.restaurant_special) && data.some(item => !item.restaurant_special),
+          service: servicesEnabled && data.some(item => item.service_details != null),
+          serviceTerms: String(data.find(item => item.service_details)?.service_details?.terms || ''),
+          snowRemoval: servicesEnabled && data.some(item => item.service_details?.kind === 'snow_removal'),
         });
       });
     return () => { canceled = true; };
-  }, [productKey]);
+  }, [productKey, servicesEnabled, pickupEnabled]);
   const options = pickupOptions?.key === productKey ? pickupOptions : null;
-  const localPickup = Boolean(options?.location && (pickupRequested || options.required));
+  const service = options?.service === true;
+  const localPickup = Boolean(service || (options?.location && (pickupRequested || options.required)));
+  const validServiceCart = items.length === 1 && items[0].quantity === 1;
+  const confirmedService = service && serviceBooking?.key === productKey ? serviceBooking : null;
 
   React.useEffect(() => {
     if (isCartHydrated && !authLoading && items.length === 0) {
@@ -65,7 +85,7 @@ const CheckoutPage: React.FC = () => {
   const computeFinalUnitPrice = (item: typeof items[number]) => getOrderCartUnitPrice(item, items);
   const subtotal = items.reduce((sum, item) => sum + computeFinalUnitPrice(item) * item.quantity, 0);
   const shipping = localPickup ? 0 : getShippingTotal();
-  const tax = Math.round(((subtotal + shipping) * TAX_RATE + Number.EPSILON) * 100) / 100;
+  const tax = Math.round(((subtotal + shipping) * (options?.snowRemoval ? 0 : TAX_RATE) + Number.EPSILON) * 100) / 100;
   const total = subtotal + shipping + tax;
   const hasDigitalItems = items.some((item) => item.isDigital);
 
@@ -138,7 +158,7 @@ const CheckoutPage: React.FC = () => {
               <Lock className="h-4 w-4 text-green-600" />
               <div>
                 <h3 className="text-sm font-semibold text-green-900">Secure Checkout</h3>
-                <p className="text-xs text-green-700">Review your order on the right while you complete shipping and payment on the left.</p>
+                <p className="text-xs text-green-700">Review your order before payment.</p>
               </div>
             </div>
           </div>
@@ -152,13 +172,16 @@ const CheckoutPage: React.FC = () => {
           <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
             <div className="mb-3 flex items-center space-x-2">
               <CreditCard className="h-5 w-5 text-gray-600" />
-              <h2 className="text-lg font-semibold text-gray-900">Shipping and payment</h2>
+              <h2 className="text-lg font-semibold text-gray-900">{service ? 'Appointment and payment' : options?.restaurant ? 'Payment' : 'Shipping and payment'}</h2>
             </div>
             <p className="mb-4 max-w-3xl text-sm text-gray-600">
               Confirm your contact and payment details below.
             </p>
 
-            {options?.location && (
+            {options?.restaurant && !options.mixed && options.location && (
+              <p className="mb-3 text-sm text-gray-700">Your one-time meal vouchers will appear on the order confirmation after payment.</p>
+            )}
+            {!service && !options?.restaurant && options?.location && (
               <label className="mb-3 block rounded-lg border p-3 text-sm">
                 <input type="checkbox" checked={localPickup} disabled={options.required}
                   onChange={(event) => setPickupRequested(event.target.checked)} className="mr-2" />
@@ -166,10 +189,24 @@ const CheckoutPage: React.FC = () => {
                 {localPickup && <span className="mt-1 block">Arrange pickup with the seller after payment.</span>}
               </label>
             )}
-            {options?.required && !options.location ? (
+            {service && options?.serviceTerms && <details className="mb-3 rounded-lg border p-3"><summary className="font-semibold">Service terms</summary>
+              <p className="mt-2 whitespace-pre-wrap text-sm">{options.serviceTerms}</p>
+            </details>}
+            {service && validServiceCart && <ServiceBookingFields key={productKey} productId={items[0].productId}
+              onConfirm={booking => setServiceBooking(booking ? { ...booking, key: productKey } : null)} />}
+            {(servicesEnabled || pickupEnabled) && !options ? (
+              <p role={productCheckError === productKey ? 'alert' : 'status'}>{productCheckError === productKey
+                ? 'Could not verify the cart. Reload to try again.' : 'Checking your cart…'}</p>
+            ) : options?.mixed ? (
+              <p role="alert">Check out restaurant specials separately from other items.</p>
+            ) : service && !validServiceCart ? (
+              <p role="alert">Book one service at a time.</p>
+            ) : service && !confirmedService ? null : options?.required && !options.location ? (
               <p role="alert">Pickup-only items must be checked out with items from the same pickup location.</p>
             ) : <CheckoutForm
               localPickup={localPickup}
+              restaurantSpecial={options?.restaurant}
+              serviceBooking={confirmedService || undefined}
               amount={total}
               onSuccess={() => {
                 clearCart();
@@ -210,7 +247,7 @@ const CheckoutPage: React.FC = () => {
                         {formatMoneyDisplay(computeFinalUnitPrice(item) * item.quantity)}
                       </p>
                       {item.isDigital !== true && (
-                        <p className="text-xs text-gray-600">{localPickup ? 'Local pickup' : formatShippingDisplay(item.shippingCost || 0)}</p>
+                        <p className="text-xs text-gray-600">{service ? 'On-site service' : options?.restaurant ? 'Restaurant special' : localPickup ? 'Local pickup' : formatShippingDisplay(item.shippingCost || 0)}</p>
                       )}
                     </div>
                   </div>
@@ -224,7 +261,7 @@ const CheckoutPage: React.FC = () => {
                 <span>{formatMoneyDisplay(subtotal)}</span>
               </div>
               <div className="flex justify-between text-gray-600">
-                <span>Shipping</span>
+                <span>{service ? 'Travel and shipping' : 'Shipping'}</span>
                 <span>{formatShippingDisplay(shipping)}</span>
               </div>
               <div className="flex justify-between text-gray-600">
@@ -238,7 +275,7 @@ const CheckoutPage: React.FC = () => {
                   <span>{formatMoneyDisplay(total)}</span>
                 </div>
                 <div className="mt-1 text-xs text-gray-500">
-                  Shipping and tax are shown separately before payment. {!localPickup && getCombinedShippingSavings(items) > 0 && `Seller combined shipping saves $${getCombinedShippingSavings(items).toFixed(2)} on delivery.`}
+                  {service ? 'Your final service total is shown before payment.' : 'Shipping and tax are shown separately before payment.'} {!localPickup && getCombinedShippingSavings(items) > 0 && `Seller combined shipping saves $${getCombinedShippingSavings(items).toFixed(2)} on delivery.`}
                 </div>
               </div>
             </div>

@@ -34,6 +34,9 @@ const StoresPage: React.FC = () => {
       <header className="max-w-2xl">
         {areaName && <p className="bz-eyebrow flex items-center gap-2"><MapPin className="h-4 w-4" aria-hidden="true" /> {areaName}</p>}
         <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-5xl">{location?.city ? `${location.city} Business Directory` : 'Business Directory'}</h1>
+        {import.meta.env.VITE_BEEZIO_SERVICE_BOOKINGS === 'true' && <Link to="/services"
+          className="mt-4 inline-flex rounded-lg bg-slate-900 px-4 py-3 font-semibold text-white">Browse bookable services</Link>}
+
         {areaName && <Link to="/" className="bz-text-link mt-3">Choose another area</Link>}
         <p className="mt-5 leading-7 text-slate-600">Search by business name, category, city, or state. Visit business pages to shop or contact a local provider.</p>
       </header>

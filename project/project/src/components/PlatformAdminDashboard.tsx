@@ -1873,6 +1873,11 @@ export default function PlatformAdminDashboard() {
                     <div className="text-sm font-semibold text-amber-900">Payout Command</div>
                     <div className="mt-1 text-sm text-amber-800">Payday queue, PayPal upload CSVs, audit exports, finance closeouts, and PDF reports.</div>
                   </Link>
+                  {import.meta.env.VITE_BEEZIO_SERVICE_BOOKINGS === 'true' && <Link to="/admin/services"
+                    className="rounded-xl border border-amber-200 bg-amber-50 p-4 transition hover:bg-amber-100">
+                    <div className="text-sm font-semibold text-amber-900">Paid services</div>
+                    <p className="mt-1 text-sm text-amber-800">Review new offers and service issues.</p>
+                  </Link>}
                   <Link to="/support/ops" className="rounded-xl border border-sky-200 bg-sky-50 p-4 transition hover:border-sky-300 hover:bg-sky-100/70">
                     <div className="text-sm font-semibold text-sky-900">Support Workspace</div>
                     <div className="mt-1 text-sm text-sky-800">Separate support login area for disputes, customer service, and live support handling.</div>

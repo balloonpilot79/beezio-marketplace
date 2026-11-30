@@ -62,10 +62,15 @@ const StoreBuilderPage: React.FC = () => {
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-amber-300 bg-white px-3 py-3 text-sm font-bold text-slate-800">
               <Store className="h-4 w-4" /> Manage Products in Business Center
             </Link>
+            {import.meta.env.VITE_BEEZIO_SERVICE_BOOKINGS === 'true' && (
+              <Link to="/business/services" className="inline-flex min-h-12 items-center justify-center rounded-lg border border-amber-300 px-3 font-semibold">
+                Manage Services
+              </Link>
+            )}
             {import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true' && (
               <Link to="/business/products/add?offer=restaurant-pickup"
                 className="inline-flex min-h-12 items-center justify-center rounded-lg border border-amber-300 px-3 py-3 text-sm font-bold text-slate-800">
-                Add a restaurant pickup special
+                Add a restaurant special
               </Link>
             )}
             <Link to={previewHref} target="_blank" rel="noopener noreferrer"

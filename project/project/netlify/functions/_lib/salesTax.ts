@@ -51,3 +51,19 @@ export function resolveLocationTaxRate(params: {
     source: 'configured_fallback',
   };
 }
+
+export function resolvePaidLocalOfferTax(params: {
+  state?: string; zip?: string; city?: string; snowRemoval?: boolean; configuredRatesJson?: string; disabled?: boolean;
+}): { rate: number; source: string } | null {
+  if (params.snowRemoval && params.state === 'IA') return { rate: 0, source: 'iowa_snow_removal' };
+  if (params.disabled || !params.state || !params.zip) return null;
+  const tax = resolveLocationTaxRate({
+    country: 'US', state: params.state, postalCode: params.zip, configuredRatesJson: params.configuredRatesJson,
+  });
+  if (tax.source === 'location:US-' + params.state + '-' + params.zip) return tax;
+  if (params.state === 'IA' && params.zip === '52501' &&
+      (!params.city || params.city.trim().toLowerCase() === 'ottumwa')) {
+    return { rate: 0.07, source: 'ottumwa_pilot' };
+  }
+  return null;
+}

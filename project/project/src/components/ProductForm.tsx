@@ -1,3 +1,4 @@
+import { parseServiceDetails, serviceKinds, servicePricing, type ServiceFunding, type ServiceKind } from '../../shared/serviceBookings';
 import { uploadPrivateDigitalFile } from '../services/digitalUpload';
 import type { PickupMode } from '../../shared/vendorPickup';
 import { ITEM_CONDITIONS, MERCHANDISE_TYPES } from '../../shared/vendorListing';
@@ -28,6 +29,7 @@ interface ProductFormProps {
   onCancel?: () => void;
   editMode?: boolean;
   restaurantPickup?: boolean;
+  serviceOffer?: boolean;
   product?: {
     title: string;
     description: string;
@@ -99,7 +101,7 @@ const DIGITAL_RETURN_POLICY_DEFAULT =
 
 const DIGITAL_CATEGORY_FALLBACK = { id: 'digital-products', name: 'Digital Products' };
 
-const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode, product, restaurantPickup = false }) => {
+const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode, product, restaurantPickup = false, serviceOffer = false }) => {
   const { user, profile, userRoles, currentRole, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const { id: routeProductId } = useParams<{ id?: string }>();
@@ -246,6 +248,13 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
     return [option];
   };
   const pickupEnabled = import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true';
+  const [isRestaurantSpecial, setIsRestaurantSpecial] = useState(restaurantPickup);
+  const [isService, setIsService] = useState(serviceOffer);
+  const [serviceKind, setServiceKind] = useState<ServiceKind>('lawn_care');
+  const [serviceFunding, setServiceFunding] = useState<ServiceFunding>('buyer_price');
+  const [serviceZips, setServiceZips] = useState('');
+  const [serviceTerms, setServiceTerms] = useState('');
+  const [confirmedServicePrice, setConfirmedServicePrice] = useState('');
   const [pickupMode, setPickupMode] = useState<PickupMode>(pickupEnabled && restaurantPickup ? 'pickup' : 'shipping');
   const [pickupState, setPickupState] = useState('');
   const [pickupZip, setPickupZip] = useState('');
@@ -307,27 +316,31 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
   });
   const [adminUrlImport, setAdminUrlImport] = useState<AdminUrlImportSeed | null>(null);
 
+  const serviceAmountCents = Math.round((pricingSeed.supplierCost + pricingSeed.sellerMarkup) * 100);
+  const serviceCommissionCents = formData.affiliate_enabled ? Math.round(pricingSeed.affiliateAmount * 100) : 0;
+  const serviceQuote = servicePricing(serviceAmountCents, serviceCommissionCents, serviceFunding);
+  const servicePriceKey = [serviceAmountCents, serviceCommissionCents, serviceFunding].join(':');
   useEffect(() => {
-    const sellerPayout = pricingSeed.supplierCost + pricingSeed.sellerMarkup;
+    const sellerPayout = isService ? (serviceQuote?.sellerCents || 0) / 100 : pricingSeed.supplierCost + pricingSeed.sellerMarkup;
     if (sellerPayout <= 0) {
       setPricingBreakdown(null);
       return;
     }
 
     const nextBreakdown = calculatePricing({
-      supplierCost: pricingSeed.supplierCost,
-      sellerMarkup: pricingSeed.sellerMarkup,
+      supplierCost: isService ? 0 : pricingSeed.supplierCost,
+      sellerMarkup: isService ? sellerPayout : pricingSeed.sellerMarkup,
       sellerDesiredAmount: sellerPayout,
       affiliateRate: formData.affiliate_enabled ? pricingSeed.affiliateAmount : 0,
       affiliateType: 'flat_rate',
-      shippingIncludedAmount: (formData as any).shipping_included_in_price ? Number(formData.shipping_price) || 0 : 0,
+      shippingIncludedAmount: !isService && !isRestaurantSpecial && (formData as any).shipping_included_in_price ? Number(formData.shipping_price) || 0 : 0,
       referralRate: 0,
       platformFeeRate: undefined,
       testItem: isTestItemTitle(formData.title),
     });
 
     setPricingBreakdown(nextBreakdown);
-  }, [formData.affiliate_enabled, formData.shipping_included_in_price, formData.shipping_price, formData.title, pricingSeed]);
+  }, [formData.affiliate_enabled, formData.shipping_included_in_price, formData.shipping_price, formData.title, pricingSeed, isRestaurantSpecial, isService, serviceQuote?.sellerCents]);
 
   // Use hard navigation from success CTAs to avoid rare router state stalls after save.
   const goTo = (path: string) => {
@@ -486,6 +499,15 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
         if (loadError) throw loadError;
         if (!data) throw new Error('This product could not be loaded for editing.');
         if (!cancelled) {
+          setIsRestaurantSpecial(data.restaurant_special === true);
+          const savedService = parseServiceDetails(data.service_details);
+          setIsService(Boolean(data.service_details));
+          if (savedService) {
+            setServiceKind(savedService.kind);
+            setServiceFunding(savedService.funding);
+            setServiceZips(savedService.zipCodes.join(', '));
+            setServiceTerms(savedService.terms);
+          }
           setPickupMode(data.pickup_mode || 'shipping');
           setPickupState(data.pickup_state || '');
           setPickupZip(data.pickup_zip || '');
@@ -574,9 +596,9 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
             sellerPayableAmount: storedSellerPayout + (shippingIncludedInPrice ? shippingPrice : 0),
           });
           setPricingSeed({
-            supplierCost: storedSupplierCost,
-            sellerMarkup: storedMarkup,
-            affiliateAmount: storedAffiliatePayout,
+            supplierCost: savedService ? 0 : storedSupplierCost,
+            sellerMarkup: savedService ? savedService.amountCents / 100 : storedMarkup,
+            affiliateAmount: savedService ? savedService.commissionCents / 100 : storedAffiliatePayout,
           });
         }
       } catch (error) {
@@ -1211,10 +1233,18 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
       abortSubmit('Please configure your pricing first');
       return;
     }
+    const serviceDetails = isService ? parseServiceDetails({
+      kind: serviceKind, amountCents: serviceAmountCents, commissionCents: serviceCommissionCents,
+      funding: serviceFunding, zipCodes: serviceZips.split(/[\s,]+/).filter(Boolean), terms: serviceTerms,
+    }) : null;
+    if (isService && (!serviceDetails || confirmedServicePrice !== servicePriceKey)) {
+      abortSubmit('Enter valid service pricing, ZIP codes and terms, then confirm the commission and seller payout.');
+      return;
+    }
     const affiliateEnabled = formData.affiliate_enabled !== false && pricingBreakdown.affiliateAmount > 0;
     const listDirect = !affiliateEnabled && directMarketplace;
-    const effectivePickupMode = formData.is_digital ? 'shipping' : pickupMode;
-    if (restaurantPickup && effectivePickupMode !== 'pickup') {
+    const effectivePickupMode = formData.is_digital || isService ? 'shipping' : pickupMode;
+    if (isRestaurantSpecial && effectivePickupMode !== 'pickup') {
       abortSubmit('Restaurant specials must be physical items available for local pickup only.');
       return;
     }
@@ -1224,11 +1254,13 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
       return;
     }
     const pickupDetails = pickupEnabled ? {
+      ...(isRestaurantSpecial ? { restaurant_special: true } : {}),
       pickup_mode: effectivePickupMode,
       pickup_state: effectivePickupMode === 'shipping' ? null : pickupState,
       pickup_zip: effectivePickupMode === 'shipping' ? null : pickupZip,
     } : {};
     const vendorDetails = {
+      ...(serviceDetails ? { service_details: serviceDetails, track_inventory: false, in_stock: true } : {}),
       item_condition: formData.is_digital ? null : itemCondition || null,
       condition_notes: formData.is_digital ? null : conditionNotes.trim() || null,
       merchandise_types: !formData.is_digital && merchandiseType ? [merchandiseType] : null,
@@ -1260,12 +1292,13 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
     }
 
     const isDigitalProduct = (formData as any).is_digital === true;
-    if (!isDigitalProduct && (formData.shipping_options as any)?.[0]?.bundle_shipping === true && !getCombinedShippingPolicy(formData)) {
+    const shipsProduct = !isDigitalProduct && !isService && !isRestaurantSpecial;
+    if (shipsProduct && (formData.shipping_options as any)?.[0]?.bundle_shipping === true && !getCombinedShippingPolicy(formData)) {
       abortSubmit('Enter an additional-item shipping cost from $0 up to your single-item shipping cost. Supplier-quoted products cannot use combined shipping.');
       return;
     }
 
-    const normalizedShippingOptions = isDigitalProduct
+    const normalizedShippingOptions = !shipsProduct
       ? []
       : normalizeShippingOptions(
           (formData as any).shipping_options,
@@ -1273,7 +1306,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
           true
         );
 
-    if (!isDigitalProduct) {
+    if (shipsProduct) {
       const termsError = validateProductTerms(normalizedShippingOptions, formData.requires_shipping);
       if (termsError) {
         abortSubmit(termsError);
@@ -1281,7 +1314,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
       }
     }
 
-    const shippingCharge = isDigitalProduct
+    const shippingCharge = !shipsProduct
       ? 0
       : (Number(formData.shipping_price) || 0);
     const adminOnlyPriceError = getAdminOnlyLowPriceMessage({
@@ -1298,7 +1331,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
     }
 
     // Validate shipping configuration
-    if (!isDigitalProduct && formData.requires_shipping) {
+    if (shipsProduct && formData.requires_shipping) {
       if (!normalizedShippingOptions || normalizedShippingOptions.length === 0) {
         abortSubmit('Please add at least one shipping option');
         return;
@@ -1317,12 +1350,12 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
       }
     }
 
-    if (!isDigitalProduct && formData.shipping_price < 0) {
+    if (shipsProduct && formData.shipping_price < 0) {
       abortSubmit('Shipping price cannot be negative');
       return;
     }
 
-    if (!isDigitalProduct && formData.requires_shipping) {
+    if (shipsProduct && formData.requires_shipping) {
       if ((Number(formData.shipping_price) || 0) < 0) {
         abortSubmit('Shipping price cannot be negative');
         return;
@@ -1361,7 +1394,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
       return;
     }
 
-    const requiresManualReview = false;
+    const requiresManualReview = isService || isRestaurantSpecial;
 
 
     setLoading(true);
@@ -1381,7 +1414,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
       const normalizedCategoryName =
         categories.find((c) => String(c.id) === categorySelection)?.name || categorySelection || null;
       const mergedTags = [...new Set(formData.tags)];
-      const hasVariants = !isDigitalProduct && Boolean(adminUrlImport?.variants?.length || variantConfig.enabled);
+      const hasVariants = shipsProduct && Boolean(adminUrlImport?.variants?.length || variantConfig.enabled);
       const importedSourcePayload = adminUrlImport ? {
         source_platform: adminUrlImport.sourcePlatform,
         source_url: adminUrlImport.sourceUrl,
@@ -1447,7 +1480,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
             ...vendorDetails,
             ...pickupDetails,
             shipping_options: normalizedShippingOptions,
-            requires_shipping: isDigitalProduct ? false : formData.requires_shipping,
+            requires_shipping: shipsProduct && formData.requires_shipping,
             shipping_price: shippingCharge,
             shipping_cost: shippingCharge,
             base_weight_oz: isDigitalProduct ? 0 : Number(formData.base_weight_oz) || 0,
@@ -1588,7 +1621,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
             ...vendorDetails,
             ...pickupDetails,
             shipping_options: normalizedShippingOptions,
-            requires_shipping: isDigitalProduct ? false : formData.requires_shipping,
+            requires_shipping: shipsProduct && formData.requires_shipping,
             shipping_price: shippingCharge,
             shipping_cost: shippingCharge,
             base_weight_oz: isDigitalProduct ? 0 : Number(formData.base_weight_oz) || 0,
@@ -2109,13 +2142,13 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
               value={formData.description}
               onChange={handleInputChange}
               rows={4}
-              placeholder="Describe your product features and benefits..."
+              placeholder={isRestaurantSpecial ? 'Include what the meal covers, when and where it can be redeemed, and any restrictions.' : 'Describe your product features and benefits...'}
               className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-[#ffcc00] focus:ring-2 focus:ring-[#ffcc00]/20 resize-none"
             />
           </div>
 
-          {/* Category */}
-          <div>
+          {/* Product Type */}
+          {!isService && !isRestaurantSpecial && <div>
             <label className="block text-sm font-bold text-gray-900 mb-2">
               Product Type <span className="text-red-500">*</span>
             </label>
@@ -2133,7 +2166,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
                 <div className="mt-1 text-sm text-gray-600">Deliver a private file after verified payment. Standard Beezio fees and affiliate settings apply; no shipping.</div>
               </button>
             </div>
-          </div>
+          </div>}
 
           <div>
             <label className="block text-sm font-bold text-gray-900 mb-2">
@@ -2164,7 +2197,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
             )}
           </div>
 
-          {!formData.is_digital && (
+          {!isService && !formData.is_digital && (
             <fieldset className="grid gap-3 rounded-xl border p-4">
               <legend className="px-2 font-bold">Merchandise details</legend>
               <label className="grid gap-1">
@@ -2192,29 +2225,29 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
             </fieldset>
           )}
 
-          {pickupEnabled && !formData.is_digital && (
+          {pickupEnabled && !isService && !formData.is_digital && (
             <fieldset className="grid gap-3 rounded-xl border p-4">
-              <legend className="px-2 font-bold">Delivery options</legend>
-              <label className="grid gap-1">
+              <legend className="px-2 font-bold">{isRestaurantSpecial ? 'Restaurant location' : 'Delivery options'}</legend>
+              {!isRestaurantSpecial && <label className="grid gap-1">
                 How buyers receive this item
-                <select value={pickupMode} disabled={restaurantPickup} onChange={(event) => setPickupMode(event.target.value as PickupMode)} className="min-h-11 rounded-lg border p-2">
+                <select value={pickupMode} onChange={(event) => setPickupMode(event.target.value as PickupMode)} className="min-h-11 rounded-lg border p-2">
                   <option value="shipping">Shipping only</option>
                   <option value="pickup">Local pickup only</option>
                   <option value="both">Shipping or local pickup</option>
                 </select>
-              </label>
+              </label>}
               {pickupMode !== 'shipping' && <>
                 <label>Pickup state <input value={pickupState} maxLength={2} className="rounded border p-2"
                   onChange={(event) => setPickupState(event.target.value.toUpperCase().trim())} /></label>
                 <label>Pickup ZIP <input value={pickupZip} maxLength={5} inputMode="numeric" className="rounded border p-2"
                   onChange={(event) => setPickupZip(event.target.value.trim())} /></label>
-                <p className="text-sm text-gray-600">Share the exact meeting location with the buyer after payment.</p>
+                <p className="text-sm text-gray-600">{isRestaurantSpecial ? 'Include the exact redemption location in the description.' : 'Share the exact meeting location with the buyer after payment.'}</p>
               </>}
             </fieldset>
           )}
 
           {/* Stock Quantity */}
-          {!formData.is_digital && <div>
+          {!isService && !formData.is_digital && <div>
             <label className="block text-sm font-bold text-gray-900 mb-2">
               Stock Quantity
             </label>
@@ -2367,12 +2400,12 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
               Pricing <span className="text-red-500">*</span>
             </label>
               <p className="mb-4 text-sm leading-6 text-gray-600">
-                {formData.is_digital ? 'Enter your seller ask and the affiliate payout. Digital downloads have no shipping charge. You receive 100% of your ask; the affiliate receives 100% of the payout you set. Beezio calculates the customer price automatically.' : 'Enter your seller ask, the affiliate payout, and the shipping cost. You receive 100% of your ask plus the shipping amount; the affiliate receives 100% of the payout you set. Beezio calculates the customer price automatically.'}
+                {isService ? 'Set the price and optional affiliate commission for this service tier.' : (formData.is_digital || isRestaurantSpecial) ? 'Enter your seller ask and the affiliate payout. There is no shipping charge. You receive 100% of your ask; the affiliate receives 100% of the payout you set. Beezio calculates the customer price automatically.' : 'Enter your seller ask, the affiliate payout, and the shipping cost. You receive 100% of your ask plus the shipping amount; the affiliate receives 100% of the payout you set. Beezio calculates the customer price automatically.'}
               </p>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wide text-gray-600 mb-2">
-                    Your seller ask
+                    {isService ? 'Service amount' : 'Your seller ask'}
                   </label>
                   <div className="relative">
                     <span className="absolute left-3 top-3 text-gray-500">$</span>
@@ -2421,7 +2454,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
               </div>
           </div>
 
-          {(formData as any).is_digital !== true && (
+          {!isService && !isRestaurantSpecial && !formData.is_digital && (
             <section className="rounded-xl border-2 border-amber-300 bg-amber-50 p-4">
               <div className="font-bold text-gray-950">Shipping cost</div>
               <p className="mt-1 text-sm leading-6 text-gray-700">
@@ -2527,30 +2560,61 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
             </section>
           )}
 
+          {isService && (
+            <fieldset className="grid gap-3 rounded-xl border p-4">
+              <legend className="px-2 font-bold">Service area, terms and commissions</legend>
+              <label className="grid gap-1">Service type
+                <select className="rounded-lg border p-2" value={serviceKind} onChange={event => setServiceKind(event.target.value as ServiceKind)}>
+                  {Object.entries(serviceKinds).map(([kind, label]) => <option key={kind} value={kind}>{label}</option>)}
+                </select>
+              </label>
+              <label className="grid gap-1">Iowa ZIP codes you serve
+                <input className="rounded-lg border p-2" required value={serviceZips} onChange={event => setServiceZips(event.target.value)} placeholder="52501, 52553" />
+              </label>
+              <label className="grid gap-1">Cancellation, refund and weather rescheduling terms
+                <textarea className="rounded-lg border p-2" required maxLength={3000} value={serviceTerms}
+                  onChange={event => setServiceTerms(event.target.value)} />
+              </label>
+              <label className="grid gap-1">Who funds the affiliate commission?
+                <select className="rounded-lg border p-2" value={serviceFunding} onChange={event => setServiceFunding(event.target.value as ServiceFunding)}>
+                  <option value="buyer_price">Add commission to buyer price</option>
+                  <option value="seller_payout">Deduct commission from my payout</option>
+                </select>
+              </label>
+              {serviceQuote ? <label className="flex gap-2 font-semibold">
+                <input type="checkbox" checked={confirmedServicePrice === servicePriceKey}
+                  onChange={event => setConfirmedServicePrice(event.target.checked ? servicePriceKey : '')} />
+                I confirm that I receive {'$'}{(serviceQuote.sellerCents / 100).toFixed(2)}, the qualifying affiliate earns
+                {' $'}{(serviceQuote.commissionCents / 100).toFixed(2)}, and the service subtotal before fees and tax is
+                {' $'}{(serviceQuote.subtotalCents / 100).toFixed(2)}.
+              </label> : <p>Enter a positive service amount. A commission deducted from your payout must be smaller than that amount.</p>}
+            </fieldset>
+          )}
+
           {pricingBreakdown && (
             <section className="rounded-xl border-2 border-slate-900 bg-slate-950 p-5 text-white">
               <div className="text-lg font-black">Your listing price</div>
               <p className="mt-1 text-sm text-slate-300">
-                Your ask and the affiliate payout stay whole. Beezio handles automatic pricing.
+                {isService ? 'Beezio adds applicable fees to the service subtotal.' : 'Your ask and the affiliate payout stay whole. Beezio handles automatic pricing.'}
               </p>
               <div className="mt-4 rounded-xl bg-[#ffcc00] p-4 text-slate-950">
                 <div className="text-sm font-bold uppercase tracking-wide">Final product price</div>
                 <div className="mt-1 text-4xl font-black">${Math.max(0, pricingBreakdown.listingPrice - Number(formData.shipping_price || 0)).toFixed(2)}</div>
-                <div className="mt-1 text-sm font-semibold">{formData.is_digital ? 'No shipping charge. Applicable tax at checkout.' : 'Shipping & tax at checkout'}</div>
+                <div className="mt-1 text-sm font-semibold">{(isService || isRestaurantSpecial || formData.is_digital) ? 'No shipping charge. Applicable tax at checkout.' : 'Shipping & tax at checkout'}</div>
                 <div className="mt-2 text-base font-bold">
-                  {formData.is_digital ? 'Total before tax:' : 'Total including shipping, before tax:'} ${pricingBreakdown.listingPrice.toFixed(2)}
+                  {(isService || isRestaurantSpecial || formData.is_digital) ? 'Total before tax:' : 'Total including shipping, before tax:'} ${pricingBreakdown.listingPrice.toFixed(2)}
                 </div>
                 <p className="mt-2 text-sm">
-                  Compare this {formData.is_digital ? 'price' : 'delivered total'} with similar products before publishing. Your ask should cover your product costs and profit; choose an affiliate payout that your margin can support.
+                  Compare this {formData.is_digital || isRestaurantSpecial ? 'price' : 'delivered total'} with similar products before publishing. Your ask should cover your product costs and profit; choose an affiliate payout that your margin can support.
                 </p>
                 <div className="mt-2 text-sm">
-                  Estimated checkout total with 7% sales tax: <strong>${pricingBreakdown.estimatedCheckoutTotal.toFixed(2)}</strong>. Actual tax depends on the customer’s location.
+                  {isService ? 'The final total is shown at checkout.' : <>Estimated checkout total with 7% sales tax: <strong>{'$'}{pricingBreakdown.estimatedCheckoutTotal.toFixed(2)}</strong>. Actual tax depends on the customer’s location.</>}
                 </div>
               </div>
             </section>
           )}
 
-          {!formData.is_digital && (
+          {!isService && !formData.is_digital && (
           <div className="border border-gray-200 rounded-xl bg-white p-4">
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div>
@@ -2670,7 +2734,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <div className="font-bold text-gray-900">Optional selling details</div>
-                  <div className="mt-1 text-sm text-gray-600">Open this for {formData.is_digital ? 'download settings, videos, and affiliate settings' : 'shipping, videos, and affiliate settings'}.</div>
+                  <div className="mt-1 text-sm text-gray-600">Open this for {formData.is_digital ? 'download settings, videos, and affiliate settings' : isRestaurantSpecial ? 'videos and affiliate settings' : 'shipping, videos, and affiliate settings'}.</div>
                 </div>
                 <div className="shrink-0 rounded-full bg-white px-3 py-1 text-xs font-semibold text-gray-600">
                   Optional
@@ -2778,7 +2842,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
               )}
 
               {/* Shipping Setup */}
-              {(formData as any).is_digital !== true && (
+              {!isService && !isRestaurantSpecial && !formData.is_digital && (
                 <div className="border-t border-gray-200 pt-6">
                   <label className="block text-sm font-bold text-gray-900 mb-2">
                     Advanced shipping details (optional)

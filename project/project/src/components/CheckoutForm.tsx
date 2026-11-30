@@ -1,3 +1,4 @@
+import type { ServiceAddress } from '../../shared/serviceBookings';
 import { getCombinedShippingTotal, shippingChannelKey } from '../../shared/combinedShipping';
 import { getCartUnitPrice as getOrderCartUnitPrice } from '../../shared/orderPricing';
 import { paymentRecoveryMessage, safePayPalApprovalUrl } from '../utils/paymentRecovery';
@@ -16,6 +17,8 @@ import { trackShoppingEvent } from '../lib/shoppingAnalytics';
 interface CheckoutFormProps {
   amount: number;
   localPickup?: boolean;
+  restaurantSpecial?: boolean;
+  serviceBooking?: { slotId: string; address: ServiceAddress };
   onSuccess: (orderId: string) => void;
   onError: (error: string) => void;
 }
@@ -39,7 +42,9 @@ const requireSignedInBuyer = (userId: string | null | undefined) => {
   throw new Error('You must sign in before checkout so your order, receipt, and buyer dashboard stay linked.');
 };
 
-const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPickup = false }) => {
+const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPickup = false, restaurantSpecial = false, serviceBooking }) => {
+  const serviceBookingRef = useRef(serviceBooking);
+  useEffect(() => { serviceBookingRef.current = serviceBooking; }, [serviceBooking]);
   const localPickupRef = useRef(localPickup);
   useEffect(() => { localPickupRef.current = localPickup; }, [localPickup]);
   const paymentsEnabled = String((import.meta as any)?.env?.VITE_PAYMENTS_ENABLED || 'true').toLowerCase() === 'true';
@@ -997,6 +1002,7 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
         country: currentBillingDetails.address.country,
       },
       ...(currentHasDigitalItems ? {digital_policy_version:DIGITAL_POLICY_VERSION} : {}),
+      service_booking: serviceBookingRef.current,
       fulfillment_method: orderUsesPickup ? 'pickup' : 'shipping',
       shipping_info: orderUsesPickup ? null : shipping_info,
       shipping_option: orderUsesPickup ? null : shipping_option,
@@ -1551,7 +1557,7 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
         </div>
       )}
 
-      <div className="rounded-lg border border-gray-200 bg-white p-2.5">
+      <div hidden={restaurantSpecial} className="rounded-lg border border-gray-200 bg-white p-2.5">
         <label className="flex items-center gap-3 text-sm font-medium text-gray-900">
           <input
             type="checkbox"
@@ -1560,7 +1566,7 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
             onChange={(e) => setUseDifferentShippingAddress(e.target.checked)}
             className="h-4 w-4"
           />
-          {localPickup ? 'Billing address only · local pickup selected' : 'Ship to a different address'}
+          {serviceBooking ? 'Billing address for payment' : localPickup ? 'Billing address only · local pickup selected' : 'Ship to a different address'}
         </label>
 
         {!localPickup && useDifferentShippingAddress && (
@@ -1655,11 +1661,11 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
         )}
       </div>
 
-      <div className="space-y-2">
+      <div hidden={restaurantSpecial} className="space-y-2">
         <div>
           <div className="text-sm font-medium text-gray-900">Shipping at checkout</div>
           <div className="mt-0.5 text-xs text-gray-600">
-            {localPickup ? 'No shipping charge for local pickup.' : 'Shipping is charged separately per item and shown in your order summary.'}
+            {serviceBooking ? 'No shipping charge for on-site services.' : localPickup ? 'No shipping charge for local pickup.' : 'Shipping is charged separately per item and shown in your order summary.'}
           </div>
         </div>
         {shippingLoading && <div className="text-sm text-gray-600">Loading seller shipping...</div>}
