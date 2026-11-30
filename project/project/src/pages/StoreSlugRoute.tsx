@@ -1,5 +1,6 @@
-import React, { Suspense, useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { trackBusinessDirectoryEvent } from '../lib/businessDirectoryAnalytics';
 import { supabase } from '../lib/supabase';
 import { getStoreSlugLookupCandidates, normalizeStoreSlug } from '../utils/normalizeStoreSlug';
 
@@ -19,6 +20,7 @@ const StoreSlugRoute: React.FC<StoreSlugRouteProps> = ({ mode = 'store' }) => {
   const [loading, setLoading] = useState(true);
   const [storeType, setStoreType] = useState<'seller' | 'affiliate' | null>(null);
   const [storeId, setStoreId] = useState<string | null>(null);
+  const [resolvedSlug, setResolvedSlug] = useState('');
   const [loadError, setLoadError] = useState<string | null>(null);
   const [timeoutRetryCount, setTimeoutRetryCount] = useState(0);
 
@@ -26,6 +28,15 @@ const StoreSlugRoute: React.FC<StoreSlugRouteProps> = ({ mode = 'store' }) => {
     Boolean(String(value || '').match(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i));
 
   const normalizedSlug = normalizeStoreSlug(storeSlug);
+  const lastTrackedPage = useRef('');
+  useEffect(() => {
+    if (mode !== 'store' || loading || loadError || !storeId || !storeType ||
+      resolvedSlug !== normalizedSlug || isUuid(normalizedSlug)) return;
+    const key = `${storeId}:${normalizedSlug}`;
+    if (lastTrackedPage.current === key) return;
+    lastTrackedPage.current = key;
+    trackBusinessDirectoryEvent('business_page_view', normalizedSlug);
+  }, [mode, loading, loadError, storeId, storeType, normalizedSlug, resolvedSlug]);
 
   const isTimeoutError = (error: unknown) => String((error as any)?.message || '').toLowerCase().includes('timed out');
 
@@ -69,6 +80,7 @@ const StoreSlugRoute: React.FC<StoreSlugRouteProps> = ({ mode = 'store' }) => {
       if ((resolvedType === 'seller' || resolvedType === 'affiliate') && resolvedId) {
         setStoreType(resolvedType);
         setStoreId(resolvedId);
+        setResolvedSlug(cleanSlug);
         setLoadError(null);
         setLoading(false);
         return 'resolved';
@@ -170,6 +182,7 @@ const StoreSlugRoute: React.FC<StoreSlugRouteProps> = ({ mode = 'store' }) => {
           if (affiliateSettings?.affiliate_id || affiliateRole === 'affiliate') {
             setStoreType('seller');
             setStoreId(cleanSlug);
+            setResolvedSlug(cleanSlug);
             setLoadError(null);
             setLoading(false);
             return;
@@ -178,6 +191,7 @@ const StoreSlugRoute: React.FC<StoreSlugRouteProps> = ({ mode = 'store' }) => {
           if ((sellerProfile as any)?.id) {
             setStoreType('seller');
             setStoreId(cleanSlug);
+            setResolvedSlug(cleanSlug);
             setLoadError(null);
             setLoading(false);
             return;
@@ -203,6 +217,7 @@ const StoreSlugRoute: React.FC<StoreSlugRouteProps> = ({ mode = 'store' }) => {
           if (brandStorefront?.owner_id) {
             setStoreType('seller');
             setStoreId(String(brandStorefront.owner_id));
+            setResolvedSlug(cleanSlug);
             setLoadError(null);
             setLoading(false);
             return;
@@ -232,6 +247,7 @@ const StoreSlugRoute: React.FC<StoreSlugRouteProps> = ({ mode = 'store' }) => {
         if (matchedStore) {
           setStoreType(matchedStore.type);
           setStoreId(matchedStore.id);
+          setResolvedSlug(cleanSlug);
           setLoadError(null);
           setLoading(false);
           return;
@@ -254,6 +270,7 @@ const StoreSlugRoute: React.FC<StoreSlugRouteProps> = ({ mode = 'store' }) => {
           if (profileSlugMatch?.id) {
             setStoreType('seller');
             setStoreId(profileSlugMatch.id);
+            setResolvedSlug(cleanSlug);
             setLoadError(null);
             setLoading(false);
             return;

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Search, Store } from 'lucide-react';
 import PublicLayout from '../components/layout/PublicLayout';
 
+import { trackBusinessDirectoryEvent } from '../lib/businessDirectoryAnalytics';
 import { usePublicStores } from '../hooks/usePublicStores';
 
 const StoresPage: React.FC = () => {
@@ -50,10 +51,15 @@ const StoresPage: React.FC = () => {
                   )}
                   {store.description && <p className="mt-2 line-clamp-3 text-sm text-slate-600">{store.description}</p>}
                   <div className="mt-5 flex flex-wrap gap-4">
-                    <Link to={`/store/${encodeURIComponent(store.slug)}`} className="bz-text-link">
+                    <Link to={`/store/${encodeURIComponent(store.slug)}`} className="bz-text-link"
+                      onClick={() => trackBusinessDirectoryEvent('directory_listing_open', store.slug)}>
                       Visit business <ArrowRight className="h-4 w-4" />
                     </Link>
-                    {store.directory?.phone && <a className="bz-text-link" href={`tel:+1${store.directory.phone.slice(-10)}`}>Call business</a>}
+                    {store.directory?.phone && (
+                      <p className="select-all text-sm">
+                        {store.directory.phone.slice(-10).replace(/^(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3')}
+                      </p>
+                    )}
                   </div>
                 </div>
               </article>
