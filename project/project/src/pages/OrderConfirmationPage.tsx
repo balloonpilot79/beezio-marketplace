@@ -114,7 +114,11 @@ export default function OrderConfirmationPage() {
   const buyerEmail = String(order?.buyer?.email || order?.billing_email || '').trim();
   const fulfillmentStatus = String(order?.fulfillment_status || '').trim().toLowerCase();
   const paymentStatus = String(order?.payment_status || order?.status || '').trim().toLowerCase();
+  const serviceOrder = order?.fulfillment_method === 'service';
   const buyerOrderStatus = (() => {
+    if (serviceOrder && ['paid', 'completed'].includes(paymentStatus)) {
+      return { label: 'Service booked', tone: 'bg-emerald-100 text-emerald-800' };
+    }
     if (fulfillmentStatus === 'delivered') return { label: 'Delivered', tone: 'bg-green-100 text-green-800' };
     if (fulfillmentStatus === 'shipped') return { label: 'Shipped', tone: 'bg-blue-100 text-blue-800' };
     if (fulfillmentStatus === 'processing') return { label: 'Preparing for shipment', tone: 'bg-amber-100 text-amber-800' };
@@ -369,7 +373,7 @@ export default function OrderConfirmationPage() {
             </div>
           </div>
 
-          <div className="border-t border-gray-200 mt-6 pt-6">
+          <div hidden={serviceOrder} className="border-t border-gray-200 mt-6 pt-6">
             <h3 className="font-bold text-gray-900 mb-3">{order?.fulfillment_method === 'digital' ? 'Digital delivery' : order?.fulfillment_method === 'pickup' ? 'Local pickup' : 'Shipping Address'}</h3>
             {order?.fulfillment_method === 'digital' ? <p className="text-gray-600">No shipping address needed. Your files are available in Digital Delivery below.</p> : order?.fulfillment_method === 'pickup' ? (
               <p className="text-gray-600">
@@ -398,7 +402,7 @@ export default function OrderConfirmationPage() {
                 })}
               </span>
             </div>
-            {(paymentStatus === 'paid' || paymentStatus === 'completed') && (
+            {!serviceOrder && (paymentStatus === 'paid' || paymentStatus === 'completed') && (
               <div className="mt-2 text-sm text-gray-600">Payment confirmed. Fulfillment updates will appear here as the seller ships the order.</div>
             )}
             {order.tracking_number && (
@@ -416,7 +420,9 @@ export default function OrderConfirmationPage() {
             )}
           </div>
 
-        {user && order?.id && (
+        {serviceOrder && order?.id && <Link className="my-4 inline-flex rounded-lg bg-gray-900 px-4 py-3 font-semibold text-white"
+          to={'/orders/service/' + order.id}>View appointment and service photos</Link>}
+        {user && order?.id && !serviceOrder && (
           <div className="mb-6">
             <DigitalDownloadPanel orderId={order.id} />
           </div>

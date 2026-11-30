@@ -448,6 +448,7 @@ async function loadAuthorizedOrder(profileId: string, scope: QueueScope, orderId
     err.statusCode = 404;
     throw err;
   }
+  if (order.fulfillment_method === 'service') throw new Error('Update this order from its service appointment.');
   const orderItems = Array.isArray(order.order_items) ? order.order_items : [];
   const productIds = [...new Set(orderItems.map((item: any) => item.product_id).filter(Boolean))];
   const [productResult, accessResult] = await Promise.all([

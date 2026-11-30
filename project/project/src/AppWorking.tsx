@@ -55,6 +55,10 @@ const SellerAboutPage = lazy(() => import('./pages/SellerAboutPage'));
 const AffiliateAboutPage = lazy(() => import('./pages/AffiliateAboutPage'));
 const CartPage = lazy(() => import('./pages/CartPage'));
 const WriteReview = lazy(() => import('./pages/WriteReview'));
+const LocalServicesPage = lazy(() => import('./pages/LocalServicesPage'));
+const ManageServicesPage = lazy(() => import('./pages/ManageServicesPage'));
+const ServiceJobPage = lazy(() => import('./pages/ServiceJobPage'));
+const paidServicesEnabled = import.meta.env.VITE_BEEZIO_SERVICE_BOOKINGS === 'true';
 const OrderConfirmationPage = lazy(() => import('./pages/OrderConfirmationPage'));
 const EarningsDashboard = lazy(() => import('./components/EarningsDashboard'));
 const PlatformAdminDashboard = lazy(() => import('./components/PlatformAdminDashboard'));
@@ -408,6 +412,7 @@ const AppWorking: React.FC = () => {
       'marketplace',
       'products',
       'stores',
+      'services',
       'about',
       'search',
       'product',
@@ -788,6 +793,9 @@ const AppWorking: React.FC = () => {
                     <Route path="/business/promote" element={<BusinessRoute><PromoteProductToolsPage /></BusinessRoute>} />
                     <Route path="/business/invites" element={<BusinessRoute><InfluencerToolsPage /></BusinessRoute>} />
                     <Route path="/business" element={<BusinessRoute><Dashboard mode="business" /></BusinessRoute>} />
+                    {paidServicesEnabled && <Route path="/business/services" element={<BusinessRoute><ManageServicesPage /></BusinessRoute>} />}
+                    {paidServicesEnabled && <Route path="/admin/services" element={<BusinessRoute><ManageServicesPage /></BusinessRoute>} />}
+                    {paidServicesEnabled && <Route path="/services" element={<LocalServicesPage />} />}
                     <Route path="/business/products/add" element={<BusinessRoute><SellerProductFormPage /></BusinessRoute>} />
                     <Route path="/business/products/edit/:id" element={<BusinessRoute><ProductForm editMode={true} /></BusinessRoute>} />
                     <Route path="/business/:section" element={<BusinessRoute><Dashboard mode="business" /></BusinessRoute>} />
@@ -874,6 +882,7 @@ const AppWorking: React.FC = () => {
                     <Route path="/reset-password" element={<ResetPasswordPage />} />
                     <Route path="/change-password" element={<ChangePasswordPage />} />
                     <Route path="/orders" element={<BusinessRoute><OrderManagement /></BusinessRoute>} />
+                    {paidServicesEnabled && <Route path="/orders/service/:orderId" element={<ServiceJobPage />} />}
                     <Route path="/order-confirmation" element={<OrderConfirmationPage />} />
                     <Route path="/contact-support" element={<ContactSupport />} />
                     <Route path="/inbox" element={<UniversalInbox />} />

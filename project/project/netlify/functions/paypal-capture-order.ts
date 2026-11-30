@@ -413,12 +413,21 @@ export const handler: Handler = async (event) => {
       }
     }
 
+    const serviceOrder = orderRow.fulfillment_method === 'service';
+    if (serviceOrder) {
+      const { data: ready, error: bookingError } = await supabaseAdmin.rpc('begin_service_capture', { p_order_id: orderId });
+      if (bookingError) return json(503, { error: 'The appointment could not be verified. Please retry.' });
+      if (ready !== true) return json(409, { error: 'Your appointment hold expired. Reopen checkout to select an available time.' });
+    }
     const provider = getPaymentProvider('paypal');
     let capture;
     try {
       capture = await provider.captureOrder(providerOrderId, `bzo_${createHash('sha256').update(`capture:${orderId}`).digest('hex').slice(0, 32)}`);
     } catch (error) {
       if (error instanceof PayPalProviderError) {
+        if (serviceOrder && error.code === 'PAYPAL_ORDER_VOIDED') {
+          await supabaseAdmin.from('service_bookings').update({ status: 'cancelled' }).eq('order_id', orderId).eq('status', 'capturing');
+        }
         if (vendorReservations && error.code === 'PAYPAL_ORDER_VOIDED') {
           const { error: releaseError } = await supabaseAdmin.rpc('release_vendor_order_stock', {
             p_order_id: orderId,

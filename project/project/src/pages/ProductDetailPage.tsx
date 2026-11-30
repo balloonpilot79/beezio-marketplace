@@ -1,3 +1,4 @@
+import type { ServiceDetails } from '../../shared/serviceBookings';
 import { useProductRemoval } from '../hooks/useProductRemoval';
 import { useSearchHead } from '../hooks/useSearchHead';
 import { productSearchData } from '../../shared/searchMetadata';
@@ -90,6 +91,7 @@ interface Product {
   }>;
   requires_shipping?: boolean;
   is_digital?: boolean;
+  service_details?: Pick<ServiceDetails, 'terms' | 'zipCodes'>;
   digital_download_instructions?: string;
   digital_return_policy_notice?: string;
   is_subscription?: boolean;
@@ -199,6 +201,7 @@ const ProductDetailPage: React.FC = () => {
     'direct_marketplace_listing',
     'requires_shipping',
     'is_digital',
+    'service_details',
     'digital_download_instructions',
     'digital_return_policy_notice',
     'stock_quantity',
@@ -1907,7 +1910,7 @@ const ProductDetailPage: React.FC = () => {
                 <span data-testid="product-detail-price" className="text-3xl font-bold text-gray-900">
                   {formatMoneyDisplay(finalDisplayPrice)}
                 </span>
-                {showBuyerCtas && product.requires_shipping && (
+                {showBuyerCtas && !product.service_details && product.requires_shipping && (
                   <span className="text-sm text-gray-600">
                     {getProductShipping(productWithSelectedVariant(product, selectedVariant)) === 0 ? 'Free shipping' : 'Shipping at checkout'}
                   </span>
@@ -1937,7 +1940,12 @@ const ProductDetailPage: React.FC = () => {
             </div>
           </div>
 
-          {!product.is_digital && (
+          {product.service_details && <section className="rounded-xl border bg-white p-4 text-sm">
+            <h2 className="font-semibold">Service terms</h2>
+            <p className="my-2 whitespace-pre-wrap">{product.service_details.terms}</p>
+            <p>ZIP codes served {product.service_details.zipCodes?.join(', ')}</p>
+          </section>}
+          {!product.is_digital && !product.service_details && (
             <section className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700" aria-label="Shipping and returns">
               <h2 className="font-semibold text-gray-900">Shipping &amp; returns for this item</h2>
               <p className="mt-2"><strong>Shipping:</strong> {formatShippingDisplay(getProductShipping(productWithSelectedVariant(product, selectedVariant)))}</p>
@@ -2081,7 +2089,7 @@ const ProductDetailPage: React.FC = () => {
               {/* Main Action Buttons */}
               {showBuyerCtas && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <button
+                  {!product.service_details && <button
                     onClick={() => addToCart()}
                     disabled={isOutOfStock}
                     className={`w-full py-3 px-6 rounded-lg font-semibold transition-colors flex items-center justify-center space-x-2 ${
@@ -2092,7 +2100,7 @@ const ProductDetailPage: React.FC = () => {
                   >
                     <ShoppingCart className="w-5 h-5" />
                     <span>Add to Cart</span>
-                  </button>
+                  </button>}
 
                   <button
                     onClick={handleBuyNow}
@@ -2101,13 +2109,13 @@ const ProductDetailPage: React.FC = () => {
                       isOutOfStock ? 'bg-gray-200 text-gray-500 cursor-not-allowed' : 'bg-gray-900 text-white hover:bg-gray-800'
                     }`}
                   >
-                    Buy Now
+                    {product.service_details ? 'Book Service' : 'Buy Now'}
                   </button>
                 </div>
               )}
 
               {/* Shipping (after primary CTAs) */}
-              {showBuyerCtas && product && productId && !isOutOfStock && (
+              {showBuyerCtas && product && productId && !isOutOfStock && !product.service_details && (
                 <div className="border-t border-gray-200 pt-4">
                   <ShippingSelector
                     productId={productId}

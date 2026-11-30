@@ -1,3 +1,4 @@
+import { parseServiceAddress, parseServiceDetails, servicePricing, serviceUuid } from '../../shared/serviceBookings';
 import { DIGITAL_POLICY_VERSION } from '../../shared/digitalPolicy';
 import { extractAuthHeader } from './_lib/auth';
 import { loadAmbassadorProfile } from './_lib/ambassador-eligibility';
@@ -93,6 +94,7 @@ const PRODUCT_SELECT_COLUMNS = [
   'dropship_provider',
   'requires_shipping',
   'pickup_mode',
+  'service_details',
   'vendor_managed_stock',
   'pickup_state',
   'pickup_zip',
@@ -865,14 +867,38 @@ export const handler: Handler = async (event) => {
       return json(400, { error: 'Seller mismatch for cart items.' });
     }
 
-    const localPickup = body?.fulfillment_method === 'pickup';
-    const pickupEnabled = process.env.BEEZIO_LOCAL_PICKUP === 'true';
     const checkoutProducts = Array.from(productMap.values());
+    const serviceProduct = checkoutProducts.find(product => product.service_details != null);
+    const serviceDetails = parseServiceDetails(serviceProduct?.service_details);
+    const serviceRequest = (body as any).service_booking;
+    const serviceAddress = parseServiceAddress(serviceRequest?.address);
+    let serviceBuyerUserId: string | null = null;
+    if (serviceProduct) {
+      if (!serviceDetails || checkoutProducts.length !== 1 || lineItems.length !== 1 ||
+          Number(lineItems[0].qty) !== 1 || lineItems[0].variant_id || !serviceUuid(serviceRequest?.slotId) ||
+          !serviceAddress || serviceAddress.state !== 'IA' || !serviceDetails.zipCodes.includes(serviceAddress.zip) ||
+          serviceProduct.is_digital === true || isCJProduct(serviceProduct)) {
+        return json(400, { error: 'Book one service at a time and choose an appointment and address in the provider’s service area.' });
+      }
+      if (process.env.BEEZIO_SERVICE_BOOKINGS !== 'true') return json(503, { error: 'Service booking is currently unavailable.' });
+      const auth = extractAuthHeader(event as any);
+      if (!auth) return json(401, { error: 'Sign in to book this service.' });
+      const { data, error: authError } = await supabaseAdmin.auth.getUser(auth.replace(/^Bearer /, ''));
+      if (authError || !data.user?.email_confirmed_at) return json(403, { error: 'Verify your email before booking.' });
+      const verifiedBuyerId = await resolveProfileId(supabaseAdmin, data.user.id);
+      if (!verifiedBuyerId || (buyerId && buyerId !== verifiedBuyerId)) return json(403, { error: 'Buyer account does not match your session.' });
+      buyerId = verifiedBuyerId;
+      serviceBuyerUserId = data.user.id;
+    }
+    const localPickup = Boolean(serviceProduct) || body?.fulfillment_method === 'pickup';
+    const pickupEnabled = process.env.BEEZIO_LOCAL_PICKUP === 'true';
     if (process.env.BEEZIO_VENDOR_STOCK_RESERVATIONS !== 'true' &&
       checkoutProducts.some(product => product.vendor_managed_stock === true)) {
       return json(503, { error: 'Inventory checkout is temporarily unavailable for an item in your cart.' });
     }
-    const pickupLocation = localPickup && pickupEnabled ? getCartPickupLocation(checkoutProducts) : null;
+    const pickupLocation = serviceProduct && serviceAddress
+      ? { country: 'US', state: serviceAddress.state, zip: serviceAddress.zip }
+      : localPickup && pickupEnabled ? getCartPickupLocation(checkoutProducts) : null;
     if (localPickup && (!pickupLocation || checkoutProducts.some(product => isCJProduct(product)))) {
       return json(400, { error: 'Local pickup is unavailable for this cart. All items must offer pickup at the same location.' });
     }
@@ -880,6 +906,7 @@ export const handler: Handler = async (event) => {
       return json(400, { error: 'An item in your cart is pickup only. Choose local pickup or check out separately.' });
     }
     const taxResolution = taxFor(pickupLocation || shippingAddress);
+    if (serviceDetails?.kind === 'snow_removal') taxResolution.rate = 0;
 
     const placementAffiliateId = await resolvePlacedStorefrontAffiliate(supabaseAdmin, resolvedStorefrontId, Array.from(productMap.keys()), sellerId);
     if (placementAffiliateId) rawPartnerId = await resolveAffiliateProfileId(supabaseAdmin, placementAffiliateId);
@@ -1694,7 +1721,14 @@ export const handler: Handler = async (event) => {
     const reviewCountry = normalizeCountryCode(
       localPickup ? pickupLocation?.country : digitalOnly ? body?.customer?.country : shippingAddress.country
     );
-    const reviewWindows = reviewDeliveryWindows(checkoutProducts, localPickup, cjShippingSnapshot?.logistic_aging);
+    const reviewWindows = serviceProduct ? null : reviewDeliveryWindows(checkoutProducts, localPickup, cjShippingSnapshot?.logistic_aging);
+    if (serviceDetails) {
+      const expected = servicePricing(serviceDetails.amountCents, serviceDetails.commissionCents, serviceDetails.funding);
+      if (!expected || Math.round(computedItems[0]?.ask * 100) !== expected.sellerCents ||
+          Math.round(computedItems[0]?.affiliatePayoutUnit * 100) !== expected.commissionCents) {
+        return json(409, { error: 'The service price changed. Reload the listing before booking.' });
+      }
+    }
 
     // Persist DB order draft (schema-flexible)
     const orderPayload = {
@@ -1735,7 +1769,7 @@ export const handler: Handler = async (event) => {
 
     if (localPickup) {
       const { error: pickupError } = await supabaseAdmin.from('orders')
-        .update({ fulfillment_method: 'pickup', pickup_location: pickupLocation })
+        .update(serviceProduct ? { fulfillment_method: 'service' } : { fulfillment_method: 'pickup', pickup_location: pickupLocation })
         .eq('id', beezioOrderId);
       if (pickupError) {
         await supabaseAdmin.from('orders').delete().eq('id', beezioOrderId);
@@ -1837,6 +1871,19 @@ export const handler: Handler = async (event) => {
       // best-effort rollback
       await supabaseAdmin.from('orders').delete().eq('id', beezioOrderId);
       return json(500, { error: 'Failed to create order items', details: itemsError.message });
+    }
+
+    if (serviceProduct && serviceBuyerUserId && serviceAddress && serviceDetails) {
+      const { data: reserved, error: bookingError } = await supabaseAdmin.rpc('reserve_service_booking', {
+        p_order_id: beezioOrderId, p_product_id: computedItems[0].productId, p_slot_id: serviceRequest.slotId,
+        p_buyer_user_id: serviceBuyerUserId, p_address: serviceAddress,
+        p_offer: { ...serviceDetails, title: computedItems[0].name, sellerCents: Math.round(computedItems[0].ask * 100) },
+      });
+      if (bookingError || reserved !== true) {
+        await supabaseAdmin.from('order_items').delete().eq('order_id', beezioOrderId);
+        await supabaseAdmin.from('orders').delete().eq('id', beezioOrderId);
+        return json(bookingError ? 503 : 409, { error: 'That appointment could not be reserved. Choose an available time and try again.' });
+      }
     }
 
     if (process.env.BEEZIO_VENDOR_STOCK_RESERVATIONS === 'true') {
