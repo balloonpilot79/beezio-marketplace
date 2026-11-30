@@ -86,6 +86,7 @@ const SellerProductFormPage = lazy(() => import('./pages/SellerProductFormPage')
 const ProfileCompletion = lazy(() => import('./components/ProfileCompletion'));
 const AffiliateGuide = lazy(() => import('./pages/AffiliateGuide'));
 const BusinessLaunchAdminPage = lazy(() => import('./pages/BusinessLaunchAdminPage'));
+const FollowedBusinessesPage = lazy(() => import('./pages/FollowedBusinessesPage'));
 const DirectDealsPage = lazy(() => import('./pages/DirectDealsPage'));
 const StoresPage = lazy(() => import('./pages/StoresPage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
@@ -418,6 +419,7 @@ const AppWorking: React.FC = () => {
       'services',
       'restaurant-specials',
       'deals',
+      'following',
       'about',
       'search',
       'product',
@@ -758,6 +760,7 @@ const AppWorking: React.FC = () => {
                     <Route path="/insurance/:slug" element={<InsurancePublicRoute><InsuranceListingPage /></InsurancePublicRoute>} />
                     <Route path="/stores" element={<StoresPage />} />
                     <Route path="/deals" element={<DirectDealsPage />} />
+                    <Route path="/following" element={<FollowedBusinessesPage />} />
                     <Route path="/about" element={<AboutPage />} />
                     <Route path="/ambassadors" element={<AmbassadorPage />} />
                     <Route path="/earn-by-referring" element={<AmbassadorPage sideIncome />} />

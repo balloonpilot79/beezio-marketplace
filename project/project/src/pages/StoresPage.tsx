@@ -39,6 +39,7 @@ const StoresPage: React.FC = () => {
 
         <nav aria-label="Business offers" className="mt-4 flex flex-wrap gap-4">
           <Link to="/deals" className="bz-text-link">Direct Deals</Link>
+          {user && <Link to="/following" className="bz-text-link">Followed businesses</Link>}
           {import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true' && <Link to="/restaurant-specials" className="bz-text-link">Restaurant Specials</Link>}
         </nav>
         {areaName && <Link to="/" className="bz-text-link mt-3">Choose another area</Link>}

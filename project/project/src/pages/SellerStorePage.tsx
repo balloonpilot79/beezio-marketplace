@@ -1,3 +1,4 @@
+import FollowBusinessButton from '../components/FollowBusinessButton';
 import { readBusinessDirectoryListing } from '../../shared/businessDirectoryListing';
 import { useSearchHead } from '../hooks/useSearchHead';
 import { plainText, storeSearchUrl } from '../../shared/searchMetadata';
@@ -1024,6 +1025,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
                                 target="_blank" rel="noopener noreferrer">Get directions</a>
                             )}
                           </div>
+                          {seller?.subdomain && <FollowBusinessButton slug={seller.subdomain} />}
                         </div>
                       )}
                       {storeTagline ? (
