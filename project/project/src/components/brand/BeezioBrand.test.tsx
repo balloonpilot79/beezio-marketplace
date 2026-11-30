@@ -92,6 +92,10 @@ describe("Beezio public message and account boundaries", () => {
     expect(html).toContain('href="/signup?intent=earn&amp;recruit=example"');
     expect(html).toContain('href="/account/signup?recruit=example"');
   });
+  it("leaves the homepage search to the local shopping header", () => {
+    expect(render(<GlobalHeaderBar />)).not.toContain('aria-label="Search Beezio products"');
+    expect(render(<GlobalHeaderBar />, "/marketplace")).toContain('aria-label="Search Beezio products"');
+  });
   it("keeps cart and sign-in visible to guests", () => {
     const html = render(<GlobalHeaderBar />);
     expect(html).toContain('aria-label="Cart, 2 items"');

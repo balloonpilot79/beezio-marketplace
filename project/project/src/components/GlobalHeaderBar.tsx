@@ -36,6 +36,7 @@ const GlobalHeaderBar: React.FC = () => {
   const { getTotalItems } = useCart();
   const location = useLocation();
   const navigate = useNavigate();
+  const isHomepage = location.pathname === "/" || location.pathname === "/home";
   const menuRef = useRef<HTMLDivElement>(null);
   const [accountOpen, setAccountOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -96,7 +97,7 @@ const GlobalHeaderBar: React.FC = () => {
               subtitle={isBusiness ? "Business Center" : "Sell. Share. Earn."}
             />
           </Link>
-          <MarketplaceSearch className="bz-header-search" />
+          {!isHomepage && <MarketplaceSearch className="bz-header-search" />}
           <nav
             aria-label="Main navigation"
             className="hidden items-center gap-4 2xl:flex"
@@ -280,7 +281,9 @@ const GlobalHeaderBar: React.FC = () => {
         className="bz-shopping-nav fixed inset-x-0 top-14 z-[68]"
       >
         <div className="flex h-full items-center gap-3 px-3 lg:hidden">
-          <MarketplaceSearch className="flex-1" />
+          {isHomepage
+            ? <Link to="/stores" className="flex-1 py-3 text-sm font-semibold text-slate-800">Business directory</Link>
+            : <MarketplaceSearch className="flex-1" />}
           <Link to="/marketplace#categories" className="shrink-0 py-3 text-xs font-semibold text-slate-800">Categories</Link>
         </div>
         <div className="mx-auto hidden max-w-7xl items-center gap-7 overflow-x-auto px-4 sm:px-6 lg:flex lg:px-8">
