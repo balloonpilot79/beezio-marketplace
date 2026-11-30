@@ -715,13 +715,29 @@ const ProductDetailPage: React.FC = () => {
     return value;
   }, [product?.sample_enabled, product?.sample_price]);
 
-  const affiliateEarnings = useMemo(() => {
-    const savedVariantPayout = (selectedVariant as any)?.affiliate_payout_amount;
-    const exactVariantPayout = savedVariantPayout == null ? NaN : Number(savedVariantPayout);
-    if (Number.isFinite(exactVariantPayout) && exactVariantPayout >= 0) return exactVariantPayout;
-    return getAffiliateAmount(derivedSellerAsk, commissionType, commissionValue);
-  }, [commissionType, commissionValue, derivedSellerAsk, selectedVariant]);
-  const showAffiliatePayoutPreview = businessRoles.includes('affiliate') && businessView && isPublicAffiliateProduct(product) && affiliateEarnings > 0;
+  const canViewAffiliatePayout = businessRoles.includes('affiliate') && businessView && isPublicAffiliateProduct(product);
+  const payoutVariantId = canViewAffiliatePayout ? selectedVariant?.id : undefined;
+  const [variantPayout, setVariantPayout] = useState<{ id: string; value: number | null } | null>(null);
+
+  useEffect(() => {
+    if (!payoutVariantId) return;
+    const controller = new AbortController();
+    void supabase.from('product_variants')
+      .select('affiliate_payout_amount')
+      .eq('id', payoutVariantId)
+      .abortSignal(controller.signal)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (controller.signal.aborted || !data) return;
+        const amount = data.affiliate_payout_amount;
+        setVariantPayout({ id: payoutVariantId, value: amount == null ? null : Number(amount) });
+      });
+    return () => controller.abort();
+  }, [payoutVariantId]);
+
+  const affiliateEarnings = payoutVariantId && variantPayout?.id !== payoutVariantId ? 0 :
+    (payoutVariantId ? variantPayout?.value : null) ?? getAffiliateAmount(derivedSellerAsk, commissionType, commissionValue);
+  const showAffiliatePayoutPreview = canViewAffiliatePayout && affiliateEarnings > 0;
 
   const displayDescription = useMemo(() => {
     return sanitizeDescriptionForDisplay(product?.description, product?.lineage);
