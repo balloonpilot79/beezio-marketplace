@@ -170,6 +170,7 @@ const handler: Handler = async (event) => {
       'direct_marketplace_listing',
       'requires_shipping',
       'is_digital',
+      'restaurant_special',
       'track_inventory',
       'shipping_cost',
       'shipping_price',
@@ -368,7 +369,7 @@ const handler: Handler = async (event) => {
         storefront_slug: productStorefront?.slug || null,
         shipping_cost: getProductShipping(normalizedProduct),
         shipping_price: getProductShipping(normalizedProduct),
-        shipping_options: isDigital
+        shipping_options: isDigital || normalizedProduct?.restaurant_special === true
           ? []
           : [{
               name: 'Standard shipping',

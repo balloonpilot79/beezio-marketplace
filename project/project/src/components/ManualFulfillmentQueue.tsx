@@ -22,6 +22,7 @@ type QueueItem = {
   customerEmail: string | null;
   customerPhone: string | null;
   fulfillmentMethod?: string;
+  restaurantSpecial?: boolean;
   pickedUpAt?: string | null;
   shippingAddress: Record<string, unknown> | null;
   trackingNumber: string | null;
@@ -786,12 +787,15 @@ export default function ManualFulfillmentQueue({
                               Mark Ordered
                             </button>
                           ) : null}
-                          {item.fulfillmentMethod === 'pickup' && scope === 'seller' && !item.pickedUpAt && (
+                          {item.restaurantSpecial && !item.pickedUpAt && (
+                            <p className="text-sm font-semibold">Scan each meal voucher with your phone to redeem it.</p>
+                          )}
+                          {item.fulfillmentMethod === 'pickup' && !item.restaurantSpecial && scope === 'seller' && !item.pickedUpAt && (
                             <button type="button" disabled={submittingOrderId === item.orderId}
                               className="rounded-lg bg-emerald-700 px-4 py-2 font-semibold text-white"
                               onClick={() => void confirmPickup(item)}>Confirm pickup</button>
                           )}
-                          {item.pickedUpAt && <p className="text-sm font-semibold">Pickup confirmed</p>}
+                          {item.pickedUpAt && <p className="text-sm font-semibold">{item.restaurantSpecial ? 'All meals redeemed' : 'Pickup confirmed'}</p>}
                           {item.fulfillmentMethod !== 'pickup' && bucket !== 'shipped' ? (
                             <button
                               type="button"
@@ -815,7 +819,7 @@ export default function ManualFulfillmentQueue({
                           <div><span className="font-semibold text-gray-900">Email:</span> {item.customerEmail || 'N/A'}</div>
                           <div><span className="font-semibold text-gray-900">Phone:</span> {item.customerPhone || 'N/A'}</div>
                         </div>
-                        <div className="mt-3 text-sm text-gray-700">{item.fulfillmentMethod === 'pickup' ? 'Local pickup. Contact the buyer to arrange handoff.' : formatAddress(item.shippingAddress)}</div>
+                        <div className="mt-3 text-sm text-gray-700">{item.restaurantSpecial ? 'Restaurant special' : item.fulfillmentMethod === 'pickup' ? 'Local pickup. Contact the buyer to arrange handoff.' : formatAddress(item.shippingAddress)}</div>
                       </div>
 
                       <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 text-sm text-gray-700">

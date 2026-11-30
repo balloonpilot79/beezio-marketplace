@@ -241,7 +241,7 @@ async function loadQueue(profileId: string, scope: QueueScope) {
     if (snapshotStorefrontId && !storefrontIds.includes(snapshotStorefrontId)) storefrontIds.push(snapshotStorefrontId);
   });
 
-  const [vendorResult, cjResult, affiliateResult, productResult, storefrontResult, digitalResult] = await Promise.all([
+  const [vendorResult, cjResult, affiliateResult, productResult, storefrontResult, digitalResult, restaurantResult] = await Promise.all([
     orderIds.length
       ? selectRowsResilient(
           supabaseAdmin,
@@ -287,8 +287,12 @@ async function loadQueue(profileId: string, scope: QueueScope) {
           ['order_id', 'order_item_id', 'access_status', 'download_count', 'download_limit', 'first_access_at', 'last_downloaded_at'],
           query => query.in('order_id', orderIds))
       : Promise.resolve({ data: [], error: null } as any),
+    orderIds.length
+      ? supabaseAdmin.from('restaurant_special_orders').select('order_id').in('order_id', orderIds)
+      : Promise.resolve({ data: null, error: null }),
   ]);
 
+  const restaurantOrderIds = new Set((restaurantResult.data || []).map(row => row.order_id));
   if (digitalResult.error) throw new Error(digitalResult.error.message);
   const digitalByItemId = new Map<string, any>((digitalResult.data || []).map((row: any) => [String(row.order_item_id), row]));
 
@@ -396,6 +400,7 @@ async function loadQueue(profileId: string, scope: QueueScope) {
       customerEmail: toSafeString(order?.billing_email) || toSafeString(order?.customer_email),
       customerPhone: toSafeString(order?.shipping_address?.phone),
       fulfillmentMethod: isDigitalOnlyOrder({ items: normalizedItems, fulfillmentMethod: order?.fulfillment_method }) ? 'digital' : order?.fulfillment_method || 'shipping',
+      restaurantSpecial: restaurantOrderIds.has(orderId),
       pickedUpAt: toSafeString(order?.picked_up_at),
       shippingAddress: order?.shipping_address && typeof order.shipping_address === 'object' ? order.shipping_address : null,
       trackingNumber: toSafeString(order?.tracking_number),
