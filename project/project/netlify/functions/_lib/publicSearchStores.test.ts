@@ -11,12 +11,23 @@ describe('public store directory', () => {
       store_settings: [
         { seller_id: 'member-profile', subdomain: 'member-shop' },
         { seller_id: 'empty', subdomain: 'empty-shop' },
+        { seller_id: 'promoter', subdomain: 'promoter-directory', layout_config: {
+          business_directory: { enabled: true, category: 'Restaurant', city: 'Ottumwa', state: 'IA' },
+        } },
+        { seller_id: 'dual-profile', subdomain: 'dual-business', layout_config: {
+          business_directory: { enabled: true, category: 'Bakery', city: 'Ottumwa', state: 'IA' },
+        } },
         { seller_id: 'restaurant', subdomain: 'local-lunch', layout_config: {
           business_directory: { enabled: true, category: 'Restaurant', city: 'Ottumwa', state: 'ia', phone: '(641) 555-0101' },
         } },
       ],
       affiliate_store_settings: [{ affiliate_id: 'promoter', subdomain: 'promoter-shop' }],
-      profiles: [{ id: 'member-profile', user_id: 'member-auth' }],
+      profiles: [
+        { id: 'member-profile', user_id: 'member-auth' },
+        { id: 'restaurant', role: 'seller' },
+        { id: 'promoter', user_id: 'promoter-auth', role: 'affiliate' },
+        { id: 'dual-profile', user_id: 'dual-auth', role: 'affiliate' },
+      ],
       products: [
         { id: 'jewelry', seller_id: 'seller', status: 'active', is_active: true, track_inventory: false },
         { id: 'shirt', seller_id: 'member-auth', status: 'active', is_active: true, track_inventory: false },
@@ -31,15 +42,20 @@ describe('public store directory', () => {
     };
     const db = {
       from: (table: string) => ({
-        select: () => ({ order: () => ({ range: async () => ({ data: tables[table] }) }) }),
+        select: () => table === 'user_roles' ? {
+          eq: () => ({ eq: () => ({ in: async () => ({ data: [{ user_id: 'dual-auth' }] }) }) }),
+        } : { order: () => ({ range: async () => ({ data: tables[table] }) }) },
       }),
     };
 
     const discover = await loadPublicSearchStores(db, { ownListingsOnly: true });
-    expect(discover.map(store => store.slug)).toEqual(['house-jewelry', 'local-lunch', 'member-shop']);
+    expect(discover.map(store => store.slug)).toEqual(['dual-business', 'house-jewelry', 'local-lunch', 'member-shop']);
     expect(discover.find(store => store.slug === 'local-lunch')).toMatchObject({
       directoryOnly: true, directory: { category: 'Restaurant', city: 'Ottumwa', state: 'IA', phone: '6415550101' },
     });
+
+    expect(discover.some(store => store.slug === 'promoter-directory')).toBe(false);
+    expect(discover.find(store => store.slug === 'dual-business')?.directory?.category).toBe('Bakery');
 
     const sitemap = await loadPublicSearchStores(db);
     expect(sitemap.map(store => store.slug)).toContain('promoter-shop');

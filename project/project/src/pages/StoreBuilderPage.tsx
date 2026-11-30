@@ -27,6 +27,7 @@ const StoreBuilderPage: React.FC = () => {
       .filter(Boolean)
       .map((value) => String(value).toLowerCase())
   );
+  const canPublishDirectory = roles.has('admin') || roles.has('seller');
   const canBuild = roles.has('admin') || roles.has('seller') || roles.has('affiliate') || roles.has('partner');
   if (!canBuild) return <Navigate to="/account" replace />;
 
@@ -90,7 +91,7 @@ const StoreBuilderPage: React.FC = () => {
             <p className="max-w-2xl text-xs leading-5 text-slate-600">
               All products appear in the same store. Shoppers can see the original seller of each item; payouts still follow the correct seller and affiliate.
             </p>
-            <a href="#business-directory" className="inline-flex min-h-11 items-center text-sm font-semibold text-indigo-700">Edit business directory</a>
+            {canPublishDirectory && <a href="#business-directory" className="inline-flex min-h-11 items-center text-sm font-semibold text-indigo-700">Edit business directory</a>}
             <Link to="/business/invites" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-indigo-700">
               <Megaphone className="h-4 w-4" /> Influencer sharing tools
             </Link>
@@ -98,7 +99,7 @@ const StoreBuilderPage: React.FC = () => {
         </div>
       </div>
       <div className="mx-auto max-w-[1560px] px-2 pt-4 sm:px-6 lg:px-8">
-        <StoreCustomization userId={ownerId} role="seller" />
+        <StoreCustomization userId={ownerId} role="seller" allowBusinessDirectory={canPublishDirectory} />
       </div>
     </div>
   );

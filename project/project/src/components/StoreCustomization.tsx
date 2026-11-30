@@ -115,7 +115,7 @@ const workspaceItems = [
   { id: 'publish', name: 'Publish', icon: Globe, description: 'Domain and final ordering.' }
 ] as const;
 
-const StoreCustomization: React.FC<{ userId: string; role: 'seller' | 'affiliate' }> = ({ userId, role }) => {
+const StoreCustomization: React.FC<{ userId: string; role: 'seller' | 'affiliate'; allowBusinessDirectory?: boolean }> = ({ userId, role, allowBusinessDirectory = role === 'seller' }) => {
   const { user } = useAuth();
   const [storeSettings, setStoreSettings] = useState<StoreSettings>({
     store_theme: 'modern',
@@ -348,7 +348,7 @@ const StoreCustomization: React.FC<{ userId: string; role: 'seller' | 'affiliate
     }
 
     const directoryListing = storeSettings.layout_config?.business_directory;
-    if (directoryListing?.enabled && !readBusinessDirectoryListing(directoryListing)) {
+    if (allowBusinessDirectory && directoryListing?.enabled && !readBusinessDirectoryListing(directoryListing)) {
       alert('Enter a business category, city, two-letter state, and a valid public phone number if provided.');
       return;
     }
@@ -839,7 +839,7 @@ const StoreCustomization: React.FC<{ userId: string; role: 'seller' | 'affiliate
                   />
                 </div>
 
-                {role === 'seller' && (
+                {allowBusinessDirectory && (
                   <fieldset className="mt-5 grid gap-3 rounded-2xl border border-stone-300 p-4">
                     <legend id="business-directory" className="px-2 font-semibold">Business directory</legend>
                     <p className="text-sm text-stone-600">Enter your category and service area, then save your store settings to publish.</p>

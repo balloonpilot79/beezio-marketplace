@@ -33,6 +33,26 @@ export async function loadPublicSearchStores(db: any, { ownListingsOnly = false 
     if (profile.user_id) profileByOwner.set(profile.user_id, profile);
   });
   const canonicalOwner = (id: string) => profileByOwner.get(id)?.id || id;
+  const sellerProfile = (row: any) => [row?.role, row?.primary_role].some(role =>
+    role === 'seller' || role === 'admin' || role === 'business'
+  );
+  const directoryCandidates = new Map<string, BusinessDirectoryListing>();
+  const candidateRoleIds = new Set<string>();
+  sellers.forEach(row => {
+    const directory = readBusinessDirectoryListing(row.layout_config?.business_directory);
+    const profile = profileByOwner.get(row.seller_id);
+    if (!directory || !profile) return;
+    directoryCandidates.set(row.seller_id, directory);
+    if (!sellerProfile(profile) && profile.user_id) candidateRoleIds.add(profile.user_id);
+  });
+  const sellerRoleIds = new Set<string>();
+  const roleIds = [...candidateRoleIds];
+  for (let offset = 0; offset < roleIds.length; offset += 100) {
+    const { data, error } = await db.from('user_roles').select('user_id')
+      .eq('role', 'seller').eq('is_active', true).in('user_id', roleIds.slice(offset, offset + 100));
+    if (error) throw new Error('Could not verify business directory eligibility');
+    for (const row of data || []) sellerRoleIds.add(row.user_id);
+  }
   const publicProducts = new Map(products.filter(isPublicStoreProduct).map(product => [product.id, product]));
   const memberStoresWithProducts = new Set<string>();
   const brandStoresWithProducts = new Set<string>();
@@ -75,7 +95,9 @@ export async function loadPublicSearchStores(db: any, { ownListingsOnly = false 
     const hasProducts = brand
       ? brandStoresWithProducts.has(row.id)
       : memberStoresWithProducts.has(canonicalOwner(row.seller_id || row.affiliate_id || row.id));
-    const directory = row.seller_id ? readBusinessDirectoryListing(row.layout_config?.business_directory) : null;
+    const owner = profileByOwner.get(row.seller_id);
+    const directory = owner && (sellerProfile(owner) || sellerRoleIds.has(owner.user_id))
+      ? directoryCandidates.get(row.seller_id) : null;
     result.set(slug, (hasProducts || directory)
       ? { slug, name: String((brand ? row.name : row.store_name || row.full_name) || slug), description: String((brand ? row.description : row.store_description || row.bio) || ''), image: logoFor(row, brand), ...(directory ? { directory, directoryOnly: !hasProducts } : {}) }
       : null);

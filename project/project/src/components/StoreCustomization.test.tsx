@@ -39,8 +39,8 @@ const select = (label: string) => editor.root.findAllByType('label').find(item =
 const change = async (label: string, value: string) => {
   await act(async () => { select(label).props.onChange({ target: { value } }); });
 };
-const mount = async (role: 'seller' | 'affiliate' = 'seller') => {
-  await act(async () => { editor = create(<StoreCustomization userId="user-1" role={role} />); });
+const mount = async (role: 'seller' | 'affiliate' = 'seller', allowBusinessDirectory?: boolean) => {
+  await act(async () => { editor = create(<StoreCustomization userId="user-1" role={role} allowBusinessDirectory={allowBusinessDirectory} />); });
 };
 const save = async () => {
   await act(async () => { await button('Save changes').props.onClick(); });
@@ -77,6 +77,30 @@ afterEach(async () => {
 });
 
 describe('storefront draft preview and Save boundary', () => {
+
+  it('previews and persists an opted-in directory listing with its storefront settings', async () => {
+    await mount();
+    const listing = editor.root.findByProps({ id: 'business-directory' }).parent!;
+    const checkbox = listing.findByType('input');
+    await act(async () => { checkbox.props.onChange({ target: { checked: true } }); });
+    for (const [label, value] of Object.entries({ Category: 'Ice cream', 'City served': 'Ottumwa', State: 'ia', 'Public street address': '101 Example Street' })) {
+      const field = listing.findAllByType('label').find(item => text(item).startsWith(label))!.findByType('input');
+      await act(async () => { field.props.onChange({ target: { value } }); });
+    }
+    expect(text(listing)).toContain('Directory preview');
+    await save();
+    expect(db.settings.layout_config.business_directory).toMatchObject({
+      enabled: true, category: 'Ice cream', city: 'Ottumwa', state: 'IA', publicAddress: '101 Example Street',
+    });
+    expect(db.settings.store_name).toBe('Preview Shop');
+  });
+
+  it('keeps the unified storefront editor usable for affiliates without directory publishing', async () => {
+    await mount('seller', false);
+    expect(editor.root.findAllByProps({ id: 'business-directory' })).toHaveLength(0);
+    await save();
+    expect(db.settings.store_name).toBe('Preview Shop');
+  });
 
   it('links sellers directly to product creation from the store editor', async () => {
     await mount();
