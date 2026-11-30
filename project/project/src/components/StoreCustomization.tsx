@@ -507,6 +507,7 @@ const StoreCustomization: React.FC<{ userId: string; role: 'seller' | 'affiliate
   const directoryListing = storeSettings.layout_config?.business_directory || {
     enabled: false, category: '', city: '', state: '', phone: '', zip: '', serviceZips: '',
   };
+  const directoryPreview = readBusinessDirectoryListing(directoryListing);
   const updateDirectoryListing = (changes: Partial<BusinessDirectoryListing>) => {
     handleLayoutChange('business_directory', { ...directoryListing, ...changes });
   };
@@ -840,7 +841,8 @@ const StoreCustomization: React.FC<{ userId: string; role: 'seller' | 'affiliate
 
                 {role === 'seller' && (
                   <fieldset className="mt-5 grid gap-3 rounded-2xl border border-stone-300 p-4">
-                    <legend className="px-2 font-semibold">Business directory</legend>
+                    <legend id="business-directory" className="px-2 font-semibold">Business directory</legend>
+                    <p className="text-sm text-stone-600">Enter your category and service area, then save your store settings to publish.</p>
                     <label className="flex items-center gap-2">
                       <input type="checkbox" checked={directoryListing.enabled}
                         onChange={event => updateDirectoryListing({ enabled: event.target.checked })} />
@@ -868,10 +870,28 @@ const StoreCustomization: React.FC<{ userId: string; role: 'seller' | 'affiliate
                           <input className="block w-full rounded border p-2" placeholder="52501, 52530" value={directoryListing.serviceZips || ''}
                             maxLength={1200} onChange={event => updateDirectoryListing({ serviceZips: event.target.value })} />
                         </label>
+                        <label>Public opening hours (optional)
+                          <textarea className="block w-full rounded border p-2" value={directoryListing.hours || ''} maxLength={240}
+                            placeholder="Tuesday–Saturday, 11 AM–8 PM" onChange={event => updateDirectoryListing({ hours: event.target.value })} />
+                        </label>
+                        <label>Public street address (optional)
+                          <input className="block w-full rounded border p-2" value={directoryListing.publicAddress || ''} maxLength={200}
+                            onChange={event => updateDirectoryListing({ publicAddress: event.target.value })} />
+                        </label>
                         <label>Public business phone (optional)
                           <input type="tel" className="block w-full rounded border p-2" value={directoryListing.phone} maxLength={24}
                             onChange={event => updateDirectoryListing({ phone: event.target.value })} />
                         </label>
+                      </div>
+                    )}
+                    {directoryPreview && (
+                      <div className="rounded-lg bg-stone-100 px-4 py-3">
+                        <p className="text-sm font-medium text-stone-600">Directory preview</p>
+                        <p className="font-semibold">{storeSettings.store_name || 'Your business name'}</p>
+                        <p className="text-sm">{directoryPreview.category} · {directoryPreview.city}, {directoryPreview.state}</p>
+                        {directoryPreview.hours && <p className="whitespace-pre-line text-sm">{directoryPreview.hours}</p>}
+                        {directoryPreview.publicAddress && <p className="text-sm">{directoryPreview.publicAddress}</p>}
+                        {directoryPreview.phone && <p className="text-sm">{directoryPreview.phone}</p>}
                       </div>
                     )}
                   </fieldset>

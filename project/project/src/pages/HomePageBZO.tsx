@@ -15,6 +15,8 @@ import { prepareHomeProducts, type HomeProduct } from "../utils/homeCatalog";
 import { usePublicStores } from "../hooks/usePublicStores";
 import { withRecruitCode } from "../utils/referralSharing";
 import { useAuth } from "../contexts/AuthContextMultiRole";
+import { useShoppingArea } from "../hooks/useShoppingArea";
+import HomeLocalOffers from "../components/HomeLocalOffers";
 import { useDirectoryCoordinates } from "../hooks/useDirectoryCoordinates";
 import { directoryLocationPath, directoryPriority, readDirectoryLocation } from "../utils/directoryLocation";
 import "../styles/beezio-home.css";
@@ -73,8 +75,8 @@ const paths = [
 
 export default function HomePageBZO() {
   const [params, setParams] = useSearchParams();
-  const { user, profile } = useAuth();
-  const location = readDirectoryLocation(params, user ? profile : null);
+  const { user, profile, loading: authLoading } = useAuth();
+  const location = useShoppingArea(params, user ? profile : null, authLoading);
   const [locationError, setLocationError] = useState(false);
   const changeLocation = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -183,14 +185,14 @@ export default function HomePageBZO() {
               </Link>
             </div>
             <form className="mt-5 space-y-2" onSubmit={changeLocation}
-              key={`${location?.city || ""}:${location?.state || ""}`}>
+              key={`${location?.city || ""}:${location?.state || ""}:${location?.zip || ""}`}>
               <p className="flex items-center gap-2 font-semibold"><MapPin size={16} aria-hidden="true" /> Shop by area</p>
               <div className="flex flex-wrap gap-2">
                 <input aria-label="City" name="city" defaultValue={location?.city} placeholder="City" maxLength={80}
                   className="min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2" />
                 <input aria-label="State" name="state" defaultValue={location?.state} placeholder="State" maxLength={20} required
                   className="w-24 rounded-lg border border-slate-300 bg-white px-3 py-2" />
-                <input aria-label="ZIP code (optional)" name="zip" defaultValue={params.get('zip') || ''} placeholder="ZIP (optional)"
+                <input aria-label="ZIP code (optional)" name="zip" defaultValue={location?.zip || ''} placeholder="ZIP (optional)"
                   inputMode="numeric" pattern="[0-9]{5}" maxLength={5}
                   className="w-28 rounded-lg border border-slate-300 bg-white px-3 py-2" />
                 <button type="submit" className="bz-button bz-button-ink">Show area</button>
@@ -199,6 +201,13 @@ export default function HomePageBZO() {
             </form>
             <nav className="hm-secondary-links" aria-label="Explore Beezio">
               <Link to={directoryLocationPath(location, params.get('zip'))}>Browse the Directory</Link>
+              {location && (['local', 'state'] as const).map(scope => {
+                const area = new URLSearchParams({ area: scope, state: location.state, city: location.city, zip: location.zip });
+                return <Link key={scope} to={`/marketplace?${area}`}>{scope === 'local' ? 'Shop Local' : 'Shop Statewide'}</Link>;
+              })}
+              <Link to="/deals">Direct Deals</Link>
+              {import.meta.env.VITE_BEEZIO_SERVICE_BOOKINGS === 'true' &&
+                <Link to={`/services?zip=${location?.zip || ''}`}>Book Local Services</Link>}
               <Link to={withRecruitCode("/signup?intent=sell", recruit)}>Start Your Free Business Page</Link>
             </nav>
           </div>
@@ -242,7 +251,8 @@ export default function HomePageBZO() {
             ) : null}
           </div>}
         </section>
-        {location && (
+        <HomeLocalOffers location={location} />
+        {location && (nearbyBusinesses.length > 0 || regionalProducts.length > 0) && (
           <section className="hm-shop" aria-label="Local and statewide shopping">
             <div className="hm-section-heading">
               <div>
@@ -253,9 +263,8 @@ export default function HomePageBZO() {
                 Browse nearby businesses <ArrowRight size={17} />
               </Link>
             </div>
-            <div className="mt-6">
+            {nearbyBusinesses.length > 0 && <div className="mt-6">
               <h3 className="mb-3 text-lg font-bold">Local businesses and services</h3>
-              {nearbyBusinesses.length > 0 ? (
                 <div className="hm-store-grid">
                   {nearbyBusinesses.map(({ store }) => (
                     <Link key={store.slug} to={`/store/${encodeURIComponent(store.slug)}`} className="hm-store-card">
@@ -269,9 +278,7 @@ export default function HomePageBZO() {
                     </Link>
                   ))}
                 </div>
-              ) : !storesLoading && <p>No businesses in this area have added their location yet.</p>}
-            </div>
-            {!loading && !regionalProducts.length && <p>There are no nearby products yet. Browse the wider marketplace below.</p>}
+            </div>}
             {shelves.map(({ title, rank }) => {
               const items = regionalProducts.filter(item => item.rank === rank).slice(0, 4);
               if (!items.length) return null;

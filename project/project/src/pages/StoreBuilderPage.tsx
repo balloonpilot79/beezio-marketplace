@@ -90,6 +90,7 @@ const StoreBuilderPage: React.FC = () => {
             <p className="max-w-2xl text-xs leading-5 text-slate-600">
               All products appear in the same store. Shoppers can see the original seller of each item; payouts still follow the correct seller and affiliate.
             </p>
+            <a href="#business-directory" className="inline-flex min-h-11 items-center text-sm font-semibold text-indigo-700">Edit business directory</a>
             <Link to="/business/invites" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-indigo-700">
               <Megaphone className="h-4 w-4" /> Influencer sharing tools
             </Link>

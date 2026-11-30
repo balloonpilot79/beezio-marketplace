@@ -1,7 +1,7 @@
 import { productAvailabilityNotice } from '../../shared/publicProductVisibility';
 import { isEarningSnapshot } from '../../shared/accountingStatus';
 import React, { useMemo, useState, useEffect, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 import { useAffiliate } from '../contexts/AffiliateContext';
 import { supabase } from '../lib/supabase';
@@ -897,6 +897,9 @@ const EnhancedAffiliateDashboard: React.FC<EnhancedAffiliateDashboardProps> = ({
         <p className="text-sm sm:text-base text-gray-600">
           Track earnings, manage links, and promote marketplace products from one storefront
         </p>
+        <Link to="/affiliate/products" className="mt-4 inline-flex rounded-lg bg-slate-900 px-4 py-3 font-semibold text-white">
+          Find offers to promote
+        </Link>
       </div>
 
       {todayEarnings > 0 ? (

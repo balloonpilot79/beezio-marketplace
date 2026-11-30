@@ -1,6 +1,6 @@
 import { formatRestaurantWindow } from '../../shared/restaurantWindow';
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { formatMoneyDisplay } from '../utils/moneyDisplay';
 import { resolveProductImageFromList } from '../utils/imageHelpers';
@@ -8,8 +8,11 @@ import { resolveProductImageFromList } from '../utils/imageHelpers';
 type Service = { id: string; title: string; price: number; images: string[]; zip_codes: string[]; starts_at?: string; ends_at?: string; remaining?: number };
 
 export default function LocalServicesPage({ restaurant = false }: { restaurant?: boolean }) {
-  const [input, setInput] = useState('');
-  const [zip, setZip] = useState('');
+  const [params, setParams] = useSearchParams();
+  const initialZip = params.get('zip') || '';
+  const zip = /^\d{5}$/.test(initialZip) ? initialZip : '';
+  const [input, setInput] = useState(zip);
+  useEffect(() => setInput(zip), [zip]);
   const [services, setServices] = useState<Service[] | null>(null);
   const [error, setError] = useState(false);
   useEffect(() => {
@@ -34,7 +37,7 @@ export default function LocalServicesPage({ restaurant = false }: { restaurant?:
       <Link className="mt-2 inline-block font-semibold underline" to={restaurant ? '/services' : '/restaurant-specials'}>{restaurant ? 'Book local services' : 'Browse restaurant specials'}</Link>
       <form className="my-5 flex flex-wrap items-end gap-3" onSubmit={event => {
         event.preventDefault();
-        setZip(input.trim());
+        setParams(input ? { zip: input } : {});
       }}>
         <label className="grid gap-1 text-sm font-semibold">{restaurant ? 'Restaurant ZIP code' : 'Service ZIP code'}
           <input className="min-h-11 rounded-lg border px-3" inputMode="numeric" maxLength={5}

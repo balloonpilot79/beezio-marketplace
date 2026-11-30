@@ -1,3 +1,4 @@
+import { readBusinessDirectoryListing } from '../../shared/businessDirectoryListing';
 import { useSearchHead } from '../hooks/useSearchHead';
 import { plainText, storeSearchUrl } from '../../shared/searchMetadata';
 import MareBelleCollectionHero from '../components/storefront/MareBelleCollectionHero';
@@ -746,6 +747,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
   const showStoreIntroSection = headerStyle !== 'minimal';
   const storeHeroImage = storeBannerUrl || storeBackgroundUrl || '';
   const storeTagline = String(houseBrandIdentity?.about || seller?.bio || '').trim();
+  const directoryInfo = readBusinessDirectoryListing(seller?.layout_config?.business_directory);
   const featuredProducts = products.filter((product) => Boolean(product?.is_featured)).slice(0, 4);
   const storeColors = seller?.color_scheme || {};
   const socialIconByKey: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -1011,6 +1013,19 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
                       <h1 className="text-4xl font-black tracking-tight text-white sm:text-5xl lg:text-7xl">
                         {displayStoreName}
                       </h1>
+                      {directoryInfo && (
+                        <div className="mt-3 space-y-1 text-sm text-white">
+                          <p>{directoryInfo.category} · {directoryInfo.city}, {directoryInfo.state}</p>
+                          {directoryInfo.hours && <p className="whitespace-pre-line">{directoryInfo.hours}</p>}
+                          <div className="flex flex-wrap gap-4">
+                            {directoryInfo.phone && <a className="underline" href={`tel:${directoryInfo.phone}`}>Call business</a>}
+                            {directoryInfo.publicAddress && (
+                              <a className="underline" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([directoryInfo.publicAddress, directoryInfo.city, directoryInfo.state, directoryInfo.zip].filter(Boolean).join(' '))}`}
+                                target="_blank" rel="noopener noreferrer">Get directions</a>
+                            )}
+                          </div>
+                        </div>
+                      )}
                       {storeTagline ? (
                         <p className="mt-3 max-w-2xl text-base leading-7 text-white/88 md:text-lg">{storeTagline}</p>
                       ) : null}

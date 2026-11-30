@@ -1,3 +1,5 @@
+import { requireAffiliateMarketplaceAccess } from './_lib/auth';
+import { DIRECT_DEAL_TAG, getOfferCommission, offerFulfillment } from '../../shared/marketplaceOffers';
 import { readBusinessDirectoryListing } from '../../shared/businessDirectoryListing';
 import { buildPublicStoreDirectory } from '../../shared/publicStoreDirectory';
 import { getProductShipping } from '../../shared/productShipping';
@@ -110,6 +112,13 @@ const handler: Handler = async (event) => {
     const storesOnly = params.stores_only === '1';
     const includeStores = storesOnly || params.include_stores === '1';
     const homeView = params.view === 'home' && !includeStores;
+    const affiliateView = params.view === 'affiliate';
+    const directDealsView = params.view === 'direct-deals';
+    const offerView = affiliateView || directDealsView;
+    const shoppingView = params.view === 'shopping' && !includeStores;
+    if (offerView && includeStores) return json(400, { ok: false, error: 'Invalid offers view' });
+    if (affiliateView) await requireAffiliateMarketplaceAccess(event);
+
     const selectFields = [
       'id',
       'title',
@@ -148,22 +157,32 @@ const handler: Handler = async (event) => {
       'source_platform',
       'source',
       'is_digital',
+      ...(offerView || shoppingView ? ['pickup_mode', 'pickup_state', 'pickup_zip', 'restaurant_special', 'restaurant_window', 'service_details'] : []),
       ...(homeView ? [] : ['item_condition', 'merchandise_types', 'description', 'average_rating', 'review_count', 'requires_shipping']),
     ].join(',');
 
     const requestedSize = Number(params.page_size || 500);
-    const pageSize = Number.isSafeInteger(requestedSize) ? Math.max(1, Math.min(500, requestedSize)) : 500;
+    const maxPageSize = offerView ? 100 : 500;
+    const pageSize = Number.isSafeInteger(requestedSize) ? Math.max(1, Math.min(maxPageSize, requestedSize)) : maxPageSize;
     const requestedOffset = Number(params.offset || 0);
     const offset = Number.isSafeInteger(requestedOffset) && requestedOffset >= 0 ? requestedOffset : 0;
 
-    const { data, error } = await supabaseAdmin
+    let query = supabaseAdmin
       .from('products')
       .select(storesOnly
         ? 'id,seller_id,images,is_active,is_promotable,affiliate_enabled,direct_marketplace_listing,status,is_digital,in_stock,track_inventory,stock_quantity,total_inventory'
         : selectFields)
       .eq('is_active', true)
-      .or('and(is_promotable.eq.true,affiliate_enabled.eq.true),and(direct_marketplace_listing.eq.true,affiliate_enabled.eq.false)')
-      .eq('status', 'active')
+      .eq('status', 'active');
+    if (affiliateView) {
+      query = query.eq('is_promotable', true).eq('affiliate_enabled', true);
+    } else if (directDealsView) {
+      query = query.eq('direct_marketplace_listing', true).eq('affiliate_enabled', false).contains('tags', [DIRECT_DEAL_TAG]);
+    } else {
+      query = query.or('and(is_promotable.eq.true,affiliate_enabled.eq.true),and(direct_marketplace_listing.eq.true,affiliate_enabled.eq.false)');
+    }
+
+    const { data, error } = await query
       .order('created_at', { ascending: false })
       .order('id', { ascending: true })
       .range(offset, offset + pageSize - 1);
@@ -172,9 +191,27 @@ const handler: Handler = async (event) => {
       return json(500, { ok: false, error: 'Failed to load marketplace catalog', details: error.message });
     }
 
-    const candidates = (Array.isArray(data) ? data : []).filter(
+    let candidates = (Array.isArray(data) ? data : []).filter(
       (product: any) => isPublicMarketplaceProduct(product) && isLiveMarketplaceProduct(product)
     );
+
+    if (offerView) {
+      candidates = candidates.filter(product => !affiliateView || getOfferCommission(product));
+      const bookable = await Promise.all(candidates.map(async product => {
+        if (product.restaurant_special) {
+          const result = await supabaseAdmin.rpc('get_restaurant_special_availability', { p_product_id: product.id });
+          if (result.error) throw new Error(result.error.message);
+          return Number(result.data?.remaining) > 0;
+        }
+        if (product.service_details) {
+          const result = await supabaseAdmin.rpc('available_service_slots', { p_product_id: product.id }).limit(1);
+          if (result.error) throw new Error(result.error.message);
+          return Boolean(result.data?.length);
+        }
+        return true;
+      }));
+      candidates = candidates.filter((_, index) => bookable[index]);
+    }
 
     const categoryIds = Array.from(new Set(
       candidates.map((product: any) => text(product?.beezio_category_id)).filter(Boolean)
@@ -265,7 +302,7 @@ const handler: Handler = async (event) => {
       const houseStorefront = getOwnedProductStorefront(productStorefronts, raw?.seller_id);
       const publicSellerName = getPublicSellerName(sellerMeta.full_name, sellerSettingsById.get(text(raw?.seller_id)), houseStorefront);
 
-      const directory = homeView
+      const directory = homeView || offerView || shoppingView
         ? readBusinessDirectoryListing(sellerSettingsById.get(text(raw.seller_id))?.layout_config?.business_directory)
         : null;
       const rating = verifiedRatings.get(raw.id);
@@ -289,6 +326,21 @@ const handler: Handler = async (event) => {
         },
       });
 
+      if (offerView) return {
+        id: raw.id,
+        title: raw.title,
+        price: priced.calculated_customer_price || priced.price,
+        images: publicRow.images,
+        category: publicRow.category,
+        description: publicRow.description,
+        seller: publicSellerName,
+        fulfillment: offerFulfillment(raw, directory),
+        ...(affiliateView ? { commission: getOfferCommission(raw), created_at: raw.created_at } : {}),
+      };
+      if (shoppingView) {
+        const { service_details, restaurant_window, ...row } = publicRow;
+        return { ...row, fulfillment: offerFulfillment(raw, directory) };
+      }
       if (!preview) return publicRow;
 
       // MarketplacePageDual treats rows with no explicit visibility state as
@@ -322,6 +374,7 @@ const handler: Handler = async (event) => {
     });
 
     const nextOffset = data?.length === pageSize ? offset + pageSize : null;
+    if (offerView) return json(200, { ok: true, products, next_offset: nextOffset });
     if (homeView) {
       const complete = directoryComplete && !('error' in categories && categories.error);
       return json(200, { ok: true, products, next_offset: nextOffset }, complete);
@@ -358,6 +411,10 @@ const handler: Handler = async (event) => {
       },
     });
   } catch (error) {
+    const status = (error as { statusCode?: number }).statusCode;
+    if (status === 401 || status === 403) {
+      return json(status, { ok: false, error: (error as Error).message });
+    }
     return json(500, {
       ok: false,
       error: 'Unexpected marketplace catalog error',

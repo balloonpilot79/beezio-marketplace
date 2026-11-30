@@ -1,3 +1,5 @@
+import { matchesOfferArea, type OfferFulfillment } from '../../shared/marketplaceOffers';
+import { useShoppingArea } from '../hooks/useShoppingArea';
 import { matchesMarketplaceSearch } from '../utils/marketplaceSearch';
 import { shoppingCategory } from "../utils/shoppingCategory";
 import { matchesMerchandiseFilter, MERCHANDISE_TYPES } from '../../shared/vendorListing';
@@ -24,6 +26,7 @@ interface ProductProfile {
 
 interface MarketplaceProduct {
   id: string;
+  fulfillment?: OfferFulfillment;
   title: string;
   description?: string;
   price: number;
@@ -145,7 +148,7 @@ const normalizeMarketplaceRows = (rows: any[]) =>
 
 const fetchMarketplaceRows = async (signal: AbortSignal) => {
   try {
-    return await fetchMarketplaceCatalog(signal);
+    return await fetchMarketplaceCatalog(signal, 'shopping');
   } catch (error) {
     if (signal.aborted) throw error;
     // Keep the existing public/RLS fallback, but don't truncate it to one page.
@@ -184,9 +187,12 @@ const resolveDerivedCategory = (product: MarketplaceProduct, categoryById: Map<s
 };
 
 const MarketplacePageDual: React.FC = () => {
-  const { user, profile, currentRole, userRoles } = useAuth();
+  const { user, profile, currentRole, userRoles, loading: authLoading } = useAuth();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
+  const area = useShoppingArea(searchParams, user ? profile : null, authLoading);
+  const requestedScope = searchParams.get('area');
+  const scope = requestedScope === 'local' || requestedScope === 'state' ? requestedScope : 'nationwide';
   const [products, setProducts] = useState<MarketplaceProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const { visit, root, restored } = useCatalogVisit(!loading);
@@ -344,8 +350,12 @@ const MarketplacePageDual: React.FC = () => {
     setSelectedCategory('All');
   }, [loading, location.search, categoryLabelBySlug]);
 
+  const scopedProducts = useMemo(() => scope === 'nationwide' ? productsWithCategory :
+    productsWithCategory.filter(product => product.fulfillment && matchesOfferArea(product.fulfillment, area || {}, scope)),
+  [area, productsWithCategory, scope]);
+
   const filteredProducts = useMemo(() => {
-    let filtered = productsWithCategory.filter((product) => matchesMerchandiseFilter(product, merchandiseFilter));
+    let filtered = scopedProducts.filter((product) => matchesMerchandiseFilter(product, merchandiseFilter));
 
     if (searchTerm.trim()) {
       filtered = filtered.filter((product) => matchesMarketplaceSearch(product, searchTerm));
@@ -382,7 +392,7 @@ const MarketplacePageDual: React.FC = () => {
     });
 
     return filtered;
-  }, [productsWithCategory, searchTerm, selectedCategory, sortBy, viewerState, visit, merchandiseFilter, businessView]);
+  }, [scopedProducts, searchTerm, selectedCategory, sortBy, viewerState, visit, merchandiseFilter, businessView]);
 
   const shelfRows = useMemo(() => {
     const buckets = new Map<string, MarketplaceProduct[]>();
@@ -407,17 +417,17 @@ const MarketplacePageDual: React.FC = () => {
 
   const newItemsProducts = useMemo(
     () =>
-      orderDiscoveryProducts(productsWithCategory.filter((product) => isNewListing(product, visit.now)), visit, 'visit').slice(0, 12),
-    [productsWithCategory, visit]
+      orderDiscoveryProducts(scopedProducts.filter((product) => isNewListing(product, visit.now)), visit, 'visit').slice(0, 12),
+    [scopedProducts, visit]
   );
 
   const needsPromotingProducts = useMemo(
     () => orderDiscoveryProducts(
-      productsWithCategory.filter((product) => product.is_promotable !== false),
+      scopedProducts.filter((product) => product.is_promotable !== false),
       visit,
       'visit',
     ).slice(0, 12),
-    [productsWithCategory, visit]
+    [scopedProducts, visit]
   );
 
   const selectedCategoryLabel = selectedCategory === 'All'
@@ -436,6 +446,20 @@ const MarketplacePageDual: React.FC = () => {
             Discover products from independent sellers and buy right here on Beezio. Just shopping? No business account needed.
           </p>
           <Link to="/stores" className="mt-3 inline-flex text-sm font-semibold underline underline-offset-4">Browse Beezio stores</Link>
+          <div className="mt-4 flex flex-wrap items-end gap-3">
+            <label className="grid gap-1 text-sm font-semibold">Shopping area
+              <select className="min-h-11 rounded-lg border bg-white px-3" value={scope} onChange={event => {
+                const next = new URLSearchParams(searchParams);
+                next.set('area', event.target.value);
+                setSearchParams(next);
+              }}>
+                <option value="nationwide">Nationwide</option>
+                <option value="local" disabled={!area}>Local{area?.city ? ' · ' + area.city : ''}</option>
+                <option value="state" disabled={!area}>Statewide{area?.state ? ' · ' + area.state : ''}</option>
+              </select>
+            </label>
+            <Link to="/" className="min-h-11 py-3 text-sm font-semibold underline">Change area</Link>
+          </div>
           {canUseBusinessView && (
             <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="Marketplace view">
               <button type="button" className="rounded-lg border px-3 py-2 aria-pressed:bg-slate-900 aria-pressed:text-white" aria-pressed={!businessView} onClick={() => selectBusinessView(false)}>
@@ -644,7 +668,7 @@ const MarketplacePageDual: React.FC = () => {
           </span>
         </div>
 
-        {viewerState && sortBy !== 'featured' && (
+        {scope === 'nationwide' && viewerState && sortBy !== 'featured' && (
           <div className="mb-4 rounded-3xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 sm:mb-6 sm:px-5 sm:py-4">
             Local marketplace mode is active for <strong>{viewerState}</strong>. Sellers in your area are shown first when location data is available, so traffic stays more relevant.
           </div>

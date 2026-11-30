@@ -37,6 +37,10 @@ const StoresPage: React.FC = () => {
         {import.meta.env.VITE_BEEZIO_SERVICE_BOOKINGS === 'true' && <Link to="/services"
           className="mt-4 inline-flex rounded-lg bg-slate-900 px-4 py-3 font-semibold text-white">Browse bookable services</Link>}
 
+        <nav aria-label="Business offers" className="mt-4 flex flex-wrap gap-4">
+          <Link to="/deals" className="bz-text-link">Direct Deals</Link>
+          {import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true' && <Link to="/restaurant-specials" className="bz-text-link">Restaurant Specials</Link>}
+        </nav>
         {areaName && <Link to="/" className="bz-text-link mt-3">Choose another area</Link>}
         <p className="mt-5 leading-7 text-slate-600">Search by business name, category, city, or state. Visit business pages to shop or contact a local provider.</p>
       </header>
@@ -82,6 +86,7 @@ const StoresPage: React.FC = () => {
                       {store.directory.category} · {store.directory.city}, {store.directory.state}
                     </p>
                   )}
+                  {store.directory?.hours && <p className="mt-2 whitespace-pre-line text-sm text-slate-600">{store.directory.hours}</p>}
                   {store.description && <p className="mt-2 line-clamp-3 text-sm text-slate-600">{store.description}</p>}
                   <div className="mt-5 flex flex-wrap gap-4">
                     <Link to={`/store/${encodeURIComponent(store.slug)}`} className="bz-text-link"
@@ -89,9 +94,9 @@ const StoresPage: React.FC = () => {
                       Visit business <ArrowRight className="h-4 w-4" />
                     </Link>
                     {store.directory?.phone && (
-                      <p className="select-all text-sm">
+                      <a href={`tel:${store.directory.phone}`} className="text-sm underline">
                         {store.directory.phone.slice(-10).replace(/^(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3')}
-                      </p>
+                      </a>
                     )}
                   </div>
                 </div>

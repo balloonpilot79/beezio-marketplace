@@ -1,7 +1,7 @@
 // Page through the entire eligible catalog, including pages whose rows are
 // removed by visibility checks. Never silently present a partial page as complete.
-export async function fetchMarketplaceCatalog(signal: AbortSignal, view?: 'home'): Promise<any[]> {
-  const pageQuery = view === 'home' ? 'page_size=500&view=home' : 'page_size=160';
+export async function fetchMarketplaceCatalog(signal: AbortSignal, view?: 'home' | 'shopping'): Promise<any[]> {
+  const pageQuery = view === 'home' ? 'page_size=500&view=home' : view === 'shopping' ? 'page_size=160&view=shopping' : 'page_size=160';
   const rows = new Map<string, any>();
   let offset = 0;
   while (true) {

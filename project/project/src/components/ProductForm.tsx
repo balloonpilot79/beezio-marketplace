@@ -1,3 +1,4 @@
+import { DIRECT_DEAL_TAG } from '../../shared/marketplaceOffers';
 import { parseRestaurantWindow, toLocalWindowInput } from '../../shared/restaurantWindow';
 import { parseServiceDetails, serviceKinds, servicePricing, type ServiceFunding, type ServiceKind } from '../../shared/serviceBookings';
 import { uploadPrivateDigitalFile } from '../services/digitalUpload';
@@ -266,6 +267,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
   const [conditionNotes, setConditionNotes] = useState('');
   const [merchandiseType, setMerchandiseType] = useState('');
   const [directMarketplace, setDirectMarketplace] = useState(true);
+  const [directDeal, setDirectDeal] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [acceptedListingContactPolicy, setAcceptedListingContactPolicy] = useState(false);
@@ -524,6 +526,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
           setConditionNotes(data.condition_notes || '');
           setMerchandiseType(data.merchandise_types?.[0] || '');
           setDirectMarketplace(data.direct_marketplace_listing === true);
+          setDirectDeal(Array.isArray(data.tags) && data.tags.includes(DIRECT_DEAL_TAG));
           const shippingIncludedInPrice = data.is_digital === true ? false : getShippingIncludedState(data.shipping_options);
           const shippingPrice = getStoredShippingAmount(
             data.shipping_options,
@@ -538,7 +541,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
             description: data.description,
             images: imageUrls,
             videos: normalizeProductVideos(data.videos),
-            tags: Array.isArray(data.tags) ? data.tags : [],
+            tags: Array.isArray(data.tags) ? data.tags.filter((tag: string) => tag !== DIRECT_DEAL_TAG) : [],
             category_id: data.category_id || '',
             stock_quantity: data.stock_quantity ?? 1,
             is_subscription: data.is_subscription || false,
@@ -1426,7 +1429,8 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
             : null;
       const normalizedCategoryName =
         categories.find((c) => String(c.id) === categorySelection)?.name || categorySelection || null;
-      const mergedTags = [...new Set(formData.tags)];
+      const mergedTags = [...new Set(formData.tags.filter(tag => tag !== DIRECT_DEAL_TAG))];
+      if (listDirect && directDeal && !isRestaurantSpecial && !isService) mergedTags.push(DIRECT_DEAL_TAG);
       const hasVariants = shipsProduct && Boolean(adminUrlImport?.variants?.length || variantConfig.enabled);
       const importedSourcePayload = adminUrlImport ? {
         source_platform: adminUrlImport.sourcePlatform,
@@ -1819,6 +1823,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
         setConditionNotes('');
         setMerchandiseType('');
         setDirectMarketplace(true);
+        setDirectDeal(false);
         setTimeout(() => {
           resetForm();
         }, 600);
@@ -2379,14 +2384,6 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
             )}
           </div>
 
-              {(!formData.affiliate_enabled || pricingSeed.affiliateAmount <= 0) && (
-                <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
-                  <input type="checkbox" checked={directMarketplace}
-                    onChange={(event) => setDirectMarketplace(event.target.checked)} />
-                  Also list this item in the Beezio marketplace for direct purchase
-                </label>
-              )}
-
           {formData.is_digital && (
             <section className="rounded-xl border-2 border-amber-300 bg-amber-50 p-4">
               <label htmlFor="digital-delivery-file" className="mb-2 block text-sm font-bold text-gray-900">
@@ -2431,6 +2428,34 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
               <p className="mb-4 text-sm leading-6 text-gray-600">
                 {isService ? 'Set the price and optional affiliate commission for this service tier.' : (formData.is_digital || isRestaurantSpecial) ? 'Enter your seller ask and the affiliate payout. There is no shipping charge. You receive 100% of your ask; the affiliate receives 100% of the payout you set. Beezio calculates the customer price automatically.' : 'Enter your seller ask, the affiliate payout, and the shipping cost. You receive 100% of your ask plus the shipping amount; the affiliate receives 100% of the payout you set. Beezio calculates the customer price automatically.'}
               </p>
+              <fieldset className="mb-4 space-y-3 rounded-lg border border-gray-200 p-4">
+                <legend className="px-2 font-semibold">How to sell this listing</legend>
+                <label className="flex items-center gap-3 text-sm font-semibold">
+                  <input type="checkbox" checked={formData.affiliate_enabled}
+                    onChange={event => setFormData(prev => ({ ...prev, affiliate_enabled: event.target.checked }))} />
+                  Offer affiliate commission
+                </label>
+                <p className="text-sm text-gray-600">Set a payout to let affiliates find and promote this listing with a tracked link.</p>
+                {(!formData.affiliate_enabled || pricingSeed.affiliateAmount <= 0) && !isRestaurantSpecial && !isService && (
+                  <>
+                    <label className="flex items-center gap-3 text-sm font-semibold">
+                      <input type="checkbox" checked={directMarketplace}
+                        onChange={event => setDirectMarketplace(event.target.checked)} />
+                      List in the marketplace for direct purchase
+                    </label>
+                    {directMarketplace && (
+                      <>
+                        <label className="flex items-center gap-3 text-sm font-semibold">
+                          <input type="checkbox" checked={directDeal} onChange={event => setDirectDeal(event.target.checked)} />
+                          Feature this price on the Direct Deals page
+                        </label>
+                        <p className="text-sm text-gray-600">Set your seller ask for the deal and check the customer price before publishing.</p>
+                      </>
+                    )}
+                  </>
+                )}
+                {isRestaurantSpecial && <p className="text-sm text-gray-600">Approved pickup offers appear under Restaurant Specials. You choose whether affiliates can promote each offer.</p>}
+              </fieldset>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wide text-gray-600 mb-2">
@@ -2456,7 +2481,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
                   </div>
                 </div>
 
-                <div>
+                {formData.affiliate_enabled && <div>
                   <label className="block text-xs font-semibold uppercase tracking-wide text-gray-600 mb-2">
                     Affiliate payout per sale
                   </label>
@@ -2479,7 +2504,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
                   </div>
                   <div className="mt-1 text-xs text-gray-600">You choose the affiliate payout. A worthwhile commission helps affiliates decide to promote your product.</div>
                   {pricingSeed.affiliateAmount <= 0 && <div className="mt-1 text-xs text-gray-600">With no affiliate payout, this item can sell directly but will not be offered for affiliate promotion.</div>}
-                </div>
+                </div>}
               </div>
           </div>
 
@@ -2942,25 +2967,6 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
                 </div>
               )}
 
-              {/* Affiliate Marketing Toggle */}
-              <div className="border-t border-gray-200 pt-6">
-                <label className="flex items-start gap-3 cursor-pointer group">
-                  <input
-                    type="checkbox"
-                    checked={formData.affiliate_enabled}
-                    onChange={(e) => setFormData(prev => ({ ...prev, affiliate_enabled: e.target.checked }))}
-                    className="mt-1 w-5 h-5 text-[#ffcc00] border-gray-300 rounded focus:ring-[#ffcc00]"
-                  />
-                  <div>
-                    <div className="font-bold text-gray-900 group-hover:text-[#ffcc00] transition-colors">
-                      Enable affiliate marketing for this product
-                    </div>
-                    <div className="text-sm text-gray-600 mt-1">
-                      Allow affiliates to promote this product and earn commissions on sales
-                    </div>
-                  </div>
-                </label>
-              </div>
             </div>
           </details>
 

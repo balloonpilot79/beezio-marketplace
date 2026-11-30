@@ -85,6 +85,7 @@ const ShippingPage = lazy(() => import('./pages/ShippingPage'));
 const SellerProductFormPage = lazy(() => import('./pages/SellerProductFormPage'));
 const ProfileCompletion = lazy(() => import('./components/ProfileCompletion'));
 const AffiliateGuide = lazy(() => import('./pages/AffiliateGuide'));
+const DirectDealsPage = lazy(() => import('./pages/DirectDealsPage'));
 const StoresPage = lazy(() => import('./pages/StoresPage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
 const AmbassadorPage = lazy(() => import('./pages/AmbassadorPage'));
@@ -415,6 +416,7 @@ const AppWorking: React.FC = () => {
       'stores',
       'services',
       'restaurant-specials',
+      'deals',
       'about',
       'search',
       'product',
@@ -754,6 +756,7 @@ const AppWorking: React.FC = () => {
                     <Route path="/insurance/agent/setup" element={<InsuranceAgentRoute><InsuranceAgentSetupPage /></InsuranceAgentRoute>} />
                     <Route path="/insurance/:slug" element={<InsurancePublicRoute><InsuranceListingPage /></InsurancePublicRoute>} />
                     <Route path="/stores" element={<StoresPage />} />
+                    <Route path="/deals" element={<DirectDealsPage />} />
                     <Route path="/about" element={<AboutPage />} />
                     <Route path="/ambassadors" element={<AmbassadorPage />} />
                     <Route path="/earn-by-referring" element={<AmbassadorPage sideIncome />} />
@@ -789,7 +792,7 @@ const AppWorking: React.FC = () => {
                     <Route path="/affiliate" element={<BusinessLandingPage audience="affiliate" />} />
                     <Route path="/affiliate/signup" element={<SignUpPage defaultIntent="earn" />} />
                     <Route path="/affiliate-signup" element={<SignUpPage defaultIntent="earn" />} />
-                    <Route path="/affiliate/products" element={<AffiliateProductsPage />} />
+                    <Route path="/affiliate/products" element={<BusinessRoute><AffiliateProductsPage /></BusinessRoute>} />
                     <Route path="/affiliate/dashboard" element={<AffiliateDashboardPage />} />
                     <Route path="/store-builder" element={<BusinessRoute><StoreBuilderPage /></BusinessRoute>} />
                     <Route path="/business/promote" element={<BusinessRoute><PromoteProductToolsPage /></BusinessRoute>} />
