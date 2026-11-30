@@ -12,6 +12,11 @@ export default function LocalServicesPage() {
   const [services, setServices] = useState<Service[] | null>(null);
   const [error, setError] = useState(false);
   useEffect(() => {
+    const previousTitle = document.title;
+    document.title = 'Book Local Services | Beezio';
+    return () => { document.title = previousTitle; };
+  }, []);
+  useEffect(() => {
     let active = true;
     setServices(null);
     setError(false);
