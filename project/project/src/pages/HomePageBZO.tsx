@@ -124,7 +124,7 @@ export default function HomePageBZO() {
   }, [availableProducts, category, discovery, spotlight, visit]);
   // The public directory verifies that each returned store has eligible listings.
   const featuredStores = useMemo(() => rotateCatalog(
-    stores.filter((store) => store.productCount !== 0).map((store) => ({ ...store, id: store.slug })),
+    stores.filter((store) => !store.directoryOnly && store.productCount !== 0).map((store) => ({ ...store, id: store.slug })),
     visit.hour,
   ).slice(0, 2), [stores, visit]);
 

@@ -11,6 +11,9 @@ describe('public store directory', () => {
       store_settings: [
         { seller_id: 'member-profile', subdomain: 'member-shop' },
         { seller_id: 'empty', subdomain: 'empty-shop' },
+        { seller_id: 'restaurant', subdomain: 'local-lunch', layout_config: {
+          business_directory: { enabled: true, category: 'Restaurant', city: 'Ottumwa', state: 'ia', phone: '(641) 555-0101' },
+        } },
       ],
       affiliate_store_settings: [{ affiliate_id: 'promoter', subdomain: 'promoter-shop' }],
       profiles: [{ id: 'member-profile', user_id: 'member-auth' }],
@@ -33,7 +36,10 @@ describe('public store directory', () => {
     };
 
     const discover = await loadPublicSearchStores(db, { ownListingsOnly: true });
-    expect(discover.map(store => store.slug)).toEqual(['house-jewelry', 'member-shop']);
+    expect(discover.map(store => store.slug)).toEqual(['house-jewelry', 'local-lunch', 'member-shop']);
+    expect(discover.find(store => store.slug === 'local-lunch')).toMatchObject({
+      directoryOnly: true, directory: { category: 'Restaurant', city: 'Ottumwa', state: 'IA', phone: '6415550101' },
+    });
 
     const sitemap = await loadPublicSearchStores(db);
     expect(sitemap.map(store => store.slug)).toContain('promoter-shop');

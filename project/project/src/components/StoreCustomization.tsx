@@ -30,6 +30,8 @@ import { getThemeStyles, normalizeThemeName } from '../utils/themes';
 import { normalizeStoreSlug } from '../utils/normalizeStoreSlug';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 
+import { readBusinessDirectoryListing, type BusinessDirectoryListing } from '../../shared/businessDirectoryListing';
+
 interface StoreSettings {
   store_name?: string;
   store_description?: string;
@@ -54,6 +56,7 @@ interface StoreSettings {
     show_contact?: boolean;
     show_policies?: boolean;
     storefront_sections?: string[];
+    business_directory?: BusinessDirectoryListing;
   };
   color_scheme?: {
     primary?: string;
@@ -344,6 +347,12 @@ const StoreCustomization: React.FC<{ userId: string; role: 'seller' | 'affiliate
       return;
     }
 
+    const directoryListing = storeSettings.layout_config?.business_directory;
+    if (directoryListing?.enabled && !readBusinessDirectoryListing(directoryListing)) {
+      alert('Enter a business category, city, two-letter state, and a valid public phone number if provided.');
+      return;
+    }
+
     setSaving(true);
     const table = role === 'seller' ? 'store_settings' : 'affiliate_store_settings';
     const ownerId = user ? await ensureProfileIdForUser(user) : (resolvedId || userId);
@@ -493,6 +502,13 @@ const StoreCustomization: React.FC<{ userId: string; role: 'seller' | 'affiliate
         [field]: value
       }
     }));
+  };
+
+  const directoryListing = storeSettings.layout_config?.business_directory || {
+    enabled: false, category: '', city: '', state: '', phone: '',
+  };
+  const updateDirectoryListing = (changes: Partial<BusinessDirectoryListing>) => {
+    handleLayoutChange('business_directory', { ...directoryListing, ...changes });
   };
 
   const storefrontSections = useMemo(() => {
@@ -821,6 +837,37 @@ const StoreCustomization: React.FC<{ userId: string; role: 'seller' | 'affiliate
                     className="w-full rounded-2xl border border-stone-300 px-4 py-3 text-sm focus:border-stone-900 focus:outline-none"
                   />
                 </div>
+
+                {role === 'seller' && (
+                  <fieldset className="mt-5 grid gap-3 rounded-2xl border border-stone-300 p-4">
+                    <legend className="px-2 font-semibold">Business directory</legend>
+                    <label className="flex items-center gap-2">
+                      <input type="checkbox" checked={directoryListing.enabled}
+                        onChange={event => updateDirectoryListing({ enabled: event.target.checked })} />
+                      Publish this business in the directory
+                    </label>
+                    {directoryListing.enabled && (
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <label>Category
+                          <input className="block w-full rounded border p-2" value={directoryListing.category} maxLength={60}
+                            placeholder="Restaurant or lawn care" onChange={event => updateDirectoryListing({ category: event.target.value })} />
+                        </label>
+                        <label>City served
+                          <input className="block w-full rounded border p-2" value={directoryListing.city} maxLength={80}
+                            onChange={event => updateDirectoryListing({ city: event.target.value })} />
+                        </label>
+                        <label>State
+                          <input className="block w-full rounded border p-2" value={directoryListing.state} maxLength={2}
+                            onChange={event => updateDirectoryListing({ state: event.target.value.toUpperCase() })} />
+                        </label>
+                        <label>Public business phone (optional)
+                          <input type="tel" className="block w-full rounded border p-2" value={directoryListing.phone} maxLength={24}
+                            onChange={event => updateDirectoryListing({ phone: event.target.value })} />
+                        </label>
+                      </div>
+                    )}
+                  </fieldset>
+                )}
 
                 <div className="mt-5 grid gap-4 md:grid-cols-2">
                   {[

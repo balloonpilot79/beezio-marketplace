@@ -1,9 +1,10 @@
+import { readBusinessDirectoryListing, type BusinessDirectoryListing } from '../../../shared/businessDirectoryListing';
 import { SEARCH_APP_ROUTES } from '../../../shared/searchMetadata';
 import { isPublicAffiliateProduct, isPublicStoreProduct } from '../../../shared/publicProductVisibility';
 import { normalizeStoreSlug } from '../../../src/utils/normalizeStoreSlug';
 import { RESERVED_STORE_SLUGS } from '../../../src/utils/storeSlug';
 
-export type SearchStore = { slug: string; name: string; description: string; image: string | null };
+export type SearchStore = { slug: string; name: string; description: string; image: string | null; directory?: BusinessDirectoryListing; directoryOnly?: boolean };
 
 // Page storefronts and their catalog sources independently.
 export async function loadPublicSearchStores(db: any, { ownListingsOnly = false } = {}): Promise<SearchStore[]> {
@@ -18,7 +19,7 @@ export async function loadPublicSearchStores(db: any, { ownListingsOnly = false 
   };
   const [brands, sellers, affiliates, profiles, products, brandProducts, sellerOrder, affiliateProducts] = await Promise.all([
     read('storefronts','id,owner_id,slug,name,description,logo_url,is_active','id'),
-    read('store_settings','seller_id,subdomain,store_name,store_description,store_logo','seller_id'),
+    read('store_settings','seller_id,subdomain,store_name,store_description,store_logo,layout_config','seller_id'),
     read('affiliate_store_settings','affiliate_id,subdomain,store_name,store_description,store_logo,is_active','affiliate_id'),
     read('profiles','id,user_id,subdomain,full_name,bio,role,primary_role,store_logo_url,avatar_url','id'),
     read('products','id,seller_id,is_active,status,is_promotable,affiliate_enabled,stock_quantity,total_inventory,in_stock,track_inventory','id'),
@@ -74,8 +75,9 @@ export async function loadPublicSearchStores(db: any, { ownListingsOnly = false 
     const hasProducts = brand
       ? brandStoresWithProducts.has(row.id)
       : memberStoresWithProducts.has(canonicalOwner(row.seller_id || row.affiliate_id || row.id));
-    result.set(slug, hasProducts
-      ? { slug, name: String((brand ? row.name : row.store_name || row.full_name) || slug), description: String((brand ? row.description : row.store_description || row.bio) || ''), image: logoFor(row, brand) }
+    const directory = row.seller_id ? readBusinessDirectoryListing(row.layout_config?.business_directory) : null;
+    result.set(slug, (hasProducts || directory)
+      ? { slug, name: String((brand ? row.name : row.store_name || row.full_name) || slug), description: String((brand ? row.description : row.store_description || row.bio) || ''), image: logoFor(row, brand), ...(directory ? { directory, directoryOnly: !hasProducts } : {}) }
       : null);
   };
   // Match the public slug resolver's precedence; never turn buyer profiles into stores.

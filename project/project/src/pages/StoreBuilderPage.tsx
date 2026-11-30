@@ -50,7 +50,7 @@ const StoreBuilderPage: React.FC = () => {
           <ArrowLeft className="h-4 w-4" /> Back to Business Center
         </Link>
         <div className="mt-3 rounded-2xl border border-amber-300 bg-white p-4 shadow-sm sm:p-6">
-          <p className="text-xs font-bold uppercase tracking-widest text-amber-700">Your free Beezio website</p>
+          <p className="text-xs font-bold uppercase tracking-widest text-amber-700">Your free Beezio business page</p>
           <h1 className="mt-1 flex items-center gap-2 text-2xl font-extrabold text-slate-950 sm:text-3xl">
             <Wand2 className="h-6 w-6 text-amber-600" /> Customize My Store
           </h1>
@@ -62,6 +62,12 @@ const StoreBuilderPage: React.FC = () => {
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-amber-300 bg-white px-3 py-3 text-sm font-bold text-slate-800">
               <Store className="h-4 w-4" /> Manage Products in Business Center
             </Link>
+            {import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true' && (
+              <Link to="/business/products/add?offer=restaurant-pickup"
+                className="inline-flex min-h-12 items-center justify-center rounded-lg border border-amber-300 px-3 py-3 text-sm font-bold text-slate-800">
+                Add a restaurant pickup special
+              </Link>
+            )}
             <Link to={previewHref} target="_blank" rel="noopener noreferrer"
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-slate-300 px-3 py-3 text-sm font-bold text-slate-800">
               <ExternalLink className="h-4 w-4" /> View My Store

@@ -27,6 +27,7 @@ interface ProductFormProps {
   onSuccess?: () => void;
   onCancel?: () => void;
   editMode?: boolean;
+  restaurantPickup?: boolean;
   product?: {
     title: string;
     description: string;
@@ -98,7 +99,7 @@ const DIGITAL_RETURN_POLICY_DEFAULT =
 
 const DIGITAL_CATEGORY_FALLBACK = { id: 'digital-products', name: 'Digital Products' };
 
-const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode, product }) => {
+const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode, product, restaurantPickup = false }) => {
   const { user, profile, userRoles, currentRole, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const { id: routeProductId } = useParams<{ id?: string }>();
@@ -245,7 +246,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
     return [option];
   };
   const pickupEnabled = import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true';
-  const [pickupMode, setPickupMode] = useState<PickupMode>('shipping');
+  const [pickupMode, setPickupMode] = useState<PickupMode>(pickupEnabled && restaurantPickup ? 'pickup' : 'shipping');
   const [pickupState, setPickupState] = useState('');
   const [pickupZip, setPickupZip] = useState('');
   const [managedStock, setManagedStock] = useState(false);
@@ -1213,6 +1214,10 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
     const affiliateEnabled = formData.affiliate_enabled !== false && pricingBreakdown.affiliateAmount > 0;
     const listDirect = !affiliateEnabled && directMarketplace;
     const effectivePickupMode = formData.is_digital ? 'shipping' : pickupMode;
+    if (restaurantPickup && effectivePickupMode !== 'pickup') {
+      abortSubmit('Restaurant specials must be physical items available for local pickup only.');
+      return;
+    }
     if (pickupEnabled && effectivePickupMode !== 'shipping' &&
       (!/^[A-Z]{2}$/.test(pickupState) || !/^\d{5}$/.test(pickupZip))) {
       abortSubmit('Enter the pickup location’s two-letter state and five-digit ZIP code.');
@@ -1760,7 +1765,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
       window.scrollTo({ top: 0, behavior: 'smooth' });
 
       if (addAnother) {
-        setPickupMode('shipping');
+        setPickupMode(restaurantPickup ? 'pickup' : 'shipping');
         setPickupState('');
         setPickupZip('');
         setItemCondition('');
@@ -2192,7 +2197,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
               <legend className="px-2 font-bold">Delivery options</legend>
               <label className="grid gap-1">
                 How buyers receive this item
-                <select value={pickupMode} onChange={(event) => setPickupMode(event.target.value as PickupMode)} className="min-h-11 rounded-lg border p-2">
+                <select value={pickupMode} disabled={restaurantPickup} onChange={(event) => setPickupMode(event.target.value as PickupMode)} className="min-h-11 rounded-lg border p-2">
                   <option value="shipping">Shipping only</option>
                   <option value="pickup">Local pickup only</option>
                   <option value="both">Shipping or local pickup</option>

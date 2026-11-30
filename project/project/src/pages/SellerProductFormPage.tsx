@@ -1,10 +1,13 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import ProductForm from '../components/ProductForm';
 
 const SellerProductFormPage: React.FC = () => {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const restaurantPickup = import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true' &&
+    params.get('offer') === 'restaurant-pickup';
 
   return (
     <div className="min-h-screen bg-[#faf9f5] py-4 sm:py-6">
@@ -17,7 +20,18 @@ const SellerProductFormPage: React.FC = () => {
           Back to products
         </button>
 
+        {restaurantPickup && (
+          <div className="mb-4 rounded-xl border border-amber-300 bg-white p-4">
+            <h1 className="text-xl font-bold">Add a restaurant pickup special</h1>
+            <p className="mt-2 text-sm text-slate-700">
+              Describe what’s included, the pickup date and time, and how many meals are available.
+              Set an affiliate commission if you want affiliates to share the offer.
+            </p>
+          </div>
+        )}
         <ProductForm
+          key={restaurantPickup ? 'restaurant-pickup' : 'product'}
+          restaurantPickup={restaurantPickup}
           onSuccess={() => navigate('/business?section=seller&tab=products')}
           onCancel={() => navigate('/business?tab=products')}
         />
