@@ -16,7 +16,7 @@ import { prepareHomeProducts, type HomeProduct } from "../utils/homeCatalog";
 import { usePublicStores } from "../hooks/usePublicStores";
 import { withRecruitCode } from "../utils/referralSharing";
 import { useAuth } from "../contexts/AuthContextMultiRole";
-import { useShoppingArea } from "../hooks/useShoppingArea";
+import { useShoppingArea, saveShoppingArea } from "../hooks/useShoppingArea";
 import HomeLocalOffers from "../components/HomeLocalOffers";
 import { useDirectoryCoordinates } from "../hooks/useDirectoryCoordinates";
 import { directoryLocationPath, directoryPriority, readDirectoryLocation } from "../utils/directoryLocation";
@@ -90,10 +90,12 @@ export default function HomePageBZO() {
     const zip = String(form.get('zip') || '').trim();
     if (zip) next.set('zip', zip);
     else next.delete('zip');
-    if (!readDirectoryLocation(next)) {
+    const chosenArea = readDirectoryLocation(next);
+    if (!chosenArea) {
       setLocationError(true);
       return;
     }
+    saveShoppingArea(chosenArea);
     setLocationError(false);
     setParams(next);
     setEditLocation(false);
