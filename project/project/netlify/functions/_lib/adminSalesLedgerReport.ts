@@ -60,6 +60,7 @@ export type AdminSalesLedgerRow = {
   paid_at: string | null;
   order_status: string;
   payment_status: string;
+  payment_provider: string | null;
   fulfillment_status: string;
   dispute_status: string;
   is_counted_sale: boolean;
@@ -191,7 +192,7 @@ export async function buildAdminSalesLedgerReport(request: LedgerRequest) {
   const search = asText(request?.search).toLowerCase();
 
   const orderFields = [
-    'id','order_number','provider_order_id','created_at','updated_at','paid_at','status','payment_status','fulfillment_status','dispute_status',
+    'id','order_number','provider_order_id','created_at','updated_at','paid_at','status','payment_status','payment_provider','fulfillment_status','dispute_status',
     'buyer_id','user_id','seller_id','partner_id','affiliate_id','influencer_id','billing_name','billing_email','currency',
     'shipping_amount','tax_amount','subtotal_listing','total_amount','total_charged','tracking_number','tracking_url','shipping_address'
   ];
@@ -475,6 +476,7 @@ export async function buildAdminSalesLedgerReport(request: LedgerRequest) {
       paid_at: asText(order?.paid_at) || null,
       order_status: asText(order?.status) || '-',
       payment_status: asText(order?.payment_status) || '-',
+      payment_provider: asText(order?.payment_provider) || null,
       fulfillment_status: asText(order?.fulfillment_status) || '-',
       dispute_status: asText(order?.dispute_status) || asText(latestDispute?.status) || 'NONE',
       is_counted_sale: isConfirmedPaidOrder(order),

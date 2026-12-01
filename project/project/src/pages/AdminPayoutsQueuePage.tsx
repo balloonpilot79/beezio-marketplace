@@ -1,3 +1,5 @@
+import MarketplaceFeeRules, { MarketplaceReferralRules } from '../components/MarketplaceFeeRules';
+import { MARKETPLACE_MINIMUM_PAYOUT_USD } from '../../shared/marketplacePayoutPolicy';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import Papa from 'papaparse';
 import { supabase } from '../lib/supabase';
@@ -2739,7 +2741,7 @@ export default function AdminPayoutsQueuePage() {
               </div>
               <div className="rounded-lg border border-white/80 bg-white px-3 py-3">
                 <div className="text-xs uppercase tracking-wide text-gray-500">Minimum</div>
-                <div className="mt-1 text-base font-semibold text-gray-900">{formatCurrency(Number(stats?.env?.minimumPayout || 0))}</div>
+                <div className="mt-1 text-base font-semibold text-gray-900">{formatCurrency(Number(stats?.env?.minimumPayout ?? MARKETPLACE_MINIMUM_PAYOUT_USD))}</div>
               </div>
             </div>
           </div>
@@ -2983,19 +2985,15 @@ export default function AdminPayoutsQueuePage() {
               <p>Seller sets the product price basis and keeps 100% of the ask amount they entered.</p>
               <p>Seller also chooses the affiliate commission for that product, and the affiliate receives 100% of that configured commission.</p>
               <p>Current pricing is calculated from the seller ask. Historical orders retain their recorded allocations.</p>
-              <p>For asks at $25 and above, Beezio uses 15% and PayPal comes out of Beezio&apos;s fee pool, not the seller or affiliate payout.</p>
-              <p>Influencer payout amounts are added to the product price and are never deducted from the seller payout or the affiliate payout.</p>
+              <MarketplaceFeeRules />
             </div>
           </div>
 
           <div className="rounded-xl border border-white/80 bg-white p-4">
-            <div className="text-sm font-semibold text-gray-900">Influencer lifetime payout rules</div>
+            <div className="text-sm font-semibold text-gray-900">Referral payout rules</div>
             <div className="mt-2 space-y-2 text-sm text-gray-700">
-              <p>There are two lifetime influencer referral paths: one for a recruited seller and one for a recruited affiliate.</p>
-              <p>If a seller signed up through an influencer, that influencer keeps earning on that seller&apos;s sales.</p>
-              <p>If an affiliate signed up through an influencer, that influencer keeps earning on that affiliate&apos;s sales.</p>
-              <p>Each qualifying influencer payout is $0.50 for products under $25 and $1.00 for products at $25 and above.</p>
-              <p>If one influencer slot is missing, Beezio keeps that unused slot amount as profit. If both slots are missing, Beezio keeps both unused slot amounts.</p>
+              <MarketplaceReferralRules />
+              <p>Unused seller and affiliate referral allocations remain with Beezio.</p>
             </div>
           </div>
         </div>

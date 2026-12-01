@@ -1,3 +1,4 @@
+import { paymentProviderLabel } from '../../shared/paymentProviderLabel';
 import { formatRestaurantWindow } from '../../shared/restaurantWindow';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
@@ -42,6 +43,8 @@ interface Order {
   currency?: string;
   status: string;
   payment_status?: string | null;
+  payment_provider?: string | null;
+  checkout_test?: boolean;
   fulfillment_status?: string | null;
   created_at: string;
   billing_email: string;
@@ -208,7 +211,9 @@ export default function OrderConfirmationPage() {
       billingEmail: order.billing_email,
       billingName: order.billing_name,
       shippingAddress: order.shipping_address,
-      status: order.status,
+      status: order.payment_status || order.status,
+      paymentProvider: order.payment_provider,
+      checkoutTest: order.checkout_test,
       totalAmount: orderTotal,
       items: order.items.map((item) => ({
         title: item.title,
@@ -285,6 +290,10 @@ export default function OrderConfirmationPage() {
           {/* Order Details */}
           <div className="border-t border-gray-200 pt-6">
             <h2 className="text-xl font-bold text-gray-900 mb-4">Order Details</h2>
+            {paymentProviderLabel(order.payment_provider) && <p className="mb-2 text-sm text-gray-700">
+              Payment processor <strong>{paymentProviderLabel(order.payment_provider)}</strong>
+            </p>}
+            {order.checkout_test && <p className="mb-4 text-sm text-gray-600">Checkout test order. This receipt shows the amounts recorded for the test at the time of payment.</p>}
             
             {/* Items */}
             <div className="space-y-3 mb-6">

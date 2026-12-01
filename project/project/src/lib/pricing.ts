@@ -1,5 +1,5 @@
 import { formatCurrency as formatCurrencyUtil, roundToCurrency } from '../utils/pricing';
-import { computeFixedTierPricing } from '../../shared/customerPrice';
+import { computeFixedTierPricing, MARKETPLACE_PROCESSING_RATE, MARKETPLACE_PROCESSING_FIXED_USD } from '../../shared/customerPrice';
 import {
   TEST_ITEM_BEEZIO_FEE,
   TEST_ITEM_INFLUENCER_FEE,
@@ -45,8 +45,8 @@ export interface PricingInput {
 export const DEFAULT_PLATFORM_FEE_RATE = 0;
 export const MIN_PLATFORM_FEE_RATE = 0;
 export const MAX_PLATFORM_FEE_RATE = 0;
-export const PROCESSING_FEE_RATE = 0.0399;
-export const PROCESSING_FEE_FIXED = 0.6;
+export const PROCESSING_FEE_RATE = MARKETPLACE_PROCESSING_RATE;
+export const PROCESSING_FEE_FIXED = MARKETPLACE_PROCESSING_FIXED_USD;
 export const MIN_AFFILIATE_PAYOUT = 0;
 export const DEFAULT_REFERRAL_RATE = 0;
 export const MIN_REFERRAL_RATE = 0;

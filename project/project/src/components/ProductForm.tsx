@@ -18,7 +18,7 @@ import { callGPT } from '../lib/gptClient';
 import { useNavigate, useParams } from 'react-router-dom';
 import { normalizeMoneyInput } from '../utils/pricing';
 import { resolveProfileIdForUser } from '../utils/resolveProfileId';
-import { calculatePricing, MIN_AFFILIATE_PAYOUT } from '../lib/pricing';
+import { calculatePricing, MIN_AFFILIATE_PAYOUT, TAX_RATE } from '../lib/pricing';
 import { getAdminOnlyLowPriceMessage, isAdminUser } from '../utils/adminPricePolicy';
 import { isTestItemTitle } from '../../shared/testItemPricing';
 import { getNormalizedAccountRoles, isBuyerOnlyAccount } from '../utils/accountRoles';
@@ -2710,7 +2710,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
                   Compare this {formData.is_digital || isRestaurantSpecial ? 'price' : 'delivered total'} with similar products before publishing. Your ask should cover your product costs and profit; choose an affiliate payout that your margin can support.
                 </p>
                 <div className="mt-2 text-sm">
-                  {isService ? 'The final total is shown at checkout.' : <>Estimated checkout total with 7% sales tax: <strong>{'$'}{pricingBreakdown.estimatedCheckoutTotal.toFixed(2)}</strong>. Actual tax depends on the customer’s location.</>}
+                  {isService ? 'The final total is shown at checkout.' : <>Estimated checkout total with {(TAX_RATE * 100).toLocaleString('en-US')}% sales tax: <strong>{'$'}{pricingBreakdown.estimatedCheckoutTotal.toFixed(2)}</strong>. Actual tax depends on the customer’s location.</>}
                 </div>
               </div>
             </section>

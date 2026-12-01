@@ -1,3 +1,4 @@
+import { MARKETPLACE_MINIMUM_PAYOUT_USD } from '../../shared/marketplacePayoutPolicy';
 import type { Handler } from '@netlify/functions';
 import { createSupabaseAdmin } from './_lib/supabase';
 import { json, assertPost, parseJson } from './_lib/http';
@@ -78,7 +79,7 @@ export const handler: Handler = async (event) => {
 
     const payoutsPaused = getEnvBool('PAYOUTS_PAUSED', false);
     const payoutsEnabled = getEnvBool('PAYOUTS_ENABLED', getEnvBool('PAYPAL_PAYOUTS_API_ENABLED', false));
-    const minimumPayout = 5;
+    const minimumPayout = MARKETPLACE_MINIMUM_PAYOUT_USD;
     const scheduledEnabled = getEnvBool('PAYOUTS_SCHEDULED_ENABLED', false);
 
     const { data: snapshotRows, error: snapshotError } = await supabaseAdmin

@@ -1,6 +1,9 @@
 import { computeFixedBeezioPlatformFee } from './beezioFee.ts';
 import { getInfluencerReserveTotal, getSmallOrderPlatformReallocation } from './referralBonus.ts';
 
+export const MARKETPLACE_PROCESSING_RATE = 0.0399;
+export const MARKETPLACE_PROCESSING_FIXED_USD = 0.60;
+
 export type SharedAffiliateCommissionType = 'percent' | 'flat';
 
 export function roundUpToCent(value: number): number {
@@ -68,8 +71,8 @@ export function computeFixedTierPricing(params: {
   );
   const affiliatePayout = round2(Math.max(0, Number(params.affiliatePayout || 0)));
   const shippingIncluded = round2(Math.max(0, Number(params.shippingIncluded || 0)));
-  const paypalPercent = Math.max(0, Number(params.paypalPercent ?? 0.0399) || 0);
-  const paypalFixed = Math.max(0, Number(params.paypalFixed ?? 0.6) || 0);
+  const paypalPercent = Math.max(0, Number(params.paypalPercent ?? MARKETPLACE_PROCESSING_RATE) || 0);
+  const paypalFixed = Math.max(0, Number(params.paypalFixed ?? MARKETPLACE_PROCESSING_FIXED_USD) || 0);
   const payoutBuffer = round2(Math.max(0, Number(params.payoutBuffer || 0)));
   const estimatedTaxRate = Math.max(0, Number(params.estimatedTaxRate || 0));
   const requiredBase = round2(

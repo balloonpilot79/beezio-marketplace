@@ -1,3 +1,4 @@
+import { BUYER_REFERRER_REWARD_USD } from '../../shared/referralBonus';
 import { getSmallOrderPlatformReallocation } from '../../shared/referralBonus';
 import {
   computeLegacyBeezioPlatformFee,
@@ -156,7 +157,7 @@ export function buildPayPalLedgerPlan(input: BuildPayPalLedgerPlanInput): PayPal
   let influencerBonusPoolPerSlot = 0;
   let paypalAllowanceTotal = 0;
   const buyerReferrerId = input.buyerReferrerId || null;
-  const buyerRewardPerItem = 0.25;
+  const buyerRewardPerItem = BUYER_REFERRER_REWARD_USD;
 
   const deliveredSubtotal = round2(items.reduce((total, item) => total + Number(item.computed_listing_price || 0) * Math.max(1, Math.floor(Number(item.quantity || 1))), 0));
   const separateShipping = Number(input.shippingAmount || 0) > 0 &&

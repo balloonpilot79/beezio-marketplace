@@ -1,3 +1,4 @@
+import { MARKETPLACE_MINIMUM_PAYOUT_USD, MARKETPLACE_PAYOUT_HOLD_DAYS } from '../../../shared/marketplacePayoutPolicy';
 export function enforcePayoutMinimum<
   T extends { userId: string; role: string; amount: number },
 >(entries: T[]): T[] {
@@ -7,7 +8,7 @@ export function enforcePayoutMinimum<
     totals.set(k, (totals.get(k) || 0) + Math.round(e.amount * 100));
   }
   return entries.filter(
-    (e) => (totals.get(JSON.stringify([e.userId, e.role])) || 0) >= 500,
+    (e) => (totals.get(JSON.stringify([e.userId, e.role])) || 0) >= MARKETPLACE_MINIMUM_PAYOUT_USD * 100,
   );
 }
 export function isOrderPayoutEligible(
@@ -30,7 +31,7 @@ export function isOrderPayoutEligible(
   if (
     !Number.isFinite(paid) ||
     !Number.isFinite(hold) ||
-    Math.max(paid + 14 * 86400000, hold) > now
+    Math.max(paid + MARKETPLACE_PAYOUT_HOLD_DAYS * 86400000, hold) > now
   )
     return false;
   if (!String(o?.provider_capture_id || "").trim()) return false;

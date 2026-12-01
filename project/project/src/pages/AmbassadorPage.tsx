@@ -1,3 +1,4 @@
+import { MarketplaceReferralRules } from '../components/MarketplaceFeeRules';
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Users, Link2, Megaphone, ShoppingBag, ShieldCheck, CheckCircle2 } from 'lucide-react';
@@ -103,6 +104,7 @@ export default function AmbassadorPage({ sideIncome = false }: { sideIncome?: bo
       <section className="mx-auto max-w-5xl px-5 py-14">
         <h2 className="text-3xl font-extrabold">{sideIncome ? 'You make the introduction. They make the sales.' : 'How does the Beezio Referral Program work?'}</h2>
         <p className="mt-4 max-w-3xl text-lg text-gray-700">{sideIncome ? 'Know someone with products to sell? Or someone who enjoys recommending great finds? Introduce them to Beezio. Sellers open a free store and list their products. Affiliates promote participating products. As their qualifying sales happen, your eligible referral relationship can keep earning commissions under the program terms.' : 'A referral partner helps people discover Beezio: shoppers looking for products, sellers looking for a free storefront, and affiliates who want to promote participating merchandise. Referral partners grow the marketplace; affiliates focus on promoting individual products.'}</p>
+        <div className="mt-4 max-w-3xl text-sm text-gray-700"><MarketplaceReferralRules /></div>
         <div className="mt-8 grid gap-5 md:grid-cols-3">
           {[
             [sideIncome ? 'Refer sellers' : 'Introduce people', sideIncome ? 'Introduce creators, resellers, and independent businesses who want a free online store.' : 'Share Beezio with your audience, friends, and business connections.'],

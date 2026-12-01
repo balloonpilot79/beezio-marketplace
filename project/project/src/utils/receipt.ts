@@ -1,3 +1,5 @@
+import { paymentProviderLabel } from '../../shared/paymentProviderLabel';
+
 type ReceiptItem = {
   title: string;
   quantity: number;
@@ -22,6 +24,8 @@ type ReceiptOrder = {
     country?: string;
   } | null;
   status?: string | null;
+  paymentProvider?: string | null;
+  checkoutTest?: boolean;
   totalAmount: number;
   items: ReceiptItem[];
 };
@@ -42,6 +46,7 @@ const buildReceiptFileName = (order: ReceiptOrder): string => {
 };
 
 export const downloadReceiptHtml = (order: ReceiptOrder): void => {
+  const processor = paymentProviderLabel(order.paymentProvider);
   const buyerName =
     String(order.billingName || '').trim() ||
     String(order.shippingAddress?.name || '').trim() ||
@@ -105,6 +110,8 @@ export const downloadReceiptHtml = (order: ReceiptOrder): void => {
       <p><strong>Order:</strong> ${escapeHtml(String(order.orderNumber || order.id || ''))}</p>
       <p><strong>Date:</strong> ${escapeHtml(orderDate)}</p>
       <p><strong>Status:</strong> ${escapeHtml(String(order.status || 'completed'))}</p>
+      ${processor ? `<p><strong>Payment processor</strong> ${escapeHtml(processor)}</p>` : ''}
+      ${order.checkoutTest ? '<p class="muted">Checkout test order</p>' : ''}
     </div>
   </div>
 

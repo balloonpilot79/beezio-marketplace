@@ -32,13 +32,13 @@ import {
 } from '../../shared/beezioFee';
 import { isTestItemTitle, TEST_ITEM_PLATFORM_GROSS, TEST_ITEM_PRICE } from '../../shared/testItemPricing';
 import { getLowPriceFlatFeeTotal, isLowPriceAmount } from '../../shared/lowPriceFeePolicy';
-import { computeFixedTierPricing } from '../../shared/customerPrice';
+import { computeFixedTierPricing, MARKETPLACE_PROCESSING_RATE, MARKETPLACE_PROCESSING_FIXED_USD } from '../../shared/customerPrice';
 import { resolveLocationTaxRate, resolvePaidLocalOfferTax } from './_lib/salesTax';
 import { reviewDeliveryWindows } from '../../shared/customerReviewDelivery';
 
 const LOCKED_PLATFORM_RATE = DEFAULT_BEEZIO_PLATFORM_RATE;
-const LOCKED_PAYPAL_PERCENT = 0.0399;
-const LOCKED_PAYPAL_FIXED = 0.6;
+const LOCKED_PAYPAL_PERCENT = MARKETPLACE_PROCESSING_RATE;
+const LOCKED_PAYPAL_FIXED = MARKETPLACE_PROCESSING_FIXED_USD;
 const LOCKED_PAYOUT_BUFFER = 0;
 const LOCKED_PLATFORM_FEE_MIN_PER_ITEM = DEFAULT_BEEZIO_PLATFORM_FEE_MIN;
 const LOCKED_PLATFORM_FEE_CAP = DEFAULT_BEEZIO_PLATFORM_FEE_CAP;

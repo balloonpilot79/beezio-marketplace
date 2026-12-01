@@ -1,3 +1,4 @@
+import { paymentProviderLabel } from '../../shared/paymentProviderLabel';
 import { summarizeAccountingReportRows } from '../../shared/accountingReport';
 import { useEffect, useMemo, useState } from 'react';
 import { Calendar, Download, Eye, Mail, RefreshCcw, Search } from 'lucide-react';
@@ -28,6 +29,7 @@ type LedgerRow = {
   paid_at: string | null;
   order_status: string;
   payment_status: string;
+  payment_provider?: string | null;
   fulfillment_status: string;
   dispute_status: string;
   is_counted_sale: boolean;
@@ -496,6 +498,7 @@ export default function AdminOrderLedgerPanel({ defaultPreset = 'month' }: { def
       'refunded_amount',
       'order_status',
       'payment_status',
+      'payment_provider',
       'fulfillment_status',
       'payout_status',
     ];
@@ -531,6 +534,7 @@ export default function AdminOrderLedgerPanel({ defaultPreset = 'month' }: { def
         row.refunded_amount,
         row.order_status,
         row.payment_status,
+        paymentProviderLabel(row.payment_provider) || '',
         row.fulfillment_status,
         row.payout_status,
       ].map(csvEscape).join(',')),
@@ -1049,7 +1053,7 @@ export default function AdminOrderLedgerPanel({ defaultPreset = 'month' }: { def
                     </td>
                     <td className="px-3 py-3 text-xs text-gray-700">
                       <div>Order: {row.order_status}</div>
-                      <div>Payment: {row.payment_status}</div>
+                      <div>Payment: {row.payment_status}{row.payment_provider ? ` · ${paymentProviderLabel(row.payment_provider)}` : ''}</div>
                       <div>Payout: {row.payout_status}</div>
                       {row.is_refunded && <div className="font-semibold text-rose-700">Refunded: {formatCurrency(row.refunded_amount || 0)}</div>}
                       {row.dispute_status && row.dispute_status !== 'NONE' && (

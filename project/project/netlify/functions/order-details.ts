@@ -1,3 +1,4 @@
+import { isDollarCheckoutTest } from '../../shared/dollarCheckoutTest';
 import type { Handler } from '@netlify/functions';
 import { createSupabaseAdmin } from './_lib/supabase';
 import { json } from './_lib/http';
@@ -155,6 +156,7 @@ export const handler: Handler = async (event) => {
       'provider_capture_id',
       'status',
       'payment_status',
+      'payment_provider',
       'fulfillment_status',
       'created_at',
       'paid_at',
@@ -480,6 +482,8 @@ export const handler: Handler = async (event) => {
         currency: String(orderRow.currency || 'USD').trim().toUpperCase(),
         status: String(orderRow.status || '').trim() || 'completed',
         payment_status: String(orderRow.payment_status || '').trim() || null,
+        payment_provider: String(orderRow.payment_provider || '').trim() || null,
+        checkout_test: rawItems.length > 0 && rawItems.every(item => isDollarCheckoutTest(item.product_id)),
         fulfillment_status: String(orderRow.fulfillment_status || '').trim() || null,
         created_at: String(orderRow.created_at || ''),
         billing_email: String(orderRow.customer_email || '').trim() || '',

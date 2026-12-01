@@ -31,18 +31,31 @@ type PlatformFeeOptions = {
 const toMoney = (value: number): number =>
   Math.round((Number(value || 0) + Number.EPSILON) * 100) / 100;
 
+export const MARKETPLACE_PLATFORM_FEE = {
+  microAskMax: 4.50,
+  percentAskMax: 50,
+  rate: 0.05,
+  baseFloor: 0.75,
+  baseCap: 2.25,
+  perItemCharge: 0.25,
+  standardTierIncrease: 0.50,
+  largeAskIncrement: 25,
+} as const;
+
 export function computeFixedBeezioPlatformFee(sellerAsk: number): number {
   const price = Number.isFinite(sellerAsk)
     ? Math.max(0, toMoney(sellerAsk))
     : 0;
   if (price <= 0) return 0;
-  if (price <= 4.50) return 1.25;
-  const baseFee = price <= 50
-    ? Math.min(2.25, Math.max(0.75, toMoney(price * 0.05)))
-    : Math.ceil(Math.round(price * 100) / 2500);
+  const fee = MARKETPLACE_PLATFORM_FEE;
+  if (price <= fee.microAskMax) return DEFAULT_BEEZIO_PLATFORM_FEE_MIN;
+  const standardTier = price <= fee.percentAskMax;
+  const baseFee = standardTier
+    ? Math.min(fee.baseCap, Math.max(fee.baseFloor, toMoney(price * fee.rate)))
+    : Math.ceil(Math.round(price * 100) / (fee.largeAskIncrement * 100));
   // The buyer-referral reward is paid from this fee.
-  const tierIncrease = price <= 50 ? 0.50 : 0;
-  return toMoney(Math.max(DEFAULT_BEEZIO_PLATFORM_FEE_MIN, baseFee + 0.25) + tierIncrease);
+  return toMoney(Math.max(DEFAULT_BEEZIO_PLATFORM_FEE_MIN, baseFee + fee.perItemCharge) +
+    (standardTier ? fee.standardTierIncrease : 0));
 }
 
 // Historical order lines without a frozen fee were created under the prior
