@@ -1309,7 +1309,13 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
         </div>
       </header>
 
-      {!hasCustomSectionOrder && renderStoreHero()}
+      {directoryInfo ? <section className="mx-auto max-w-[1440px] px-3 py-5 sm:px-6 lg:px-8">
+        <div className="overflow-hidden rounded-3xl bg-white shadow-lg">
+          {storeHeroImage && <img src={storeHeroImage} alt={displayStoreName} className="h-56 w-full object-cover sm:h-80 lg:h-96"/>}
+          <div className="p-6 sm:p-10"><p className="text-sm font-bold uppercase tracking-wider" style={{color:primaryColor}}>{directoryInfo.category} · {directoryInfo.city}, {directoryInfo.state}</p><h1 className="mt-2 text-4xl font-black text-slate-950 sm:text-5xl">{displayStoreName}</h1>{storeTagline&&<p className="mt-4 max-w-3xl whitespace-pre-line text-lg text-slate-700">{storeTagline}</p>}<div className="mt-5 flex flex-wrap gap-3">{directoryInfo.phone&&<a className="rounded-full bg-slate-900 px-5 py-3 font-bold text-white" href={'tel:'+directoryInfo.phone}>Call business</a>}{directoryInfo.publicAddress&&<a className="rounded-full border px-5 py-3 font-bold text-slate-900" href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([directoryInfo.publicAddress,directoryInfo.city,directoryInfo.state].join(' '))}>Get directions</a>}{products.length>0&&<a className="rounded-full border px-5 py-3 font-bold text-slate-900" href="#products">Shop products</a>}</div>{directoryInfo.hours&&<p className="mt-4 whitespace-pre-line text-slate-700">{directoryInfo.hours}</p>}</div>
+          {Array.isArray((seller.layout_config as any)?.business_gallery)&&<div className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-4">{((seller.layout_config as any).business_gallery as string[]).filter(url=>typeof url==='string'&&/^https?:\/\//i.test(url)).slice(0,4).map((url,i)=><img key={i} src={url} alt={displayStoreName+' showcase '+(i+1)} className="aspect-square w-full rounded-xl object-cover" loading="lazy"/>)}</div>}
+        </div><PublicBusinessMenu ownerId={String(seller?.user_id || resolvedSellerId)} />
+      </section> : !hasCustomSectionOrder && renderStoreHero()}
 
       {/* Products Section */}
       <div id="products" className="mx-auto max-w-[1440px] scroll-mt-20 px-3 py-3 sm:px-6 md:scroll-mt-32 md:py-8 lg:px-8">
@@ -1337,7 +1343,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
               <div className="mt-8 text-xs font-bold uppercase tracking-[0.2em] text-slate-400">Powered by Beezio</div>
             </div>
           </section>
-        ) : filteredProducts.length === 0 ? (
+        ) : filteredProducts.length === 0 && directoryInfo ? null : filteredProducts.length === 0 ? (
           <div className="overflow-hidden rounded-[36px] border bg-white shadow-[0_28px_90px_rgba(15,23,42,0.10)]" style={{ borderColor: secondaryColor }}>
             <div className="grid lg:grid-cols-[minmax(0,1.35fr)_minmax(340px,0.65fr)]">
               <div className="p-8 sm:p-12 lg:p-16">
@@ -1436,7 +1442,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
         {/* Store Customization Panel intentionally hidden on storefront */}
       </div>
 
-      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8"><PublicBusinessMenu ownerId={String(seller?.user_id || resolvedSellerId)} /></div>
+      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">{!directoryInfo && <PublicBusinessMenu ownerId={String(seller?.user_id || resolvedSellerId)} />}</div>
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">{!hasCustomSectionOrder && renderStorefrontSection('about')}</div>
       <footer id="policies" className="border-t border-slate-200 bg-white/95">
         <div className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
