@@ -30,7 +30,13 @@ import {
   DEFAULT_BEEZIO_PLATFORM_FEE_MIN,
   DEFAULT_BEEZIO_PLATFORM_RATE,
 } from '../../shared/beezioFee';
-import { isTestItemTitle, TEST_ITEM_PLATFORM_GROSS, TEST_ITEM_PRICE } from '../../shared/testItemPricing';
+import {
+  isTestItemTitle,
+  TEST_ITEM_BEEZIO_FEE,
+  TEST_ITEM_INFLUENCER_FEE,
+  TEST_ITEM_PRICE,
+  TEST_ITEM_PROCESSING_FEE,
+} from '../../shared/testItemPricing';
 import { getLowPriceFlatFeeTotal, isLowPriceAmount } from '../../shared/lowPriceFeePolicy';
 import { computeFixedTierPricing, MARKETPLACE_PROCESSING_RATE, MARKETPLACE_PROCESSING_FIXED_USD } from '../../shared/customerPrice';
 import { resolveLocationTaxRate, resolvePaidLocalOfferTax } from './_lib/salesTax';
@@ -1140,6 +1146,7 @@ export const handler: Handler = async (event) => {
         });
       }
       const title = String(prod?.title || prod?.name || 'Item');
+      const testItem = isTestItemTitle(title);
 
       const beezioRate = LOCKED_PLATFORM_RATE;
       const affiliateEnabled = (prod?.affiliate_enabled ?? true) !== false;
@@ -1174,8 +1181,13 @@ export const handler: Handler = async (event) => {
 
       const unitPricing = isDollarCheckoutTest(productId)
         ? DOLLAR_CHECKOUT_TEST
-        : isTestItemTitle(title)
-        ? null
+        : testItem
+        ? {
+            finalAdvertisedPrice: TEST_ITEM_PRICE,
+            platformFee: TEST_ITEM_BEEZIO_FEE,
+            influencerAllocation: TEST_ITEM_INFLUENCER_FEE * 2,
+            paypalProcessingAllowance: TEST_ITEM_PROCESSING_FEE,
+          }
         : computeFixedTierPricing({
             sellerPayout: ask,
             affiliatePayout: affiliatePayoutUnit,
@@ -1185,9 +1197,7 @@ export const handler: Handler = async (event) => {
             payoutBuffer,
             estimatedTaxRate: taxResolution.rate,
           });
-      const listingUnit = isTestItemTitle(title)
-        ? round2(TEST_ITEM_PRICE)
-        : round2(unitPricing!.finalAdvertisedPrice - shippingReserveUnit);
+      const listingUnit = round2(unitPricing.finalAdvertisedPrice - (testItem ? 0 : shippingReserveUnit));
       subtotalListing += listingUnit * qty;
 
       const platformFeeGrossUnit = round2(
