@@ -83,6 +83,13 @@ const StoreBuilderPage: React.FC = () => {
               <ExternalLink className="h-4 w-4" /> View My Store
             </Link>
           </div>
+          {canPublishDirectory && <section className="mt-4 rounded-xl border p-4"><h2 className="font-bold">Set up your type of business</h2><p className="text-sm">Choose the tools you need. Your website and directory remain free.</p><div className="mt-3 grid gap-3 sm:grid-cols-2">{[
+{title:'Restaurant, cafe or bar',description:'Display menus, publish specials and offer pickup ordering.',links:[['Digital menu','/business/menu'],['Promote a special','/business/promotions'],...(import.meta.env.VITE_BEEZIO_LOCAL_PICKUP==='true'?[['Sell a pickup offer','/business/products/add?offer=restaurant-pickup']]:[])]},
+{title:'Lawn care, contractor or salon',description:'List services, advertise locally and manage appointments.',links:[...(import.meta.env.VITE_BEEZIO_SERVICE_BOOKINGS==='true'?[['Add service','/business/products/add?offer=service'],['Manage bookings','/business/services']]:[]),['Promote services','/business/promotions']]},
+{title:'Retailer or local vendor',description:'Sell inventory, reach shoppers and promote daily deals.',links:[['Add product','/business/products/add'],['Schedule a deal','/business/promotions']]},
+{title:'Venue or entertainment',description:'Publish events and promote your business.',links:[['Manage events','/business/events'],['Featured placement','/business/promotions']]}
+].map(t=><article key={t.title} className="rounded-lg border p-3"><h3 className="font-semibold">{t.title}</h3><p className="text-sm">{t.description}</p><div className="mt-2 flex flex-wrap gap-3">{t.links.map(([label,url])=><Link key={url} to={url} className="text-sm font-semibold underline">{label}</Link>)}</div></article>)}</div></section>}
+          {roles.has('admin')&&<Link className="mt-3 block underline" to="/admin/promotions">Admin promotion pricing</Link>}
           <details className="mt-4 rounded-lg border p-3">
             <summary className="cursor-pointer font-semibold">Storefront QR code</summary>
             <QRCodeCanvas ref={qrRef} value={storeUrl} size={320} marginSize={4}
