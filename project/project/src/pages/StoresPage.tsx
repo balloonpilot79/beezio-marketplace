@@ -7,20 +7,23 @@ import { trackBusinessDirectoryEvent } from '../lib/businessDirectoryAnalytics';
 import { usePublicStores } from '../hooks/usePublicStores';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 import { useDirectoryCoordinates } from '../hooks/useDirectoryCoordinates';
-import { directoryPriority, readDirectoryLocation } from '../utils/directoryLocation';
+import { directoryPriority } from '../utils/directoryLocation';
+import { useShoppingArea } from '../hooks/useShoppingArea';
 
 const StoresPage: React.FC = () => {
   const { stores, loading, error, retry } = usePublicStores();
   const [params] = useSearchParams();
   const [query, setQuery] = useState(params.get('q') || '');
   const [category, setCategory] = useState(params.get('category') || '');
-  const { profile, user } = useAuth();
-  const location = readDirectoryLocation(params, user ? profile : null);
+  const { profile, user, loading: authLoading } = useAuth();
+  const location = useShoppingArea(params, user ? profile : null, authLoading);
+  const [scope, setScope] = useState<'all' | 'local' | 'state'>('all');
   const coordinates = useDirectoryCoordinates(Boolean(location?.zip && stores.some(store => store.directory?.zip)));
   const areaName = location ? location.city ? `${location.city}, ${location.state}` : location.state : '';
-  const categories = [...new Set(stores.filter(store => directoryPriority(store.directory, location, coordinates).rank < 3 || !location)
+  const categories = [...new Set(stores.filter(store => scope === 'all' || directoryPriority(store.directory, location, coordinates).rank <= (scope === 'local' ? 1 : 2))
     .map(store => store.directory?.category).filter((name): name is string => Boolean(name)))].sort();
   const visibleStores = useMemo(() => stores.filter(store => {
+    if (scope !== 'all' && directoryPriority(store.directory, location, coordinates).rank > (scope === 'local' ? 1 : 2)) return false;
     if (category && store.directory?.category !== category) return false;
     const terms = query.toLowerCase().trim().split(/[\s,]+/);
     const directory = store.directory;
@@ -28,7 +31,7 @@ const StoresPage: React.FC = () => {
     return terms.every(term => searchable.includes(term));
   }).map(store => ({ store, ...directoryPriority(store.directory, location, coordinates) }))
     .sort((a, b) => a.rank - b.rank || a.distance - b.distance)
-    .map(item => item.store), [stores, query, category, location?.city, location?.state, location?.zip, coordinates]);
+    .map(item => item.store), [stores, query, category, scope, location?.city, location?.state, location?.zip, coordinates]);
   return (
     <PublicLayout>
       <header className="max-w-2xl">
@@ -52,6 +55,14 @@ const StoresPage: React.FC = () => {
         </label>
         <Link to="/signup?intent=sell" className="bz-text-link">Start your free business page <ArrowRight className="h-4 w-4" /></Link>
       </div>
+      <label className="mt-4 flex flex-wrap items-center gap-3 text-sm font-semibold">
+        Business area
+        <select className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900" value={scope} onChange={event => { setScope(event.target.value as 'all' | 'local' | 'state'); setCategory(''); }}>
+          <option value="all">All businesses</option>
+          <option value="local" disabled={!location}>Nearby businesses</option>
+          <option value="state" disabled={!location}>Statewide businesses</option>
+        </select>
+      </label>
       {categories.length > 0 && (
         <div aria-label="Business categories" className="mt-4 flex flex-wrap gap-2">
           {['', ...categories].map(name => (
@@ -77,7 +88,7 @@ const StoresPage: React.FC = () => {
               <article key={store.listingId || store.slug} className="bz-panel overflow-hidden">
                 <div className="flex h-56 items-center justify-center bg-[#faf9f5] p-5">
                   {store.image
-                    ? <img src={store.image} alt="" loading="lazy" className="h-full w-full object-contain" />
+                    ? <img src={store.image} alt="" loading="lazy" onError={event => { event.currentTarget.style.display = 'none'; }} className="h-full w-full object-contain" />
                     : <Store className="h-16 w-16 text-slate-400" aria-hidden="true" />}
                 </div>
                 <div className="p-6">
@@ -87,6 +98,7 @@ const StoresPage: React.FC = () => {
                       {store.directory.category} · {store.directory.city}, {store.directory.state}
                     </p>
                   )}
+                  {store.directory?.publicAddress && <p className="mt-2 text-sm text-slate-600">{store.directory.publicAddress}</p>}
                   {store.directory?.hours && <p className="mt-2 whitespace-pre-line text-sm text-slate-600">{store.directory.hours}</p>}
                   {store.description && <p className="mt-2 line-clamp-3 text-sm text-slate-600">{store.description}</p>}
                   <div className="mt-5 flex flex-wrap gap-4">
