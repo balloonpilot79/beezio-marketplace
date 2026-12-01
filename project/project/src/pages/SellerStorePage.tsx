@@ -7,6 +7,7 @@ import { plainText, storeSearchUrl } from '../../shared/searchMetadata';
 import MareBelleCollectionHero from '../components/storefront/MareBelleCollectionHero';
 import CompactStoreHeader from '../components/storefront/CompactStoreHeader';
 import { isPublicStoreProduct } from '../../shared/publicProductVisibility';
+import { readStorefrontPages } from '../../shared/storefrontPages';
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
@@ -23,6 +24,8 @@ import { buildSellerStorefrontProducts } from '../utils/storefrontProducts';
 import { getBuyerFacingProductPrice } from '../utils/buyerPrice';
 import { normalizeStorageImagePath } from '../utils/imageHelpers';
 import { resolveHouseBrandIdentity } from '../../shared/houseBrandIdentity';
+
+const STOREFRONT_GRID_PAGE_SIZE = 48;
 
 interface SellerStorePageProps {
   sellerId?: string;
@@ -63,6 +66,9 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [catalogDisplay, setCatalogDisplay] = useState<{ key: string; count: number }>();
+  const catalogKey = JSON.stringify([sellerId, storeSlug, activeCategory, searchQuery.trim().toLowerCase()]);
+  const displayedProductCount = catalogDisplay?.key === catalogKey ? catalogDisplay.count : STOREFRONT_GRID_PAGE_SIZE;
   const [customPages, setCustomPages] = useState<any[]>([]);
   const [storeCollections, setStoreCollections] = useState<any[]>([]);
   const [productPlacements, setProductPlacements] = useState<any[]>([]);
@@ -487,12 +493,14 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
 
         // Always load seller-owned active products.
         // Important: if a seller curates marketplace products, we must not accidentally hide their own catalog.
-        const { data: sellerOwnedProducts, error: sellerOwnedError } = await supabase
+        const { data: sellerOwnedProducts, error: sellerOwnedError } = await readStorefrontPages((first, last) => supabase
           .from('buyer_products')
           .select('*')
           .in('seller_id', sellerIds)
           .eq('is_active', true)
-          .order('created_at', { ascending: false });
+          .order('created_at', { ascending: false })
+          .order('id')
+          .range(first, last));
 
         if (sellerOwnedError) {
           console.error('[SellerStorePage] Error fetching seller-owned products:', sellerOwnedError);
@@ -1418,11 +1426,11 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
                 </p>
               </div>
               <div className="text-sm" style={{ color: textColor, opacity: 0.7 }}>
-                Showing {filteredProducts.length} of {products.length}
+                Showing {Math.min(displayedProductCount, filteredProducts.length)} of {filteredProducts.length} products
               </div>
             </div>
             <ProductGrid
-              products={filteredProducts}
+              products={filteredProducts.slice(0, displayedProductCount)}
               hideAffiliateUI
               hideFilters
               hideShareUI
@@ -1438,6 +1446,17 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
               platformLabel="Service fee"
               colorScheme={storeColors}
             />
+            {filteredProducts.length > displayedProductCount && (
+              <div className="mt-6 flex justify-center">
+                <button
+                  type="button"
+                  className="min-h-11 rounded-full border border-slate-300 bg-white px-6 py-2 font-semibold text-slate-900"
+                  onClick={() => setCatalogDisplay({ key: catalogKey, count: displayedProductCount + STOREFRONT_GRID_PAGE_SIZE })}
+                >
+                  Load more products
+                </button>
+              </div>
+            )}
           </div>
         )}
         {/* Store Customization Panel intentionally hidden on storefront */}

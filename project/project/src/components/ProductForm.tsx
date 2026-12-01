@@ -1806,6 +1806,8 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
       setSuccess(
         requiresManualReview
           ? `Product saved as draft for manual review. ${reviewSummary || 'Beezio flagged this listing for launch protection checks.'}`
+          : affiliateEnabled
+          ? 'Product saved. Eligible affiliates can find it in Find affiliate offers when it is available.'
           : marketplaceStatus === 'marketplace'
           ? 'Product saved and listed in the marketplace.'
           : 'Product saved to your store (not listed in marketplace).'
@@ -2435,7 +2437,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
                     onChange={event => setFormData(prev => ({ ...prev, affiliate_enabled: event.target.checked }))} />
                   Offer affiliate commission
                 </label>
-                <p className="text-sm text-gray-600">Set a payout to let affiliates find and promote this listing with a tracked link.</p>
+                <p className="text-sm text-gray-600">Set a payout and save. Once the listing is active and available, it appears automatically in Find affiliate offers. Affiliates can then promote it with a tracked link.</p>
                 {(!formData.affiliate_enabled || pricingSeed.affiliateAmount <= 0) && !isRestaurantSpecial && !isService && (
                   <>
                     <label className="flex items-center gap-3 text-sm font-semibold">

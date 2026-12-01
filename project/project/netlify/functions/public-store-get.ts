@@ -10,6 +10,7 @@ import { applyStorefrontProductPricing } from '../../shared/productPricing';
 import { resolveHouseBrandIdentity } from '../../shared/houseBrandIdentity';
 import { isSupplyLineProduct, sanitizeSupplyLineProduct } from '../../shared/publicSupplyLineProduct';
 import { storefrontProductAttribution } from '../../shared/storefrontProductAttribution';
+import { readStorefrontPages } from '../../shared/storefrontPages';
 
 function json(statusCode: number, body: unknown) {
   return {
@@ -298,27 +299,34 @@ const handler: Handler = async (event) => {
       .eq('is_active', true)
       .order('display_order', { ascending: true });
 
-    const orderLookup = brandStorefront?.id
-      ? await supabaseAdmin
-          .from('storefront_products')
-          .select('product_id, position, placement_source, source_owner_id')
-          .eq('storefront_id', brandStorefront.id)
-      : await supabaseAdmin
-          .from('seller_product_order')
-          .select('product_id, display_order, is_featured')
-          .in('seller_id', sellerAliases);
+    const orderLookup = await readStorefrontPages((first, last) => {
+      const orderQuery = brandStorefront?.id
+        ? supabaseAdmin
+            .from('storefront_products')
+            .select('product_id, position, placement_source, source_owner_id')
+            .eq('storefront_id', brandStorefront.id)
+        : supabaseAdmin
+            .from('seller_product_order')
+            .select('product_id, display_order, is_featured')
+            .in('seller_id', sellerAliases);
+      return orderQuery.order('id').range(first, last);
+    });
     const orderData = (orderLookup.data || []).map((row: any) => ({
       ...row,
       display_order: row.display_order ?? row.position ?? 999,
       is_featured: Boolean(row.is_featured),
     }));
+    const orderByProductId = new Map<string, (typeof orderData)[number]>();
+    for (const placement of orderData) {
+      if (!orderByProductId.has(placement.product_id)) orderByProductId.set(placement.product_id, placement);
+    }
     const orderError = orderLookup.error;
 
     if (orderError) {
       console.warn('[public-store-get] product order lookup error (non-fatal):', (orderError as any)?.message || String(orderError));
     }
 
-    const orderIds = (orderData || []).map((row: any) => String(row?.product_id || '').trim()).filter(Boolean);
+    const orderIds = [...orderByProductId.keys()].filter(Boolean);
 
     // Conservative public fields only; tolerate schema drift by retrying when a column is missing.
     let selectFields =
@@ -327,19 +335,27 @@ const handler: Handler = async (event) => {
     let sellerOwnedProducts: any[] = [];
     let curatedProducts: any[] = [];
 
+    async function readCuratedProducts(fields: string) {
+      const rows = [];
+      for (let first = 0; first < orderIds.length; first += 100) {
+        const { data, error } = await supabaseAdmin.from('products').select(fields)
+          .in('id', orderIds.slice(first, first + 100));
+        if (error) return { data: null, error };
+        rows.push(...(data || []));
+      }
+      return { data: rows, error: null };
+    }
+
     for (let attempt = 0; attempt < 16; attempt++) {
       const ownedQuery = brandStorefront?.id
-        ? Promise.resolve({ data: [], error: null } as any)
-        : supabaseAdmin
+        ? Promise.resolve({ data: [], error: null })
+        : readStorefrontPages((first, last) => supabaseAdmin
             .from('products')
             .select(selectFields)
             .in('seller_id', sellerAliases)
-            .order('created_at', { ascending: false })
-            .limit(200);
-
-      const curatedQuery = orderIds.length
-        ? supabaseAdmin.from('products').select(selectFields).in('id', orderIds)
-        : Promise.resolve({ data: [], error: null } as any);
+            .order('id')
+            .range(first, last));
+      const curatedQuery = readCuratedProducts(selectFields);
 
       const [{ data: ownedData, error: ownedError }, { data: curatedData, error: curatedError }] = await Promise.all([
         ownedQuery,
@@ -388,7 +404,7 @@ const handler: Handler = async (event) => {
       });
 
     const orderedProducts = Array.from(productsById.values()).map((product: any) => {
-      const orderSetting = (orderData || []).find((o: any) => o.product_id === product.id);
+      const orderSetting = orderByProductId.get(product.id);
       const isDigital = product?.is_digital === true;
       return sanitizeSupplyLineProduct({
         ...applyStorefrontProductPricing(normalizeLegacyStorefrontProduct(product)),
@@ -519,7 +535,7 @@ const handler: Handler = async (event) => {
 
     const ownProductIds = Array.from(productsById.values())
       .filter(product => sellerAliases.includes(String(product.seller_id)) &&
-        !orderData.some(row => row.product_id === product.id && row.placement_source === 'affiliate'))
+        !affiliatePlacementIds.has(product.id))
       .map(product => String(product.id));
     let reviewCount = 0;
     let ratingTotal = 0;
