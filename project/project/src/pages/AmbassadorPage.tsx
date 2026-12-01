@@ -6,13 +6,13 @@ const steps = [
   { title: 'Join Beezio', text: 'Create your free Beezio account and get started.', icon: Users },
   { title: 'Get your referral link', text: 'Use your available referral tools to introduce people to Beezio.', icon: Link2 },
   { title: 'Share the marketplace', text: 'Invite shoppers, sellers, and affiliates to discover Beezio.', icon: Megaphone },
-  { title: 'Earn on qualifying sales', text: 'Eligible purchases can generate ambassador commissions under the program terms.', icon: ShoppingBag },
+  { title: 'Earn on qualifying sales', text: 'Eligible purchases can generate referral commissions under the program terms.', icon: ShoppingBag },
 ];
 
 export default function AmbassadorPage({ sideIncome = false }: { sideIncome?: boolean }) {
-  const pageTitle = sideIncome ? 'Earn Extra Income by Referring | Beezio' : 'Beezio Ambassador Program | Beezio';
+  const pageTitle = sideIncome ? 'Earn Extra Income by Referring | Beezio' : 'Beezio Referral Program | Beezio';
   const pageUrl = sideIncome ? 'https://beezio.co/earn-by-referring' : 'https://beezio.co/ambassadors';
-  const shareText = sideIncome ? 'Looking to earn extra side income? Refer sellers and affiliates to Beezio. When they make qualifying sales, you can earn too. Free to join; earnings are not guaranteed.' : 'Discover the free Beezio Ambassador Program. Introduce people to Beezio and earn commissions from qualifying sales. No guaranteed income.';
+  const shareText = sideIncome ? 'Looking to earn extra side income? Refer sellers and affiliates to Beezio. When they make qualifying sales, you can earn too. Free to join; earnings are not guaranteed.' : 'Discover the free Beezio Referral Program. Introduce people to Beezio and earn commissions from qualifying sales. No guaranteed income.';
   const [copied, setCopied] = useState(false);
   const [imageSharing, setImageSharing] = useState(false);
   const [imageMessage, setImageMessage] = useState('');
@@ -37,7 +37,7 @@ export default function AmbassadorPage({ sideIncome = false }: { sideIncome?: bo
   };
   useEffect(() => {
     document.title = pageTitle;
-    const description = sideIncome ? 'Earn referral commissions from qualifying sales by the sellers and affiliates you introduce to Beezio. Free to join. No inventory required; earnings are not guaranteed.' : 'Become a Beezio Ambassador. Help shoppers, sellers and affiliates discover Beezio and earn commissions on qualifying sales. Free to join; no income guaranteed.';
+    const description = sideIncome ? 'Earn referral commissions from qualifying sales by the sellers and affiliates you introduce to Beezio. Free to join. No inventory required; earnings are not guaranteed.' : 'Join the Beezio Referral Program. Help shoppers, sellers and affiliates discover Beezio and earn commissions on qualifying sales. Free to join; no income guaranteed.';
     let meta = document.querySelector('meta[name="description"]') as HTMLMetaElement | null;
     const oldDescription = meta?.content;
     if (!meta) {
@@ -60,7 +60,7 @@ export default function AmbassadorPage({ sideIncome = false }: { sideIncome?: bo
       await navigator.clipboard.writeText(pageUrl);
       setCopied(true);
     } catch {
-      window.prompt('Copy the Beezio Ambassador page link:', pageUrl);
+      window.prompt('Copy the Beezio Referral Program page link:', pageUrl);
     }
   };
   const encodedUrl = encodeURIComponent(pageUrl);
@@ -70,16 +70,16 @@ export default function AmbassadorPage({ sideIncome = false }: { sideIncome?: bo
     { name: 'WhatsApp', url: 'https://api.whatsapp.com/send?text=' + encodedText },
     { name: 'X', url: 'https://twitter.com/intent/tweet?text=' + encodedText },
     { name: 'LinkedIn', url: 'https://www.linkedin.com/sharing/share-offsite/?url=' + encodedUrl },
-    { name: 'Email', url: 'mailto:?subject=' + encodeURIComponent('Beezio Ambassador Program') + '&body=' + encodedText },
+    { name: 'Email', url: 'mailto:?subject=' + encodeURIComponent('Beezio Referral Program') + '&body=' + encodedText },
     { name: 'Text message', url: 'sms:?body=' + encodedText },
   ];
   return (
     <div className="min-h-screen bg-white text-gray-900">
       <section className="bg-[#101820] !text-white px-5 py-16 md:py-24">
         <div className="max-w-5xl mx-auto">
-          <span className="inline-block rounded-full bg-[#ffcb05] px-4 py-2 text-sm font-extrabold text-[#101820]">{sideIncome ? 'EXTRA INCOME. REAL SALES.' : 'BEEZIO AMBASSADOR PROGRAM'}</span>
+          <span className="inline-block rounded-full bg-[#ffcb05] px-4 py-2 text-sm font-extrabold text-[#101820]">{sideIncome ? 'EXTRA INCOME. REAL SALES.' : 'BEEZIO REFERRAL PROGRAM'}</span>
           <h1 className="mt-6 max-w-3xl text-4xl md:text-6xl font-extrabold leading-tight !text-white">{sideIncome ? 'Looking to earn extra side income?' : 'Help grow Beezio.'}<br/><span className="text-[#ffcb05]">{sideIncome ? 'When they sell, you can earn too.' : 'Earn from qualifying sales.'}</span></h1>
-          <p className="mt-6 max-w-2xl text-lg !text-gray-200">{sideIncome ? 'Introduce sellers and affiliates to Beezio using your referral link. When they sign up through your link and make qualifying sales, you can earn referral commissions. Help them get started, cheer on their success, and earn as their sales grow.' : 'Beezio brings shoppers, independent sellers, and affiliates together in one online marketplace. Ambassadors help introduce people to the platform and can earn commissions tied to eligible product sales.'}</p>
+          <p className="mt-6 max-w-2xl text-lg !text-gray-200">{sideIncome ? 'Introduce sellers and affiliates to Beezio using your referral link. When they sign up through your link and make qualifying sales, you can earn referral commissions. Help them get started, cheer on their success, and earn as their sales grow.' : 'Beezio brings shoppers, independent sellers, and affiliates together in one online marketplace. Referral partners help introduce people to the platform and can earn commissions tied to eligible product sales.'}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link to="/signup?role=influencer" className="inline-flex items-center gap-2 rounded-xl bg-[#ffcb05] px-6 py-4 font-bold text-[#101820] hover:bg-yellow-300">{sideIncome ? 'Sign up free today' : 'Join Beezio'} <ArrowRight size={19}/></Link>
             <a href="#how-it-works" className="rounded-xl border border-white px-6 py-4 font-semibold !text-white hover:bg-white/10" style={{ color: "#ffffff", WebkitTextFillColor: "#ffffff" }}>How it works</a>
@@ -89,20 +89,20 @@ export default function AmbassadorPage({ sideIncome = false }: { sideIncome?: bo
       {!sideIncome && <section className="border-b border-amber-200 bg-[#fff9df] px-5 py-14" aria-label="Help launch Beezio recruitment">
         <div className="mx-auto max-w-5xl">
           <span className="text-sm font-extrabold uppercase tracking-wide text-[#705100]">We're launching — join us early</span>
-          <h2 className="mt-3 max-w-4xl text-3xl font-extrabold text-[#101820] md:text-4xl">Help Launch Beezio — Become a Beezio Ambassador!</h2>
-          <p className="mt-5 max-w-4xl text-lg text-[#25303a]">Beezio is a new online marketplace, and we're looking for ambassadors to help bring sellers, affiliates, and shoppers together. Join early and help build a growing network of independent businesses and people who love sharing products.</p>
+          <h2 className="mt-3 max-w-4xl text-3xl font-extrabold text-[#101820] md:text-4xl">Help Launch Beezio — Join the Beezio Referral Program!</h2>
+          <p className="mt-5 max-w-4xl text-lg text-[#25303a]">Beezio is a new online marketplace, and we're looking for referral partners to help bring sellers, affiliates, and shoppers together. Join early and help build a growing network of independent businesses and people who love sharing products.</p>
           <div className="mt-7 grid gap-4 md:grid-cols-3">
             <div className="rounded-xl border border-amber-200 bg-white p-5"><h3 className="font-extrabold text-[#101820]">Refer sellers</h3><p className="mt-2 text-gray-700">Introduce people who want to sell their own products in a free Beezio webstore.</p></div>
             <div className="rounded-xl border border-amber-200 bg-white p-5"><h3 className="font-extrabold text-[#101820]">Refer affiliates</h3><p className="mt-2 text-gray-700">Invite people to earn by promoting eligible marketplace products. Affiliates can build a free webstore and sell their own items too.</p></div>
-            <div className="rounded-xl border border-amber-200 bg-white p-5"><h3 className="font-extrabold text-[#101820]">Earn as your network sells</h3><p className="mt-2 text-gray-700">Qualifying sales from sellers and affiliates you refer can generate ongoing ambassador commissions under program terms.</p></div>
+            <div className="rounded-xl border border-amber-200 bg-white p-5"><h3 className="font-extrabold text-[#101820]">Earn as your network sells</h3><p className="mt-2 text-gray-700">Qualifying sales from sellers and affiliates you refer can generate ongoing referral commissions under program terms.</p></div>
           </div>
-          <p className="mt-6 max-w-4xl font-semibold text-[#101820]">Free to join. Free webstores. No monthly subscription fees for sellers, affiliates, or ambassadors. No gimmicks — commissions depend on qualifying sales, and earnings are not guaranteed.</p>
-          <Link to="/signup?role=influencer" className="mt-7 inline-flex items-center gap-2 rounded-xl bg-[#101820] px-7 py-4 font-extrabold !text-white hover:bg-gray-800">Become a Beezio Ambassador — Sign Up Free <ArrowRight size={20}/></Link>
+          <p className="mt-6 max-w-4xl font-semibold text-[#101820]">Free to join. Free webstores. No monthly subscription fees for sellers, affiliates, or referral partners. No gimmicks — commissions depend on qualifying sales, and earnings are not guaranteed.</p>
+          <Link to="/signup?role=influencer" className="mt-7 inline-flex items-center gap-2 rounded-xl bg-[#101820] px-7 py-4 font-extrabold !text-white hover:bg-gray-800">Join the Beezio Referral Program — Sign Up Free <ArrowRight size={20}/></Link>
         </div>
       </section>}
       <section className="mx-auto max-w-5xl px-5 py-14">
-        <h2 className="text-3xl font-extrabold">{sideIncome ? 'You make the introduction. They make the sales.' : 'What is a Beezio Ambassador?'}</h2>
-        <p className="mt-4 max-w-3xl text-lg text-gray-700">{sideIncome ? 'Know someone with products to sell? Or someone who enjoys recommending great finds? Introduce them to Beezio. Sellers open a free store and list their products. Affiliates promote participating products. As their qualifying sales happen, your eligible referral relationship can keep earning commissions under the program terms.' : 'An ambassador helps people discover Beezio: shoppers looking for products, sellers looking for a free storefront, and affiliates who want to promote participating merchandise. Ambassadors grow the marketplace; affiliates focus on promoting individual products.'}</p>
+        <h2 className="text-3xl font-extrabold">{sideIncome ? 'You make the introduction. They make the sales.' : 'How does the Beezio Referral Program work?'}</h2>
+        <p className="mt-4 max-w-3xl text-lg text-gray-700">{sideIncome ? 'Know someone with products to sell? Or someone who enjoys recommending great finds? Introduce them to Beezio. Sellers open a free store and list their products. Affiliates promote participating products. As their qualifying sales happen, your eligible referral relationship can keep earning commissions under the program terms.' : 'A referral partner helps people discover Beezio: shoppers looking for products, sellers looking for a free storefront, and affiliates who want to promote participating merchandise. Referral partners grow the marketplace; affiliates focus on promoting individual products.'}</p>
         <div className="mt-8 grid gap-5 md:grid-cols-3">
           {[
             [sideIncome ? 'Refer sellers' : 'Introduce people', sideIncome ? 'Introduce creators, resellers, and independent businesses who want a free online store.' : 'Share Beezio with your audience, friends, and business connections.'],
@@ -119,14 +119,14 @@ export default function AmbassadorPage({ sideIncome = false }: { sideIncome?: bo
       </section>
       <section className="mx-auto max-w-5xl px-5 py-14">
         <h2 className="text-3xl font-extrabold">Why join?</h2>
-        <div className="mt-5 grid gap-3 md:grid-cols-2">{['Free Beezio account','No product inventory or shipping required for ambassador promotion','Share online on your own schedule','Help independent sellers and creators find customers'].map(x=><p key={x} className="flex gap-3 text-gray-700"><ShieldCheck className="shrink-0 text-green-700"/>{x}</p>)}</div>
+        <div className="mt-5 grid gap-3 md:grid-cols-2">{['Free Beezio account','No product inventory or shipping required for referral promotion','Share online on your own schedule','Help independent sellers and creators find customers'].map(x=><p key={x} className="flex gap-3 text-gray-700"><ShieldCheck className="shrink-0 text-green-700"/>{x}</p>)}</div>
         <p className="mt-7 rounded-xl bg-amber-50 p-5 text-sm text-gray-700">Important: Beezio is an independent, commission-based opportunity, not a salaried position. Signing people up alone does not guarantee payment. Earnings depend on qualifying product sales and program terms; no income is guaranteed. Review the applicable terms before participating.</p>
       </section>
       <section className="bg-[#ffcb05] px-5 py-14 text-center">
-        <div className="mx-auto max-w-3xl"><h2 className="text-3xl font-extrabold">{sideIncome ? 'Their next sale could be your next commission.' : 'Ready to help grow Beezio?'}</h2><p className="mt-3 text-lg">{sideIncome ? 'Join free, get your referral link, and start introducing sellers and affiliates to Beezio today.' : "We're looking for our first group of active Beezio Ambassadors. There is no artificial 25-person cap."}</p><Link to="/signup?role=influencer" className="mt-7 inline-flex items-center gap-2 rounded-xl bg-[#101820] px-7 py-4 font-bold !text-white hover:bg-gray-800">Create your Beezio account <ArrowRight size={20}/></Link><p className="mt-3 text-sm">Use the existing Beezio signup flow. Ambassador enrollment and referral eligibility are subject to the program's account setup and terms.</p></div>
+        <div className="mx-auto max-w-3xl"><h2 className="text-3xl font-extrabold">{sideIncome ? 'Their next sale could be your next commission.' : 'Ready to help grow Beezio?'}</h2><p className="mt-3 text-lg">{sideIncome ? 'Join free, get your referral link, and start introducing sellers and affiliates to Beezio today.' : "We're looking for our first group of active Beezio referral partners. "}</p><Link to="/signup?role=influencer" className="mt-7 inline-flex items-center gap-2 rounded-xl bg-[#101820] px-7 py-4 font-bold !text-white hover:bg-gray-800">Create your Beezio account <ArrowRight size={20}/></Link><p className="mt-3 text-sm">Use the existing Beezio signup flow. Referral program enrollment and referral eligibility are subject to the program's account setup and terms.</p></div>
       </section>
-      <section className="mx-auto max-w-5xl px-5 py-10" aria-label="Share the Beezio Ambassador Program">
-        <h2 className="text-2xl font-extrabold !text-[#101820]">{sideIncome ? 'Know someone looking for a side income opportunity?' : 'Know someone who could be a Beezio Ambassador?'}</h2>
+      <section className="mx-auto max-w-5xl px-5 py-10" aria-label="Share the Beezio Referral Program">
+        <h2 className="text-2xl font-extrabold !text-[#101820]">{sideIncome ? 'Know someone looking for a side income opportunity?' : 'Know someone who could benefit from the Beezio Referral Program?'}</h2>
         <p className="mt-2 text-gray-700">Share this page in a tap. No signup required to view it.</p>
         <div className="mt-5 flex flex-wrap gap-3">
           <button type="button" onClick={share} className="rounded-xl bg-[#101820] px-5 py-3 font-bold !text-white" style={{color:'#ffffff', WebkitTextFillColor:'#ffffff'}}>Share to any app</button>
@@ -139,7 +139,7 @@ export default function AmbassadorPage({ sideIncome = false }: { sideIncome?: bo
         <div className="mt-8 rounded-2xl border border-gray-200 p-5">
           <h3 className="text-xl font-extrabold !text-[#101820]">Share a picture, too</h3>
           <p className="mt-2 text-gray-700">Save this JPEG for your posts, or share the image directly from a supported phone app. Include the page link in your caption so people can join.</p>
-          <a href={imageUrl} target="_blank" rel="noopener noreferrer" aria-label="Open the full Beezio Ambassador JPEG">
+          <a href={imageUrl} target="_blank" rel="noopener noreferrer" aria-label="Open the full Beezio referral JPEG">
             <img src={imageUrl} alt="Beezio: When they sell, you can earn too. Refer sellers and affiliates. Earn on qualifying sales. Free to join, no inventory required. Earnings are not guaranteed." width="1734" height="907" loading="lazy" className="mt-4 h-auto w-full rounded-xl" />
           </a>
           <div className="mt-4 flex flex-wrap gap-3">
