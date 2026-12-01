@@ -67,7 +67,7 @@ export function directoryPriority(
     if (location.zip && listing.serviceZips.split(',').includes(location.zip)) return { rank: 0, distance: 0 };
     return { rank: 3, distance: Infinity };
   }
-  if (sameState && sameCity) return { rank: 0, distance: 0 };
+  if (sameState && (sameCity || Boolean(location.zip && listing.zip === location.zip))) return { rank: 0, distance: 0 };
   const origin = coordinates?.get(location.zip);
   const destination = listing.zip ? coordinates?.get(listing.zip) : undefined;
   const distance = origin && destination ? directoryDistanceMiles(origin, destination) : Infinity;

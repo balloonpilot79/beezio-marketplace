@@ -17,7 +17,7 @@ import { usePublicStores } from "../hooks/usePublicStores";
 import { withRecruitCode } from "../utils/referralSharing";
 import { useAuth } from "../contexts/AuthContextMultiRole";
 import { useShoppingArea, saveShoppingArea } from "../hooks/useShoppingArea";
-import HomeLocalOffers from "../components/HomeLocalOffers";
+import HomeLocalOffers, { HomeLocalFulfillment, useLocalFulfillment } from "../components/HomeLocalOffers";
 import { EventDiscovery } from "../components/BusinessEvents";
 import { LocalPromotions } from '../components/BusinessPromotions';
 import { useDirectoryCoordinates } from "../hooks/useDirectoryCoordinates";
@@ -147,9 +147,8 @@ export default function HomePageBZO() {
     [availableProducts, visit],
   );
   const discovery = useMemo(() => orderDiscoveryProducts(availableProducts, visit), [availableProducts, visit]);
-  const coordinates = useDirectoryCoordinates(Boolean(location?.zip && (
-    discovery.some(product => product.businessLocation?.zip) || stores.some(store => store.directory?.zip)
-  )));
+  const coordinates = useDirectoryCoordinates(Boolean(location?.zip));
+  const fulfillment = useLocalFulfillment(location?.zip);
   const nearbyBusinesses = stores
     .map(store => ({ store, ...directoryPriority(store.directory, location, coordinates) }))
     .filter(item => item.rank < 3)
@@ -229,9 +228,7 @@ export default function HomePageBZO() {
             <Link to={shoppingPath('nationwide')}>Nationwide</Link>
           </nav>
         </section>
-        <HomeLocalOffers location={location} />
-        <LocalPromotions location={location} kindOnly="featured" />
-<EventDiscovery location={location} />
+        <HomeLocalOffers location={location} stores={stores} coordinates={coordinates} fulfillment={fulfillment} />
         <section className="hm-shop" aria-label="Explore local businesses">
           <div className="hm-section-heading">
             <h2>Explore local businesses</h2>
@@ -248,7 +245,7 @@ export default function HomePageBZO() {
             )}
           </nav>
         </section>
-        {location && (nearbyBusinesses.length > 0 || regionalProducts.length > 0) && (
+        {location && nearbyBusinesses.length > 0 && (
           <section className="hm-shop" aria-label="Local and statewide shopping">
             <div className="hm-section-heading">
               <div>
@@ -279,6 +276,11 @@ export default function HomePageBZO() {
                   })}
                 </div>
             </div>}
+          </section>
+        )}
+        <EventDiscovery location={location} stores={stores} coordinates={coordinates} />
+        {regionalProducts.length > 0 && (
+          <section className="hm-shop" aria-label="Local and statewide products">
             {shelves.map(({ title, rank }) => {
               const items = regionalProducts.filter(item => item.rank === rank).slice(0, 4);
               if (!items.length) return null;
@@ -301,6 +303,8 @@ export default function HomePageBZO() {
             })}
           </section>
         )}
+        <HomeLocalFulfillment zip={location?.zip} fulfillment={fulfillment} />
+        <LocalPromotions location={location} stores={stores} coordinates={coordinates} />
         {(storesLoading || featuredStores.length > 0) && (
           <section id="stores" className="hm-stores-section" aria-labelledby="home-stores-title">
             <div className="hm-section-heading">

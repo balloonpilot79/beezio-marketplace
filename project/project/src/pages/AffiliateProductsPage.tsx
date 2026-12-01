@@ -5,6 +5,7 @@ import { useAffiliate } from '../contexts/AffiliateContext';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 import { useMarketplaceOffers } from '../hooks/useMarketplaceOffers';
 import { matchesOfferArea } from '../../shared/marketplaceOffers';
+import { useShoppingArea } from '../hooks/useShoppingArea';
 import { readDirectoryLocation } from '../utils/directoryLocation';
 import { formatMoneyDisplay } from '../utils/moneyDisplay';
 import { resolveProductImageFromList } from '../utils/imageHelpers';
@@ -13,11 +14,11 @@ import { describeOfferFulfillment } from '../utils/marketplaceOffers';
 type Scope = 'local' | 'state' | 'nationwide';
 
 export default function AffiliateProductsPage() {
-  const { profile } = useAuth();
-  const { offers, error, retry } = useMarketplaceOffers('affiliate');
+  const { user, profile, loading } = useAuth();
+  const { offers, error, retry } = useMarketplaceOffers('affiliate', user?.id);
   const { isProductSelected, removeProduct, generateAffiliateLink } = useAffiliate();
   const [params, setParams] = useSearchParams();
-  const location = readDirectoryLocation(params, profile);
+  const location = useShoppingArea(params, profile, loading);
   const [scope, setScope] = useState<Scope | null>(null);
   const activeScope = scope || (location ? 'local' : 'nationwide');
   const [search, setSearch] = useState('');

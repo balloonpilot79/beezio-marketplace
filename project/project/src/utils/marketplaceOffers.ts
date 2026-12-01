@@ -14,11 +14,11 @@ export type MarketplaceOffer = {
   commission?: { type: 'flat' | 'percent'; value: number };
 };
 
-export async function loadMarketplaceOffers(view: 'affiliate' | 'direct-deals', signal: AbortSignal) {
+export async function loadMarketplaceOffers(view: 'affiliate' | 'direct-deals', signal: AbortSignal, accountId?: string) {
   const headers: HeadersInit = {};
   if (view === 'affiliate') {
     const { data } = await supabase.auth.getSession();
-    if (!data.session) throw new Error('Sign in to browse affiliate offers.');
+    if (!data.session || data.session.user.id !== accountId) throw new Error('Sign in to browse affiliate offers.');
     headers.Authorization = 'Bearer ' + data.session.access_token;
   }
   const products: MarketplaceOffer[] = [];

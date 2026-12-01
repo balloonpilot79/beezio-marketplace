@@ -45,10 +45,14 @@ if (mode === 'live-readonly') {
   assert.equal(details.product?.id, product.id, 'The live marketplace product detail did not resolve');
   const deals = await request('/api/public/marketplace/products?view=direct-deals');
   assert(Array.isArray(deals.products), 'The public direct-deals feed did not resolve');
+  const privateFields = /commission|payout|fee_summary|transaction_allocation/i;
+  for (const product of [...listing.products, details.product, ...deals.products]) {
+    assert(!Object.keys(product).some(field => privateFields.test(field)), 'A public marketplace response included internal payout fields');
+  }
   await request('/api/public/marketplace/products?view=affiliate', { expectedStatus: 401 });
   const area = await request('/api/public/shopper-area');
   assert(area.area === null || /^[A-Z]{2}$/.test(area.area.state), 'Invalid shopper area response');
-  for (const path of ['/services', '/restaurant-specials', '/deals', '/stores', '/orders/redeem-special']) {
+  for (const path of ['/services', '/restaurant-specials', '/deals', '/events', '/stores', '/orders/redeem-special']) {
     const response = await fetch(new URL(path, base), { redirect: 'error', signal: AbortSignal.timeout(15000) });
     assert.equal(response.status, 200, path + ' failed');
     assert((await response.text()).includes('id="root"'), path + ' did not return the application');

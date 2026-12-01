@@ -16,11 +16,37 @@ export default async (request: Request, context: { next: () => Promise<Response>
     const payload = await result.json();
     if (!payload.ok || !Array.isArray(payload.stores)) return response;
     const stores = payload.stores;
-    const store = stores.find((entry: any) => entry.slug === slug);
+    const store = stores.find((entry: any) => entry.slug === slug && entry.storePath);
     let page: any;
     let status = 200;
     if (directory) {
-      page = { title:'Discover Independent Stores | Beezio', description:'Explore independent seller and affiliate stores on Beezio.', canonical:SEARCH_ORIGIN+'/stores', content:`<h1>Discover Beezio stores</h1><p>Explore independent seller and affiliate stores.</p><ul>${stores.map((entry: any) => `<li><a href="${escapeHtml(storeSearchUrl(entry.slug))}">${escapeHtml(entry.name)}</a>${entry.description ? ` — ${escapeHtml(plainText(entry.description).slice(0,200))}` : ''}</li>`).join('')}</ul>`, schema:{ '@context':'https://schema.org','@type':'CollectionPage',name:'Beezio stores',url:SEARCH_ORIGIN+'/stores',mainEntity:{ '@type':'ItemList',itemListElement:stores.map((entry: any,index: number) => ({ '@type':'ListItem',position:index+1,name:entry.name,url:storeSearchUrl(entry.slug) })) } } };
+      const entries = stores.map((entry: { name: string; description?: string; storePath?: string }) => {
+        const name = escapeHtml(entry.name);
+        const label = entry.storePath ? `<a href="${escapeHtml(entry.storePath)}">${name}</a>` : name;
+        const description = entry.description ? ` — ${escapeHtml(plainText(entry.description).slice(0, 200))}` : '';
+        return `<li>${label}${description}</li>`;
+      }).join('');
+      page = {
+        title: 'Business Directory | Beezio',
+        description: 'Discover independent businesses and local services on Beezio.',
+        canonical: SEARCH_ORIGIN + '/stores',
+        content: `<h1>Business directory</h1><ul>${entries}</ul>`,
+        schema: {
+          '@context': 'https://schema.org',
+          '@type': 'CollectionPage',
+          name: 'Beezio business directory',
+          url: SEARCH_ORIGIN + '/stores',
+          mainEntity: {
+            '@type': 'ItemList',
+            itemListElement: stores.map((entry: { name: string; storePath?: string }, index: number) => ({
+              '@type': 'ListItem',
+              position: index + 1,
+              name: entry.name,
+              ...(entry.storePath ? { url: SEARCH_ORIGIN + entry.storePath } : {}),
+            })),
+          },
+        },
+      };
     } else if (store) {
       const canonical = storeSearchUrl(store.slug);
       // Use exactly the same public products and placements as the live storefront.

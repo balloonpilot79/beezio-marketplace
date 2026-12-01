@@ -113,7 +113,7 @@ describe('automatic business welcome tutorial', () => {
     const { html } = buildBusinessWelcomeEmail('<img src=x onerror=alert(1)>');
     expect(html).not.toContain('<img src=x onerror=alert(1)>');
     expect(html).toContain('&lt;img');
-    for (const label of ['Customize My Store', 'Seller', 'Affiliate', 'Ambassador', 'Add to My Store', 'Financials', 'support@beezio.co']) expect(html).toContain(label);
+    for (const label of ['Customize My Store', 'Seller', 'Affiliate', 'Referral Program', 'Add to My Store', 'Financials', 'support@beezio.co']) expect(html).toContain(label);
     const guide = signupWelcomeGuides.business;
     for (const step of guide.steps) {
       expect(html).toContain(step.heading);

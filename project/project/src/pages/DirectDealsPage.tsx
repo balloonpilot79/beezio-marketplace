@@ -1,4 +1,11 @@
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContextMultiRole';
+import { useShoppingArea } from '../hooks/useShoppingArea';
+import { usePublicStores } from '../hooks/usePublicStores';
+import { useDirectoryCoordinates } from '../hooks/useDirectoryCoordinates';
+import { useBusinessActivity } from '../hooks/useBusinessActivity';
+import { getLocalActivity } from '../utils/localActivity';
+import BusinessActivityCards from '../components/BusinessActivityCards';
 import PublicLayout from '../components/layout/PublicLayout';
 import { useMarketplaceOffers } from '../hooks/useMarketplaceOffers';
 import { resolveProductImageFromList } from '../utils/imageHelpers';
@@ -7,6 +14,13 @@ import { describeOfferFulfillment } from '../utils/marketplaceOffers';
 
 export default function DirectDealsPage() {
   const { offers, error, retry } = useMarketplaceOffers('direct-deals');
+  const [params] = useSearchParams();
+  const { user, profile, loading } = useAuth();
+  const location = useShoppingArea(params, user ? profile : null, loading);
+  const activity = useBusinessActivity('daily_deal', location?.state);
+  const { stores } = usePublicStores();
+  const coordinates = useDirectoryCoordinates(Boolean(location?.zip));
+  const localDeals = location ? getLocalActivity(activity.rows, location, coordinates, 100) : [];
   return (
     <PublicLayout>
       <h1 className="text-3xl font-semibold tracking-tight sm:text-5xl">Direct Deals</h1>
@@ -17,6 +31,10 @@ export default function DirectDealsPage() {
           <Link className="bz-text-link" to="/restaurant-specials">Restaurant Specials</Link>
         )}
       </nav>
+      {localDeals.length > 0 && <section className="mt-8 space-y-4">
+        <h2 className="text-2xl font-bold">Today’s local deals</h2>
+        <BusinessActivityCards rows={localDeals} stores={stores} />
+      </section>}
       {error ? <p role="alert" className="mt-8">Couldn’t load deals. <button className="underline" onClick={retry}>Try again</button></p> :
         !offers ? <p role="status" className="mt-8">Loading deals…</p> :
         !offers.length ? <p className="mt-8 text-slate-600">There are no active direct deals right now.</p> :

@@ -4,7 +4,7 @@ import { isPublicAffiliateProduct, isPublicStoreProduct } from '../../../shared/
 import { normalizeStoreSlug } from '../../../src/utils/normalizeStoreSlug';
 import { RESERVED_STORE_SLUGS } from '../../../src/utils/storeSlug';
 
-export type SearchStore = { slug: string; name: string; description: string; image: string | null; cover?: string; gallery?: string[]; productCount?: number; previews?: {id:string;title:string;image:string}[]; directory?: BusinessDirectoryListing; directoryOnly?: boolean; listingId?: string; storePath?: string };
+export type SearchStore = { slug: string; name: string; description: string; image: string | null; cover?: string; gallery?: string[]; productCount?: number; previews?: {id:string;title:string;image:string}[]; directory?: BusinessDirectoryListing; directoryOnly?: boolean; listingId?: string; storePath?: string; businessOwnerId?: string };
 
 // Page storefronts and their catalog sources independently.
 export async function loadPublicSearchStores(db: any, { ownListingsOnly = false } = {}): Promise<SearchStore[]> {
@@ -112,7 +112,7 @@ export async function loadPublicSearchStores(db: any, { ownListingsOnly = false 
       ? brandStoresWithProducts.has(row.id)
       : memberStoresWithProducts.has(canonicalOwner(row.seller_id || row.affiliate_id || row.id));
     result.set(slug, (hasProducts || directory)
-      ? { slug, storePath: '/store/' + encodeURIComponent(slug), name: String((brand ? row.name : row.store_name || row.full_name) || slug), description: String((brand ? row.description : row.store_description || row.bio) || ''), image: logoFor(row, brand), ...photosFor(row), previews: brand ? previewsByBrand.get(row.id)||[] : previewsByOwner.get(canonicalOwner(row.seller_id || row.affiliate_id || row.id))||[], ...(directory ? { directory, directoryOnly: !hasProducts } : {}) }
+      ? { slug, storePath: '/store/' + encodeURIComponent(slug), name: String((brand ? row.name : row.store_name || row.full_name) || slug), description: String((brand ? row.description : row.store_description || row.bio) || ''), image: logoFor(row, brand), ...photosFor(row), previews: brand ? previewsByBrand.get(row.id)||[] : previewsByOwner.get(canonicalOwner(row.seller_id || row.affiliate_id || row.id))||[], ...(directory ? { directory, directoryOnly: !hasProducts, businessOwnerId: owner.user_id || owner.id } : {}) }
       : null);
   };
   // Match the public slug resolver's precedence; never turn buyer profiles into stores.

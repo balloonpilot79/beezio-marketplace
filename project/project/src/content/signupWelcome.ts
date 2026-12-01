@@ -45,11 +45,11 @@ export const signupWelcomeGuides: Record<SignupGuideAudience, {
 }> = {
   shopper: {
     subject: 'Welcome to Beezio | Your Shopper Account guide',
-    intro: 'Use your free Shopper Account to shop Beezio, manage your purchases, and invite people through the Ambassador Program.',
+    intro: 'Use your free Shopper Account to shop Beezio, manage your purchases, and invite people through the Referral Program.',
     dashboard: '/account',
     steps: [
       {
-        heading: 'Earn as a Beezio Ambassador',
+        heading: 'Earn through the Beezio Referral Program',
         instructions: ['Open Refer & Earn in your account.', ...ambassadorInstructions],
         action: 'Open Refer & Earn',
         path: '/account?tab=ambassador',
@@ -60,7 +60,7 @@ export const signupWelcomeGuides: Record<SignupGuideAudience, {
         heading: 'Want to sell or promote products?',
         instructions: [
           'A free Business Account adds a customizable webstore and Seller and Affiliate tools. List your own products as a Seller, then add eligible products from other Beezio sellers as an Affiliate. You can show both in one webstore.',
-          'You can also use your Ambassador invite link to bring new shoppers, sellers, and affiliates to Beezio. Each activity has its own way to earn on qualifying transactions.',
+          'You can also use your referral link to bring new shoppers, sellers, and affiliates to Beezio. Each activity has its own way to earn on qualifying transactions.',
         ],
         action: 'Explore the Affiliate Program',
         path: '/affiliates',
@@ -69,13 +69,13 @@ export const signupWelcomeGuides: Record<SignupGuideAudience, {
   },
   business: {
     subject: 'Welcome to Beezio | Your Business Account guide',
-    intro: 'Your free Business Account includes Seller, Affiliate, and Ambassador tools. You can use all three from the same account and shop the Marketplace too.',
+    intro: 'Your free Business Account includes Seller, Affiliate, and Referral Program tools. You can use all three from the same account and shop the Marketplace too.',
     dashboard: '/business',
     steps: [
       {
-        heading: 'Earn as a Beezio Ambassador',
-        instructions: ['Open your invite tools in the Business Center. The Ambassador Print Kit has cards and flyers with your personal seller signup QR code.', ...ambassadorInstructions],
-        action: 'Open Ambassador Invite Tools',
+        heading: 'Earn through the Beezio Referral Program',
+        instructions: ['Open your invite tools in the Business Center. The Referral Print Kit has cards and flyers with your personal seller signup QR code.', ...ambassadorInstructions],
+        action: 'Open Referral Invite Tools',
         path: '/business/invites',
         image: '08-invites.jpg',
       },
@@ -126,8 +126,8 @@ export const signupWelcomeGuides: Record<SignupGuideAudience, {
         instructions: [
           'Say you run a horse-themed shop. As a Seller, list your own downloadable horse-care planner and receive your seller earnings when it sells.',
           'As an Affiliate, add an eligible grooming kit from another seller to the same webstore. You earn the seller’s commission on qualifying sales credited to you, and that seller ships the kit.',
-          'As an Ambassador, share your personal invite link with a shopper, tack maker, or creator. If they sign up through your link, qualifying purchases or sales can earn you referral rewards.',
-          'Use your store link to share the whole shop, your tracked affiliate product link to promote a specific item, and your Ambassador invite link to invite people to join Beezio.',
+          'Through the Referral Program, share your personal invite link with a shopper, tack maker, or creator. If they sign up through your link, qualifying purchases or sales can earn you referral rewards.',
+          'Use your store link to share the whole shop, your tracked affiliate product link to promote a specific item, and your referral link to invite people to join Beezio.',
         ],
         action: 'Open your Business Center',
         path: '/business',
