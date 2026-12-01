@@ -21,22 +21,7 @@ interface SubmitProductReviewInput {
   rating: number;
   content: string;
   title?: string;
-  requireVerifiedPurchase?: boolean;
 }
-
-const PURCHASE_STATUS_ALLOWLIST = new Set([
-  'paid',
-  'completed',
-  'fulfilled',
-  'shipped',
-  'delivered',
-]);
-
-const PAYMENT_STATUS_ALLOWLIST = new Set([
-  'paid',
-  'completed',
-  'succeeded',
-]);
 
 const extractMissingColumnName = (message: string): string | null => {
   const msg = String(message || '');
@@ -52,73 +37,6 @@ const extractMissingColumnName = (message: string): string | null => {
 const isMissingColumnError = (error: any, columnName: string): boolean => {
   const missing = extractMissingColumnName(String(error?.message || ''));
   return String(missing || '').toLowerCase() === String(columnName || '').toLowerCase();
-};
-
-const shouldSilentlySkipOrdersCheck = (error: any): boolean => {
-  const message = String(error?.message || '').toLowerCase();
-  const code = String(error?.code || '').toLowerCase();
-  const status = Number(error?.status || 0);
-  return (
-    status >= 500 ||
-    code === '42p01' ||
-    message.includes('does not exist') ||
-    message.includes('schema cache') ||
-    message.includes('permission denied') ||
-    message.includes('row-level security')
-  );
-};
-
-const fetchOrderRowsByColumn = async (
-  userColumn: 'buyer_id' | 'user_id',
-  userId: string
-): Promise<Array<{ id: string; status?: string | null; payment_status?: string | null }>> => {
-  let selectedColumns = ['id', 'status', 'payment_status'];
-  let lastError: any = null;
-
-  for (let attempt = 0; attempt < 8; attempt += 1) {
-    const { data, error } = await supabase
-      .from('orders')
-      .select(selectedColumns.join(','))
-      .eq(userColumn, userId)
-      .limit(300);
-
-    if (!error) {
-      return (data as any[]) || [];
-    }
-
-    lastError = error;
-    const missing = extractMissingColumnName(String(error?.message || ''));
-    if (missing && selectedColumns.includes(missing)) {
-      selectedColumns = selectedColumns.filter((column) => column !== missing);
-      continue;
-    }
-
-    throw error;
-  }
-
-  throw lastError;
-};
-
-const insertReviewWithFallback = async (payload: Record<string, any>) => {
-  let working = { ...payload };
-  for (let attempt = 0; attempt < 6; attempt += 1) {
-    const { error } = await supabase.from('product_reviews').insert(working);
-    if (!error) return;
-
-    const code = String((error as any)?.code || '').trim();
-    if (code === '23505') {
-      throw new Error('You already reviewed this product.');
-    }
-
-    const missing = extractMissingColumnName(String((error as any)?.message || ''));
-    if (missing && Object.prototype.hasOwnProperty.call(working, missing)) {
-      delete (working as any)[missing];
-      continue;
-    }
-
-    throw error;
-  }
-  throw new Error('Unable to submit review right now.');
 };
 
 const userOwnsReviewByColumn = async (productId: string, userId: string, userColumn: 'reviewer_id' | 'buyer_id') => {
@@ -170,99 +88,48 @@ export async function hasExistingProductReview(productId: string, userId: string
   }
 }
 
-const fetchOrderRowsForUser = async (userId: string): Promise<Array<{ id: string; status?: string | null; payment_status?: string | null }>> => {
-  try {
-    return await fetchOrderRowsByColumn('buyer_id', userId);
-  } catch (primaryError) {
-    if (!isMissingColumnError(primaryError, 'buyer_id') && !shouldSilentlySkipOrdersCheck(primaryError)) {
-      throw primaryError;
-    }
-  }
-
-  try {
-    return await fetchOrderRowsByColumn('user_id', userId);
-  } catch (fallbackError) {
-    if (shouldSilentlySkipOrdersCheck(fallbackError) || isMissingColumnError(fallbackError, 'user_id')) {
-      return [];
-    }
-    throw fallbackError;
-  }
-};
-
-const isPaidLikeOrder = (row: { status?: string | null; payment_status?: string | null }) => {
-  const status = String(row?.status || '').trim().toLowerCase();
-  const paymentStatus = String(row?.payment_status || '').trim().toLowerCase();
-  if (status && PURCHASE_STATUS_ALLOWLIST.has(status)) return true;
-  if (paymentStatus && PAYMENT_STATUS_ALLOWLIST.has(paymentStatus)) return true;
-  if (!status && !paymentStatus) return true;
-  return false;
-};
-
-export async function hasVerifiedPurchase(productId: string, userId: string): Promise<boolean> {
-  try {
-    const orderRows = await fetchOrderRowsForUser(userId);
-    const eligibleOrderIds = orderRows.filter(isPaidLikeOrder).map((row) => row.id).filter(Boolean);
-    if (!eligibleOrderIds.length) return false;
-
-    const { data, error } = await supabase
-      .from('order_items')
-      .select('id')
-      .eq('product_id', productId)
-      .in('order_id', eligibleOrderIds)
-      .limit(1);
-
-    if (error) return false;
-    return Array.isArray(data) && data.length > 0;
-  } catch {
-    return false;
-  }
+export async function hasVerifiedPurchase(productId: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc('can_review_marketplace_purchase', { p_product_id: productId });
+  if (error) throw error;
+  return data === true;
 }
 
 export async function submitProductReview(input: SubmitProductReviewInput): Promise<{ verifiedPurchase: boolean }> {
-  const productId = String(input.productId || '').trim();
-  const userId = String(input.userId || '').trim();
-  const content = String(input.content || '').trim();
-  const rating = Math.max(1, Math.min(5, Math.round(Number(input.rating) || 5)));
-  const title = String(input.title || content.slice(0, 100)).trim();
-  const requireVerifiedPurchase = input.requireVerifiedPurchase !== false;
+  const productId = input.productId.trim();
+  const userId = input.userId.trim();
+  const content = input.content.trim();
+  const rating = Number(input.rating);
+  const title = (input.title?.trim() || content).slice(0, 100);
 
-  if (!productId || !userId) {
-    throw new Error('Missing product or user information.');
+  if (!productId || !userId) throw new Error('Missing product or user information.');
+  if (content.length < 5 || content.length > 4000 || !Number.isInteger(rating) || rating < 1 || rating > 5) {
+    throw new Error('Choose a rating and write a review between 5 and 4,000 characters.');
   }
-  if (content.length < 5) {
-    throw new Error('Please write a short review before submitting.');
-  }
-
-  const alreadyReviewed = await hasExistingProductReview(productId, userId);
-  if (alreadyReviewed) {
-    throw new Error('You already reviewed this product.');
-  }
-
-  const verifiedPurchase = await hasVerifiedPurchase(productId, userId);
-  if (requireVerifiedPurchase && !verifiedPurchase) {
+  if (!await hasVerifiedPurchase(productId)) {
     throw new Error('Only customers who purchased this product can leave a review.');
   }
-
-  await insertReviewWithFallback({
-    product_id: productId,
-    reviewer_user_id: userId,
-    rating,
-    title,
-    content,
-    review: content,
-    verified_purchase: verifiedPurchase,
+  const { error } = await supabase.from('product_reviews').insert({
+    product_id: productId, reviewer_user_id: userId, rating, title, content, verified_purchase: true,
   });
-
-  return { verifiedPurchase };
+  if (error?.code === '23505') throw new Error('You already reviewed this product.');
+  if (error) throw error;
+  return { verifiedPurchase: true };
 }
 
 export async function getUserProductReviewStatus(productId: string, userId: string): Promise<{ hasReviewed: boolean; verifiedPurchase: boolean }> {
   const [hasReviewed, verifiedPurchase] = await Promise.all([
     hasExistingProductReview(productId, userId),
-    hasVerifiedPurchase(productId, userId),
+    hasVerifiedPurchase(productId),
   ]);
 
   return { hasReviewed, verifiedPurchase };
+}
+
+export async function fetchVerifiedReviewSummary(productId: string) {
+  const { data, error } = await supabase.rpc('marketplace_verified_review_summary', { p_product_id: productId }).single();
+  if (error) throw error;
+  const summary = data as { review_count: number; average_rating: number } | null;
+  return { count: Number(summary?.review_count || 0), average: Number(summary?.average_rating || 0) };
 }
 
 export async function fetchProductReviews(productId: string, limit: number = 20): Promise<ProductReviewRecord[]> {

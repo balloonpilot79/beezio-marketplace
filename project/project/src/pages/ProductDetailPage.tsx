@@ -1,3 +1,4 @@
+import ReportButton from '../components/ReportButton';
 import { formatRestaurantWindow, type RestaurantWindow } from '../../shared/restaurantWindow';
 import type { ServiceDetails } from '../../shared/serviceBookings';
 import { useProductRemoval } from '../hooks/useProductRemoval';
@@ -42,6 +43,7 @@ import { resolveHouseBrandIdentity } from '../../shared/houseBrandIdentity';
 import {
   fetchProductReviews as fetchProductReviewsFromService,
   getUserProductReviewStatus,
+  fetchVerifiedReviewSummary,
   submitProductReview as submitProductReviewFromService,
 } from '../services/reviewService';
 
@@ -176,6 +178,8 @@ const ProductDetailPage: React.FC = () => {
   const [reviewSubmitSuccess, setReviewSubmitSuccess] = useState<string | null>(null);
   const [hasUserReviewed, setHasUserReviewed] = useState(false);
   const [reviewsVersion, setReviewsVersion] = useState(0);
+  const [canReviewPurchase, setCanReviewPurchase] = useState(false);
+  const [reviewSummary, setReviewSummary] = useState({ count: 0, average: 0 });
   const [canViewStoreScopedUnlisted, setCanViewStoreScopedUnlisted] = useState(false);
   const [reviewForm, setReviewForm] = useState({
     rating: 5,
@@ -1271,32 +1275,33 @@ const ProductDetailPage: React.FC = () => {
     }
   };
 
-  const fetchReviews = async () => {
+  useEffect(() => {
     if (!productId) return;
-
+    let active = true;
     setReviewsLoading(true);
     setReviewsError(null);
-    try {
-      const list = await fetchProductReviewsFromService(productId, 20);
-      setReviews((list as ProductReview[]) || []);
+    setCanReviewPurchase(false);
+    setHasUserReviewed(false);
+    setReviewSummary({ count: 0, average: 0 });
 
-      if (user?.id) {
-        const status = await getUserProductReviewStatus(productId, user.id);
-        setHasUserReviewed(status.hasReviewed);
-      } else {
-        setHasUserReviewed(false);
-      }
-    } catch (error) {
-      console.error('Error loading product reviews:', error);
+    void Promise.all([
+      fetchProductReviewsFromService(productId, 20),
+      fetchVerifiedReviewSummary(productId),
+      user?.id ? getUserProductReviewStatus(productId, user.id) : null,
+    ]).then(([list, summary, status]) => {
+      if (!active) return;
+      setReviews(list as ProductReview[]);
+      setReviewSummary(summary);
+      setHasUserReviewed(status?.hasReviewed ?? false);
+      setCanReviewPurchase(status?.verifiedPurchase ?? false);
+    }).catch(() => {
+      if (!active) return;
       setReviews([]);
       setReviewsError('Unable to load reviews right now.');
-    } finally {
-      setReviewsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    void fetchReviews();
+    }).finally(() => {
+      if (active) setReviewsLoading(false);
+    });
+    return () => { active = false; };
   }, [productId, user?.id, reviewsVersion]);
 
   const handleSubmitReview = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -1326,7 +1331,6 @@ const ProductDetailPage: React.FC = () => {
         rating: Number(reviewForm.rating) || 5,
         title: cleanContent.slice(0, 100),
         content: cleanContent,
-        requireVerifiedPurchase: true,
       });
 
       setReviewForm({ rating: 5, content: '' });
@@ -1344,19 +1348,6 @@ const ProductDetailPage: React.FC = () => {
       setReviewSubmitting(false);
     }
   };
-
-  const reviewAverage = useMemo(() => {
-    if (reviews.length > 0) {
-      const total = reviews.reduce((sum, review) => sum + (Number(review.rating) || 0), 0);
-      return total / reviews.length;
-    }
-    return Number(product?.average_rating || 0);
-  }, [product?.average_rating, reviews]);
-
-  const reviewCountDisplay = useMemo(() => {
-    if (reviews.length > 0) return reviews.length;
-    return Number(product?.review_count || 0);
-  }, [product?.review_count, reviews.length]);
 
   // Absolute guardrail: never spin forever if Supabase hangs.
   useEffect(() => {
@@ -1682,6 +1673,7 @@ const ProductDetailPage: React.FC = () => {
           <ArrowLeft className="w-4 h-4" />
           <span>{backButtonLabel}</span>
         </button>
+        <ReportButton key={product.id} contentType="product" contentId={product.id} />
 
         {showListingManagement && (
           <div className="flex items-center gap-2">
@@ -1927,17 +1919,6 @@ const ProductDetailPage: React.FC = () => {
             {product.item_condition && <p className="mb-2 text-sm font-semibold">Condition: {product.item_condition}</p>}
             {product.condition_notes && <p className="mb-3 whitespace-pre-wrap break-words text-sm text-gray-700">{product.condition_notes}</p>}
 
-
-            {Number(product.average_rating) > 0 && Number(product.review_count) > 0 && (
-              <div className="flex items-center space-x-2 mb-3">
-                <div className="flex items-center">
-                  <span className="text-yellow-400">★★★★★</span>
-                </div>
-                <span className="text-sm text-gray-600">
-                  {product.average_rating.toFixed(1)} ({product.review_count || 0} reviews)
-                </span>
-              </div>
-            )}
 
             <div className="space-y-1">
               <div className="flex items-center space-x-3">
@@ -2267,16 +2248,16 @@ const ProductDetailPage: React.FC = () => {
           <div className="border-t border-gray-200 pt-6">
             <h3 className="text-lg font-semibold text-gray-900 mb-4">What Buyers Say</h3>
             <div className="space-y-4">
-              <div className="flex items-center justify-between text-sm text-gray-600">
+              {reviewSummary.count > 0 && <div className="flex items-center justify-between text-sm text-gray-600">
                 <span className="flex items-center">
                   <Users className="w-4 h-4 mr-1" />
-                  {reviewCountDisplay} {reviewCountDisplay === 1 ? 'review' : 'reviews'}
+                  {reviewSummary.count} {reviewSummary.count === 1 ? 'verified review' : 'verified reviews'}
                 </span>
                 <span className="flex items-center gap-1 font-medium text-gray-800">
                   <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
-                  {reviewAverage > 0 ? reviewAverage.toFixed(1) : '0.0'}
+                  {reviewSummary.average.toFixed(1)}
                 </span>
-              </div>
+              </div>}
 
               {reviewsLoading ? (
                 <div className="text-sm text-gray-600">Loading reviews...</div>
@@ -2288,23 +2269,25 @@ const ProductDetailPage: React.FC = () => {
                       <div key={review.id} className="rounded-lg border border-gray-200 p-3">
                         <div className="flex items-center justify-between gap-3">
                           <span className="text-sm font-semibold text-gray-900">
-                            {String(review.profiles?.full_name || 'Verified Buyer')}
+                            {String(review.profiles?.full_name || 'Beezio customer')}
                           </span>
                           <span className="flex items-center gap-1 text-amber-600 text-sm font-medium">
                             <Star className="w-4 h-4 fill-current" />
                             {Number(review.rating || 0).toFixed(1)}
                           </span>
                         </div>
-                        <p className="mt-2 text-sm text-gray-700">{body || 'Great product.'}</p>
+                        <p className="mt-2 text-sm text-gray-700">{body}</p>
                         <div className="mt-2 text-xs text-gray-500">
+                          {review.verified_purchase && <span className="mr-2 font-semibold text-emerald-800">Verified purchase</span>}
                           {review.created_at ? new Date(review.created_at).toLocaleDateString() : ''}
+                          <ReportButton key={review.id} contentType="review" contentId={review.id} />
                         </div>
                       </div>
                     );
                   })}
                 </div>
-              ) : (
-                <div className="text-sm text-gray-600">No reviews yet. Be the first to leave one.</div>
+              ) : !reviewsError && (
+                <div className="text-sm text-gray-600">No reviews yet.</div>
               )}
 
               {reviewsError && <div className="text-sm text-red-600">{reviewsError}</div>}
@@ -2314,7 +2297,7 @@ const ProductDetailPage: React.FC = () => {
                   <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">
                     You already left a review for this product.
                   </div>
-                ) : (
+                ) : canReviewPurchase ? (
                   <form onSubmit={handleSubmitReview} className="rounded-lg border border-gray-200 p-3 space-y-3">
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">Your rating</label>
@@ -2336,6 +2319,7 @@ const ProductDetailPage: React.FC = () => {
                         value={reviewForm.content}
                         onChange={(e) => setReviewForm((prev) => ({ ...prev, content: e.target.value }))}
                         rows={3}
+                        maxLength={4000}
                         placeholder="Share your experience with this product"
                         className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                         required
@@ -2351,7 +2335,7 @@ const ProductDetailPage: React.FC = () => {
                       {reviewSubmitting ? 'Submitting...' : 'Leave Review'}
                     </button>
                   </form>
-                )
+                ) : !reviewsLoading && !reviewsError && <p className="text-sm text-gray-600">Reviews are available after a verified purchase.</p>
               ) : (
                 <button
                   onClick={() => {

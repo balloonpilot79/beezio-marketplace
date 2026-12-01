@@ -45,6 +45,7 @@ const CheckoutSuccessPage = lazy(() => import('./pages/CheckoutSuccessPage'));
 const CheckoutCancelPage = lazy(() => import('./pages/CheckoutCancelPage'));
 const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
 const ChangePasswordPage = lazy(() => import('./pages/ChangePasswordPage'));
+const AdminMarketplaceReports = lazy(() => import('./pages/AdminMarketplaceReports'));
 const ProductDetailPage = lazy(() => import('./pages/ProductDetailPage'));
 const AffiliateRedirectPage = lazy(() => import('./pages/AffiliateRedirectPage'));
 const InfluencerRedirectPage = lazy(() => import('./pages/InfluencerRedirectPage'));
@@ -899,6 +900,7 @@ const AppWorking: React.FC = () => {
                     <Route path="/admin/bulk-products" element={<AdminRoute><BulkProductUploadPage /></AdminRoute>} />
                     <Route path="/admin/platform" element={<AdminRoute><PlatformAdminDashboard /></AdminRoute>} />
                     <Route path="/admin/payouts" element={<AdminRoute><AdminPayoutsQueuePage /></AdminRoute>} />
+                    <Route path="/admin/reports" element={<AdminRoute><AdminMarketplaceReports /></AdminRoute>} />
                     <Route path="/admin/users" element={<AdminRoute><AdminUsersPage /></AdminRoute>} />
                     <Route path="/admin/recruiting" element={<AdminRoute><AdminRecruitingAgentsPage /></AdminRoute>} />
                     <Route path="/admin/business-launch" element={<AdminRoute><BusinessLaunchAdminPage /></AdminRoute>} />

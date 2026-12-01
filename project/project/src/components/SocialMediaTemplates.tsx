@@ -39,9 +39,8 @@ const SocialMediaTemplates: React.FC<SocialMediaTemplatesProps> = ({
     ? `${window.location.origin}/product/${product.id}?ref=${affiliateCode}`
     : `${window.location.origin}/product/${product.id}`;
 
-  const commissionText = product.commission_rate > 0
-    ? `💰 Earn ${product.commission_rate}% commission! `
-    : '';
+  const disclosure = affiliateCode ? 'I may earn a commission if you buy through my link.\n\n' : '';
+  const details = product.description?.trim().slice(0, 140);
 
   const templates: Template[] = [
     {
@@ -54,19 +53,19 @@ const SocialMediaTemplates: React.FC<SocialMediaTemplatesProps> = ({
       color: 'from-purple-500 via-pink-500 to-orange-500',
       templates: [
         {
-          name: 'Product Showcase',
-          text: `✨ Just discovered this amazing ${product.title}! Perfect for anyone looking to upgrade their collection. ${commissionText}Link in bio to shop! 🛍️\n\n${product.description?.slice(0, 100)}...`,
+          name: 'Product showcase',
+          text: `${disclosure}${product.title} on Beezio. ${details || "See the listing for product details."}\n\n${productUrl}`,
           hashtags: ['shopping', 'deals', 'musthave', 'affiliate', 'recommendation']
         },
         {
-          name: 'Value Proposition',
-          text: `💎 Why I love this ${product.title}:\n\n✅ Premium quality\n✅ Great value at $${product.price}\n✅ Trusted seller\n\n${commissionText}Ready to treat yourself? Link in bio! 🌟`,
+          name: 'Price and details',
+          text: `${disclosure}${product.title} is listed at $${product.price}. Check the listing for current pricing and seller details.\n\n${productUrl}`,
           hashtags: ['luxury', 'quality', 'value', 'shopping', 'affiliate']
         },
         {
-          name: 'Urgency Post',
-          text: `⏰ Limited time offer on this incredible ${product.title}! Don't miss out on this deal at $${product.price}. ${commissionText}Link in bio to grab yours before it's gone! 🚀`,
-          hashtags: ['limitedtime', 'deal', 'shopping', 'affiliate', 'flashsale']
+          name: 'Seller spotlight',
+          text: `${disclosure}From a seller on Beezio. Take a look at ${product.title} and see what the listing includes.\n\n${productUrl}`,
+          hashtags: ['shopping', 'marketplace', 'beezio']
         }
       ]
     },
@@ -80,18 +79,18 @@ const SocialMediaTemplates: React.FC<SocialMediaTemplatesProps> = ({
       color: 'from-black to-gray-800',
       templates: [
         {
-          name: 'Unboxing Style',
-          text: `POV: You just got this ${product.title} in the mail! 📦✨\n\nUnboxing this amazing product that retails for $${product.price}... worth every penny! ${commissionText}\n\nLink in bio to get yours! 🛍️ #unboxing #shoppinghaul`,
+          name: 'Product video caption',
+          text: `${disclosure}A look at ${product.title}. Listing details and current availability are on Beezio.\n\n${productUrl}`,
           hashtags: ['unboxing', 'shoppinghaul', 'productreview', 'affiliate', 'musthave']
         },
         {
-          name: 'Quick Review',
-          text: `Real talk about this ${product.title}... 🤔\n\nPros: Amazing quality, great price!\nCons: None that I can think of! 😍\n\nRating: ⭐⭐⭐⭐⭐\n\n${commissionText}Link in bio if you want one! 💫`,
+          name: 'Listing walkthrough',
+          text: `${disclosure}Looking for ${product.title}? Here is the listing with details, pricing, and seller information.\n\n${productUrl}`,
           hashtags: ['productreview', 'honestreview', 'shopping', 'affiliate', 'recommendation']
         },
         {
-          name: 'Lifestyle Integration',
-          text: `How this ${product.title} changed my daily routine! 🌅\n\nBefore: Struggling without it\nAfter: Life is so much easier! ✨\n\n${commissionText}Transform your routine too - link in bio! 🚀`,
+          name: 'Shopping question',
+          text: `${disclosure}What matters most to you when shopping for an item like ${product.title}? Here is one listing to compare.\n\n${productUrl}`,
           hashtags: ['lifestyle', 'transformation', 'dailyroutine', 'affiliate', 'lifehack']
         }
       ]
@@ -106,18 +105,18 @@ const SocialMediaTemplates: React.FC<SocialMediaTemplatesProps> = ({
       color: 'from-blue-400 to-blue-600',
       templates: [
         {
-          name: 'Quick Deal',
-          text: `🚨 HOT DEAL ALERT! 🚨\n\nGet this ${product.title} for only $${product.price}! ${commissionText}\n\nLink: ${productUrl}\n\n#deal #shopping #affiliate`,
+          name: 'Share the listed price',
+          text: `${disclosure}${product.title} · $${product.price} listed on Beezio. Find the current price and details here.\n\n${productUrl}`,
           hashtags: ['deal', 'shopping', 'affiliate', 'bargain', 'musthave']
         },
         {
-          name: 'Expert Recommendation',
-          text: `As someone who's tried hundreds of products, this ${product.title} is genuinely impressive. Quality, value, and results - it delivers on all fronts. ${commissionText}\n\nWorth every penny! 💯\n\n${productUrl}`,
+          name: 'Listing highlights',
+          text: `${disclosure}${product.title} on Beezio. ${details || "View the listing for details and options."}\n\n${productUrl}`,
           hashtags: ['recommendation', 'productreview', 'quality', 'affiliate', 'shopping']
         },
         {
-          name: 'Community Question',
-          text: `Who else needs this ${product.title} in their life? 🙋‍♀️\n\nI've been using it for weeks and it's been a game-changer! ${commissionText}\n\nLink: ${productUrl}\n\n#shopping #productivity #affiliate`,
+          name: 'Community question',
+          text: `${disclosure}What would you compare before buying ${product.title}? See the seller’s listing here.\n\n${productUrl}`,
           hashtags: ['community', 'shopping', 'productivity', 'affiliate', 'gamechanger']
         }
       ]
@@ -132,18 +131,18 @@ const SocialMediaTemplates: React.FC<SocialMediaTemplatesProps> = ({
       color: 'from-blue-600 to-blue-800',
       templates: [
         {
-          name: 'Storytelling',
-          text: `Let me tell you about this ${product.title} that completely exceeded my expectations! 📖✨\n\nI was skeptical at first, but after using it for just a few days, I was blown away by the quality and how well it works. At $${product.price}, it's an absolute steal!\n\n${commissionText}If you're in the market for something like this, I highly recommend checking it out. Link in comments! 👇`,
+          name: 'Product introduction',
+          text: `${disclosure}Here is a listing for ${product.title} on Beezio. ${details || "Check the listing for what is included."}\n\n${productUrl}`,
           hashtags: ['storytime', 'productreview', 'recommendation', 'affiliate', 'shopping']
         },
         {
-          name: 'Group Recommendation',
-          text: `Sharing this ${product.title} with all my fellow [niche] enthusiasts! 🎯\n\nIf you're serious about [benefit], this is exactly what you need. Premium quality, reliable performance, and excellent value at $${product.price}.\n\n${commissionText}DM me for the link or check my bio! 💪`,
+          name: 'Group share',
+          text: `${disclosure}Sharing a Beezio listing for anyone looking for ${product.title}. Details and seller information are here.\n\n${productUrl}`,
           hashtags: ['community', 'recommendation', 'niche', 'affiliate', 'quality']
         },
         {
-          name: 'Personal Experience',
-          text: `My honest thoughts on the ${product.title} after a month of use: 🤔\n\nWhat I loved:\n✅ [Positive point 1]\n✅ [Positive point 2]\n✅ [Positive point 3]\n\nWhat could be better:\n⚠️ [Minor criticism if any]\n\nOverall rating: ⭐⭐⭐⭐⭐\n\n${commissionText}Link in bio if you're interested! 🌟`,
+          name: 'Shopping comparison',
+          text: `${disclosure}Comparing options for ${product.title}? See this seller’s description and current price on Beezio.\n\n${productUrl}`,
           hashtags: ['honestreview', 'productreview', 'experience', 'affiliate', 'rating']
         }
       ]

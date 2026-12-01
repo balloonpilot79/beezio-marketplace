@@ -11,7 +11,6 @@ export async function submitProductReview(productId: string, buyerId: string, ra
     userId: buyerId,
     rating,
     content: review,
-    requireVerifiedPurchase: true,
   });
 }
 

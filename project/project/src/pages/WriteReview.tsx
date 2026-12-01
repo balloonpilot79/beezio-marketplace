@@ -71,7 +71,6 @@ const WriteReview: React.FC = () => {
         rating: review.rating,
         title: review.title,
         content: review.content,
-        requireVerifiedPurchase: true,
       });
       navigate(`/product/${productId}`);
     } catch (submitError: any) {
