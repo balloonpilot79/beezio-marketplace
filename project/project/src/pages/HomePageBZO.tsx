@@ -18,6 +18,7 @@ import { withRecruitCode } from "../utils/referralSharing";
 import { useAuth } from "../contexts/AuthContextMultiRole";
 import { useShoppingArea, saveShoppingArea } from "../hooks/useShoppingArea";
 import HomeLocalOffers from "../components/HomeLocalOffers";
+import { EventDiscovery } from "../components/BusinessEvents";
 import { useDirectoryCoordinates } from "../hooks/useDirectoryCoordinates";
 import { directoryLocationPath, directoryPriority, readDirectoryLocation } from "../utils/directoryLocation";
 import "../styles/beezio-home.css";
@@ -228,6 +229,7 @@ export default function HomePageBZO() {
           </nav>
         </section>
         <HomeLocalOffers location={location} />
+        <EventDiscovery location={location} />
         <section className="hm-shop" aria-label="Explore local businesses">
           <div className="hm-section-heading">
             <h2>Explore local businesses</h2>
