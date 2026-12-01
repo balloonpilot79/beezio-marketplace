@@ -154,7 +154,7 @@ export default function HomePageBZO() {
     .map(store => ({ store, ...directoryPriority(store.directory, location, coordinates) }))
     .filter(item => item.rank < 3)
     .sort((a, b) => a.rank - b.rank || a.distance - b.distance)
-    .slice(0, 4);
+    .slice(0, 12);
   const regionalProducts = discovery
     .map(product => ({ product, ...directoryPriority(product.businessLocation, location, coordinates) }))
     .filter(item => item.rank < 3)
@@ -182,9 +182,9 @@ export default function HomePageBZO() {
   };
   // The public directory verifies that each returned store has eligible listings.
   const featuredStores = useMemo(() => rotateCatalog(
-    stores.filter((store) => store.storePath && !store.directoryOnly && store.productCount !== 0).map((store) => ({ ...store, id: store.slug })),
+    stores.filter((store) => store.storePath && !store.directoryOnly && store.productCount !== 0 && directoryPriority(store.directory, location, coordinates).rank === 3).map((store) => ({ ...store, id: store.slug })),
     visit.hour,
-  ).slice(0, 2), [stores, visit]);
+  ).slice(0, 2), [stores, visit, location?.city, location?.state, location?.zip, coordinates]);
 
   return (
     <div className="hm-page" ref={root}>
@@ -269,6 +269,7 @@ export default function HomePageBZO() {
                         : <div className="hm-store-image-placeholder"><Store size={36} aria-hidden="true" /></div>}
                       <div>
                         <h4 className="font-semibold">{store.name}</h4>
+                        {!!store.previews?.length && <div className="mt-2 grid grid-cols-4 gap-1">{store.previews.map(product=><img key={product.id} src={product.image} alt={product.title} loading="lazy" className="aspect-square w-full rounded object-cover" style={{height:'auto'}} />)}</div>}
                         <p>{store.directory?.category} · {store.directory?.city}, {store.directory?.state}</p>
                       </div>
                     </>;
