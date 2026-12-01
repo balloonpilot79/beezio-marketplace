@@ -1,6 +1,7 @@
 import { hidePublicProductEconomics } from '../../shared/publicProductEconomics';
 import { requireAffiliateMarketplaceAccess } from './_lib/auth';
 import { DIRECT_DEAL_TAG, getOfferCommission, offerFulfillment } from '../../shared/marketplaceOffers';
+import { normalizeUsState } from '../../src/utils/locationMatching';
 import { readBusinessDirectoryListing } from '../../shared/businessDirectoryListing';
 import { buildPublicStoreDirectory } from '../../shared/publicStoreDirectory';
 import { getProductShipping } from '../../shared/productShipping';
@@ -281,6 +282,10 @@ const handler: Handler = async (event) => {
       const directory = homeView || offerView || shoppingView
         ? readBusinessDirectoryListing(sellerSettingsById.get(text(raw.seller_id))?.layout_config?.business_directory)
         : null;
+      // Use only the seller's existing public city/state location, never a shopper's area.
+      const locationParts = text(sellerMeta.location).split(',').map(part => part.trim());
+      const sellerState = locationParts.length === 2 ? normalizeUsState(locationParts[1]) : '';
+      const sellerRegion = sellerState && locationParts[0] ? { city: locationParts[0], state: sellerState } : null;
       const rating = verifiedRatings.get(raw.id);
       const publicRow: any = hidePublicProductEconomics(sanitizeSupplyLineProduct({
         ...priced,
@@ -294,7 +299,7 @@ const handler: Handler = async (event) => {
         category_slug: text(categoryMeta.slug) || null,
         category_parent_id: categoryMeta.parent_id || null,
         storefront_slug: houseStorefront?.slug || null,
-        ...(directory ? { business_location: { city: directory.city, state: directory.state, zip: directory.zip } } : {}),
+        ...(directory ? { business_location: { city: directory.city, state: directory.state, zip: directory.zip } } : sellerRegion ? { business_location: sellerRegion } : {}),
         profiles: {
           full_name: publicSellerName,
           location: sellerMeta.location,
@@ -309,13 +314,13 @@ const handler: Handler = async (event) => {
         category: publicRow.category,
         description: publicRow.description,
         seller: publicSellerName,
-        fulfillment: offerFulfillment(raw, directory),
+        fulfillment: offerFulfillment(raw, directory, sellerRegion),
         ...(affiliateView ? { commission: getOfferCommission(raw), created_at: raw.created_at } : {}),
       };
       if (shoppingView) {
         const { service_details, restaurant_window, ...row } = publicRow;
         const commission = affiliateShopping && isPublicAffiliateProduct(raw) ? getOfferCommission(raw) : null;
-        return { ...row, fulfillment: offerFulfillment(raw, directory), ...(commission ? {
+        return { ...row, fulfillment: offerFulfillment(raw, directory, sellerRegion), ...(commission ? {
           affiliate_commission_type: commission.type,
           affiliate_commission_value: commission.value,
           ...(commission.type === 'flat' ? { affiliate_payout_amount: commission.value } : {}),
