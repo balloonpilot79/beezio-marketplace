@@ -761,6 +761,10 @@ const AppWorking: React.FC = () => {
                     <Route path="/insurance/agent/setup" element={<InsuranceAgentRoute><InsuranceAgentSetupPage /></InsuranceAgentRoute>} />
                     <Route path="/insurance/:slug" element={<InsurancePublicRoute><InsuranceListingPage /></InsurancePublicRoute>} />
                     <Route path="/stores" element={<StoresPage />} />
+                    <Route path="/directory" element={<Navigate to="/stores" replace />} />
+                    <Route path="/referrals" element={<Navigate to="/ambassadors" replace />} />
+                    <Route path="/sell" element={<Navigate to="/sellers" replace />} />
+                    <Route path="/affiliates/dashboard" element={<Navigate to="/business?section=affiliate" replace />} />
                     <Route path="/deals" element={<DirectDealsPage />} />
                     <Route path="/following" element={<FollowedBusinessesPage />} />
                     <Route path="/about" element={<AboutPage />} />
