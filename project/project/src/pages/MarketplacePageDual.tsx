@@ -354,21 +354,8 @@ const MarketplacePageDual: React.FC = () => {
     const params = new URLSearchParams(location.search);
     setSearchTerm(params.get('q') || '');
     setSortBy(params.get('sort') === 'newest' ? 'newest' : 'featured');
-    const requestedCategory = slugify(params.get('category') || '');
-    const nextCategory = requestedCategory;
-
-    if (!nextCategory) {
-      setSelectedCategory('All');
-      return;
-    }
-
-    if (categoryLabelBySlug.has(nextCategory)) {
-      setSelectedCategory(nextCategory);
-      return;
-    }
-
-    setSelectedCategory('All');
-  }, [loading, location.search, categoryLabelBySlug]);
+    setSelectedCategory(slugify(params.get('category') || '') || 'All');
+  }, [loading, location.search]);
 
   const filteredProducts = useMemo(() => {
     let filtered = scopedProducts.filter((product) => matchesMerchandiseFilter(product, merchandiseFilter));
@@ -448,7 +435,7 @@ const MarketplacePageDual: React.FC = () => {
 
   const selectedCategoryLabel = selectedCategory === 'All'
     ? 'All Products'
-    : categoryLabelBySlug.get(selectedCategory) || selectedCategory;
+    : categoryLabelBySlug.get(selectedCategory) || (selectedCategory === 'digital-products' ? 'Digital Products' : selectedCategory);
 
   const showShelves = !merchandiseFilter && selectedCategory === 'All' && !searchTerm.trim() && sortBy === 'featured';
 
