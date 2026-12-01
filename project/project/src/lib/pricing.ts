@@ -55,7 +55,7 @@ export const MAX_REFERRAL_RATE = 0;
 // This is a preview only. Checkout uses the configured location-based tax
 // calculation and persists the actual tax separately from every earnings pool.
 export const TAX_RATE = (() => {
-  const raw = (import.meta as any)?.env?.VITE_TAX_RATE;
+  const raw = import.meta.env.VITE_TAX_RATE;
   const parsed = Number(raw);
   if (Number.isFinite(parsed)) return Math.max(0, parsed);
   return 0.07;
