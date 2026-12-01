@@ -310,9 +310,23 @@ const MarketplacePageDual: React.FC = () => {
     [products, categoryById]
   );
 
+  const localCoordinates = useDirectoryCoordinates(Boolean(area?.zip && scope === 'local'));
+  const scopedProducts = useMemo(() => productsWithCategory.filter(product => {
+    const offer = product.fulfillment;
+    if (scope === 'nationwide') {
+      return requestedScope !== 'nationwide' || !offer || ['shipping', 'digital', 'both'].includes(offer.kind);
+    }
+    if (!offer || !area) return false;
+    if (matchesOfferArea(offer, area, scope)) return true;
+    if (scope !== 'local' || offer.kind === 'service') return false;
+    const region = 'region' in offer ? offer.region :
+      { city: offer.city, state: offer.state || '', zip: offer.zipCodes[0] };
+    return Boolean(region && directoryPriority(region, area, localCoordinates).rank <= 1);
+  }), [area, localCoordinates, productsWithCategory, requestedScope, scope]);
+
   const categoryOptions = useMemo(() => {
-    const counts = new Map<string, number>([['Digital Products', 0]]);
-    productsWithCategory.forEach((product) => {
+    const counts = new Map<string, number>();
+    scopedProducts.forEach((product) => {
       const category = String((product as any).derivedCategory || '').trim();
       if (!category) return;
       counts.set(category, (counts.get(category) || 0) + 1);
@@ -321,7 +335,7 @@ const MarketplacePageDual: React.FC = () => {
     return Array.from(counts.entries())
       .sort(([first, firstCount], [second, secondCount]) => secondCount - firstCount || first.localeCompare(second))
       .map(([label, count]) => ({ label, value: slugify(label), count }));
-  }, [productsWithCategory]);
+  }, [scopedProducts]);
 
   const merchandiseOptions = useMemo(
     () => ['New', 'Used', ...MERCHANDISE_TYPES].filter(
@@ -355,20 +369,6 @@ const MarketplacePageDual: React.FC = () => {
 
     setSelectedCategory('All');
   }, [loading, location.search, categoryLabelBySlug]);
-
-  const localCoordinates = useDirectoryCoordinates(Boolean(area?.zip && scope === 'local'));
-  const scopedProducts = useMemo(() => productsWithCategory.filter(product => {
-    const offer = product.fulfillment;
-    if (scope === 'nationwide') {
-      return requestedScope !== 'nationwide' || !offer || ['shipping', 'digital', 'both'].includes(offer.kind);
-    }
-    if (!offer || !area) return false;
-    if (matchesOfferArea(offer, area, scope)) return true;
-    if (scope !== 'local' || offer.kind === 'service') return false;
-    const region = 'region' in offer ? offer.region :
-      { city: offer.city, state: offer.state || '', zip: offer.zipCodes[0] };
-    return Boolean(region && directoryPriority(region, area, localCoordinates).rank <= 1);
-  }), [area, localCoordinates, productsWithCategory, requestedScope, scope]);
 
   const filteredProducts = useMemo(() => {
     let filtered = scopedProducts.filter((product) => matchesMerchandiseFilter(product, merchandiseFilter));
