@@ -2695,12 +2695,12 @@ export default function PlatformAdminDashboard() {
                 <div className="text-sm text-gray-700">
                   Mode:{' '}
                   <span className="font-semibold">
-                    {paypalAdminLoading ? 'Loading...' : paypalAdminConfig?.env === 'live' ? 'Live' : 'Sandbox'}
+                    {paypalAdminLoading ? 'Loading...' : paypalAdminConfig?.env === 'live' ? 'Live' : paypalAdminConfig?.env === 'sandbox' ? 'Sandbox' : 'Unknown'}
                   </span>
                 </div>
                 <div className="text-xs text-gray-500 mt-1">
-                  Client ID: {paypalAdminConfig?.configured?.clientId ? 'set' : 'missing'} | Secret:{' '}
-                  {paypalAdminConfig?.configured?.clientSecret ? 'set' : 'missing'}
+                  Client ID: {paypalAdminConfig?.configured ? (paypalAdminConfig.configured.clientId ? 'set' : 'missing') : 'unknown'} | Secret:{' '}
+                  {paypalAdminConfig?.configured ? (paypalAdminConfig.configured.clientSecret ? 'set' : 'missing') : 'unknown'}
                 </div>
                 {paypalAdminError && (
                   <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
