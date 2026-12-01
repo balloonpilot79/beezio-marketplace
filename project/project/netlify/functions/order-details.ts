@@ -479,6 +479,7 @@ export const handler: Handler = async (event) => {
         provider_capture_id: String(orderRow.provider_capture_id || '').trim() || null,
         total_amount: Number(orderRow.total_amount || 0) || 0,
         total_charged: Number(orderRow.total_charged || 0) || null,
+        tax_amount: orderRow.tax_amount == null ? null : Number(orderRow.tax_amount),
         currency: String(orderRow.currency || 'USD').trim().toUpperCase(),
         status: String(orderRow.status || '').trim() || 'completed',
         payment_status: String(orderRow.payment_status || '').trim() || null,

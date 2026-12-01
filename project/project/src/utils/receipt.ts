@@ -1,9 +1,37 @@
 import { paymentProviderLabel } from '../../shared/paymentProviderLabel';
 
+export type ReceiptFeeSummary = {
+  seller_earnings: number;
+  affiliate_earnings: number;
+  influencer_earnings: number;
+  paypal_fee_estimate: number;
+  beezio_retained_total: number;
+  beezio_fee_gross: number;
+  tax_amount: number;
+};
+
+export const receiptFeeNote = 'Visible to authorized business participants only. Processing is the recorded estimate.';
+export const receiptMoney = (amount: number) => '$' + Number(amount).toFixed(2);
+
+export function receiptFeeBreakdown(summary: ReceiptFeeSummary) {
+  return {
+    rows: [
+      ['Seller earnings (including any self-sale commission)', summary.seller_earnings],
+      ['Affiliate payout', summary.affiliate_earnings],
+      ['Referral payouts', summary.influencer_earnings],
+      ['Payment processing', summary.paypal_fee_estimate],
+      ['Beezio retained (fees and reserves)', summary.beezio_retained_total],
+      ['Tax', summary.tax_amount],
+    ] as const,
+    platformFeeNote: `Platform fee included in Beezio retained: ${receiptMoney(summary.beezio_fee_gross)}.`,
+  };
+}
+
 type ReceiptItem = {
   title: string;
   quantity: number;
   price: number;
+  lineTotal?: number;
 };
 
 type ReceiptOrder = {
@@ -27,6 +55,8 @@ type ReceiptOrder = {
   paymentProvider?: string | null;
   checkoutTest?: boolean;
   totalAmount: number;
+  taxAmount?: number | null;
+  feeSummary?: ReceiptFeeSummary;
   items: ReceiptItem[];
 };
 
@@ -45,8 +75,10 @@ const buildReceiptFileName = (order: ReceiptOrder): string => {
   return `${base || 'receipt'}.html`;
 };
 
-export const downloadReceiptHtml = (order: ReceiptOrder): void => {
+export function renderReceiptHtml(order: ReceiptOrder): string {
   const processor = paymentProviderLabel(order.paymentProvider);
+  const breakdown = order.feeSummary ? receiptFeeBreakdown(order.feeSummary) : null;
+  const taxAmount = order.taxAmount ?? order.feeSummary?.tax_amount;
   const buyerName =
     String(order.billingName || '').trim() ||
     String(order.shippingAddress?.name || '').trim() ||
@@ -75,14 +107,14 @@ export const downloadReceiptHtml = (order: ReceiptOrder): void => {
       (item) => `
         <tr>
           <td>${escapeHtml(item.title)}</td>
-          <td style="text-align:center;">${item.quantity}</td>
+          <td style="text-align:center;">${Number(item.quantity)}</td>
           <td style="text-align:right;">$${Number(item.price).toFixed(2)}</td>
-          <td style="text-align:right;">$${(Number(item.price) * Math.max(1, Number(item.quantity || 1))).toFixed(2)}</td>
+          <td style="text-align:right;">$${Number(item.lineTotal ?? (item.price * item.quantity)).toFixed(2)}</td>
         </tr>`
     )
     .join('');
 
-  const html = `<!doctype html>
+  return `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
@@ -97,6 +129,7 @@ export const downloadReceiptHtml = (order: ReceiptOrder): void => {
     table { width:100%; border-collapse:collapse; margin-top:12px; }
     th, td { border-bottom:1px solid #e5e7eb; padding:10px 8px; text-align:left; }
     th { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:#6b7280; }
+    .totals { text-align:right; margin-top:16px; }
     .total { font-size:20px; font-weight:700; text-align:right; margin-top:16px; }
   </style>
 </head>
@@ -139,12 +172,28 @@ export const downloadReceiptHtml = (order: ReceiptOrder): void => {
       </thead>
       <tbody>${rows}</tbody>
     </table>
-    <div class="total">Total Paid: $${Number(order.totalAmount || 0).toFixed(2)}</div>
+    <div class="totals">
+      ${taxAmount == null ? '' : `<p>Sales tax ${receiptMoney(taxAmount)}</p>`}
+      <div class="total">Total Paid: ${receiptMoney(order.totalAmount)}</div>
+    </div>
   </div>
+
+  ${breakdown ? `<section class="card">
+    <h2>Business payment breakdown</h2>
+    <p class="muted">${escapeHtml(receiptFeeNote)}</p>
+    <table><tbody>
+      ${breakdown.rows.map(([label, amount]) =>
+        `<tr><th scope="row">${escapeHtml(label)}</th><td style="text-align:right;">${receiptMoney(amount)}</td></tr>`
+      ).join('')}
+    </tbody></table>
+    <p>${escapeHtml(breakdown.platformFeeNote)}</p>
+  </section>` : ''}
 </body>
 </html>`;
+}
 
-  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+export function downloadReceiptHtml(order: ReceiptOrder): void {
+  const blob = new Blob([renderReceiptHtml(order)], { type: 'text/html;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -153,4 +202,4 @@ export const downloadReceiptHtml = (order: ReceiptOrder): void => {
   link.click();
   document.body.removeChild(link);
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-};
+}

@@ -9,7 +9,7 @@ import AffiliateShareWidget from '../components/AffiliateShareWidget';
 import RestaurantSpecialVouchers from '../components/RestaurantSpecialVouchers';
 import DigitalDownloadPanel from '../components/DigitalDownloadPanel';
 import GoogleCustomerReview, { type CustomerReviewOrder } from '../components/GoogleCustomerReview';
-import { downloadReceiptHtml } from '../utils/receipt';
+import { downloadReceiptHtml, receiptFeeBreakdown, receiptFeeNote, receiptMoney, type ReceiptFeeSummary } from '../utils/receipt';
 import { resolveProductImageFromList } from '../utils/imageHelpers';
 import { trackShoppingEvent } from '../lib/shoppingAnalytics';
 
@@ -40,6 +40,7 @@ interface Order {
   order_number: string;
   total_amount: number;
   total_charged?: number | null;
+  tax_amount?: number | null;
   currency?: string;
   status: string;
   payment_status?: string | null;
@@ -77,7 +78,7 @@ interface Order {
     name?: string | null;
     email?: string | null;
   } | null;
-  fee_summary?: {affiliate_earnings: number; seller_earnings: number; applied_affiliate_commission_total: number; influencer_earnings: number; beezio_fee_gross: number; beezio_retained_total: number; paypal_fee_estimate: number; tax_amount: number};
+  fee_summary?: ReceiptFeeSummary;
   items: OrderItem[];
   customer_review?: CustomerReviewOrder;
 }
@@ -116,6 +117,8 @@ export default function OrderConfirmationPage() {
     'Customer';
   const shippingCityStateZip = [shippingAddress?.city, shippingAddress?.state, shippingAddress?.zip].filter(Boolean).join(', ').replace(/, ([^,]+)$/, ' $1');
   const orderTotal = Number(order?.total_charged ?? order?.total_amount ?? 0) || 0;
+  const taxAmount = order?.tax_amount ?? order?.fee_summary?.tax_amount;
+  const feeBreakdown = order?.fee_summary ? receiptFeeBreakdown(order.fee_summary) : null;
   const sellerName = String(order?.seller?.name || '').trim() || 'Seller';
   const sellerEmail = String(order?.seller?.email || '').trim() || '';
   const buyerEmail = String(order?.buyer?.email || order?.billing_email || '').trim();
@@ -215,10 +218,13 @@ export default function OrderConfirmationPage() {
       paymentProvider: order.payment_provider,
       checkoutTest: order.checkout_test,
       totalAmount: orderTotal,
+      taxAmount,
+      feeSummary: order.fee_summary,
       items: order.items.map((item) => ({
         title: item.title,
         quantity: item.quantity,
         price: item.price,
+        lineTotal: item.line_total,
       })),
     });
   };
@@ -322,7 +328,7 @@ export default function OrderConfirmationPage() {
                         <div className="text-right">
                           <p className="text-sm text-gray-500">Item price paid</p>
                           <p className="text-lg font-semibold text-gray-900">${Number(item.price || 0).toFixed(2)}</p>
-                          <p className="mt-1 text-sm text-gray-600">Line total ${Number(item.line_total || item.price * item.quantity || 0).toFixed(2)}</p>
+                          <p className="mt-1 text-sm text-gray-600">Line total ${Number(item.line_total ?? item.price * item.quantity).toFixed(2)}</p>
                         </div>
                       </div>
                     </div>
@@ -345,6 +351,9 @@ export default function OrderConfirmationPage() {
 
             {/* Total */}
             <div className="border-t-2 border-gray-200 pt-4">
+              {taxAmount != null && <div className="mb-2 flex justify-between text-sm text-gray-700">
+                <span>Sales tax</span><span>{receiptMoney(taxAmount)}</span>
+              </div>}
               <div className="flex justify-between items-center">
                 <span className="text-lg font-bold text-gray-900">Total Paid</span>
                 <span className="text-2xl font-bold text-amber-600">${orderTotal.toFixed(2)}</span>
@@ -352,20 +361,15 @@ export default function OrderConfirmationPage() {
             </div>
           </div>
 
-          {order.fee_summary && <details className="mt-6 rounded-lg border border-gray-200 p-4 text-gray-900">
+          {feeBreakdown && <details className="mt-6 rounded-lg border border-gray-200 p-4 text-gray-900">
             <summary className="cursor-pointer font-semibold">Business payment breakdown</summary>
-            <p className="mt-2 text-xs text-gray-500">Visible to authorized business participants only. Processing is the recorded estimate.</p>
+            <p className="mt-2 text-xs text-gray-500">{receiptFeeNote}</p>
             <dl className="mt-3 space-y-2 text-sm">
-              {[
-                ['Seller earnings (including any self-sale commission)', order.fee_summary.seller_earnings],
-                ['Affiliate payout', order.fee_summary.affiliate_earnings],
-                ['Referral payouts', order.fee_summary.influencer_earnings],
-                ['Payment processing', order.fee_summary.paypal_fee_estimate],
-                ['Beezio retained (fees and reserves)', order.fee_summary.beezio_retained_total],
-                ['Tax', order.fee_summary.tax_amount],
-              ].map(([label, amount]) => <div key={String(label)} className="flex justify-between gap-3"><dt>{label}</dt><dd>${Number(amount || 0).toFixed(2)}</dd></div>)}
+              {feeBreakdown.rows.map(([label, amount]) => <div key={label} className="flex justify-between gap-3">
+                <dt>{label}</dt><dd>{receiptMoney(amount)}</dd>
+              </div>)}
             </dl>
-            <p className="mt-3 text-xs text-gray-600">Platform fee included in Beezio retained: ${Number(order.fee_summary.beezio_fee_gross || 0).toFixed(2)}.</p>
+            <p className="mt-3 text-xs text-gray-600">{feeBreakdown.platformFeeNote}</p>
           </details>}
 
           {/* Shipping Address */}

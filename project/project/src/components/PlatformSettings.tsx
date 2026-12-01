@@ -46,7 +46,7 @@ export default function PlatformSettings() {
     <section className={section}>
       <h2 className="text-lg font-semibold">Payouts and advertising</h2>
       <p>{formatCurrency(MARKETPLACE_MINIMUM_PAYOUT_USD)} eligible minimum per role. Earnings have a {MARKETPLACE_PAYOUT_HOLD_DAYS}-day hold. PayPal paydays are the 15th and last day of each month. Beezio covers the payout transfer fee.</p>
-      <p><Link className="underline" to="/admin/payouts">Payout queue</Link> · <Link className="underline" to="/admin/promotions">Daily deal and featured placement rates</Link></p>
+      <p><Link className="underline" to="/admin/payouts">Payout queue</Link> · <Link className="underline" to="/admin/promotions">Daily deal and featured placement rates</Link> · <Link className="underline" to="/admin/business-launch#premium-proposal">Premium proposal</Link></p>
     </section>
   </main>;
 }

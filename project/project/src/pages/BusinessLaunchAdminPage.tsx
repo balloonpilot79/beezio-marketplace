@@ -70,6 +70,11 @@ export default function BusinessLaunchAdminPage() {
         <Link className="bz-text-link" to="/admin/platform">Back to administration</Link>
         <h1 className="mt-3 text-3xl font-bold">Business launch controls</h1>
       </header>
+      <section id="premium-proposal" className="space-y-2 rounded-xl border bg-white p-4" aria-labelledby="premium-proposal-heading">
+        <h2 id="premium-proposal-heading" className="text-xl font-semibold">$4.99 premium proposal</h2>
+        <p>No approved billing interval. Premium billing is disabled.</p>
+        <p className="text-sm"><Link className="underline" to="/admin/promotions">Daily deal and featured placement rates and launch waivers</Link></p>
+      </section>
       {error && <p role="alert" className="text-red-800">{error}</p>}
       {notice && <p role="status" className="text-emerald-800">{notice}</p>}
       {controls && (
@@ -115,7 +120,6 @@ export default function BusinessLaunchAdminPage() {
           <section className="rounded-xl border bg-white p-4">
             <h2 className="text-xl font-semibold">Future premium features</h2>
             <p className="my-2 text-sm text-slate-600">Prepare proposed pricing and mark features ready for rollout. Premium billing is disabled.</p>
-            <p className="my-2 text-sm"><Link className="underline" to="/admin/promotions">Daily deal and featured placement rates and launch waivers</Link></p>
             <label className="grid max-w-sm gap-1 text-sm font-semibold">Feature
               <select className={input} value={feature} onChange={event => setFeature(event.target.value as PremiumFeature)}>
                 {Object.entries(PREMIUM_FEATURES).map(([key, name]) => <option value={key} key={key}>{name}</option>)}
