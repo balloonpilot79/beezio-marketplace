@@ -1,3 +1,4 @@
+import { LocalPromotions } from './BusinessPromotions';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
@@ -15,6 +16,7 @@ const servicesEnabled = import.meta.env.VITE_BEEZIO_SERVICE_BOOKINGS === 'true';
 
 export default function HomeLocalOffers({ location }: { location: DirectoryLocation | null }) {
   const zip = location?.zip;
+  const [hasBusinessDeals,setHasBusinessDeals]=useState(false);
   const [local, setLocal] = useState<{ zip: string; restaurants: LocalOffer[]; services: LocalOffer[] }>();
   const [now] = useState(Date.now);
   const { offers } = useMarketplaceOffers('direct-deals');
@@ -54,7 +56,8 @@ export default function HomeLocalOffers({ location }: { location: DirectoryLocat
         <h2>{section.title}</h2>
         <Link className="hm-all-link" to={section.href}>See more</Link>
       </div>
-      {section.offers.length === 0 && (
+      {section.href==='/deals' && <LocalPromotions location={location} kindOnly="daily_deal" embedded onAvailability={setHasBusinessDeals}/>}
+      {section.offers.length === 0 && !hasBusinessDeals && (
         <p className="py-4 text-sm">No active deals in your area right now. Check back for new offers from independent businesses.</p>
       )}
       <div className="hm-spotlight-grid">
