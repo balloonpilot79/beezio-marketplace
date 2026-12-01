@@ -4,7 +4,7 @@ import { getCombinedShippingPolicy } from '../../shared/combinedShipping';
 import { getProductShipping, getProductShippingTiming } from '../../shared/productShipping';
 import { isPublicStoreProduct, isPublicAffiliateProduct } from '../../shared/publicProductVisibility';
 import type { Handler } from '@netlify/functions';
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type PostgrestError } from '@supabase/supabase-js';
 import { buildStoreInsuranceListings } from './_lib/storeInsurance';
 import { applyStorefrontProductPricing } from '../../shared/productPricing';
 import { resolveHouseBrandIdentity } from '../../shared/houseBrandIdentity';
@@ -299,7 +299,15 @@ const handler: Handler = async (event) => {
       .eq('is_active', true)
       .order('display_order', { ascending: true });
 
-    const orderLookup = await readStorefrontPages((first, last) => {
+    type ProductPlacement = {
+      product_id: string;
+      position?: number;
+      display_order?: number;
+      placement_source?: string;
+      source_owner_id?: string;
+      is_featured?: boolean;
+    };
+    const orderLookup = await readStorefrontPages<ProductPlacement, PostgrestError>(async (first, last) => {
       const orderQuery = brandStorefront?.id
         ? supabaseAdmin
             .from('storefront_products')
@@ -311,7 +319,7 @@ const handler: Handler = async (event) => {
             .in('seller_id', sellerAliases);
       return orderQuery.order('id').range(first, last);
     });
-    const orderData = (orderLookup.data || []).map((row: any) => ({
+    const orderData = (orderLookup.data || []).map(row => ({
       ...row,
       display_order: row.display_order ?? row.position ?? 999,
       is_featured: Boolean(row.is_featured),
@@ -533,6 +541,9 @@ const handler: Handler = async (event) => {
       console.warn('[public-store-get] placements lookup error (non-fatal):', (placementsError as any)?.message || String(placementsError));
     }
 
+    const affiliatePlacementIds = new Set(orderData
+      .filter(row => row.placement_source === 'affiliate')
+      .map(row => row.product_id));
     const ownProductIds = Array.from(productsById.values())
       .filter(product => sellerAliases.includes(String(product.seller_id)) &&
         !affiliatePlacementIds.has(product.id))
