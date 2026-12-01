@@ -23,6 +23,7 @@ import { getNormalizedAccountRoles, hasBusinessAccountAccess, isBuyerOnlyAccount
 const ContactSupport = lazy(() => import('./pages/ContactSupport'));
 const UniversalInbox = lazy(() => import('./components/UniversalInbox'));
 const BusinessPromotions = lazy(() => import('./components/BusinessPromotions'));
+const AdminPromotionRates = lazy(() => import('./components/AdminPromotionRates'));
 const ManageMenu = lazy(() => import('./components/BusinessMenu'));
 const EventsPage = lazy(() => import('./components/BusinessEvents').then(m => ({default:m.EventsPage})));
 const ManageEventsPage = lazy(() => import('./components/BusinessEvents').then(m => ({default:m.ManageEventsPage})));
@@ -891,7 +892,8 @@ const AppWorking: React.FC = () => {
                     <Route path="/admin/users" element={<AdminRoute><AdminUsersPage /></AdminRoute>} />
                     <Route path="/admin/recruiting" element={<AdminRoute><AdminRecruitingAgentsPage /></AdminRoute>} />
                     <Route path="/admin/business-launch" element={<AdminRoute><BusinessLaunchAdminPage /></AdminRoute>} />
-                    <Route path="/admin/settings" element={<AdminRoute><PlatformSettings /></AdminRoute>} />
+                    <Route path="/admin/promotions" element={<AdminRoute><AdminPromotionRates /></AdminRoute>} />
+<Route path="/admin/settings" element={<AdminRoute><PlatformSettings /></AdminRoute>} />
                     <Route path="/admin/messaging-smoke" element={<AdminRoute><MessagingSmokeTestPage /></AdminRoute>} />
                     <Route path="/support/ops" element={<SupportRoute><SupportOperationsPage /></SupportRoute>} />
                     <Route path="/support" element={<ContactSupport />} />
