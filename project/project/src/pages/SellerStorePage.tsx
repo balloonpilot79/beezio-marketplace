@@ -1,3 +1,4 @@
+import { PublicBusinessMenu } from '../components/BusinessMenu';
 import FollowBusinessButton from '../components/FollowBusinessButton';
 import { readBusinessDirectoryListing } from '../../shared/businessDirectoryListing';
 import { useSearchHead } from '../hooks/useSearchHead';
@@ -1435,6 +1436,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
         {/* Store Customization Panel intentionally hidden on storefront */}
       </div>
 
+      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8"><PublicBusinessMenu ownerId={String(seller?.user_id || resolvedSellerId)} /></div>
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">{!hasCustomSectionOrder && renderStorefrontSection('about')}</div>
       <footer id="policies" className="border-t border-slate-200 bg-white/95">
         <div className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
