@@ -12,8 +12,9 @@ export default function BusinessActivityCards({ rows, stores = [], onStore = fal
       {rows.map(row => {
         const store = byOwner.get(row.owner_user_id);
         const image = publicActivityPhoto(row.image_url) || store?.cover || store?.image;
-        return (
-          <article key={row.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900">
+        const storePath = !onStore ? store?.storePath : undefined;
+        const cardContent = (
+          <>
             {image && <img src={image} alt="" loading="lazy" decoding="async" className="aspect-[16/9] w-full object-cover" />}
             <div className="space-y-2 p-4">
               {store && <p className="text-sm font-semibold text-slate-600">{store.name}</p>}
@@ -21,11 +22,22 @@ export default function BusinessActivityCards({ rows, stores = [], onStore = fal
               {events && <p className="text-sm"><time dateTime={row.starts_at}>{new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(row.starts_at))}</time></p>}
               <p className="text-sm text-slate-600">{[row.venue, [row.city, row.state].filter(Boolean).join(', ')].filter(Boolean).join(' · ')}</p>
               {row.description && <p className="whitespace-pre-line break-words text-sm">{row.description}</p>}
-              <div className="flex flex-wrap gap-3 text-sm font-semibold">
-                {row.product_id && <Link className="underline" to={`/product/${row.product_id}`}>Shop this offer</Link>}
-                {!onStore && store?.storePath && <Link className="underline" to={store.storePath}>Visit business</Link>}
-              </div>
+              {storePath && <span className="inline-block text-sm font-semibold underline">Visit business</span>}
             </div>
+          </>
+        );
+        return (
+          <article key={row.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900">
+            {storePath ? (
+              <Link to={storePath} aria-label={`${row.title} at ${store?.name}`}
+                className="block hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-600">
+                {cardContent}
+              </Link>
+            ) : cardContent}
+            {row.product_id && (
+              <Link className="inline-block px-4 pb-4 text-sm font-semibold underline"
+                to={`/product/${row.product_id}`}>Shop this offer</Link>
+            )}
           </article>
         );
       })}
