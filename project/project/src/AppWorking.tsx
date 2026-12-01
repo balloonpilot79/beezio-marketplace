@@ -22,6 +22,7 @@ import { getNormalizedAccountRoles, hasBusinessAccountAccess, isBuyerOnlyAccount
 
 const ContactSupport = lazy(() => import('./pages/ContactSupport'));
 const UniversalInbox = lazy(() => import('./components/UniversalInbox'));
+const ManageMenu = lazy(() => import('./components/BusinessMenu'));
 const EventsPage = lazy(() => import('./components/BusinessEvents').then(m => ({default:m.EventsPage})));
 const ManageEventsPage = lazy(() => import('./components/BusinessEvents').then(m => ({default:m.ManageEventsPage})));
 const HomePageBZO = lazy(() => import('./pages/HomePageBZO'));
@@ -755,6 +756,7 @@ const AppWorking: React.FC = () => {
                     <Route path="/" element={<HomePageBZO />} />
                     <Route path="/home" element={<HomePageBZO />} />
 <Route path="/events" element={<EventsPage />} />
+<Route path="/business/menu" element={<BusinessRoute><ManageMenu /></BusinessRoute>} />
 <Route path="/business/events" element={<BusinessRoute><ManageEventsPage /></BusinessRoute>} />
                     <Route path="/revolutionary" element={<Navigate to="/how-it-works" replace />} />
                     <Route path="/marketplace" element={<MarketplacePage />} />
