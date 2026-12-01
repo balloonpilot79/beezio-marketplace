@@ -57,6 +57,7 @@ interface StoreSettings {
     show_policies?: boolean;
     storefront_sections?: string[];
     business_directory?: BusinessDirectoryListing;
+    business_gallery?: string[];
   };
   color_scheme?: {
     primary?: string;
@@ -925,7 +926,7 @@ const StoreCustomization: React.FC<{ userId: string; role: 'seller' | 'affiliate
                 </div>
                 <div className="space-y-6">
                   <ImageUploader
-                    label="Store Banner Image"
+                    label="Business cover photo (also shown in directory)"
                     currentImageUrl={storeSettings.store_banner}
                     onImageUpload={(url) => handleInputChange('store_banner', url)}
                     bucketName="store-banners"
@@ -950,6 +951,7 @@ const StoreCustomization: React.FC<{ userId: string; role: 'seller' | 'affiliate
                   />
                 </div>
 
+                {allowBusinessDirectory && <div className="mt-6 space-y-3"><h4 className="font-bold">Business photo gallery</h4><p className="text-sm">Show your food, shop, products or completed work on your directory listing.</p><div className="grid gap-3 sm:grid-cols-2">{[0,1,2,3].map(i=><ImageUploader key={i} label={'Business photo '+(i+1)} currentImageUrl={storeSettings.layout_config?.business_gallery?.[i]} onImageUpload={url=>{const photos=[...(storeSettings.layout_config?.business_gallery||[])];photos[i]=url;handleLayoutChange('business_gallery',photos)}} bucketName="store-banners" folderPath={`${user?.id||userId}/gallery/${i}`} aspectRatio="banner"/>)}</div></div>}
                 <div className="mt-6 grid gap-4 md:grid-cols-2">
                   <div>
                     <label className="mb-2 block text-sm font-semibold text-stone-700">Theme</label>
