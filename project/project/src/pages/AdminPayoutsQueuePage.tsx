@@ -3434,10 +3434,10 @@ export default function AdminPayoutsQueuePage() {
           <div>
             <div className="text-sm text-gray-600">PayPal Checkout Environment</div>
             <div className="text-lg font-semibold text-gray-900">
-              {paypalConfigLoading ? 'Loading...' : paypalConfig?.env === 'live' ? 'Live' : 'Sandbox'}
+              {paypalConfigLoading ? 'Loading...' : paypalConfig?.env === 'live' ? 'Live' : paypalConfig?.env === 'sandbox' ? 'Sandbox' : 'Unknown'}
             </div>
             <div className="text-xs text-gray-600 mt-1">
-              Client ID: {paypalConfig?.configured?.clientId ? 'set' : 'missing'} | Secret: {paypalConfig?.configured?.clientSecret ? 'set' : 'missing'}
+              Client ID: {paypalConfig?.configured ? (paypalConfig.configured.clientId ? 'set' : 'missing') : 'unknown'} | Secret: {paypalConfig?.configured ? (paypalConfig.configured.clientSecret ? 'set' : 'missing') : 'unknown'}
             </div>
           </div>
           <div className="flex items-center gap-2">

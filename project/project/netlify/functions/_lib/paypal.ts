@@ -26,10 +26,11 @@ export async function getPayPalEnv(): Promise<PayPalEnv> {
   const now = Date.now();
   if (cachedEnv && cachedEnv.expiresAt > now) return cachedEnv.value;
 
+  const configuredEnv = String(process.env.PAYPAL_ENV || '').trim().toLowerCase();
+  if (configuredEnv === 'live' || configuredEnv === 'sandbox') return configuredEnv;
+  if (process.env.CONTEXT === 'production') return 'live';
   const envFromDb = await readPayPalEnvOverride();
-  const env =
-    envFromDb ||
-    (String(process.env.PAYPAL_ENV || 'sandbox').trim().toLowerCase() === 'live' ? 'live' : 'sandbox');
+  const env = envFromDb || 'sandbox';
   cachedEnv = { value: env, expiresAt: now + 60_000 };
   return env;
 }
