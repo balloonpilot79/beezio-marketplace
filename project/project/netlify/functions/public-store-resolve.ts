@@ -24,7 +24,7 @@ function json(statusCode: number, body: unknown) {
     headers: {
       'Content-Type': 'application/json',
       // Keep this endpoint safe to call from browsers.
-      'Cache-Control': 'public, max-age=60, s-maxage=600, stale-while-revalidate=86400',
+      'Cache-Control': statusCode === 200 ? 'public, max-age=60, s-maxage=300' : 'no-store',
     },
     body: JSON.stringify(body),
   };
@@ -38,6 +38,11 @@ function requireEnv(name: string, fallbacks: string[] = []): string {
   }
   throw new Error(`Missing ${name}${fallbacks.length ? ` (or ${fallbacks.join(', ')})` : ''}`);
 }
+
+const preview = (name: unknown, description: unknown) => ({
+  store_name: String(name || '').replace(/<[^>]*>/g, '').trim().slice(0, 140),
+  store_description: String(description || '').replace(/<[^>]*>/g, '').trim().slice(0, 240),
+});
 
 const handler: Handler = async (event) => {
   try {
@@ -53,10 +58,10 @@ const handler: Handler = async (event) => {
     const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey);
 
     const [brandStorefrontRes, sellerSettingsRes, profileRowsRes, affiliateSettingsRes] = await Promise.all([
-      supabaseAdmin.from('storefronts').select('id, owner_id, type, slug, updated_at').eq('slug', slug).eq('is_active', true).limit(10),
-      supabaseAdmin.from('store_settings').select('seller_id, subdomain, updated_at').eq('subdomain', slug).limit(10),
-      supabaseAdmin.from('profiles').select('id, role, primary_role, subdomain, updated_at').eq('subdomain', slug).limit(10),
-      supabaseAdmin.from('affiliate_store_settings').select('affiliate_id, subdomain, updated_at').eq('subdomain', slug).limit(10),
+      supabaseAdmin.from('storefronts').select('id, owner_id, type, slug, name, description, updated_at').eq('slug', slug).eq('is_active', true).limit(10),
+      supabaseAdmin.from('store_settings').select('seller_id, subdomain, store_name, store_description, updated_at').eq('subdomain', slug).limit(10),
+      supabaseAdmin.from('profiles').select('id, role, primary_role, subdomain, full_name, bio, updated_at').eq('subdomain', slug).limit(10),
+      supabaseAdmin.from('affiliate_store_settings').select('affiliate_id, subdomain, store_name, store_description, updated_at').eq('subdomain', slug).limit(10),
     ]);
 
     const brandStorefrontRows = Array.isArray(brandStorefrontRes.data) ? brandStorefrontRes.data : [];
@@ -78,6 +83,7 @@ const handler: Handler = async (event) => {
         store_type: 'seller',
         store_id: String(latestBrandStorefront.owner_id).trim(),
         storefront_id: String(latestBrandStorefront.id).trim(),
+        ...preview(latestBrandStorefront.name, latestBrandStorefront.description),
       };
       setCache(cacheKey, body, 5 * 60_000);
       return json(200, body);
@@ -95,17 +101,22 @@ const handler: Handler = async (event) => {
     const sellerId = String((latestSellerSettings as any)?.seller_id || (latestSellerProfile as any)?.id || '').trim();
     const affiliateId = String((latestAffiliateSettings as any)?.affiliate_id || (latestAffiliateProfile as any)?.id || '').trim();
 
+    const sellerPreview = preview(latestSellerSettings?.store_name || latestSellerProfile?.full_name,
+      latestSellerSettings?.store_description || latestSellerProfile?.bio);
+    const affiliatePreview = preview(latestAffiliateSettings?.store_name || latestAffiliateProfile?.full_name,
+      latestAffiliateSettings?.store_description || latestAffiliateProfile?.bio);
+
     // A single Beezio account can have both seller and affiliate store settings with
     // the same slug. The seller storefront payload now merges affiliate-selected
     // products too, so shared slugs should prefer the seller storefront shell.
     if (sellerId && affiliateId) {
-      const body = { ok: true, store_type: 'seller', store_id: sellerId };
+      const body = { ok: true, store_type: 'seller', store_id: sellerId, ...sellerPreview };
       setCache(cacheKey, body, 60_000);
       return json(200, body);
     }
 
     if (sellerId) {
-      const body = { ok: true, store_type: 'seller', store_id: sellerId };
+      const body = { ok: true, store_type: 'seller', store_id: sellerId, ...sellerPreview };
       setCache(cacheKey, body, 5 * 60_000);
       return json(200, body);
     }
@@ -113,7 +124,7 @@ const handler: Handler = async (event) => {
     if (affiliateId) {
       // Legacy affiliate-only URLs now render the SAME member store,
       // with the member's own products and affiliate selections together.
-      const body = { ok: true, store_type: 'seller', store_id: affiliateId };
+      const body = { ok: true, store_type: 'seller', store_id: affiliateId, ...affiliatePreview };
       setCache(cacheKey, body, 5 * 60_000);
       return json(200, body);
     }

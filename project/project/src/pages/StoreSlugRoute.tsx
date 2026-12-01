@@ -1,5 +1,7 @@
 import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import StorefrontLoading from '../components/storefront/StorefrontLoading';
+import { requestPublicStore } from '../lib/publicStoreRequest';
 import { trackBusinessDirectoryEvent } from '../lib/businessDirectoryAnalytics';
 import { supabase } from '../lib/supabase';
 import { getStoreSlugLookupCandidates, normalizeStoreSlug } from '../utils/normalizeStoreSlug';
@@ -21,8 +23,10 @@ const StoreSlugRoute: React.FC<StoreSlugRouteProps> = ({ mode = 'store' }) => {
   const [storeType, setStoreType] = useState<'seller' | 'affiliate' | null>(null);
   const [storeId, setStoreId] = useState<string | null>(null);
   const [resolvedSlug, setResolvedSlug] = useState('');
+  const [preview, setPreview] = useState<{ slug: string; name?: string; description?: string }>();
   const [loadError, setLoadError] = useState<string | null>(null);
   const [timeoutRetryCount, setTimeoutRetryCount] = useState(0);
+  const [manualRetry, setManualRetry] = useState(0);
 
   const isUuid = (value: string | undefined | null) =>
     Boolean(String(value || '').match(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i));
@@ -64,20 +68,20 @@ const StoreSlugRoute: React.FC<StoreSlugRouteProps> = ({ mode = 'store' }) => {
     }
   };
 
-  const resolveViaPublicApi = async (cleanSlug: string): Promise<'resolved' | 'not-found' | 'unavailable'> => {
+  const resolveViaPublicApi = async (cleanSlug: string, stillCurrent: () => boolean): Promise<'resolved' | 'not-found' | 'unavailable'> => {
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 5000);
+    const timeout = window.setTimeout(() => controller.abort(), 7500);
     try {
-      const resp = await fetch(`/api/public/store/resolve?slug=${encodeURIComponent(cleanSlug)}&_ts=${Date.now()}`, {
+      const resp = await fetch(`/api/public/store/resolve?slug=${encodeURIComponent(cleanSlug)}`, {
         signal: controller.signal,
-        cache: 'no-store',
       });
       if (resp.status === 404) return 'not-found';
       if (!resp.ok) return 'unavailable';
       const payload: any = await resp.json().catch(() => ({}));
       const resolvedType = String(payload?.store_type || '').trim();
       const resolvedId = String(payload?.store_id || '').trim();
-      if ((resolvedType === 'seller' || resolvedType === 'affiliate') && resolvedId) {
+      if (stillCurrent() && (resolvedType === 'seller' || resolvedType === 'affiliate') && resolvedId) {
+        setPreview({ slug: cleanSlug, name: payload.store_name || undefined, description: payload.store_description || undefined });
         setStoreType(resolvedType);
         setStoreId(resolvedId);
         setResolvedSlug(cleanSlug);
@@ -140,13 +144,16 @@ const StoreSlugRoute: React.FC<StoreSlugRouteProps> = ({ mode = 'store' }) => {
       return;
     }
 
+    let active = true;
     const loadStore = async () => {
       try {
         setLoading(true);
         setLoadError(null);
         const cleanSlug = normalizeStoreSlug(storeSlug);
 
-        const publicResolution = await resolveViaPublicApi(cleanSlug);
+        if (mode === 'store' && cleanSlug) void requestPublicStore(cleanSlug);
+        const publicResolution = await resolveViaPublicApi(cleanSlug, () => active);
+        if (!active) return;
         if (publicResolution === 'resolved') {
           return;
         }
@@ -176,7 +183,7 @@ const StoreSlugRoute: React.FC<StoreSlugRouteProps> = ({ mode = 'store' }) => {
               .maybeSingle(),
           ]);
 
-          const sellerRole = String((sellerProfile as any)?.primary_role || (sellerProfile as any)?.role || '').trim().toLowerCase();
+          if (!active) return;
           const affiliateRole = String((affiliateProfile as any)?.primary_role || (affiliateProfile as any)?.role || '').trim().toLowerCase();
 
           if (affiliateSettings?.affiliate_id || affiliateRole === 'affiliate') {
@@ -211,6 +218,7 @@ const StoreSlugRoute: React.FC<StoreSlugRouteProps> = ({ mode = 'store' }) => {
             5000,
             'Brand storefront slug lookup'
           );
+          if (!active) return;
           if (!isIgnorableLookupError(brandStorefrontError)) {
             console.warn('[StoreSlugRoute] Brand storefront slug lookup error (non-fatal):', brandStorefrontError);
           }
@@ -228,8 +236,10 @@ const StoreSlugRoute: React.FC<StoreSlugRouteProps> = ({ mode = 'store' }) => {
 
         let { sellerMatch, affiliateMatch, sellerError, affiliateError } = await loadSlugMatches(cleanSlug, true);
 
+        if (!active) return;
         if ((!sellerMatch && isTimeoutError(sellerError)) || (!affiliateMatch && isTimeoutError(affiliateError))) {
           const retried = await loadSlugMatches(cleanSlug, false);
+          if (!active) return;
           sellerMatch = retried.sellerMatch || sellerMatch;
           affiliateMatch = retried.affiliateMatch || affiliateMatch;
           sellerError = retried.sellerError;
@@ -244,6 +254,7 @@ const StoreSlugRoute: React.FC<StoreSlugRouteProps> = ({ mode = 'store' }) => {
         }
 
         const matchedStore = await chooseStoreForSharedSlug(sellerMatch?.seller_id, affiliateMatch?.affiliate_id);
+        if (!active) return;
         if (matchedStore) {
           setStoreType(matchedStore.type);
           setStoreId(matchedStore.id);
@@ -264,6 +275,7 @@ const StoreSlugRoute: React.FC<StoreSlugRouteProps> = ({ mode = 'store' }) => {
             5000,
             'Profile slug lookup'
           );
+          if (!active) return;
           if (!isIgnorableLookupError(profileSlugError)) {
             console.warn('[StoreSlugRoute] Profile slug lookup error (non-fatal):', profileSlugError);
           }
@@ -279,10 +291,12 @@ const StoreSlugRoute: React.FC<StoreSlugRouteProps> = ({ mode = 'store' }) => {
           // ignore
         }
 
+        if (!active) return;
         setStoreType(null);
         setStoreId(null);
         setLoading(false);
       } catch (error) {
+        if (!active) return;
         console.error('[StoreSlugRoute] Unexpected error:', error);
         setLoadError('We could not load this store yet. Please try again.');
         setStoreType(null);
@@ -292,7 +306,8 @@ const StoreSlugRoute: React.FC<StoreSlugRouteProps> = ({ mode = 'store' }) => {
     };
 
     void loadStore();
-  }, [storeSlug, timeoutRetryCount]);
+    return () => { active = false; };
+  }, [storeSlug, timeoutRetryCount, mode, manualRetry]);
 
   useEffect(() => {
     if (!loading) return;
@@ -310,16 +325,8 @@ const StoreSlugRoute: React.FC<StoreSlugRouteProps> = ({ mode = 'store' }) => {
     return () => clearTimeout(timeout);
   }, [loading, timeoutRetryCount]);
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-slate-800 mx-auto"></div>
-          <p className="mt-4 text-lg font-medium text-gray-600">Loading store...</p>
-        </div>
-      </div>
-    );
-  }
+  const storePreview = preview?.slug === normalizedSlug ? preview : undefined;
+  if (loading) return <StorefrontLoading name={storePreview?.name} description={storePreview?.description} />;
 
   if (loadError) {
     return (
@@ -333,6 +340,7 @@ const StoreSlugRoute: React.FC<StoreSlugRouteProps> = ({ mode = 'store' }) => {
               setLoadError(null);
               setLoading(true);
               setTimeoutRetryCount(0);
+              setManualRetry(attempt => attempt + 1);
             }}
             className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-900 text-white"
           >
@@ -358,17 +366,17 @@ const StoreSlugRoute: React.FC<StoreSlugRouteProps> = ({ mode = 'store' }) => {
 
   if (storeType === 'seller') {
     return (
-      <Suspense fallback={<div role="status" className="grid min-h-64 place-items-center bg-slate-50 text-slate-700">Loading storefront…</div>}>
+      <Suspense fallback={<StorefrontLoading name={storePreview?.name} description={storePreview?.description} />}>
         {mode === 'about'
           ? <SellerAboutPage sellerId={storeId} storeSlug={displaySlug} />
-          : <SellerStorePage sellerId={storeId} storeSlug={displaySlug} />}
+          : <SellerStorePage key={displaySlug} sellerId={storeId} storeSlug={displaySlug} preview={storePreview} />}
       </Suspense>
     );
   }
 
   if (storeType === 'affiliate') {
     return (
-      <Suspense fallback={<div role="status" className="grid min-h-64 place-items-center bg-slate-50 text-slate-700">Loading storefront…</div>}>
+      <Suspense fallback={<StorefrontLoading name={storePreview?.name} description={storePreview?.description} />}>
         {mode === 'about'
           ? <AffiliateAboutPage affiliateId={storeId} storeSlug={displaySlug} />
           : <AffiliateStorePage affiliateId={storeId} storeSlug={displaySlug} />}

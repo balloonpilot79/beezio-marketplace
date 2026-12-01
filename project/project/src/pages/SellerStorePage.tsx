@@ -1,3 +1,5 @@
+import StorefrontLoading from '../components/storefront/StorefrontLoading';
+import { requestPublicStore } from '../lib/publicStoreRequest';
 import { PublicBusinessMenu } from '../components/BusinessMenu';
 import StoreLocalActivity from '../components/StoreLocalActivity';
 import FollowBusinessButton from '../components/FollowBusinessButton';
@@ -31,6 +33,7 @@ interface SellerStorePageProps {
   sellerId?: string;
   isCustomDomain?: boolean;
   storeSlug?: string;
+  preview?: { name?: string; description?: string };
 }
 
 const safePublicUrl = (value: unknown) => {
@@ -44,7 +47,7 @@ const safePublicUrl = (value: unknown) => {
   }
 };
 
-const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerId, isCustomDomain = false, storeSlug }) => {
+const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerId, isCustomDomain = false, storeSlug, preview }) => {
   const { sellerId: paramSellerId } = useParams<{ sellerId: string }>();
   const sellerId = propSellerId || paramSellerId;
   const { user, profile } = useAuth();
@@ -272,50 +275,38 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
         // This avoids RLS misconfigurations preventing products from appearing on public store pages.
         // But: don't allow it to hang the entire page on cold starts / missing env.
         try {
-          const controller = new AbortController();
-          const timeout = window.setTimeout(() => controller.abort(), 4500);
-          try {
-            const publicStoreLookup = String(storeSlug || sellerId);
-            const resp = await fetch(`/api/public/store/get?store=${encodeURIComponent(publicStoreLookup)}`, {
-              signal: controller.signal,
-            });
-            if (resp.ok) {
-              const payload: any = await resp.json().catch(() => ({}));
-              if (payload?.ok && payload?.seller_id) {
-                const requestedBrandSlug = requestedStoreSlug;
-                const protectedBrandName = requestedBrandSlug === 'redtail'
-                  ? 'RedTail'
-                  : requestedBrandSlug === 'marebelle'
-                    ? 'MareBelle'
-                    : requestedBrandSlug === 'loving-nutrition'
-                      ? 'Loving Nutrition'
-                      : '';
-                const resolvedStorefrontSeller = payload.seller
-                  ? {
-                      ...payload.seller,
-                      full_name: protectedBrandName || payload.seller.full_name,
-                    }
-                  : null;
-                setCanonicalSellerId(String(payload.seller_id));
-                setCanonicalStorefrontId(payload.storefront_id ? String(payload.storefront_id) : null);
-                setSeller(resolvedStorefrontSeller);
-                setProducts(Array.isArray(payload.products) ? payload.products.filter(isPublicStoreProduct) : []);
-                setInsuranceListings(Array.isArray(payload.insurance_listings) ? payload.insurance_listings : []);
-                setCustomPages(Array.isArray(payload.custom_pages) ? payload.custom_pages : []);
-                setStoreCollections(Array.isArray(payload.collections) ? payload.collections : []);
-                setProductPlacements(Array.isArray(payload.product_placements) ? payload.product_placements : []);
-                setStoreStats(prev => ({
-                  ...prev,
-                  totalProducts: Array.isArray(payload.products) ? payload.products.length : 0,
-                  rating: Number(payload.review_summary?.average) || 0,
-                  reviewCount: Number(payload.review_summary?.count) || 0,
-                }));
-                setLoading(false);
-                return;
-              }
-            }
-          } finally {
-            window.clearTimeout(timeout);
+          const payload = await requestPublicStore(String(storeSlug || sellerId));
+          if (payload?.seller_id) {
+            const requestedBrandSlug = requestedStoreSlug;
+            const protectedBrandName = requestedBrandSlug === 'redtail'
+              ? 'RedTail'
+              : requestedBrandSlug === 'marebelle'
+                ? 'MareBelle'
+                : requestedBrandSlug === 'loving-nutrition'
+                  ? 'Loving Nutrition'
+                  : '';
+            const resolvedStorefrontSeller = payload.seller
+              ? {
+                  ...payload.seller,
+                  full_name: protectedBrandName || payload.seller.full_name,
+                }
+              : null;
+            setCanonicalSellerId(String(payload.seller_id));
+            setCanonicalStorefrontId(payload.storefront_id ? String(payload.storefront_id) : null);
+            setSeller(resolvedStorefrontSeller);
+            setProducts(Array.isArray(payload.products) ? payload.products.filter(isPublicStoreProduct) : []);
+            setInsuranceListings(Array.isArray(payload.insurance_listings) ? payload.insurance_listings : []);
+            setCustomPages(Array.isArray(payload.custom_pages) ? payload.custom_pages : []);
+            setStoreCollections(Array.isArray(payload.collections) ? payload.collections : []);
+            setProductPlacements(Array.isArray(payload.product_placements) ? payload.product_placements : []);
+            setStoreStats(prev => ({
+              ...prev,
+              totalProducts: Array.isArray(payload.products) ? payload.products.length : 0,
+              rating: Number(payload.review_summary?.average) || 0,
+              reviewCount: Number(payload.review_summary?.count) || 0,
+            }));
+            setLoading(false);
+            return;
           }
         } catch (e) {
           if (isProtectedBrandRequest) {
@@ -1104,22 +1095,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
     }
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-slate-50">
-        <div className="border-b border-slate-200 bg-white/95">
-          <div className="mx-auto max-w-[1440px] px-4 py-3 sm:px-6 lg:px-8 flex items-center justify-between">
-            <div className="flex items-center gap-2 text-slate-900 font-semibold">
-              Storefront
-            </div>
-          </div>
-        </div>
-        <div className="flex items-center justify-center py-20">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-amber-500"></div>
-        </div>
-      </div>
-    );
-  }
+  if (loading) return <StorefrontLoading name={preview?.name} description={preview?.description} />;
 
   if (loadError) {
     return (
