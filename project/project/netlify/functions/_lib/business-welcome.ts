@@ -1,39 +1,8 @@
 import { sendTransactionalEmail } from './email';
-import { SIGNUP_GUIDE_LAUNCHED_AT, signupWelcomeGuides, WELCOME_SUPPORT } from '../../../src/content/signupWelcome';
-import type { SignupGuideAudience } from '../../../src/content/signupWelcome';
+import { SIGNUP_GUIDE_LAUNCHED_AT, WELCOME_SUPPORT } from '../../../src/content/signupWelcome';
+import { buildWelcomeEmail } from '../../../src/content/signupWelcomeEmail';
 
-const SITE = 'https://beezio.co';
-
-const escapeHtml = (value: unknown) => String(value ?? '')
-  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
-
-function buildWelcomeEmail(name: string, audience: SignupGuideAudience) {
-  const guide = signupWelcomeGuides[audience];
-  const steps = guide.steps.map(step => `
-    <section style="margin:24px 0;padding-top:16px;border-top:1px solid #e5e7eb">
-      <h2 style="font-size:22px;line-height:1.3;margin:0 0 12px">${escapeHtml(step.heading)}</h2>
-      ${step.image ? `<img src="${SITE}/tutorial/business-v2/${step.image}" alt="Beezio example: ${escapeHtml(step.heading)}" width="592" style="display:block;width:100%;max-width:592px;height:auto;border:1px solid #e5e7eb;border-radius:8px">` : ''}
-      <ol style="padding-left:22px">${step.instructions.map(instruction => `<li style="margin:6px 0">${escapeHtml(instruction)}</li>`).join('')}</ol>
-      <p><a href="${SITE}${escapeHtml(step.path)}" style="color:#765400;font-weight:bold">${escapeHtml(step.action)}</a></p>
-    </section>`).join('');
-  return {
-    subject: guide.subject,
-    html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(guide.subject)}</title></head><body style="margin:0;background:#f4f4f4;color:#171717;font-family:Arial,sans-serif;line-height:1.6">
-    <div style="max-width:640px;margin:0 auto;background:white">
-      <header style="background:#ffcb05;padding:24px"><h1 style="margin:0;color:#101820">Welcome to Beezio!</h1></header>
-      <main style="padding:24px">
-        <p>Hi ${escapeHtml(name || 'there')},</p><p>${escapeHtml(guide.intro)}</p>
-        <p>Save this email so you can return to your welcome guide anytime.</p>
-        ${steps}
-        ${audience === 'business' ? `<p><a href="${SITE}/tutorial/business-v2/Beezio-Visual-Welcome-Guide.pdf">Download the illustrated Business Account guide (PDF)</a></p>` : ''}
-        <p><a href="${SITE}${guide.dashboard}" style="display:inline-block;background:#101820;color:#ffcb05;padding:12px 18px;border-radius:6px;text-decoration:none;font-weight:bold">Open your Beezio account</a></p>
-        <p>Need help? Email <a href="mailto:${WELCOME_SUPPORT}">${WELCOME_SUPPORT}</a>.</p>
-        <p>Jason Loving<br>Founder, Beezio</p>
-      </main>
-    </div></body></html>`,
-  };
-}
+const WELCOME_EMAIL_VERSION = 4;
 
 export const buildBusinessWelcomeEmail = (name: string) => buildWelcomeEmail(name, 'business');
 export const buildShopperWelcomeEmail = (name: string) => buildWelcomeEmail(name, 'shopper');
@@ -86,7 +55,7 @@ export async function sendBusinessWelcome(db: any, user: any): Promise<{ sent: b
       status: result.sent ? 'sent' : 'failed',
       sent_at: result.sent ? new Date().toISOString() : null,
       error_message: result.sent ? null : result.reason || 'delivery_failed',
-      email_data: { user_id: user.id, subject: template.subject, version: 3, audience,
+      email_data: { user_id: user.id, subject: template.subject, version: WELCOME_EMAIL_VERSION, audience,
         provider: 'resend', provider_id: result.providerId || null },
     });
     if (logged.error) console.warn('[business-welcome] email history failed', { userId: user.id });
@@ -97,7 +66,7 @@ export async function sendBusinessWelcome(db: any, user: any): Promise<{ sent: b
     const marked = await db.auth.admin.updateUserById(user.id, {
       app_metadata: {
         [sentMarker]: new Date().toISOString(),
-        [`${audience}_welcome_version`]: 3,
+        [`${audience}_welcome_version`]: WELCOME_EMAIL_VERSION,
         [`${audience}_welcome_provider_id`]: result.providerId,
       },
     });

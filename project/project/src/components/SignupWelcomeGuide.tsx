@@ -98,8 +98,6 @@ function GuideDialog({ accessToken, audience }: { accessToken: string; audience:
         {guide.steps.map(step => (
           <section key={step.heading} className="space-y-3 border-t border-slate-200 pt-5">
             <h2 className="text-xl font-bold">{step.heading}</h2>
-            {step.image && <img src={`/tutorial/business-v2/${step.image}`} alt={`Beezio example: ${step.heading}`}
-              loading="lazy" className="w-full rounded-lg border border-slate-200" />}
             <ol className="list-decimal space-y-2 pl-5">
               {step.instructions.map(instruction => <li key={instruction}>{instruction}</li>)}
             </ol>

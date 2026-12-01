@@ -1,3 +1,5 @@
+import { buildWelcomeEmail } from '../content/signupWelcomeEmail';
+
 type EmailType =
   | 'welcome'
   | 'password_reset'
@@ -28,22 +30,13 @@ const postTransactionalEmail = async (payload: {
 };
 
 export const sendWelcomeEmail = async (userId: string, email: string, name: string) => {
-  const safeName = String(name || email.split('@')[0] || 'there').trim();
-  const dashboardUrl = `${window.location.origin}/dashboard`;
+  const displayName = String(name || email.split('@')[0] || 'there').trim();
   return postTransactionalEmail({
     to: email,
     type: 'welcome',
     userId,
-    subject: `Welcome to Beezio, ${safeName}!`,
-    html: `
-      <div style="font-family:Arial,sans-serif;max-width:640px;margin:0 auto;padding:24px;">
-        <h2 style="margin:0 0 12px;">Welcome to Beezio, ${safeName}.</h2>
-        <p style="margin:0 0 12px;">Your account has been created. If your sign-up flow requires email confirmation, use the confirmation link we emailed you to activate the account.</p>
-        <p style="margin:0 0 12px;">Once confirmed, your buyer, seller, or affiliate dashboard will be ready.</p>
-        <p style="margin:18px 0 0;"><a href="${dashboardUrl}">Open Beezio dashboard</a></p>
-      </div>
-    `,
-    metadata: { name: safeName, dashboardUrl },
+    ...buildWelcomeEmail(displayName, 'shopper'),
+    metadata: { name: displayName, dashboardUrl: 'https://beezio.co/account' },
   });
 };
 

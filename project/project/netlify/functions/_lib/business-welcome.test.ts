@@ -45,8 +45,10 @@ describe('automatic business welcome tutorial', () => {
     expect(await sendBusinessWelcome(db, user)).toEqual({ sent: true });
     const payload = vi.mocked(sendTransactionalEmail).mock.calls[0][0];
     expect(payload).toMatchObject({ subject: signupWelcomeGuides.shopper.subject });
-    for (const step of signupWelcomeGuides.shopper.steps) expect(payload.html).toContain(step.heading);
-    expect(payload.html).not.toContain('Add a product');
+    for (const step of signupWelcomeGuides.shopper.steps) expect(payload.html).toContain(step.heading.replaceAll('&', '&amp;'));
+    expect(payload.html).toContain('Local, Statewide, and Nationwide');
+    expect(payload.html).toContain('Upcoming Events');
+    expect(payload.html).not.toContain('/affiliate/products');
     expect(await sendBusinessWelcome(db, user)).toEqual({ sent: false, reason: 'already_sent' });
     expect(sendTransactionalEmail).toHaveBeenCalledTimes(1);
   });
@@ -113,15 +115,17 @@ describe('automatic business welcome tutorial', () => {
     const { html } = buildBusinessWelcomeEmail('<img src=x onerror=alert(1)>');
     expect(html).not.toContain('<img src=x onerror=alert(1)>');
     expect(html).toContain('&lt;img');
-    for (const label of ['Customize My Store', 'Seller', 'Affiliate', 'Referral Program', 'Add to My Store', 'Financials', 'support@beezio.co']) expect(html).toContain(label);
+    for (const label of ['Customize My Store', 'Seller', 'Affiliate', 'Referral Program', 'Add to my store', 'Financials', 'support@beezio.co']) expect(html).toContain(label);
     const guide = signupWelcomeGuides.business;
     for (const step of guide.steps) {
       expect(html).toContain(step.heading);
       expect(html).toContain(`https://beezio.co${step.path}`);
     }
-    expect(html).toContain('Use all three roles together');
-    expect(html).toContain('the same webstore');
+    expect(html).toContain('Publish this business in the directory');
+    expect(html).toContain('https://beezio.co/affiliate/products');
+    expect(html).toContain('https://beezio.co/business/promotions');
     expect(html).toContain('View My Store');
-    expect(html).not.toContain('Stripe');
+    expect(html).not.toContain('/marketplace?view=business');
+    expect(html).not.toContain('/tutorial/business-v2/');
   });
 });
