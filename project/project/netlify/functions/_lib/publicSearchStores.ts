@@ -4,7 +4,7 @@ import { isPublicAffiliateProduct, isPublicStoreProduct } from '../../../shared/
 import { normalizeStoreSlug } from '../../../src/utils/normalizeStoreSlug';
 import { RESERVED_STORE_SLUGS } from '../../../src/utils/storeSlug';
 
-export type SearchStore = { slug: string; name: string; description: string; image: string | null; directory?: BusinessDirectoryListing; directoryOnly?: boolean; listingId?: string; storePath?: string };
+export type SearchStore = { slug: string; name: string; description: string; image: string | null; productCount?: number; previews?: {id:string;title:string;image:string}[]; directory?: BusinessDirectoryListing; directoryOnly?: boolean; listingId?: string; storePath?: string };
 
 // Page storefronts and their catalog sources independently.
 export async function loadPublicSearchStores(db: any, { ownListingsOnly = false } = {}): Promise<SearchStore[]> {
@@ -22,7 +22,7 @@ export async function loadPublicSearchStores(db: any, { ownListingsOnly = false 
     read('store_settings','seller_id,subdomain,store_name,store_description,store_logo,layout_config','seller_id'),
     read('affiliate_store_settings','affiliate_id,subdomain,store_name,store_description,store_logo,is_active','affiliate_id'),
     read('profiles','id,user_id,subdomain,full_name,bio,role,primary_role,store_logo_url,avatar_url','id'),
-    read('products','id,seller_id,is_active,status,is_promotable,affiliate_enabled,stock_quantity,total_inventory,in_stock,track_inventory','id'),
+    read('products','id,seller_id,title,images,is_active,status,is_promotable,affiliate_enabled,stock_quantity,total_inventory,in_stock,track_inventory','id'),
     read('storefront_products','storefront_id,product_id,placement_source','id'),
     ownListingsOnly ? [] : read('seller_product_order','seller_id,product_id','id'),
     ownListingsOnly ? [] : read('affiliate_products','affiliate_id,product_id,is_active','id'),
@@ -54,11 +54,14 @@ export async function loadPublicSearchStores(db: any, { ownListingsOnly = false 
     for (const row of data || []) sellerRoleIds.add(row.user_id);
   }
   const publicProducts = new Map(products.filter(isPublicStoreProduct).map(product => [product.id, product]));
+  const previewsByOwner = new Map<string,{id:string;title:string;image:string}[]>();
+  const previewsByBrand = new Map<string,{id:string;title:string;image:string}[]>();
+  const addPreview = (map:Map<string,{id:string;title:string;image:string}[]>,key:string,product:any) => { const image=Array.isArray(product?.images)?product.images.find((v:any)=>typeof v==='string'&&/^https?:\/\//i.test(v)):null; if(!key||!image)return; const list=map.get(key)||[]; if(list.length<4&&!list.some(p=>p.id===product.id))list.push({id:product.id,title:String(product.title||''),image});map.set(key,list); };
   const memberStoresWithProducts = new Set<string>();
   const brandStoresWithProducts = new Set<string>();
 
   publicProducts.forEach(product => {
-    if (product.seller_id) memberStoresWithProducts.add(canonicalOwner(product.seller_id));
+    if (product.seller_id) { memberStoresWithProducts.add(canonicalOwner(product.seller_id)); addPreview(previewsByOwner,canonicalOwner(product.seller_id),product); }
   });
   sellerOrder.forEach(row => {
     const product = publicProducts.get(row.product_id);
@@ -78,7 +81,7 @@ export async function loadPublicSearchStores(db: any, { ownListingsOnly = false 
     const owner = brandOwnerById.get(row.storefront_id);
     const ownsListing = canonicalOwner(product?.seller_id) === owner && row.placement_source !== 'affiliate';
     if (owner && (ownsListing || (!ownListingsOnly && isPublicAffiliateProduct(product)))) {
-      brandStoresWithProducts.add(row.storefront_id);
+      brandStoresWithProducts.add(row.storefront_id); if(ownsListing)addPreview(previewsByBrand,row.storefront_id,product);
     }
   });
   const logoFor = (row: any, brand: boolean) => {
@@ -108,7 +111,7 @@ export async function loadPublicSearchStores(db: any, { ownListingsOnly = false 
       ? brandStoresWithProducts.has(row.id)
       : memberStoresWithProducts.has(canonicalOwner(row.seller_id || row.affiliate_id || row.id));
     result.set(slug, (hasProducts || directory)
-      ? { slug, storePath: '/store/' + encodeURIComponent(slug), name: String((brand ? row.name : row.store_name || row.full_name) || slug), description: String((brand ? row.description : row.store_description || row.bio) || ''), image: logoFor(row, brand), ...(directory ? { directory, directoryOnly: !hasProducts } : {}) }
+      ? { slug, storePath: '/store/' + encodeURIComponent(slug), name: String((brand ? row.name : row.store_name || row.full_name) || slug), description: String((brand ? row.description : row.store_description || row.bio) || ''), image: logoFor(row, brand), previews: brand ? previewsByBrand.get(row.id)||[] : previewsByOwner.get(canonicalOwner(row.seller_id || row.affiliate_id || row.id))||[], ...(directory ? { directory, directoryOnly: !hasProducts } : {}) }
       : null);
   };
   // Match the public slug resolver's precedence; never turn buyer profiles into stores.
