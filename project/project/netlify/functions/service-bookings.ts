@@ -49,7 +49,7 @@ export const handler: Handler = async event => {
     if (mode === 'manage' || mode === 'staff') {
       if (mode === 'staff' && !staff) return reply(403, { error: 'Staff access required.' });
       if (event.httpMethod === 'GET') {
-        const products = db.from('products').select(productFields);
+        const products = db.from('products').select(productFields).or('status.is.null,status.neq.archived');
         const offersPromise = mode === 'staff'
           ? products.or('service_details.not.is.null,restaurant_special.eq.true').order('is_active').limit(100)
           : products.not('service_details', 'is', null).in('seller_id', owners);
@@ -69,7 +69,7 @@ export const handler: Handler = async event => {
       const { data: product, error: productError } = await db.from('products').select(productFields)
         .eq('id', body.productId).maybeSingle();
       verify(productError);
-      if (!product || (!product.service_details && !(staff && product.restaurant_special)) || (!staff && !owners.includes(product.seller_id))) return reply(404, { error: 'Service listing unavailable.' });
+      if (!product || product.status === 'archived' || (!product.service_details && !(staff && product.restaurant_special)) || (!staff && !owners.includes(product.seller_id))) return reply(404, { error: 'Service listing unavailable.' });
       if (staff && body.action === 'suspend') {
         const { data, error } = await db.rpc(product.restaurant_special ? 'review_restaurant_offer' : 'review_service_offer', {
           p_product_id: product.id, p_staff_id: user.id, ...(product.restaurant_special ? {} : { p_details: product.service_details }), p_approve: false,

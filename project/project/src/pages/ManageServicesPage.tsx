@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { formatServiceSlot, type ServiceSlot } from '../../shared/serviceBookings';
+import { useProductRemoval } from '../hooks/useProductRemoval';
 import { serviceBookingApi } from '../lib/serviceBookingApi';
 
 type Offer = { service_details: { terms: string; zipCodes: string[] } | null; restaurant_special: boolean; description: string; pickup_state: string; pickup_zip: string; id: string; seller_id: string; title: string; status?: string; is_active: boolean };
@@ -22,6 +23,7 @@ export default function ManageServicesPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const { requestRemoval, removalDialog, removingProductId } = useProductRemoval();
   useEffect(() => {
     let active = true;
     void serviceBookingApi<Dashboard>({ mode }).then(data => {
@@ -31,7 +33,7 @@ export default function ManageServicesPage() {
   }, [mode]);
   const offers = dashboard?.offers || [];
   const defaults = [...new Map(offers.map(offer => [offer.seller_id, offer])).values()];
-  const productId = seller || defaults[0]?.id;
+  const productId = offers.some(offer => offer.id === seller) ? seller : defaults[0]?.id;
   const sellerId = offers.find(offer => offer.id === productId)?.seller_id;
   async function act(body: Record<string, unknown>, message: string) {
     setBusy(true);
@@ -94,7 +96,17 @@ export default function ManageServicesPage() {
                         onClick={() => void act({ action: 'approve', productId: offer.id, businessVerified: true }, 'Service approved and published.')}>Approve and publish</button>
                     </div>}
                 </div>
-              ) : <Link className="underline" to={'/business/products/edit/' + offer.id}>Edit tier</Link>}
+              ) : <div className="flex items-center gap-3">
+                <Link className="underline" to={'/business/products/edit/' + offer.id}>Edit tier</Link>
+                <button type="button" className="text-red-700 underline" disabled={busy || Boolean(removingProductId)}
+                  onClick={() => requestRemoval({
+                    productId: offer.id, sellerId: offer.seller_id, title: offer.title, item: 'service tier',
+                    onRemoved: () => {
+                      setDashboard(current => current && ({ ...current, offers: current.offers.filter(item => item.id !== offer.id) }));
+                      setNotice('Service tier removed.');
+                    },
+                  })}>Remove tier</button>
+              </div>}
             </li>)}
           </ul>
         </section>
@@ -133,6 +145,7 @@ export default function ManageServicesPage() {
           </li>)}</ul>
         </section>
       </>}
+      {removalDialog}
     </main>
   );
 }

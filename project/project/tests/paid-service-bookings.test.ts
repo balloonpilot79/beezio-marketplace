@@ -1,5 +1,5 @@
 import { PGlite } from '@electric-sql/pglite';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
 import { parseServiceAddress, servicePricing } from '../shared/serviceBookings';
 
@@ -21,7 +21,7 @@ beforeAll(async () => {
     create function auth.uid() returns uuid language sql stable as 'select null::uuid';
     create schema storage;
     create table storage.buckets (id text primary key, name text, public boolean, file_size_limit integer, allowed_mime_types text[]);
-    create type public.product_status as enum ('active','draft','store_only');
+    create type public.product_status as enum ('active','draft','store_only','archived');
     create table public.products (id uuid primary key, seller_id uuid, title text, price numeric, images jsonb, is_active boolean,
       status product_status, pickup_mode text, is_digital boolean, affiliate_enabled boolean, is_promotable boolean, direct_marketplace_listing boolean);
     create table public.orders (id uuid primary key, fulfillment_method text, payment_status text, status text default 'created',
@@ -36,6 +36,8 @@ beforeAll(async () => {
   await db.exec(readFileSync('supabase/migrations/20261130160000_restaurant_special_vouchers.sql', 'utf8'));
   await db.exec(readFileSync('supabase/migrations/20261130170000_paid_service_bookings.sql', 'utf8'));
   await db.exec(readFileSync('supabase/migrations/20261130191000_customer_service_rescheduling.sql', 'utf8'));
+  const removalGuard = readdirSync('supabase/migrations').find(file => file.endsWith('_guard_archived_service_review.sql'))!;
+  await db.exec(readFileSync('supabase/migrations/' + removalGuard, 'utf8'));
 });
 afterAll(async () => { await db?.close(); });
 beforeEach(async () => {
@@ -137,4 +139,12 @@ it('lets the buyer request a different date and requires the provider to approve
   expect(await action(stranger, 'accept_change')).toBe(false);
   expect(await action(seller, 'accept_change')).toBe(true);
   expect((await db.query('select slot_id,change_proposal from service_bookings')).rows).toEqual([{ slot_id: laterSlot, change_proposal: null }]);
+});
+
+it('keeps archived service tiers unavailable to stale review actions and new bookings', async () => {
+  expect(await approve()).toBe(true);
+  await db.query("update products set status='archived', is_active=false where id=$1", [product]);
+  expect(await approve()).toBe(false);
+  expect(await approve(false)).toBe(false);
+  expect(await reserve(firstOrder, slot)).toBe(false);
 });

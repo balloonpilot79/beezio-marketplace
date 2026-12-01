@@ -1,5 +1,7 @@
+import BusinessListStatus from './BusinessListStatus';
+import { useOwnedBusinessList } from '../hooks/useOwnedBusinessList';
 import ConfirmBusinessDeletion from './ConfirmBusinessDeletion';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContextMultiRole';
@@ -47,9 +49,7 @@ export function EventsPage() {
 
 export function ManageEventsPage(){
  const {user,hasRole}=useAuth();const allowed=hasRole('seller')||hasRole('admin');
- const [events,setEvents]=useState<EventRow[]>([]);const [editing,setEditing]=useState<EventRow|null>(null);const [message,setMessage]=useState('');const [busy,setBusy]=useState(false);const [photo,setPhoto]=useState('');
- const load=async()=>{if(!user)return;const {data,error}=await supabase.from('business_events').select(fields).eq('owner_user_id',user.id).order('starts_at');if(error)setMessage(error.message);else setEvents((data||[]) as EventRow[]);};
- useEffect(()=>{setEvents([]);if(allowed)void load();},[user?.id,allowed]);
+ const {rows:events,loading,error:loadError,reload:load}=useOwnedBusinessList<EventRow>(allowed?user?.id:undefined,'business_events',fields,'starts_at');const [editing,setEditing]=useState<EventRow|null>(null);const [message,setMessage]=useState('');const [busy,setBusy]=useState(false);const [photo,setPhoto]=useState('');
  const localDate=(v:string)=>{const d=new Date(v);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);};
  async function save(e:FormEvent<HTMLFormElement>){e.preventDefault();if(!user||!allowed||busy)return;const f=new FormData(e.currentTarget);const val=(k:string)=>String(f.get(k)||'').trim();const start=new Date(val('starts_at')),end=new Date(val('ends_at'));if(!Number.isFinite(+start)||!Number.isFinite(+end)||end<=start){setMessage('End time must be after start time.');return;}const payload={title:val('title'),description:val('description'),venue:val('venue'),city:val('city'),state:val('state').toUpperCase(),zip:val('zip'),starts_at:start.toISOString(),ends_at:end.toISOString(),image_url:photo||null,status:val('status')};setBusy(true);try{const q=editing?supabase.from('business_events').update(payload).eq('id',editing.id).eq('owner_user_id',user.id):supabase.from('business_events').insert({...payload,owner_user_id:user.id});const {error}=await q;if(error){setMessage(error.message);return;}setEditing(null);setPhoto('');setMessage('Event saved.');await load();}finally{setBusy(false);}}
  async function cancel(id:string){if(!user)return;const {error}=await supabase.from('business_events').update({status:'cancelled'}).eq('id',id).eq('owner_user_id',user.id);setMessage(error?error.message:'Event canceled.');await load();}
@@ -79,5 +79,8 @@ export function ManageEventsPage(){
  {(['starts_at','ends_at'] as const).map(k=><label key={k} className="block">{k==='starts_at'?'Starts':'Ends'}<input className={inputClass} name={k} type="datetime-local" required defaultValue={editing?localDate(editing[k]):''}/></label>)}
  <label className="block">Status<select className={inputClass} name="status" defaultValue={editing?.status||'draft'}><option value="draft">Draft</option><option value="published">Published</option><option value="cancelled">Canceled</option></select></label>
  <button disabled={busy} className="rounded-lg bg-yellow-400 px-4 py-2 font-bold">{busy?'Saving…':'Save event'}</button>{editing&&<button type="button" onClick={()=>{setEditing(null);setPhoto('');}} className="ml-3">Stop editing</button>}</form>
- <p role="status">{message}</p>{events.map(e=><div key={e.id} className="rounded-lg border bg-white p-3"><strong>{e.title}</strong> · {e.status}<div className="flex gap-4"><button onClick={()=>{setEditing(e);setPhoto(e.image_url||'');}}>Edit</button>{e.status!=='cancelled'&&<button onClick={()=>void cancel(e.id)}>Cancel event</button>}{e.status!=='published'&&<ConfirmBusinessDeletion name={e.title} busy={busy} onDelete={() => remove(e)} />}</div></div>)}<Link to="/events">View public events</Link></main>;
+ <p role="status">{message}</p><section aria-labelledby="saved-events" className="space-y-2">
+ <h2 id="saved-events" className="text-lg font-bold">Saved events</h2>
+ {user?.email&&<p className="text-sm">Signed in as {user.email}</p>}
+ <BusinessListStatus loading={loading} error={loadError} empty={events.length===0?'No events saved for this account.':undefined} reload={load}/>{events.map(e=><div key={e.id} className="rounded-lg border bg-white p-3"><strong>{e.title}</strong> · {e.status}<div className="flex gap-4"><button onClick={()=>{setEditing(e);setPhoto(e.image_url||'');}}>Edit</button>{e.status!=='cancelled'&&<button onClick={()=>void cancel(e.id)}>Cancel event</button>}{e.status!=='published'&&<ConfirmBusinessDeletion name={e.title} busy={busy} onDelete={() => remove(e)} />}</div></div>)}</section><Link to="/events">View public events</Link></main>;
 }

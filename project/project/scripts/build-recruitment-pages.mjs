@@ -2,7 +2,16 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 
 // Serve the route's title and real entry points even before React starts.
 const base = new URL('../dist/', import.meta.url);
-const template = await readFile(new URL('index.html', base), 'utf8');
+const entryFile = new URL('index.html', base);
+const compiled = await readFile(entryFile, 'utf8');
+const startupStylesheet = /<link rel="stylesheet" crossorigin href="(\/assets\/[^"]+\.css)">/;
+if (!startupStylesheet.test(compiled)) throw new Error('Unable to locate the app stylesheet');
+const template = compiled.replace(startupStylesheet, (_, href) => [
+  `<link rel="preload" as="style" crossorigin href="${href}" />`,
+  `<link rel="stylesheet" crossorigin href="${href}" media="print" data-beezio-startup-styles onload="this.media='all'" onerror="this.dataset.failed='true'" />`,
+  `<noscript><link rel="stylesheet" crossorigin href="${href}" /></noscript>`,
+].join('\n    '));
+await writeFile(entryFile, template);
 const pages = JSON.parse(await readFile(new URL('../shared/publicLandingPages.json', import.meta.url), 'utf8'));
 const origin = 'https://beezio.co';
 const manifest = JSON.parse(await readFile(new URL('.vite/manifest.json', base), 'utf8'));

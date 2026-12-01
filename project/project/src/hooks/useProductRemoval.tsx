@@ -4,6 +4,7 @@ import { archiveProductById } from '../utils/archiveProduct';
 type RemovalRequest = {
   productId: string;
   title: string;
+  item?: 'product' | 'service tier';
   sellerId?: string;
   onRemoved: () => void;
 };
@@ -42,6 +43,7 @@ export const useProductRemoval = () => {
     }
   };
 
+  const item = request?.item || 'product';
   const removalDialog = request ? (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4">
       <div
@@ -66,13 +68,13 @@ export const useProductRemoval = () => {
         }}
         className="w-full max-w-md rounded-2xl bg-white p-6 text-gray-900 shadow-xl"
       >
-        <h2 id={titleId} className="text-xl font-bold">Remove product?</h2>
+        <h2 id={titleId} className="text-xl font-bold">Remove {item}?</h2>
         <p className="mt-3 break-words font-semibold">{request.title}</p>
-        <p className="mt-2 text-sm text-gray-600">This product will leave your active products and marketplace listings. Promoter links and payout history will be kept.</p>
+        <p className="mt-2 text-sm text-gray-600">This {item} will leave your management list and marketplace listings. {item === 'service tier' ? 'Existing bookings and payout records will be kept.' : 'Promoter links and payout history will be kept.'}</p>
         {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
         <div className="mt-6 flex justify-end gap-3">
           <button type="button" autoFocus disabled={busy} onClick={cancel} className="rounded-lg border border-gray-300 px-4 py-2 font-semibold disabled:opacity-50">Cancel</button>
-          <button type="button" disabled={busy} onClick={confirmRemoval} className="rounded-lg bg-red-700 px-4 py-2 font-semibold text-white hover:bg-red-800 disabled:opacity-50">{busy ? 'Removing…' : 'Remove product'}</button>
+          <button type="button" disabled={busy} onClick={confirmRemoval} className="rounded-lg bg-red-700 px-4 py-2 font-semibold text-white hover:bg-red-800 disabled:opacity-50">{busy ? 'Removing…' : 'Remove ' + item}</button>
         </div>
       </div>
     </div>

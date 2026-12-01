@@ -1,3 +1,5 @@
+import BusinessListStatus from './BusinessListStatus';
+import { useOwnedBusinessList } from '../hooks/useOwnedBusinessList';
 import ConfirmBusinessDeletion from './ConfirmBusinessDeletion';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
@@ -64,7 +66,9 @@ export default function BusinessPromotions() {
   const [photo, setPhoto] = useState('');
   const [preview, setPreview] = useState<Partial<Activity>>({});
   const [rates, setRates] = useState<AdvertisingRate[]>([]);
-  const [rows, setRows] = useState<Promotion[]>([]);
+  const { rows, loading, error: loadError, reload: load } = useOwnedBusinessList<Promotion>(
+    allowed ? user?.id : undefined, 'business_promotions', fields, 'starts_at', false,
+  );
   const [kind, setKind] = useState<Placement>('daily_deal');
   const [days, setDays] = useState(1);
   const [message, setMessage] = useState('');
@@ -76,18 +80,8 @@ export default function BusinessPromotions() {
   const adId = params.get('ad');
   const returned = params.get('paypal');
 
-  async function load() {
-    if (!user) return;
-    const { data, error } = await supabase.from('business_promotions').select(fields)
-      .eq('owner_user_id', user.id).order('starts_at', { ascending: false });
-    if (error) setMessage(error.message);
-    else setRows((data || []) as Promotion[]);
-  }
-
   useEffect(() => {
-    setRows([]);
     if (!allowed || !user) return;
-    void load();
     supabase.from('products').select('id,title').in('seller_id', [user.id, profile?.id || user.id])
       .eq('is_active', true).order('title').limit(500)
       .then(({ data }) => setProducts(data || []));
@@ -245,12 +239,17 @@ export default function BusinessPromotions() {
       </button>
     </form>}
     <p role="status">{message}</p>
-    {rows.map(row => <div key={row.id} className="border-b py-3">
+    <section aria-labelledby="saved-promotions" className="space-y-2">
+      <h2 id="saved-promotions" className="text-lg font-bold">Saved promotions</h2>
+      {user?.email && <p className="text-sm">Signed in as {user.email}</p>}
+      <BusinessListStatus loading={loading} error={loadError} empty={rows.length === 0 ? 'No promotions saved for this account.' : undefined} reload={load} />
+      {rows.map(row => <div key={row.id} className="border-b py-3">
       <strong>{row.title}</strong>
       <p>{new Date(row.starts_at).toLocaleString()} – {new Date(row.ends_at).toLocaleString()}</p>
       {row.cancelled ? 'Canceled' : <button onClick={() => void cancel(row.id)}>Cancel promotion</button>}
       {row.cancelled && <ConfirmBusinessDeletion name={row.title} busy={busy} onDelete={() => remove(row)} />}
     </div>)}
+    </section>
     <Link className="underline" to="/business/products/add">Sell products and services through Beezio</Link>
   </main>;
 }
