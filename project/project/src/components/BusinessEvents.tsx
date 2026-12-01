@@ -20,18 +20,18 @@ export function EventDiscovery({ location, stores, coordinates, full = false }: 
 }) {
   const [statewide, setStatewide] = useState(false);
   const { rows, loading, failed } = useBusinessActivity('events', location?.state);
-  const events = location ? getLocalActivity(rows, location, coordinates, full ? 100 : 4, statewide) : [];
+  const limit = full ? 100 : 4;
+  const events = location ? getLocalActivity(rows, location, coordinates, limit, statewide) : rows.slice(0, limit);
   const params = location ? new URLSearchParams(location).toString() : '';
-  if (!full && (!location || (!loading && !events.length && !failed))) return null;
   return <section className="hm-shop">
-    <div className="hm-section-heading"><h2>Upcoming events</h2>{!full && <Link className="hm-all-link" to={`/events?${params}`}>See more</Link>}</div>
-    {full && <div className="my-3 flex gap-3">
+    <div className="hm-section-heading"><h2>Upcoming events</h2>{!full && <Link className="hm-all-link" to={params ? `/events?${params}` : '/events'}>See more</Link>}</div>
+    {full && location && <div className="my-3 flex gap-3">
       <button type="button" onClick={() => setStatewide(false)} aria-pressed={!statewide}>Nearby first</button>
       <button type="button" onClick={() => setStatewide(true)} aria-pressed={statewide}>Statewide</button>
     </div>}
     {events.length > 0 ? <BusinessActivityCards rows={events} stores={stores} events /> :
-      location && !loading && <p>{failed ? 'Events are temporarily unavailable.' : 'No upcoming events in this area yet.'}</p>}
-    {full && !location && <p>Choose your shopping location on the <Link to="/">homepage</Link> to discover events.</p>}
+      loading ? <p role="status">Loading upcoming events…</p> :
+      <p>{failed ? 'Events are temporarily unavailable.' : location ? 'No upcoming events in this area yet.' : 'No upcoming events are listed yet.'}</p>}
     {full && <Link className="mt-4 inline-block underline" to="/business/events">Manage business events</Link>}
   </section>;
 }

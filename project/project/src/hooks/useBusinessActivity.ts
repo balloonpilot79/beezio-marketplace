@@ -12,7 +12,7 @@ type Kind = 'events' | 'daily_deal' | 'featured' | 'deals';
 
 export function useBusinessActivity(kind: Kind, state?: string, ownerId?: string) {
   const key = [kind, state, ownerId].join(':');
-  const enabled = Boolean(state || ownerId || kind === 'deals');
+  const enabled = Boolean(state || ownerId || kind === 'deals' || kind === 'events' || kind === 'featured');
   const [result, setResult] = useState<{ key: string; rows: Activity[]; failed: boolean }>();
   const [minute, setMinute] = useState(() => Math.floor(Date.now() / 60000));
   useEffect(() => {

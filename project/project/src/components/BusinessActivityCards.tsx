@@ -15,7 +15,7 @@ export default function BusinessActivityCards({ rows, stores = [], onStore = fal
         const storePath = !onStore ? store?.storePath : undefined;
         const cardContent = (
           <>
-            {image && <img src={image} alt="" loading="lazy" decoding="async" className="aspect-[16/9] w-full object-cover" />}
+            {image && <img src={image} alt="" loading="lazy" decoding="async" className={events && row.image_url ? "aspect-[4/3] w-full bg-slate-50 object-contain" : "aspect-[16/9] w-full object-cover"} />}
             <div className="space-y-2 p-4">
               {store && <p className="text-sm font-semibold text-slate-600">{store.name}</p>}
               <h3 className="font-bold">{row.title}</h3>

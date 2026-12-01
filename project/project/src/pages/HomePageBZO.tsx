@@ -179,10 +179,10 @@ export default function HomePageBZO() {
     return '/marketplace?' + area;
   };
   // The public directory verifies that each returned store has eligible listings.
-  const featuredStores = useMemo(() => rotateCatalog(
-    stores.filter((store) => store.storePath && !store.directoryOnly && store.productCount !== 0 && directoryPriority(store.directory, location, coordinates).rank === 3).map((store) => ({ ...store, id: store.slug })),
+  const discoveryStores = useMemo(() => rotateCatalog(
+    stores.filter((store) => store.storePath && !store.directory && !store.directoryOnly && store.productCount !== 0).map((store) => ({ ...store, id: store.slug })),
     visit.hour,
-  ).slice(0, 2), [stores, visit, location?.city, location?.state, location?.zip, coordinates]);
+  ).slice(0, 2), [stores, visit]);
 
   return (
     <div className="hm-page" ref={root}>
@@ -228,9 +228,11 @@ export default function HomePageBZO() {
           </nav>
         </section>
         <HomeLocalOffers location={location} stores={stores} coordinates={coordinates} fulfillment={fulfillment} />
-        <section className="hm-shop" aria-label="Explore local businesses">
+        <EventDiscovery location={location} stores={stores} coordinates={coordinates} />
+        <LocalPromotions location={location} stores={stores} coordinates={coordinates} />
+        <section className="hm-shop" aria-label="Shop local sellers">
           <div className="hm-section-heading">
-            <h2>Explore local businesses</h2>
+            <h2>Shop local sellers</h2>
             <Link to={directoryPath} className="hm-all-link">Business directory <ArrowRight size={17} /></Link>
           </div>
           <nav className="hm-local-categories" aria-label="Local business categories">
@@ -277,7 +279,6 @@ export default function HomePageBZO() {
             </div>}
           </section>
         )}
-        <EventDiscovery location={location} stores={stores} coordinates={coordinates} />
         {regionalProducts.length > 0 && (
           <section className="hm-shop" aria-label="Local and statewide products">
             {shelves.map(({ title, rank }) => {
@@ -303,37 +304,10 @@ export default function HomePageBZO() {
           </section>
         )}
         <HomeLocalFulfillment zip={location?.zip} fulfillment={fulfillment} />
-        <LocalPromotions location={location} stores={stores} coordinates={coordinates} />
-        {(storesLoading || featuredStores.length > 0) && (
-          <section id="stores" className="hm-stores-section" aria-labelledby="home-stores-title">
-            <div className="hm-section-heading">
-              <div>
-                <h2 id="home-stores-title">Featured stores</h2>
-              </div>
-              <Link to="/stores" className="hm-all-link">
-                Browse all stores <ArrowRight size={17} />
-              </Link>
-            </div>
-            {storesLoading && <p role="status">Loading stores…</p>}
-            <div className="hm-store-grid">
-              {featuredStores.map((store) => (
-                <Link key={store.slug} to={store.storePath!} className="hm-store-card">
-                  {(store.cover || store.image)
-                    ? <img src={store.cover || store.image || ''} alt="" loading="lazy" />
-                    : <div className="hm-store-image-placeholder"><Store size={36} aria-hidden="true" /></div>}
-                  <div>
-                    <h3>{store.name}</h3>
-                    {store.description && <p>{store.description}</p>}
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </section>
-        )}
         <section id="shop" className="hm-shop">
           <div className="hm-section-heading">
             <div>
-              <h2>{location ? "Shop the nationwide marketplace" : "Shop Beezio sellers"}</h2>
+              <h2>Shop the nationwide marketplace</h2>
 
             </div>
             <Link to="/marketplace" className="hm-all-link">
@@ -441,6 +415,32 @@ export default function HomePageBZO() {
             </Link>
           )}
         </section>
+        {(storesLoading || discoveryStores.length > 0) && (
+          <section id="stores" className="hm-stores-section" aria-labelledby="home-stores-title">
+            <div className="hm-section-heading">
+              <div>
+                <h2 id="home-stores-title">Discover more stores</h2>
+              </div>
+              <Link to="/stores" className="hm-all-link">
+                Browse all stores <ArrowRight size={17} />
+              </Link>
+            </div>
+            {storesLoading && <p role="status">Loading stores…</p>}
+            <div className="hm-store-grid">
+              {discoveryStores.map((store) => (
+                <Link key={store.slug} to={store.storePath!} className="hm-store-card">
+                  {(store.cover || store.image)
+                    ? <img src={store.cover || store.image || ''} alt="" loading="lazy" />
+                    : <div className="hm-store-image-placeholder"><Store size={36} aria-hidden="true" /></div>}
+                  <div>
+                    <h3>{store.name}</h3>
+                    {store.description && <p>{store.description}</p>}
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
         <p className="hm-build-note">Free storefronts. No listing fees or monthly subscriptions.</p>
         <section
           id="start"

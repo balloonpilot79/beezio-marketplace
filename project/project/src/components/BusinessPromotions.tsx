@@ -4,7 +4,7 @@ import {Link} from 'react-router-dom';
 import {supabase} from '../lib/supabase';
 import {useAuth} from '../contexts/AuthContextMultiRole';
 import ImageUploader from './ImageUploader';
-import BusinessActivityCards from './BusinessActivityCards';
+import { ArrowRight, Store } from 'lucide-react';
 import { useBusinessActivity, type Activity } from '../hooks/useBusinessActivity';
 import type { PublicStore } from '../hooks/usePublicStores';
 import type { DirectoryLocation, ZipCoordinates } from '../utils/directoryLocation';
@@ -16,12 +16,37 @@ export function LocalPromotions({ location, stores, coordinates }: {
   location: DirectoryLocation | null; stores: PublicStore[]; coordinates: ZipCoordinates | null;
 }) {
   const { rows } = useBusinessActivity('featured', location?.state);
-  if (!location) return null;
-  const placements = getLocalActivity(rows, location, coordinates, 4);
-  if (!placements.length) return null;
-  return <section className="hm-shop"><div className="hm-section-heading"><h2>Featured local businesses</h2></div>
-    <BusinessActivityCards rows={placements} stores={stores} />
-  </section>;
+  const placements = location ? getLocalActivity(rows, location, coordinates, rows.length) : rows;
+  const storesByOwner = new Map(stores.map(store => [store.businessOwnerId, store]));
+  const seen = new Set<string>();
+  const featured = placements.flatMap(placement => {
+    const store = storesByOwner.get(placement.owner_user_id);
+    if (!store?.storePath || seen.has(placement.owner_user_id)) return [];
+    seen.add(placement.owner_user_id);
+    return [{ store, path: store.storePath }];
+  }).slice(0, 4);
+  if (!featured.length) return null;
+  return (
+    <section className="hm-stores-section" aria-labelledby="featured-business-heading">
+      <div className="hm-section-heading">
+        <h2 id="featured-business-heading">{featured.length === 1 ? 'Featured business' : 'Featured businesses'}</h2>
+      </div>
+      <div className="hm-store-grid">
+        {featured.map(({ store, path }) => (
+          <Link key={store.slug} to={path} className="hm-store-card">
+            {store.cover || store.image
+              ? <img src={store.cover || store.image || ''} alt="" loading="lazy" />
+              : <div className="hm-store-image-placeholder"><Store size={36} aria-hidden="true" /></div>}
+            <div>
+              <h3>{store.name}</h3>
+              {store.directory && <p>{store.directory.category} · {store.directory.city}, {store.directory.state}</p>}
+              <span className="mt-2 inline-flex items-center gap-1 text-sm font-semibold">Visit business <ArrowRight size={15} /></span>
+            </div>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
 }
 
 function offsetCalendarDays(date: Date, days: number) {
