@@ -87,12 +87,12 @@ const StoresPage: React.FC = () => {
             {visibleStores.map(store => (
               <article key={store.listingId || store.slug} className="bz-panel overflow-hidden">
                 <div className="flex h-56 items-center justify-center bg-[#faf9f5] p-5">
-                  {store.image
-                    ? <img src={store.image} alt="" loading="lazy" onError={event => { event.currentTarget.style.display = 'none'; }} className="h-full w-full object-contain" />
+                  {(store.cover || store.image)
+                    ? <img src={store.cover || store.image || ''} alt="" loading="lazy" onError={event => { event.currentTarget.style.display = 'none'; }} className="h-full w-full object-contain" />
                     : <Store className="h-16 w-16 text-slate-400" aria-hidden="true" />}
                 </div>
                 <div className="p-6">
-                  <h2 className="text-xl font-semibold">{store.name}</h2>
+                  <h2 className="text-xl font-semibold">{store.name}</h2>{!!store.gallery?.length && <div className="my-2 grid grid-cols-4 gap-2">{store.gallery.map((url,i)=><img key={i} src={url} alt={store.name+" photo "+(i+1)} loading="lazy" className="aspect-square w-full rounded object-cover"/>)}</div>
                   {!!store.previews?.length && <div className="my-3 grid grid-cols-4 gap-2" aria-label="Products from this business">{store.previews.map(product=><Link key={product.id} to={'/product/'+product.id} title={product.title} className="overflow-hidden rounded-lg bg-slate-100"><img src={product.image} alt={product.title} loading="lazy" className="aspect-square w-full object-cover" /></Link>)}</div>}
                   {store.directory && (
                     <p className="mt-2 text-sm text-slate-600">
