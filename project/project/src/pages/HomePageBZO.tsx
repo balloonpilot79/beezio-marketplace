@@ -264,11 +264,11 @@ export default function HomePageBZO() {
                 <div className="hm-store-grid">
                   {nearbyBusinesses.map(({ store }) => {
                     const content = <>
-                      {store.image
-                        ? <img src={store.image} alt="" loading="lazy" />
+                      {(store.cover || store.image)
+                        ? <img src={store.cover || store.image || ''} alt="" loading="lazy" />
                         : <div className="hm-store-image-placeholder"><Store size={36} aria-hidden="true" /></div>}
                       <div>
-                        <h4 className="font-semibold">{store.name}</h4>
+                        <h4 className="font-semibold">{store.name}</h4>{!!store.gallery?.length && <div className="mt-2 grid grid-cols-4 gap-1">{store.gallery.map((url,i)=><img key={i} src={url} alt={store.name+" photo "+(i+1)} loading="lazy" className="aspect-square w-full rounded object-cover" style={{height:"auto"}}/>)}</div>
                         {!!store.previews?.length && <div className="mt-2 grid grid-cols-4 gap-1">{store.previews.map(product=><img key={product.id} src={product.image} alt={product.title} loading="lazy" className="aspect-square w-full rounded object-cover" style={{height:'auto'}} />)}</div>}
                         <p>{store.directory?.category} · {store.directory?.city}, {store.directory?.state}</p>
                       </div>
@@ -315,8 +315,8 @@ export default function HomePageBZO() {
             <div className="hm-store-grid">
               {featuredStores.map((store) => (
                 <Link key={store.slug} to={store.storePath!} className="hm-store-card">
-                  {store.image
-                    ? <img src={store.image} alt="" loading="lazy" />
+                  {(store.cover || store.image)
+                    ? <img src={store.cover || store.image || ''} alt="" loading="lazy" />
                     : <div className="hm-store-image-placeholder"><Store size={36} aria-hidden="true" /></div>}
                   <div>
                     <h3>{store.name}</h3>
