@@ -3,8 +3,9 @@ import type { Handler } from '@netlify/functions';
 import { createSupabaseAdmin } from './_lib/supabase';
 import { json, assertPost, parseJson } from './_lib/http';
 import { requireAdmin } from './_lib/auth';
-import { getEnvBool, getEnvNumber } from './_lib/env';
-import { getScheduledPaydayOnOrAfter, resolveRequestedPayoutDate } from './_lib/payoutSchedule';
+import { getEnvBool } from './_lib/env';
+import { getEligibleLedgerIds } from './_lib/payoutEligibility';
+import { getScheduledPaydayOnOrAfter, getTimeZoneDateString, resolveRequestedPayoutDate } from './_lib/payoutSchedule';
 
 type Body = {
   payout_date?: string;
@@ -86,6 +87,7 @@ export const handler: Handler = async (event) => {
       .from('payout_snapshots')
       .select('id, order_id, payee_user_id, payee_role, amount, status, hold_release_at, paid_at, created_at')
       .in('status', ['READY_TO_PAY', 'PENDING_HOLD', 'ON_HOLD_DISPUTE', 'PAID'])
+      .order('id')
       .limit(2000);
 
     if (snapshotError) return json(500, { error: snapshotError.message });
@@ -95,20 +97,20 @@ export const handler: Handler = async (event) => {
     const counts = {
       pending_hold_total: rows.filter((r) => r.status === 'PENDING_HOLD').length,
       pending_hold_matured: rows.filter((r) => r.status === 'PENDING_HOLD' && String(r.hold_release_at) <= nowIso).length,
-      ready_to_pay: rows.filter((r) => (r.status === 'READY_TO_PAY' || (r.status === 'PENDING_HOLD' && String(r.hold_release_at) <= nowIso)) && getScheduledPaydayOnOrAfter(r.hold_release_at) <= payoutDate).length,
+      ready_to_pay: 0,
       on_hold_dispute: rows.filter((r) => r.status === 'ON_HOLD_DISPUTE').length,
     };
 
-    // Find next eligible payout date for each payee (even if not yet matured)
-    const userIds = new Set<string>(rows.map((r) => String(r.payee_user_id || '')).filter(Boolean));
-
     const payees: PayeeSummary[] = [];
-    const payableRows = rows.filter((r) => {
+    const candidates = rows.filter((r) => {
       const status = String(r.status || '').toUpperCase();
       if (status !== 'READY_TO_PAY' && status !== 'PENDING_HOLD') return false;
-      if (String(r.hold_release_at || '') > nowIso) return false;
+      if (!r.hold_release_at || r.hold_release_at > nowIso || !r.payee_user_id || !r.order_id) return false;
       return getScheduledPaydayOnOrAfter(r.hold_release_at) <= payoutDate;
     });
+    const eligible = await getEligibleLedgerIds(supabaseAdmin, candidates, Date.parse(nowIso));
+    const payableRows = candidates.filter(row => eligible.has(row.id));
+    const userIds = new Set(payableRows.map(row => String(row.payee_user_id)));
     if (userIds.size) {
       const { data: profiles, error: profileError } = await supabaseAdmin
         .from('profiles')
@@ -126,7 +128,7 @@ export const handler: Handler = async (event) => {
 
       const accountMap = new Map<string, PaypalAccountRow>();
       for (const a of (accounts as any[]) || []) {
-        if (a?.is_verified === true) {
+        if (a?.is_verified === true && String(a.paypal_email || '').trim().includes('@')) {
           accountMap.set(`${a.user_id}::${a.role}`, a as PaypalAccountRow);
         }
       }
@@ -147,6 +149,7 @@ export const handler: Handler = async (event) => {
       const totals = new Map<string, PayeeSummary>();
       const add = (profileId: string, role: PaypalAccountRow['role'], amount: number, holdReleaseAt: string | null) => {
         const acct = accountMap.get(`${profileId}::${role}`);
+        if (!acct || !Number.isFinite(amount) || amount <= 0) return;
         const profile = profileMap.get(profileId);
         const paypalEmail = String(acct?.paypal_email || '').trim();
         const contactEmail = String(profile?.contact_email || '').trim();
@@ -162,7 +165,7 @@ export const handler: Handler = async (event) => {
           lineCount: 0,
           nextPayoutDate: null,
         };
-        current.total += Number(amount) || 0;
+        current.total = (Math.round(current.total * 100) + Math.round(amount * 100)) / 100;
         current.lineCount += 1;
         const scheduledPayday = getScheduledPaydayOnOrAfter(holdReleaseAt);
         if (!current.nextPayoutDate || scheduledPayday < current.nextPayoutDate) {
@@ -176,9 +179,11 @@ export const handler: Handler = async (event) => {
         add(String(r.payee_user_id), String(r.payee_role || 'SELLER') as PaypalAccountRow['role'], Number(r.amount || 0), r.hold_release_at);
       }
 
-      for (const v of totals.values()) payees.push(v);
+      for (const value of totals.values()) if (value.total >= minimumPayout) payees.push(value);
       payees.sort((a, b) => b.total - a.total);
     }
+
+    counts.ready_to_pay = payees.length;
 
     const { data: ledgerAnalyticsRows, error: analyticsError } = await supabaseAdmin
       .from('payout_ledger')
@@ -198,8 +203,8 @@ export const handler: Handler = async (event) => {
 
     const toDay = (value: string | null | undefined): string | null => {
       if (!value) return null;
-      const day = String(value).slice(0, 10);
-      return /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : null;
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? null : getTimeZoneDateString(date);
     };
 
     const toMonth = (day: string | null): string | null => {
@@ -326,7 +331,7 @@ export const handler: Handler = async (event) => {
         .reduce((sum, row) => sum + Number(row.amount || 0), 0),
       payout_date: payoutDate,
       cutoff_iso: cutoffIso,
-    });
+    }, { 'Cache-Control': 'private, no-store' });
   } catch (e: any) {
     const statusCode = Number(e?.statusCode) || 500;
     return json(statusCode, { error: e instanceof Error ? e.message : 'Unexpected error' });

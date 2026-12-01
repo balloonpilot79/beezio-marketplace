@@ -703,7 +703,7 @@ export default function PlatformAdminDashboard() {
         body: JSON.stringify({}),
       });
       const payload = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(String(payload?.error || 'Failed to load PayPal config'));
+      if (!res.ok || payload.ok !== true) throw new Error(String(payload?.error || 'Failed to load PayPal config'));
       setPaypalAdminConfig(payload as PayPalAdminConfig);
     } catch (err: any) {
       setPaypalAdminError(err?.message || 'Failed to load PayPal config');
@@ -2695,12 +2695,12 @@ export default function PlatformAdminDashboard() {
                 <div className="text-sm text-gray-700">
                   Mode:{' '}
                   <span className="font-semibold">
-                    {paypalAdminLoading ? 'Loading...' : paypalAdminConfig?.env === 'live' ? 'Live' : 'Sandbox'}
+                    {paypalAdminLoading ? 'Loading...' : paypalAdminConfig ? paypalAdminConfig.env === 'live' ? 'Live' : 'Sandbox' : 'Unavailable'}
                   </span>
                 </div>
                 <div className="text-xs text-gray-500 mt-1">
-                  Client ID: {paypalAdminConfig?.configured?.clientId ? 'set' : 'missing'} | Secret:{' '}
-                  {paypalAdminConfig?.configured?.clientSecret ? 'set' : 'missing'}
+                  Client ID: {paypalAdminConfig?.configured ? paypalAdminConfig.configured.clientId ? 'set' : 'missing' : 'unverified'} | Secret:{' '}
+                  {paypalAdminConfig?.configured ? paypalAdminConfig.configured.clientSecret ? 'set' : 'missing' : 'unverified'}
                 </div>
                 {paypalAdminError && (
                   <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">

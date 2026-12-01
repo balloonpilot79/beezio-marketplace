@@ -1,3 +1,4 @@
+import { getNextScheduledPayday } from '../../../shared/payoutCalendar';
 import { describe, expect, it } from 'vitest';
 import { getPayoutCutoffIso, getScheduledPaydayOnOrAfter, isSupportedPayday, resolveRequestedPayoutDate } from './payoutSchedule';
 
@@ -33,6 +34,17 @@ describe('payoutSchedule', () => {
   it('uses the Chicago date across the UTC month boundary', () => {
     expect(getScheduledPaydayOnOrAfter('2026-08-01T02:00:00.000Z', 'America/Chicago')).toBe('2026-07-31');
     expect(getScheduledPaydayOnOrAfter('2026-08-01T06:00:00.000Z', 'America/Chicago')).toBe('2026-08-15');
+  });
+  it('uses the same Chicago payday in the browser and server around midnight', () => {
+    for (const [instant, expected] of [
+      ['2026-08-01T04:59:59.999Z', '2026-07-31'],
+      ['2026-08-01T05:00:00.000Z', '2026-08-15'],
+      ['2026-12-16T05:59:59.999Z', '2026-12-15'],
+      ['2026-12-16T06:00:00.000Z', '2026-12-31'],
+    ]) {
+      expect(getNextScheduledPayday(new Date(instant))).toBe(expected);
+      expect(resolveRequestedPayoutDate(null, new Date(instant)).payoutDate).toBe(expected);
+    }
   });
   it('rejects unsupported manual payout dates', () => {
     expect(() => resolveRequestedPayoutDate('2026-07-20')).toThrow(/15th and last calendar day/i);

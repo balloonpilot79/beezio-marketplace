@@ -72,7 +72,7 @@ export default function BusinessLaunchAdminPage() {
       </header>
       <section id="premium-proposal" className="space-y-2 rounded-xl border bg-white p-4" aria-labelledby="premium-proposal-heading">
         <h2 id="premium-proposal-heading" className="text-xl font-semibold">$4.99 premium proposal</h2>
-        <p>No approved billing interval. Premium billing is disabled.</p>
+        <p>Proposed interval: Monthly. Premium billing is disabled.</p>
         <p className="text-sm"><Link className="underline" to="/admin/promotions">Daily deal and featured placement rates and launch waivers</Link></p>
       </section>
       {error && <p role="alert" className="text-red-800">{error}</p>}

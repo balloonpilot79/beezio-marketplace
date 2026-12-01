@@ -1,3 +1,4 @@
+import { getNextScheduledPayday as getNextPayday, getScheduledPaydayOnOrAfter } from '../../shared/payoutCalendar';
 import MarketplaceFeeRules, { MarketplaceReferralRules } from '../components/MarketplaceFeeRules';
 import { MARKETPLACE_MINIMUM_PAYOUT_USD } from '../../shared/marketplacePayoutPolicy';
 import { Fragment, useEffect, useMemo, useState } from 'react';
@@ -452,23 +453,7 @@ const normalizeError = (payload: any, fallback: string) => {
 
 const pad2 = (value: number) => String(value).padStart(2, '0');
 
-const getLastDayOfMonth = (year: number, month: number) => new Date(year, month, 0).getDate();
-
 const csvEscape = (value: unknown) => `"${String(value ?? '').replaceAll('"', '""')}"`;
-
-const getScheduledPaydayOnOrAfter = (eligibleAt: string | null | undefined) => {
-  const date = eligibleAt ? new Date(eligibleAt) : new Date();
-  if (Number.isNaN(date.getTime())) return getNextPayday();
-  const year = date.getFullYear();
-  const month = date.getMonth() + 1;
-  const day = date.getDate();
-  const lastDay = getLastDayOfMonth(year, month);
-  if (day <= 15) return `${year}-${pad2(month)}-15`;
-  if (day <= lastDay) return `${year}-${pad2(month)}-${pad2(lastDay)}`;
-  const nextMonth = month === 12 ? 1 : month + 1;
-  const nextYear = month === 12 ? year + 1 : year;
-  return `${nextYear}-${pad2(nextMonth)}-15`;
-};
 
 const isBlockedPayoutStatus = (status: string) => {
   const normalized = String(status || '').trim().toUpperCase();
@@ -484,18 +469,6 @@ const monthKeyFromDate = (value: string | null | undefined) => {
   const date = new Date(String(value || ''));
   if (Number.isNaN(date.getTime())) return 'Unknown';
   return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}`;
-};
-
-const getNextPayday = (from = new Date()) => {
-  const year = from.getFullYear();
-  const month = from.getMonth() + 1;
-  const day = from.getDate();
-  const lastDay = getLastDayOfMonth(year, month);
-  if (day <= 15) return `${year}-${pad2(month)}-15`;
-  if (day <= lastDay) return `${year}-${pad2(month)}-${pad2(lastDay)}`;
-  const nextMonth = month === 12 ? 1 : month + 1;
-  const nextYear = month === 12 ? year + 1 : year;
-  return `${nextYear}-${pad2(nextMonth)}-15`;
 };
 
 const formatDateInputValue = (value: Date | string | null | undefined) => {
@@ -693,7 +666,7 @@ export default function AdminPayoutsQueuePage() {
         body: JSON.stringify({ payout_date: payoutDate }),
     });
     const payload = (await res.json().catch(() => ({}))) as AdminStatsResponse;
-    if (!res.ok) throw new Error(withAdminErrorHint(normalizeError(payload, 'Failed to load payout stats')));
+    if (!res.ok || payload.ok !== true || !Array.isArray(payload.payees)) throw new Error(withAdminErrorHint(normalizeError(payload, 'Failed to load payout stats')));
     setStats(payload);
     setPayees(Array.isArray(payload.payees) ? payload.payees : []);
   };
@@ -712,7 +685,7 @@ export default function AdminPayoutsQueuePage() {
         body: JSON.stringify({}),
       });
       const payload = (await res.json().catch(() => ({}))) as PayPalAdminConfig;
-      if (!res.ok) throw new Error(withAdminErrorHint(normalizeError(payload, 'Failed to load PayPal config')));
+      if (!res.ok || payload.ok !== true) throw new Error(withAdminErrorHint(normalizeError(payload, 'Failed to load PayPal config')));
       setPaypalConfig(payload);
     } catch (err: any) {
       setPaypalConfigError(err?.message || 'Failed to load PayPal config.');
@@ -2728,12 +2701,12 @@ export default function AdminPayoutsQueuePage() {
             <div className="text-sm font-semibold text-gray-900">Current run snapshot</div>
             <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
               <div className="rounded-lg border border-white/80 bg-white px-3 py-3">
-                <div className="text-xs uppercase tracking-wide text-gray-500">Ready payees</div>
-                <div className="mt-1 text-xl font-semibold text-gray-900">{duePayoutAccounts.length}</div>
+                <div className="text-xs uppercase tracking-wide text-gray-500">Eligible payout roles</div>
+                <div className="mt-1 text-xl font-semibold text-gray-900">{stats ? payees.length : '—'}</div>
               </div>
               <div className="rounded-lg border border-white/80 bg-white px-3 py-3">
                 <div className="text-xs uppercase tracking-wide text-gray-500">Due total</div>
-                <div className="mt-1 text-xl font-semibold text-emerald-700">{formatCurrency(totalAmount)}</div>
+                <div className="mt-1 text-xl font-semibold text-emerald-700">{stats ? formatCurrency(totalAmount) : '—'}</div>
               </div>
               <div className="rounded-lg border border-white/80 bg-white px-3 py-3">
                 <div className="text-xs uppercase tracking-wide text-gray-500">Next payday</div>
@@ -3002,7 +2975,7 @@ export default function AdminPayoutsQueuePage() {
       {stats ? (
         <div className="mb-6 grid grid-cols-1 md:grid-cols-4 gap-4">
           <div className="bg-white border rounded-xl p-4">
-            <div className="text-sm text-gray-600">Ready to Pay</div>
+            <div className="text-sm text-gray-600">Eligible Payout Roles</div>
             <div className="text-2xl font-semibold text-gray-900">{stats.counts.ready_to_pay}</div>
           </div>
           <div className="bg-white border rounded-xl p-4">
@@ -3434,10 +3407,10 @@ export default function AdminPayoutsQueuePage() {
           <div>
             <div className="text-sm text-gray-600">PayPal Checkout Environment</div>
             <div className="text-lg font-semibold text-gray-900">
-              {paypalConfigLoading ? 'Loading...' : paypalConfig?.env === 'live' ? 'Live' : 'Sandbox'}
+              {paypalConfigLoading ? 'Loading...' : paypalConfig ? paypalConfig.env === 'live' ? 'Live' : 'Sandbox' : 'Unavailable'}
             </div>
             <div className="text-xs text-gray-600 mt-1">
-              Client ID: {paypalConfig?.configured?.clientId ? 'set' : 'missing'} | Secret: {paypalConfig?.configured?.clientSecret ? 'set' : 'missing'}
+              Client ID: {paypalConfig?.configured ? paypalConfig.configured.clientId ? 'set' : 'missing' : 'unverified'} | Secret: {paypalConfig?.configured ? paypalConfig.configured.clientSecret ? 'set' : 'missing' : 'unverified'}
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -3467,9 +3440,9 @@ export default function AdminPayoutsQueuePage() {
             <div className="mt-2 text-sm text-gray-700">
               {paypalConfig?.payoutsApi
                 ? paypalConfig.payoutsApi.access_ok
-                  ? 'Beezio can reach the PayPal Standard Payouts API with the current account.'
-                  : 'Beezio authenticated, but this account still needs Standard Payouts setup or approval.'
-                : 'Readiness check is unavailable until PayPal credentials are configured.'}
+                  ? 'PayPal granted Standard Payouts permission.'
+                  : paypalConfig.payoutsApi.auth_ok ? 'PayPal authenticated. Standard Payouts permission is unconfirmed.' : 'PayPal authentication failed.'
+                : 'Readiness check unavailable.'}
             </div>
             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 text-sm">
               <div className="rounded-lg border border-white bg-white px-3 py-3">
@@ -3479,9 +3452,9 @@ export default function AdminPayoutsQueuePage() {
                 </div>
               </div>
               <div className="rounded-lg border border-white bg-white px-3 py-3">
-                <div className="text-xs uppercase tracking-wide text-gray-500">Payouts Access</div>
+                <div className="text-xs uppercase tracking-wide text-gray-500">Payouts permission</div>
                 <div className={`mt-1 font-semibold ${paypalConfig?.payoutsApi?.access_ok ? 'text-emerald-700' : 'text-amber-700'}`}>
-                  {paypalConfig?.payoutsApi?.access_ok ? 'Enabled' : 'Needs attention'}
+                  {paypalConfig?.payoutsApi?.access_ok ? 'Granted' : 'Unconfirmed'}
                 </div>
               </div>
               <div className="rounded-lg border border-white bg-white px-3 py-3">

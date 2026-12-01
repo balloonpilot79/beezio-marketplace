@@ -46,7 +46,7 @@ export function isOrderPayoutEligible(
     Boolean(String(o.tracking_number || o.cj_tracking_number || "").trim())
   );
 }
-export async function getEligibleLedgerIds(db: any, rows: any[]) {
+export async function getEligibleLedgerIds(db: any, rows: any[], now = Date.now()) {
   const ids = [...new Set(rows.map((r) => r.order_id).filter(Boolean))],
     result = new Set<string>();
   for (let i = 0; i < ids.length; i += 100) {
@@ -70,7 +70,7 @@ export async function getEligibleLedgerIds(db: any, rows: any[]) {
     for (const row of rows)
       if (
         !blocked.has(row.order_id) &&
-        isOrderPayoutEligible(byId.get(row.order_id), row)
+        isOrderPayoutEligible(byId.get(row.order_id), row, now)
       )
         result.add(String(row.id));
   }

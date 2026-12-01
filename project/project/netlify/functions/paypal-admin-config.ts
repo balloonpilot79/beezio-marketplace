@@ -2,21 +2,10 @@ import type { Handler } from '@netlify/functions';
 import { requireAdmin } from './_lib/auth';
 import { json, parseJson } from './_lib/http';
 import { createSupabaseAdmin } from './_lib/supabase';
-import { getPayPalAccessToken, getPayPalBaseUrl, getPayPalEnv, isPayPalEnabled } from './_lib/paypal';
+import { getPayPalAuthorization, getPayPalBaseUrl, getPayPalEnv, isPayPalEnabled } from './_lib/paypal';
 
 type Body = {
   paypal_env?: 'sandbox' | 'live';
-};
-
-const stringifyPayPalError = (payload: any) => {
-  const parts = [
-    String(payload?.message || '').trim(),
-    String(payload?.error_description || '').trim(),
-    String(payload?.details?.[0]?.issue || '').trim(),
-    String(payload?.details?.[0]?.description || '').trim(),
-    String(payload?.name || '').trim(),
-  ].filter(Boolean);
-  return Array.from(new Set(parts)).join(' | ') || 'Unknown PayPal error';
 };
 
 const extractMissingColumnName = (message: string): string | null => {
@@ -69,7 +58,7 @@ export const handler: Handler = async (event) => {
       }
     }
 
-    const env = await getPayPalEnv();
+    const env = await getPayPalEnv(Boolean(requestedEnv));
     const clientId = env === 'live'
       ? String(process.env.PAYPAL_LIVE_CLIENT_ID || process.env.PAYPAL_CLIENT_ID || '').trim()
       : String(process.env.PAYPAL_SANDBOX_CLIENT_ID || process.env.PAYPAL_CLIENT_ID || '').trim();
@@ -87,31 +76,17 @@ export const handler: Handler = async (event) => {
 
     if (clientId && secret) {
       try {
-        const token = await getPayPalAccessToken();
-        const baseUrl = await getPayPalBaseUrl();
-        const payoutsRes = await fetch(`${baseUrl}/v1/payments/payouts?page=1&page_size=1`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-        });
-        const payoutsPayload = await payoutsRes.json().catch(() => ({}));
-
-        payoutsApi = payoutsRes.ok
-          ? {
-              auth_ok: true,
-              access_ok: true,
-              checked_at: new Date().toISOString(),
-              status: payoutsRes.status,
-              message: 'PayPal Standard Payouts API responded successfully for this account.',
-            }
-          : {
-              auth_ok: true,
-              access_ok: false,
-              checked_at: new Date().toISOString(),
-              status: payoutsRes.status,
-              message: stringifyPayPalError(payoutsPayload),
-            };
+        const { scopes } = await getPayPalAuthorization();
+        const hasPayoutScope = scopes.includes('https://uri.paypal.com/payments/payouts');
+        payoutsApi = {
+          auth_ok: true,
+          access_ok: hasPayoutScope,
+          checked_at: new Date().toISOString(),
+          status: 200,
+          message: hasPayoutScope
+            ? 'PayPal authenticated and granted the Standard Payouts scope.'
+            : 'PayPal authenticated. The token did not include the Standard Payouts scope.',
+        };
       } catch (probeError: any) {
         payoutsApi = {
           auth_ok: false,

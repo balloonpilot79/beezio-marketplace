@@ -1,6 +1,6 @@
-const DEFAULT_PAYOUT_TIMEZONE = process.env.PAYOUT_TIMEZONE || 'America/Chicago';
+import { PAYOUT_TIMEZONE, payoutCalendarDay, getNextScheduledPayday as nextPayday, getScheduledPaydayOnOrAfter as paydayOnOrAfter } from '../../../shared/payoutCalendar';
 
-const pad2 = (value: number) => String(value).padStart(2, '0');
+const DEFAULT_PAYOUT_TIMEZONE = process.env.PAYOUT_TIMEZONE?.trim() || PAYOUT_TIMEZONE;
 
 const getDatePartsInTimeZone = (date: Date, timeZone = DEFAULT_PAYOUT_TIMEZONE) => {
   const formatter = new Intl.DateTimeFormat('en-US', {
@@ -11,7 +11,7 @@ const getDatePartsInTimeZone = (date: Date, timeZone = DEFAULT_PAYOUT_TIMEZONE) 
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
-    hour12: false,
+    hourCycle: 'h23',
   });
   const parts = formatter.formatToParts(date);
   const read = (type: string) => Number(parts.find((part) => part.type === type)?.value || '0');
@@ -57,30 +57,19 @@ const parseYmd = (value: string) => {
   return { year, month, day };
 };
 
-const formatYmd = (year: number, month: number, day: number) => `${year}-${pad2(month)}-${pad2(day)}`;
-
 export const isSupportedPayday = (ymd: string) => {
   const parts = parseYmd(ymd);
   return Boolean(parts && (parts.day === 15 || parts.day === new Date(Date.UTC(parts.year, parts.month, 0)).getUTCDate()));
 };
 
-export const getTimeZoneDateString = (date: Date, timeZone = DEFAULT_PAYOUT_TIMEZONE) => {
-  const parts = getDatePartsInTimeZone(date, timeZone);
-  return formatYmd(parts.year, parts.month, parts.day);
-};
+export const getTimeZoneDateString = (date: Date, timeZone = DEFAULT_PAYOUT_TIMEZONE) =>
+  payoutCalendarDay(date, timeZone);
 
-export const getNextScheduledPayday = (from: Date, timeZone = DEFAULT_PAYOUT_TIMEZONE) => {
-  const today = parseYmd(getTimeZoneDateString(from, timeZone));
-  if (!today) throw new Error('Failed to determine payout date');
-  const payday = today.day <= 15 ? 15 : new Date(Date.UTC(today.year, today.month, 0)).getUTCDate();
-  return formatYmd(today.year, today.month, payday);
-};
+export const getNextScheduledPayday = (from: Date, timeZone = DEFAULT_PAYOUT_TIMEZONE) =>
+  nextPayday(from, timeZone);
 
-export const getScheduledPaydayOnOrAfter = (eligibleAt: string | null | undefined, timeZone = DEFAULT_PAYOUT_TIMEZONE) => {
-  const date = eligibleAt ? new Date(eligibleAt) : new Date();
-  if (Number.isNaN(date.getTime())) return getNextScheduledPayday(new Date(), timeZone);
-  return getNextScheduledPayday(date, timeZone);
-};
+export const getScheduledPaydayOnOrAfter = (eligibleAt: string | null | undefined, timeZone = DEFAULT_PAYOUT_TIMEZONE) =>
+  paydayOnOrAfter(eligibleAt, timeZone);
 
 export const getPayoutCutoffIso = (payoutDate: string, timeZone = DEFAULT_PAYOUT_TIMEZONE) => {
   const parts = parseYmd(payoutDate);

@@ -22,9 +22,9 @@ async function readPayPalEnvOverride(): Promise<PayPalEnv | null> {
   }
 }
 
-export async function getPayPalEnv(): Promise<PayPalEnv> {
+export async function getPayPalEnv(refresh = false): Promise<PayPalEnv> {
   const now = Date.now();
-  if (cachedEnv && cachedEnv.expiresAt > now) return cachedEnv.value;
+  if (!refresh && cachedEnv && cachedEnv.expiresAt > now) return cachedEnv.value;
 
   const envFromDb = await readPayPalEnvOverride();
   const env =
@@ -52,7 +52,7 @@ function getPayPalCredentialsForEnv(env: PayPalEnv): { clientId: string; secret:
   return { clientId, secret };
 }
 
-export async function getPayPalAccessToken(): Promise<string> {
+export async function getPayPalAuthorization(): Promise<{ token: string; scopes: string[] }> {
   const env = await getPayPalEnv();
   const baseUrl = await getPayPalBaseUrl();
   const creds = getPayPalCredentialsForEnv(env);
@@ -76,7 +76,12 @@ export async function getPayPalAccessToken(): Promise<string> {
 
   const token = String((data as any)?.access_token || '').trim();
   if (!token) throw new Error('PayPal auth failed: missing access_token');
-  return token;
+  const scopes = String(data?.scope || '').trim().split(/\s+/).filter(Boolean);
+  return { token, scopes };
+}
+
+export async function getPayPalAccessToken(): Promise<string> {
+  return (await getPayPalAuthorization()).token;
 }
 
 export function paypalRequestId(prefix = 'bzo'): string {
