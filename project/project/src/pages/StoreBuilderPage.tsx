@@ -74,6 +74,8 @@ const StoreBuilderPage: React.FC = () => {
                 Add a restaurant special
               </Link>
             )}
+            {canPublishDirectory && <Link to="/business/events" className="inline-flex min-h-12 items-center justify-center rounded-lg border border-amber-300 px-3 font-semibold">Manage events</Link>}
+            {canPublishDirectory && <Link to="/business/products/add" className="inline-flex min-h-12 items-center justify-center rounded-lg border border-amber-300 px-3 font-semibold">Sell products and promote deals</Link>}
             <Link to={previewHref} target="_blank" rel="noopener noreferrer"
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-slate-300 px-3 py-3 text-sm font-bold text-slate-800">
               <ExternalLink className="h-4 w-4" /> View My Store
