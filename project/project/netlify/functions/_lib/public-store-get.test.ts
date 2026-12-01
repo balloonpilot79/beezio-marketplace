@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { handler } from './public-store-get';
+import { handler } from '../public-store-get';
 
 afterEach(() => {
   vi.unstubAllEnvs();
