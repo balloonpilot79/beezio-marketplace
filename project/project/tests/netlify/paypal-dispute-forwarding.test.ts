@@ -1,7 +1,7 @@
 import { beforeEach,describe,it,expect,vi } from 'vitest';
 const mocks=vi.hoisted(()=>({duplicate:false,db:{from:vi.fn()},queue:vi.fn(async()=>{}),dispatch:vi.fn(async()=>({sent:1,failed:0}))}));
 vi.mock('../../netlify/functions/_lib/supabase',()=>({createSupabaseAdmin:()=>mocks.db}));
-vi.mock('../../netlify/functions/_lib/paypal',()=>({verifyPayPalWebhookSignature:vi.fn(async()=>true)}));
+vi.mock('../../netlify/functions/_lib/paypal',()=>({getPayPalEnv:async()=>'live',verifyPayPalWebhookSignature:vi.fn(async()=>true)}));
 vi.mock('../../netlify/functions/_lib/paypal-payment-recovery',()=>({recoverCompletedPayPalPayment:vi.fn()}));
 vi.mock('../../netlify/functions/_lib/dispute-alerts',()=>({notifyDisputeParties:vi.fn()}));
 vi.mock('../../netlify/functions/_lib/owner-alerts',()=>({queueOwnerAlert:mocks.queue,dispatchOwnerAlerts:mocks.dispatch}));

@@ -4,6 +4,7 @@ import { createSupabaseAdmin } from './_lib/supabase';
 import { json } from './_lib/http';
 import { verifyPayPalWebhookSignature } from './_lib/paypal';
 import { recoverCompletedPayPalPayment } from './_lib/paypal-payment-recovery';
+import { handleAdPayPalWebhook } from './_lib/business-ad-payment';
 import { notifyDisputeParties } from './_lib/dispute-alerts';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -52,6 +53,10 @@ export const handler: Handler = async (event) => {
     }
 
     const resource = payload?.resource || {};
+
+    if (await handleAdPayPalWebhook(supabaseAdmin, eventType, resource, eventId)) {
+      return json(200, { ok: true });
+    }
 
     if (eventType === 'PAYMENT.CAPTURE.COMPLETED') {
       await recoverCompletedPayPalPayment({ supabaseAdmin, resource });

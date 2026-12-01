@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 const state = vi.hoisted(() => ({ finalize: vi.fn(), order: {} as any, updateError: null as any, duplicate: false }));
 vi.mock('../../netlify/functions/_lib/paypal-order-finalization', () => ({ finalizePayPalOrderPayment: state.finalize }));
-vi.mock('../../netlify/functions/_lib/paypal', () => ({ verifyPayPalWebhookSignature: async () => true }));
+vi.mock('../../netlify/functions/_lib/paypal', () => ({ getPayPalEnv: async () => 'live', verifyPayPalWebhookSignature: async () => true }));
 vi.mock('../../netlify/functions/_lib/supabase', () => ({ createSupabaseAdmin: () => db }));
 const update = vi.fn();
 const db: any = { from: (table: string) => {
   const q: any = { select: () => q, eq: () => q,
-    maybeSingle: async () => ({ data: state.order, error: null }),
+    maybeSingle: async () => ({ data: table === 'business_ad_checkouts' ? null : state.order, error: null }),
     update: (payload: any) => { update(payload); return q; },
     insert: async () => ({ error: state.duplicate ? { code: '23505', message: 'duplicate' } : null }),
     then: (resolve: any) => resolve({ error: state.updateError }),
