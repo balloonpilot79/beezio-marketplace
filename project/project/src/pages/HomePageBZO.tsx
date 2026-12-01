@@ -230,7 +230,7 @@ export default function HomePageBZO() {
           </nav>
         </section>
         <HomeLocalOffers location={location} />
-        <LocalPromotions location={location} />
+        <LocalPromotions location={location} kindOnly="featured" />
 <EventDiscovery location={location} />
         <section className="hm-shop" aria-label="Explore local businesses">
           <div className="hm-section-heading">
