@@ -11,7 +11,7 @@ import { parseServiceAddress, parseServiceDetails, parseServicePosition, service
 import { randomUUID } from 'node:crypto';
 
 const bucket = 'service-booking-photos';
-const productFields = 'id,seller_id,title,description,is_active,affiliate_enabled,service_details,restaurant_special,restaurant_window,pickup_zip,pickup_state';
+const productFields = 'id,seller_id,title,description,is_active,status,affiliate_enabled,service_details,restaurant_special,restaurant_window,pickup_zip,pickup_state';
 const bookingFields = 'order_id,product_id,seller_id,buyer_user_id,slot_id,service_address,offer_snapshot,status,before_photo,after_photo,change_proposal,issue,completed_at,service_slots(id,starts_at,ends_at)';
 const reply = (status: number, body: unknown) => json(status, body, { 'Cache-Control': 'private, no-store' });
 const verify = (error: { message: string } | null) => {

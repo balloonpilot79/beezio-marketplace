@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { formatServiceSlot, type ServiceSlot } from '../../shared/serviceBookings';
 import { serviceBookingApi } from '../lib/serviceBookingApi';
 
-type Offer = { service_details: { terms: string; zipCodes: string[] } | null; restaurant_special: boolean; description: string; pickup_state: string; pickup_zip: string; id: string; seller_id: string; title: string; is_active: boolean };
+type Offer = { service_details: { terms: string; zipCodes: string[] } | null; restaurant_special: boolean; description: string; pickup_state: string; pickup_zip: string; id: string; seller_id: string; title: string; status?: string; is_active: boolean };
 type Job = { order_id: string; status: string; offer_snapshot: { title: string }; service_slots: ServiceSlot };
 type Slot = ServiceSlot & { active: boolean; seller_id: string };
 type Dashboard = { offers: Offer[]; bookings: Job[]; slots: Slot[] };
@@ -74,7 +74,7 @@ export default function ManageServicesPage() {
           {offers.length === 0 && <p>{staff ? 'No service offers to review.' : 'Add a service tier to start offering appointments.'}</p>}
           <ul className="divide-y">
             {offers.map(offer => <li key={offer.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-              <div><p className="font-semibold">{offer.title}</p><p className="text-sm">{offer.is_active ? 'Published' : 'Unpublished'}</p></div>
+              <div><p className="font-semibold">{offer.title}</p><p className="text-sm">{offer.is_active ? 'Published' : offer.status === 'draft' ? 'Awaiting review' : 'Unpublished'}</p></div>
               {staff ? (
                 <div className="space-y-2">
                   <details><summary>Service terms and coverage</summary>

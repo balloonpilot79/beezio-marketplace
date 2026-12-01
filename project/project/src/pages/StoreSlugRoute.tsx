@@ -358,7 +358,7 @@ const StoreSlugRoute: React.FC<StoreSlugRouteProps> = ({ mode = 'store' }) => {
 
   if (storeType === 'seller') {
     return (
-      <Suspense fallback={<div className="min-h-screen bg-slate-50" />}>
+      <Suspense fallback={<div role="status" className="grid min-h-64 place-items-center bg-slate-50 text-slate-700">Loading storefront…</div>}>
         {mode === 'about'
           ? <SellerAboutPage sellerId={storeId} storeSlug={displaySlug} />
           : <SellerStorePage sellerId={storeId} storeSlug={displaySlug} />}
@@ -368,7 +368,7 @@ const StoreSlugRoute: React.FC<StoreSlugRouteProps> = ({ mode = 'store' }) => {
 
   if (storeType === 'affiliate') {
     return (
-      <Suspense fallback={<div className="min-h-screen bg-slate-50" />}>
+      <Suspense fallback={<div role="status" className="grid min-h-64 place-items-center bg-slate-50 text-slate-700">Loading storefront…</div>}>
         {mode === 'about'
           ? <AffiliateAboutPage affiliateId={storeId} storeSlug={displaySlug} />
           : <AffiliateStorePage affiliateId={storeId} storeSlug={displaySlug} />}

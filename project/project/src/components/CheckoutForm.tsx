@@ -555,6 +555,23 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
     }));
   }, [profile, user?.email, user?.user_metadata]);
 
+  useEffect(() => {
+    if (!user?.id || profile?.street_address || user.user_metadata?.street_address) return;
+    const controller = new AbortController();
+    void supabase.from('profiles').select('street_address').eq('user_id', user.id)
+      .abortSignal(controller.signal).maybeSingle().then(({ data }) => {
+        const street = String(data?.street_address || '').trim();
+        if (!street || controller.signal.aborted) return;
+        setBillingDetails(previous => previous.address.line1 ? previous : {
+          ...previous, address: { ...previous.address, line1: street },
+        });
+        setShippingDetails(previous => previous.address.line1 ? previous : {
+          ...previous, address: { ...previous.address, line1: street },
+        });
+      });
+    return () => controller.abort();
+  }, [user?.id, user?.user_metadata?.street_address, profile?.street_address]);
+
   const shippingQuoteItems = React.useMemo<ShippingQuoteItem[]>(
     () =>
       items.map((item) => ({
