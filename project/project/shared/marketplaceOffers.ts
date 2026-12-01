@@ -22,8 +22,9 @@ type ProductFulfillment = {
   service_details?: { zipCodes?: unknown };
 };
 
-export function offerFulfillment(product: ProductFulfillment, directory: BusinessDirectoryListing | null) {
-  if (product.is_digital) return { kind: 'digital', region: directory ? { city: directory.city, state: directory.state, zip: directory.zip } : null } as const;
+export function offerFulfillment(product: ProductFulfillment, directory: BusinessDirectoryListing | null, sellerRegion?: { city: string; state: string; zip?: string } | null) {
+  const shippingRegion = directory ? { city: directory.city, state: directory.state, zip: directory.zip } : sellerRegion || null;
+  if (product.is_digital) return { kind: 'digital', region: shippingRegion } as const;
   if (product.service_details) {
     const zipCodes = Array.isArray(product.service_details.zipCodes)
       ? product.service_details.zipCodes.filter((zip): zip is string => typeof zip === 'string' && /^\d{5}$/.test(zip))
@@ -40,7 +41,7 @@ export function offerFulfillment(product: ProductFulfillment, directory: Busines
       endsAt: product.restaurant_window?.endsAt,
     } as const;
   }
-  return { kind: 'shipping', region: directory ? { city: directory.city, state: directory.state, zip: directory.zip } : null } as const;
+  return { kind: 'shipping', region: shippingRegion } as const;
 }
 
 export type OfferFulfillment = ReturnType<typeof offerFulfillment>;
