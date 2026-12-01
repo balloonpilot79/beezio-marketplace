@@ -50,16 +50,36 @@ export default async (request: Request, context: { next: () => Promise<Response>
       };
     } else if (store) {
       const canonical = storeSearchUrl(store.slug);
-      // Use exactly the same public products and placements as the live storefront.
-      const api = new URL('/api/public/store/get',url.origin);
-      api.searchParams.set('store',store.slug);
-      const detailResponse = await fetch(api,{ signal });
-      if (!detailResponse.ok) return response;
-      const detail = await detailResponse.json();
-      if (!detail.ok || !detail.seller) return response;
-      const description = plainText(detail.seller.bio || store.description || `Explore ${store.name} on Beezio.`);
-      const products = Array.isArray(detail.products) ? detail.products.slice(0,48) : [];
-      page = { title:`${store.name} | Beezio`,description:description.slice(0,300),canonical,content:`<h1>${escapeHtml(store.name)}</h1><p>${escapeHtml(description)}</p><h2>Shop the collection</h2>${products.length ? `<ul>${products.map((product: any) => `<li><a href="/store/${encodeURIComponent(store.slug)}/product/${encodeURIComponent(product.id)}">${escapeHtml(product.title)}</a></li>`).join('')}</ul>` : '<p>This store is preparing its collection. Check back for new products.</p>'}`,schema:{ '@context':'https://schema.org','@graph':[{ '@type':'CollectionPage','@id':canonical,name:store.name,description,url:canonical,mainEntity:{ '@type':'ItemList',itemListElement:products.map((product: any,index: number) => ({ '@type':'ListItem',position:index+1,name:product.title,url:`${canonical}/product/${encodeURIComponent(product.id)}` })) } },{ '@type':'BreadcrumbList',itemListElement:[{ '@type':'ListItem',position:1,name:'Beezio',item:SEARCH_ORIGIN+'/' },{ '@type':'ListItem',position:2,name:'Stores',item:SEARCH_ORIGIN+'/stores' },{ '@type':'ListItem',position:3,name:store.name,item:canonical }] }] } };
+      // Keep the verified storefront name in the first HTML even when
+      // the full catalog takes longer than this request's time budget.
+      const api = new URL('/api/public/store/get', url.origin);
+      api.searchParams.set('store', store.slug);
+      const detail = await fetch(api, { signal: AbortSignal.any([signal, AbortSignal.timeout(300)]) }).then(async reply => reply.ok ? await reply.json() : null).catch(() => null);
+      const description = plainText(detail?.seller?.bio || store.description || `Explore ${store.name} on Beezio.`);
+      const products = detail?.ok && Array.isArray(detail.products) ? detail.products.slice(0, 48) : [];
+      const listings = products.length
+        ? `<h2>Shop the collection</h2><ul>${products.map((product: any) =>
+            `<li><a href="/store/${encodeURIComponent(store.slug)}/product/${encodeURIComponent(product.id)}">${escapeHtml(product.title)}</a></li>`
+          ).join('')}</ul>`
+        : '';
+      page = {
+        title: `${store.name} | Beezio`, description: description.slice(0, 300), canonical,
+        content: `<section data-beezio-store-preview="${escapeHtml(store.slug)}"><h1>${escapeHtml(store.name)}</h1><p>${escapeHtml(description)}</p></section>${listings}`,
+        schema: {
+          '@context': 'https://schema.org',
+          '@graph': [
+            { '@type': 'CollectionPage', '@id': canonical, name: store.name, description, url: canonical,
+              ...(products.length ? { mainEntity: { '@type': 'ItemList', itemListElement: products.map((product: any, index: number) =>
+                ({ '@type': 'ListItem', position: index + 1, name: product.title, url: `${canonical}/product/${encodeURIComponent(product.id)}` }))
+              } } : {}) },
+            { '@type': 'BreadcrumbList', itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'Beezio', item: SEARCH_ORIGIN + '/' },
+              { '@type': 'ListItem', position: 2, name: 'Stores', item: SEARCH_ORIGIN + '/stores' },
+              { '@type': 'ListItem', position: 3, name: store.name, item: canonical },
+            ] },
+          ],
+        },
+      };
     } else {
       status = 404;
       page = { title:'Store unavailable | Beezio', description:'This store is currently unavailable.',canonical:storeSearchUrl(slug),content:'<h1>Store unavailable</h1>',noindex:true };

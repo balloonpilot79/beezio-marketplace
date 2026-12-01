@@ -1,6 +1,7 @@
 import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import StorefrontLoading from '../components/storefront/StorefrontLoading';
+import { initialStorePreview } from '../lib/initialStorePreview';
 import { requestPublicStore } from '../lib/publicStoreRequest';
 import { trackBusinessDirectoryEvent } from '../lib/businessDirectoryAnalytics';
 import { supabase } from '../lib/supabase';
@@ -325,7 +326,7 @@ const StoreSlugRoute: React.FC<StoreSlugRouteProps> = ({ mode = 'store' }) => {
     return () => clearTimeout(timeout);
   }, [loading, timeoutRetryCount]);
 
-  const storePreview = preview?.slug === normalizedSlug ? preview : undefined;
+  const storePreview = preview?.slug === normalizedSlug ? preview : initialStorePreview(normalizedSlug);
   if (loading) return <StorefrontLoading name={storePreview?.name} description={storePreview?.description} />;
 
   if (loadError) {

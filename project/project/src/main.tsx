@@ -2,6 +2,7 @@ import React, { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
 import App from './App';
+import { captureInitialStorePreview } from './lib/initialStorePreview';
 import AppErrorBoundary from './components/AppErrorBoundary';
 
 // Beezio rebuild boot marker. Changing this forces a fresh production bundle.
@@ -21,6 +22,7 @@ const root = document.getElementById('root');
 if (!root) throw new Error('Beezio root element was not found');
 
 function startApp() {
+  captureInitialStorePreview();
   (window as any).__beezioBooted = true;
   createRoot(root!).render(
     <StrictMode>
