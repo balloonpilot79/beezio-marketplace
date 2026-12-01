@@ -12,7 +12,7 @@ if (!preloadCard.test(template)) throw new Error('Unable to locate the initial p
 for (const [path, { title, heading, description, links, ambassadorShare }] of Object.entries(pages)) {
   const url = origin + path;
   const image = origin + (ambassadorShare ? '/share/beezio-ambassador-v1.jpg' : '/bzobee.png');
-  const imageAlt = ambassadorShare ? 'Beezio Ambassador Program' : 'Beezio';
+  const imageAlt = ambassadorShare ? 'Beezio Referral Program' : 'Beezio';
   const tags = [
     `<title>${escape(title)}</title>`,
     `<meta name="description" content="${escape(description)}" />`,

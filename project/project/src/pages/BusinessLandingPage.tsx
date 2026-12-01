@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import landingPages from '../../shared/publicLandingPages.json';
 import { Link } from "react-router-dom";
 import { ArrowRight, Check, Palette } from "lucide-react";
 import BusinessEarningsExample from "../components/BusinessEarningsExample";
@@ -51,10 +53,10 @@ const content = {
     ],
   },
   influencer: {
-    label: "Beezio Ambassadors",
+    label: "Beezio Referral Program",
     title: "Introduce shoppers, sellers, and affiliates. Earn on qualifying sales.",
     description:
-      "An affiliate recommends products. A Beezio Ambassador introduces shoppers, sellers, and affiliates. Share your referral link and earn when eligible people you referred participate in qualifying sales.",
+      "An affiliate recommends products. A Beezio referral partner introduces shoppers, sellers, and affiliates. Share your referral link and earn when eligible people you referred participate in qualifying sales.",
     features: [
       [
         "Share one tracked referral link",
@@ -62,11 +64,11 @@ const content = {
       ],
       [
         "Your earnings come from real product sales",
-        "A signup by itself does not create an ambassador payment. When an eligible seller or affiliate you referred participates in a qualifying product sale, the applicable ambassador bonus can be recorded for you. There is no one-sale or two-sale cutoff simply because the referral has already produced a sale.",
+        "A signup by itself does not create a referral partner payment. When an eligible seller or affiliate you referred participates in a qualifying product sale, the applicable referral bonus can be recorded for you. There is no one-sale or two-sale cutoff simply because the referral has already produced a sale.",
       ],
       [
         "Help put more products in front of more people",
-        "Sellers bring products. Affiliates help move those products. Ambassadors help grow the network connecting them. There is no inventory to buy or orders to ship just to participate as an ambassador, and no specific level of earnings is promised.",
+        "Sellers bring products. Affiliates help move those products. Referral partners help grow the network connecting them. There is no inventory to buy or orders to ship just to participate as a referral partner, and no specific level of earnings is promised.",
       ],
     ],
   },
@@ -74,7 +76,7 @@ const content = {
     label: "How Beezio works",
     title: "A place to shop. A place to sell. A way to earn.",
     description:
-      "Shoppers buy products. Sellers bring the products. Affiliates recommend them. Ambassadors introduce businesses. Beezio brings the storefronts, checkout, and tracking together.",
+      "Shoppers buy products. Sellers bring the products. Affiliates recommend them. Referral partners introduce businesses. Beezio brings the storefronts, checkout, and tracking together.",
     features: [
       [
         "Shop directly",
@@ -86,7 +88,7 @@ const content = {
       ],
       [
         "Grow through recommendations",
-        "Affiliates earn commissions by promoting products. Ambassadors can earn on qualifying product sales involving eligible sellers and affiliates who joined through their referral link. Ambassador compensation comes from qualifying sales, not from a signup by itself.",
+        "Affiliates earn commissions by promoting products. Referral partners can earn on qualifying product sales involving eligible sellers and affiliates who joined through their referral link. Referral program compensation comes from qualifying sales, not from a signup by itself.",
       ],
     ],
   },
@@ -98,6 +100,16 @@ export default function BusinessLandingPage({
   audience: keyof typeof content;
 }) {
   const page = content[audience];
+  useEffect(() => {
+    const previousTitle = document.title;
+    document.title = {
+      seller: landingPages['/sellers'].title,
+      affiliate: landingPages['/affiliates'].title,
+      influencer: landingPages['/referrals'].title,
+      overview: 'How Beezio Works | Beezio',
+    }[audience];
+    return () => { document.title = previousTitle; };
+  }, [audience]);
   return (
     <PublicLayout>
       <section className="grid items-center gap-10 rounded-3xl bg-[#faf9f5] p-6 sm:p-10 lg:grid-cols-[1.35fr_1fr]">
@@ -112,7 +124,7 @@ export default function BusinessLandingPage({
               {{
                 seller: "Start Your Free Store",
                 affiliate: "Start your affiliate storefront",
-                influencer: "Join free as an Ambassador",
+                influencer: "Join free as a referral partner",
                 overview: "Start your free website",
               }[audience]}
               <ArrowRight className="h-4 w-4" />
@@ -139,7 +151,7 @@ export default function BusinessLandingPage({
       </section>
       {audience === "influencer" && (
         <section className="bz-panel mt-8 p-6 sm:p-8" aria-labelledby="influencer-example">
-          <p className="bz-eyebrow">How ambassador earnings work</p>
+          <p className="bz-eyebrow">How referral earnings work</p>
           <h2 id="influencer-example" className="mt-3 text-2xl font-semibold">Refer once. Earn on ongoing qualifying sales.</h2>
           <p className="mt-4 leading-7 text-slate-600">
             Invite sellers and affiliates using your unique referral link. When they join through your link,
@@ -184,13 +196,13 @@ export default function BusinessLandingPage({
             </p>
             <p className="mt-3 text-sm leading-7 text-slate-600">
               A shopper does not need an affiliate or business account to buy.
-              Sellers, affiliates, and ambassadors can get started free and
+              Sellers, affiliates, and referral partners can get started free and
               manage their business from one account.
             </p>
           </div>
           <div>
             <p className="text-sm leading-7 text-slate-600">
-              Affiliate and ambassador earnings depend on eligible, attributed
+              Affiliate and referral earnings depend on eligible, attributed
               sales. Income is not guaranteed. Returns, verification, and payout
               policies apply.
             </p>
@@ -210,7 +222,7 @@ export default function BusinessLandingPage({
                 Affiliate terms
               </Link>
               <Link to="/legal/influencer-terms" className="bz-text-link">
-                Ambassador terms
+                Referral program terms
               </Link>
             </div>
           </div>
@@ -236,7 +248,7 @@ export default function BusinessLandingPage({
               <strong className="font-semibold text-slate-900">
                 Business Account:
               </strong>{" "}
-              one account lets you sell your own products, promote eligible products as an affiliate, and earn referral rewards as a Beezio Ambassador. You can also shop with the same account.
+              one account lets you sell your own products, promote eligible products as an affiliate, and earn referral rewards as a Beezio referral partner. You can also shop with the same account.
             </p>
           </div>
         </div>

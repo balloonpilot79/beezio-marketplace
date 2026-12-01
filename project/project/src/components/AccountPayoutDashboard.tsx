@@ -154,7 +154,7 @@ export default function AccountPayoutDashboard({ ambassadorOnly = false }: { amb
       description: 'Affiliate payout totals show the same hold, ready, and paid flow for partner commissions that have been logged to your account.',
     },
     {
-      label: 'Ambassador',
+      label: 'Referral partner',
       summary: summaries.influencer,
       description: 'Influencer payout totals show what is logged, what is still inside hold, and what has already cleared into a completed payout.',
     },

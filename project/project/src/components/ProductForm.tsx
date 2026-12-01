@@ -32,6 +32,7 @@ interface ProductFormProps {
   editMode?: boolean;
   restaurantPickup?: boolean;
   serviceOffer?: boolean;
+  directDealOffer?: boolean;
   product?: {
     title: string;
     description: string;
@@ -103,7 +104,7 @@ const DIGITAL_RETURN_POLICY_DEFAULT =
 
 const DIGITAL_CATEGORY_FALLBACK = { id: 'digital-products', name: 'Digital Products' };
 
-const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode, product, restaurantPickup = false, serviceOffer = false }) => {
+const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode, product, restaurantPickup = false, serviceOffer = false, directDealOffer = false }) => {
   const { user, profile, userRoles, currentRole, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const { id: routeProductId } = useParams<{ id?: string }>();
@@ -253,7 +254,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
   const [isRestaurantSpecial, setIsRestaurantSpecial] = useState(restaurantPickup);
   const [mealWindow, setMealWindow] = useState({ startsAt: '', endsAt: '', capacity: 1 });
   const [isService, setIsService] = useState(serviceOffer);
-  const [serviceKind, setServiceKind] = useState<ServiceKind>('lawn_care');
+  const [serviceKind, setServiceKind] = useState<ServiceKind>('other');
   const [serviceFunding, setServiceFunding] = useState<ServiceFunding>('buyer_price');
   const [serviceZips, setServiceZips] = useState('');
   const [serviceTerms, setServiceTerms] = useState('');
@@ -267,9 +268,10 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
   const [conditionNotes, setConditionNotes] = useState('');
   const [merchandiseType, setMerchandiseType] = useState('');
   const [directMarketplace, setDirectMarketplace] = useState(true);
-  const [directDeal, setDirectDeal] = useState(false);
+  const [directDeal, setDirectDeal] = useState(directDealOffer);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [storedCategory, setStoredCategory] = useState('');
   const [acceptedListingContactPolicy, setAcceptedListingContactPolicy] = useState(false);
   const [success, setSuccess] = useState<string | null>(null);
   const [digitalUploadLoading, setDigitalUploadLoading] = useState(false);
@@ -299,7 +301,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
     stock_quantity: product?.stock_quantity ?? 1,
     is_subscription: product?.is_subscription || false,
     subscription_interval: product?.subscription_interval || '',
-    affiliate_enabled: true, // DEFAULT TO TRUE - Business preference
+    affiliate_enabled: !directDealOffer,
     shipping_options: normalizeShippingOptions(product?.shipping_options, product?.shipping_price ?? (product as any)?.shipping_cost ?? 0, true),
     requires_shipping: product?.requires_shipping !== false,
     shipping_price: product?.shipping_price ?? (product as any)?.shipping_cost ?? 0,
@@ -379,7 +381,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
       stock_quantity: 1,
       is_subscription: false,
       subscription_interval: '',
-      affiliate_enabled: true,
+      affiliate_enabled: !directDealOffer,
       shipping_options: buildSingleShippingOption(0, true),
       requires_shipping: true,
       shipping_price: 0,
@@ -536,6 +538,8 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
             ? data.images.map((value: unknown) => String(value || '').trim()).filter(Boolean)
             : [];
 
+          setStoredCategory(String(data.category || ''));
+          setAcceptedListingContactPolicy(data.listing_contact_policy_accepted_at != null);
           setFormData({
             title: data.title,
             description: data.description,
@@ -669,7 +673,12 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
   const [storefrontsLoading, setStorefrontsLoading] = useState(false);
   const digitalCategoryId = categories.find((category) => isDigitalCategoryOption(category))?.id || DIGITAL_CATEGORY_FALLBACK.id;
   // Digital listings may store only a category name in older database schemas.
-  const selectedCategoryId = formData.is_digital ? digitalCategoryId : formData.category_id;
+  const matchingLegacyCategory = categories.find(category =>
+    storedCategory && normalizeCategoryToken(category.name) === normalizeCategoryToken(storedCategory));
+  const selectedCategoryId = formData.is_digital ? digitalCategoryId
+    : formData.category_id || matchingLegacyCategory?.id || storedCategory;
+  const selectedCategoryLabel = categories.find(category => category.id === selectedCategoryId)?.name
+    || storedCategory || selectedCategoryId;
 
   useEffect(() => {
     let cancelled = false;
@@ -1254,19 +1263,27 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
     }
     const affiliateEnabled = formData.affiliate_enabled !== false && pricingBreakdown.affiliateAmount > 0;
     const listDirect = !affiliateEnabled && directMarketplace;
-    const effectivePickupMode = formData.is_digital || isService ? 'shipping' : pickupMode;
-    if (isRestaurantSpecial && effectivePickupMode !== 'pickup') {
-      abortSubmit('Restaurant specials must be physical items available for local pickup only.');
-      return;
-    }
+    const effectivePickupMode = isRestaurantSpecial ? 'pickup' : formData.is_digital || isService ? 'shipping' : pickupMode;
     if (pickupEnabled && effectivePickupMode !== 'shipping' &&
       (!/^[A-Z]{2}$/.test(pickupState) || !/^\d{5}$/.test(pickupZip))) {
       abortSubmit('Enter the pickup location’s two-letter state and five-digit ZIP code.');
       return;
     }
     const restaurantWindow = isRestaurantSpecial ? parseRestaurantWindow(mealWindow) : null;
-    if (isRestaurantSpecial && (!restaurantWindow || Date.parse(restaurantWindow.endsAt) <= Date.now())) {
-      abortSubmit('Choose a redemption window ending in the future and a meal limit between 1 and 1,000.');
+    if (isRestaurantSpecial && !restaurantWindow) {
+      const { startsAt, endsAt, capacity } = mealWindow;
+      const start = Date.parse(startsAt);
+      const end = Date.parse(endsAt);
+      abortSubmit(!Number.isFinite(start) || !Number.isFinite(end)
+        ? 'Enter both a date and time for the start and end of redemption.'
+        : end <= start ? 'Redemption must end after it starts.'
+        : end - start > 86400000 ? 'A redemption window can last up to 24 hours. Add another special for a separate window.'
+        : !Number.isInteger(capacity) || capacity < 1 || capacity > 1000
+          ? 'Enter a meal limit between 1 and 1,000.' : 'Choose valid local dates and times for redemption.');
+      return;
+    }
+    if (restaurantWindow && Date.parse(restaurantWindow.endsAt) <= Date.now()) {
+      abortSubmit('Choose a redemption end time in the future.');
       return;
     }
     const pickupDetails = pickupEnabled ? {
@@ -1389,8 +1406,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
     }
 
     const categorySelection = String(selectedCategoryId || '').trim();
-    const selectedCategoryName =
-      categories.find((category) => String(category.id) === categorySelection)?.name || categorySelection || null;
+    const selectedCategoryName = selectedCategoryLabel || null;
 
     const listingGuardrailResult = await evaluateListingGuardrails({
       sellerId: sellerProfileId,
@@ -1411,7 +1427,10 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
     }
 
     const requiresManualReview = isService || isRestaurantSpecial;
-
+    const reviewSummary = isService
+      ? 'Add appointment times in Manage Services. Customers can book after an administrator approves the listing.'
+      : 'An administrator must approve this special before customers can order.';
+    const policyAcceptedAt = new Date().toISOString();
 
     setLoading(true);
     setError(null);
@@ -1427,8 +1446,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
           : looksLikeUuid(categorySelection)
             ? categorySelection
             : null;
-      const normalizedCategoryName =
-        categories.find((c) => String(c.id) === categorySelection)?.name || categorySelection || null;
+      const normalizedCategoryName = selectedCategoryName;
       const mergedTags = [...new Set(formData.tags.filter(tag => tag !== DIRECT_DEAL_TAG))];
       if (listDirect && directDeal && !isRestaurantSpecial && !isService) mergedTags.push(DIRECT_DEAL_TAG);
       const hasVariants = shipsProduct && Boolean(adminUrlImport?.variants?.length || variantConfig.enabled);
@@ -1474,6 +1492,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
             tags: mergedTags,
             category: normalizedCategoryName,
             category_id: normalizedCategoryId,
+            listing_contact_policy_accepted_at: policyAcceptedAt,
             ...(!managedStock && {
               stock_quantity: restaurantWindow?.capacity ?? formData.stock_quantity,
               total_inventory: restaurantWindow?.capacity ?? (Number.isFinite(formData.stock_quantity) ? formData.stock_quantity : null),
@@ -1617,6 +1636,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
             tags: mergedTags,
             category: normalizedCategoryName,
             category_id: normalizedCategoryId,
+            listing_contact_policy_accepted_at: policyAcceptedAt,
             stock_quantity: restaurantWindow?.capacity ?? formData.stock_quantity,
             is_subscription: formData.is_subscription,
             subscription_interval: formData.is_subscription ? formData.subscription_interval : null,
@@ -1805,7 +1825,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
       setCreatedMarketplaceStatus(marketplaceStatus);
       setSuccess(
         requiresManualReview
-          ? `Product saved as draft for manual review. ${reviewSummary || 'Beezio flagged this listing for launch protection checks.'}`
+          ? `${isService ? 'Service' : 'Restaurant special'} saved for review. ${reviewSummary}`
           : affiliateEnabled
           ? 'Product saved. Eligible affiliates can find it in Find affiliate offers when it is available.'
           : marketplaceStatus === 'marketplace'
@@ -1825,7 +1845,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
         setConditionNotes('');
         setMerchandiseType('');
         setDirectMarketplace(true);
-        setDirectDeal(false);
+        setDirectDeal(directDealOffer);
         setTimeout(() => {
           resetForm();
         }, 600);
@@ -1933,7 +1953,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
               <div className="font-semibold">Success</div>
               <div className="mt-1">{success}</div>
               <div className="mt-3 flex flex-wrap gap-2">
-                {createdProductId && (
+                {createdProductId && !isService && !isRestaurantSpecial && (
                   <button
                     type="button"
                     onClick={() => goTo(`/product/${createdProductId}`)}
@@ -1953,7 +1973,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
                 )}
                 <button
                   type="button"
-                  onClick={() => goTo('/dashboard?section=seller&tab=products')}
+                  onClick={() => onSuccess ? onSuccess() : goTo('/dashboard?section=seller&tab=products')}
                   className="px-4 py-2 rounded-lg bg-white border border-gray-200 text-gray-900 font-semibold hover:bg-gray-50"
                 >
                   Go to products
@@ -1999,7 +2019,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
             </div>
 
             <div className="flex flex-wrap gap-2">
-              {createdProductId && !error && (
+              {createdProductId && !error && !isService && !isRestaurantSpecial && (
                 <button
                   type="button"
                   onClick={() => goTo(`/product/${createdProductId}`)}
@@ -2202,6 +2222,9 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
               className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-[#ffcc00] focus:ring-2 focus:ring-[#ffcc00]/20"
             >
               <option value="">Select a category...</option>
+              {!formData.is_digital && selectedCategoryId && !categories.some(category => category.id === selectedCategoryId) && (
+                <option value={selectedCategoryId}>{selectedCategoryLabel}</option>
+              )}
               {formData.is_digital && (
                 <option value={digitalCategoryId}>Digital Products</option>
               )}
@@ -2258,21 +2281,34 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
                 </select>
               </label>}
               {isRestaurantSpecial && <div className="grid gap-3 sm:grid-cols-2">
-                <label className="grid gap-1">Redemption starts
-                  <input required type="datetime-local" value={mealWindow.startsAt} className="rounded border p-2"
-                    onChange={e => setMealWindow(current => ({ ...current, startsAt: e.target.value }))} />
-                </label>
-                <label className="grid gap-1">Redemption ends
-                  <input required type="datetime-local" value={mealWindow.endsAt} className="rounded border p-2"
-                    onChange={e => setMealWindow(current => ({ ...current, endsAt: e.target.value }))} />
-                </label>
+                {([
+                  ['startsAt', 'Redemption starts', '09:00'],
+                  ['endsAt', 'Redemption ends', '17:00'],
+                ] as const).map(([field, label, defaultTime]) => {
+                  const [date, time = ''] = mealWindow[field].split('T');
+                  return <fieldset key={field} className="space-y-2">
+                    <legend className="font-medium">{label}</legend>
+                    <label className="grid gap-1">Date
+                      <input required type="date" value={date} className="min-h-11 min-w-0 rounded border p-2"
+                        onChange={event => setMealWindow(current => ({
+                          ...current, [field]: event.target.value + 'T' + (current[field].split('T')[1] || defaultTime),
+                        }))} />
+                    </label>
+                    <label className="grid gap-1">Time
+                      <input required type="time" value={time} className="min-h-11 min-w-0 rounded border p-2"
+                        onChange={event => setMealWindow(current => ({
+                          ...current, [field]: current[field].split('T')[0] + 'T' + event.target.value,
+                        }))} />
+                    </label>
+                  </fieldset>;
+                })}
                 <label className="grid gap-1">Maximum meals for this window
                   <input required type="number" min={1} max={1000} value={mealWindow.capacity} className="rounded border p-2"
                     onChange={e => setMealWindow(current => ({ ...current, capacity: Number(e.target.value) }))} />
                 </label>
-                <p className="text-sm text-slate-600">Times use your device’s time zone. Add another special for a different redemption window.</p>
+                <p className="text-sm text-slate-600">Times use your device’s time zone. Each redemption window can last up to 24 hours.</p>
               </div>}
-              {pickupMode !== 'shipping' && <>
+              {(isRestaurantSpecial || pickupMode !== 'shipping') && <>
                 <label>Pickup state <input value={pickupState} maxLength={2} className="rounded border p-2"
                   onChange={(event) => setPickupState(event.target.value.toUpperCase().trim())} /></label>
                 <label>Pickup ZIP <input value={pickupZip} maxLength={5} inputMode="numeric" className="rounded border p-2"
@@ -2627,7 +2663,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
               <label className="grid gap-1">Iowa ZIP codes you serve
                 <input className="rounded-lg border p-2" required value={serviceZips} onChange={event => setServiceZips(event.target.value)} placeholder="52501, 52553" />
               </label>
-              <label className="grid gap-1">Cancellation, refund and weather rescheduling terms
+              <label className="grid gap-1">Cancellation, refund and rescheduling terms
                 <textarea className="rounded-lg border p-2" required maxLength={3000} value={serviceTerms}
                   onChange={event => setServiceTerms(event.target.value)} />
               </label>
@@ -2655,11 +2691,21 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
               </p>
               <div className="mt-4 rounded-xl bg-[#ffcc00] p-4 text-slate-950">
                 <div className="text-sm font-bold uppercase tracking-wide">Final product price</div>
-                <div className="mt-1 text-4xl font-black">${Math.max(0, pricingBreakdown.listingPrice - Number(formData.shipping_price || 0)).toFixed(2)}</div>
+                <div className="mt-1 text-4xl font-black">${Math.max(0, pricingBreakdown.listingPrice - pricingBreakdown.shippingIncludedAmount).toFixed(2)}</div>
                 <div className="mt-1 text-sm font-semibold">{(isService || isRestaurantSpecial || formData.is_digital) ? 'No shipping charge. Applicable tax at checkout.' : 'Shipping & tax at checkout'}</div>
                 <div className="mt-2 text-base font-bold">
                   {(isService || isRestaurantSpecial || formData.is_digital) ? 'Total before tax:' : 'Total including shipping, before tax:'} ${pricingBreakdown.listingPrice.toFixed(2)}
                 </div>
+                <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 border-t border-slate-950/20 pt-3 text-sm">
+                  <dt>Seller payout before shipping</dt><dd>${pricingBreakdown.sellerAmount.toFixed(2)}</dd>
+                  <dt>Affiliate commission</dt><dd>${pricingBreakdown.affiliateAmount.toFixed(2)}</dd>
+                  <dt>Referral allocation</dt><dd>${pricingBreakdown.referralAmount.toFixed(2)}</dd>
+                  <dt>Beezio fee</dt><dd>${pricingBreakdown.platformFee.toFixed(2)}</dd>
+                  <dt>Payment processing allowance</dt><dd>${pricingBreakdown.processingFee.toFixed(2)}</dd>
+                  {pricingBreakdown.shippingIncludedAmount > 0 && <>
+                    <dt>Included shipping</dt><dd>${pricingBreakdown.shippingIncludedAmount.toFixed(2)}</dd>
+                  </>}
+                </dl>
                 <p className="mt-2 text-sm">
                   Compare this {formData.is_digital || isRestaurantSpecial ? 'price' : 'delivered total'} with similar products before publishing. Your ask should cover your product costs and profit; choose an affiliate payout that your margin can support.
                 </p>

@@ -70,14 +70,14 @@ export default function HomeLocalOffers({ location, stores, coordinates, fulfill
   coordinates: ZipCoordinates | null;
   fulfillment: ReturnType<typeof useLocalFulfillment>;
 }) {
-  const business = useBusinessActivity('daily_deal', location?.state);
+  const business = useBusinessActivity('deals', location?.state);
   const marketplace = useMarketplaceOffers('direct-deals');
   const now = Date.now();
-  const deals = location ? getLocalActivity(business.rows, location, coordinates, 4) : [];
+  const deals = location ? getLocalActivity(business.rows, location, coordinates, 4) : business.rows.slice(0, 4);
   const restaurantDeals = fulfillment.specials.filter(offer =>
     (!offer.starts_at || Date.parse(offer.starts_at) <= now) && (!offer.ends_at || Date.parse(offer.ends_at) > now));
-  const marketplaceDeals = location ? (marketplace.offers || []).filter(offer =>
-    matchesOfferArea(offer.fulfillment, location, 'local')) : [];
+  const marketplaceDeals = (marketplace.offers || []).filter(offer =>
+    !location || matchesOfferArea(offer.fulfillment, location, 'state'));
   const products = Array.from(new Map([...restaurantDeals, ...marketplaceDeals].map(offer => [offer.id, offer])).values());
   const loading = business.loading || fulfillment.loading || (!marketplace.offers && !marketplace.error);
   const failed = business.failed || fulfillment.failed || Boolean(marketplace.error);
@@ -90,8 +90,8 @@ export default function HomeLocalOffers({ location, stores, coordinates, fulfill
     </div>
     {deals.length > 0 && <BusinessActivityCards rows={deals} stores={stores} />}
     {products.length > 0 && <OfferCards offers={products.slice(0, 4)} />}
-    {!deals.length && !products.length && !loading && location && (
-      <p className="py-4 text-sm">{failed ? 'Some deals are temporarily unavailable.' : 'There are no active deals in this area right now.'}</p>
+    {!deals.length && !products.length && !loading && (
+      <p className="py-4 text-sm">{failed ? 'Some deals are temporarily unavailable.' : 'There are no active deals right now.'}</p>
     )}
   </section>;
 }

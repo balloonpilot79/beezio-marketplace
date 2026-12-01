@@ -518,7 +518,9 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
       String((profile as any)?.full_name || '').trim() ||
       String((user as any)?.user_metadata?.full_name || (user as any)?.user_metadata?.name || '').trim();
     const profileCountry = normalizeCountryCode(String((profile as any)?.country || '').trim() || 'US');
-    const profileZip = String((profile as any)?.zip_code || '').trim();
+    const metadata = user?.user_metadata;
+    const profileStreet = String(profile?.street_address || metadata?.street_address || '').trim();
+    const profileZip = String(profile?.zip_code || metadata?.zip_code || '').trim();
 
     setBillingDetails((prev) => ({
       ...prev,
@@ -526,8 +528,9 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
       email: prev.email || user?.email || '',
       address: {
         ...prev.address,
-        city: prev.address.city || city,
-        state: prev.address.state || state,
+        line1: prev.address.line1 || profileStreet,
+        city: prev.address.city || city || String(metadata?.city || '').trim(),
+        state: prev.address.state || state || String(metadata?.state || '').trim(),
         postal_code: prev.address.postal_code || profileZip,
         country:
           prev.address.country && (prev.address.country !== 'US' || profileCountry === 'US')
@@ -540,8 +543,9 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
       name: prev.name || profileName,
       address: {
         ...prev.address,
-        city: prev.address.city || city,
-        state: prev.address.state || state,
+        line1: prev.address.line1 || profileStreet,
+        city: prev.address.city || city || String(metadata?.city || '').trim(),
+        state: prev.address.state || state || String(metadata?.state || '').trim(),
         postal_code: prev.address.postal_code || profileZip,
         country:
           prev.address.country && (prev.address.country !== 'US' || profileCountry === 'US')

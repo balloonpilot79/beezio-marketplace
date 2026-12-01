@@ -835,7 +835,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signUp = async (email: string, password: string, userData: any) => {
     try {
-      console.log('[AuthContext] Starting signUp for:', email);
+      email = email.trim();
+      if (/@(?:example\.(?:com|net|org)|[^@]+\.(?:test|invalid|example|localhost))$/i.test(email)) {
+        throw new Error('Enter an email address where you can receive your Beezio confirmation link.');
+      }
 
       const address = parseSignupAddress(userData);
       const initialRole = userData?.role || 'buyer';

@@ -10,7 +10,7 @@ const faqSections = [
       {
         question: 'What is Beezio?',
         answer:
-          'Beezio is a marketplace where sellers list products and buyers shop. Business accounts can promote eligible listings as affiliates and refer people as Beezio Ambassadors.'
+          'Beezio is a marketplace where sellers list products and buyers shop. Business accounts can promote eligible listings as affiliates and refer people through the Beezio Referral Program.'
       },
       {
         question: 'How do I create an account?',
@@ -80,15 +80,15 @@ const faqSections = [
     ]
   },
   {
-    title: 'For Beezio Ambassadors',
+    title: 'For referral partners',
     faqs: [
       {
-        question: 'What does a Beezio Ambassador do?',
+        question: 'What does a Beezio referral partner do?',
         answer:
-          'Beezio Ambassadors use a personal signup link to introduce shoppers, sellers, and affiliates. Eligible transactions involving those referrals can earn rewards under the program terms.'
+          'Referral partners use a personal signup link to introduce shoppers, sellers, and affiliates. Eligible transactions involving those referrals can earn rewards under the program terms.'
       },
       {
-        question: 'Where is my Ambassador signup link?',
+        question: 'Where is my referral signup link?',
         answer:
           'Open the Ambassador referral tools in your shopper account or Business Center to copy your link or download your QR code.'
       }
@@ -175,7 +175,7 @@ const FAQPage: React.FC = () => {
           <nav aria-label="Programs" className="mb-6 flex flex-wrap gap-4 text-sm font-semibold text-blue-800">
             <Link className="underline" to="/sellers">Sellers</Link>
             <Link className="underline" to="/affiliates">Affiliates</Link>
-            <Link className="underline" to="/ambassadors">Beezio Ambassadors</Link>
+            <Link className="underline" to="/referrals">Beezio Referral Program</Link>
           </nav>
           <div className="mb-10 rounded-3xl border border-amber-200 bg-amber-50 p-6 sm:p-8">
             <h2 className="text-2xl font-black text-slate-950">Want your storefront to look as polished as MareBelle or RedTail?</h2>

@@ -15,12 +15,12 @@ import { describeOfferFulfillment } from '../utils/marketplaceOffers';
 export default function DirectDealsPage() {
   const { offers, error, retry } = useMarketplaceOffers('direct-deals');
   const [params] = useSearchParams();
-  const { user, profile, loading } = useAuth();
-  const location = useShoppingArea(params, user ? profile : null, loading);
-  const activity = useBusinessActivity('daily_deal', location?.state);
+  const { user, profile } = useAuth();
+  const location = useShoppingArea(params, user ? profile : null);
+  const activity = useBusinessActivity('deals', location?.state);
   const { stores } = usePublicStores();
   const coordinates = useDirectoryCoordinates(Boolean(location?.zip));
-  const localDeals = location ? getLocalActivity(activity.rows, location, coordinates, 100) : [];
+  const localDeals = location ? getLocalActivity(activity.rows, location, coordinates, 100) : activity.rows.slice(0, 100);
   return (
     <PublicLayout>
       <h1 className="text-3xl font-semibold tracking-tight sm:text-5xl">Direct Deals</h1>
@@ -32,12 +32,14 @@ export default function DirectDealsPage() {
         )}
       </nav>
       {localDeals.length > 0 && <section className="mt-8 space-y-4">
-        <h2 className="text-2xl font-bold">Today’s local deals</h2>
+        <h2 className="text-2xl font-bold">Today’s deals</h2>
         <BusinessActivityCards rows={localDeals} stores={stores} />
       </section>}
       {error ? <p role="alert" className="mt-8">Couldn’t load deals. <button className="underline" onClick={retry}>Try again</button></p> :
         !offers ? <p role="status" className="mt-8">Loading deals…</p> :
-        !offers.length ? <p className="mt-8 text-slate-600">There are no active direct deals right now.</p> :
+        !offers.length ? localDeals.length || activity.loading ? null : <p className="mt-8 text-slate-600">
+          {activity.failed ? 'Couldn’t load today’s deals.' : 'There are no active direct deals right now.'}
+        </p> :
         <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {offers.map(offer => {
             const image = resolveProductImageFromList(offer.images);

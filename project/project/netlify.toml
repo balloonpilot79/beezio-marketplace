@@ -230,6 +230,12 @@
 
 # SPA fallback must remain last so API requests are never swallowed by index.html.
 [[redirects]]
+  from = "/ambassadors"
+  to = "/referrals"
+  status = 301
+  force = true
+
+[[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200

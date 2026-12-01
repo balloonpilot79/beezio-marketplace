@@ -266,6 +266,11 @@ const LegacyPartnerHomeRedirect = () => {
   return <Navigate to={path} replace />;
 };
 
+const LegacyReferralRedirect = () => {
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: '/referrals', search, hash }} replace />;
+};
+
 const LegacyAffiliateProductRedirect = () => {
   const { affiliateId, productId } = useParams<{ affiliateId: string; productId: string }>();
   return <Navigate to={`/partner/${affiliateId || ''}/product/${productId || ''}`} replace />;
@@ -631,7 +636,7 @@ const AppWorking: React.FC = () => {
                 </nav>
                 <nav aria-label="Website and promotion quick links" className="mt-2 grid grid-cols-2 gap-2">
                   <Link to="/store-builder" className="flex min-h-14 items-center justify-center rounded-lg bg-[#101820] px-2 py-2 text-center text-xs font-bold text-[#ffcb05]">Customize My Store</Link>
-                  <Link to="/business/invites" className="flex min-h-14 items-center justify-center rounded-lg border border-amber-300 bg-white px-2 py-2 text-center text-xs font-bold text-slate-900">Ambassador Invite & Print Tools</Link>
+                  <Link to="/business/invites" className="flex min-h-14 items-center justify-center rounded-lg border border-amber-300 bg-white px-2 py-2 text-center text-xs font-bold text-slate-900">Referral Invite & Print Tools</Link>
                 </nav>
                 <button type="button" onClick={() => setIsMobileDashboardSubNavOpen((current) => !current)} className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 text-xs font-semibold text-slate-700" aria-expanded={isMobileDashboardSubNavOpen} aria-controls="business-more-sections">More business tools<ChevronDown className={`h-4 w-4 ${isMobileDashboardSubNavOpen ? 'rotate-180' : ''}`} /></button>
                 {isMobileDashboardSubNavOpen && (
@@ -771,13 +776,13 @@ const AppWorking: React.FC = () => {
                     <Route path="/insurance/:slug" element={<InsurancePublicRoute><InsuranceListingPage /></InsurancePublicRoute>} />
                     <Route path="/stores" element={<StoresPage />} />
                     <Route path="/directory" element={<Navigate to="/stores" replace />} />
-                    <Route path="/referrals" element={<Navigate to="/ambassadors" replace />} />
+                    <Route path="/referrals" element={<AmbassadorPage />} />
                     <Route path="/sell" element={<Navigate to="/sellers" replace />} />
                     <Route path="/affiliates/dashboard" element={<Navigate to="/business?section=affiliate" replace />} />
                     <Route path="/deals" element={<DirectDealsPage />} />
                     <Route path="/following" element={<FollowedBusinessesPage />} />
                     <Route path="/about" element={<AboutPage />} />
-                    <Route path="/ambassadors" element={<AmbassadorPage />} />
+                    <Route path="/ambassadors" element={<LegacyReferralRedirect />} />
                     <Route path="/earn-by-referring" element={<AmbassadorPage sideIncome />} />
                     <Route path="/search" element={<LegacySearchRedirect />} />
                     <Route path="/product/:productId" element={<ProductDetailPage />} />

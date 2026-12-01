@@ -37,8 +37,8 @@ export function EventDiscovery({ location, stores, coordinates, full = false }: 
 
 export function EventsPage() {
   const [params] = useSearchParams();
-  const { user, profile, loading } = useAuth();
-  const location = useShoppingArea(params, user ? profile : null, loading);
+  const { user, profile } = useAuth();
+  const location = useShoppingArea(params, user ? profile : null);
   const coordinates = useDirectoryCoordinates(Boolean(location?.zip));
   const { stores } = usePublicStores();
   return <main className="mx-auto max-w-6xl p-4"><EventDiscovery location={location} stores={stores} coordinates={coordinates} full /></main>;
@@ -52,6 +52,22 @@ export function ManageEventsPage(){
  const localDate=(v:string)=>{const d=new Date(v);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);};
  async function save(e:FormEvent<HTMLFormElement>){e.preventDefault();if(!user||!allowed||busy)return;const f=new FormData(e.currentTarget);const val=(k:string)=>String(f.get(k)||'').trim();const start=new Date(val('starts_at')),end=new Date(val('ends_at'));if(!Number.isFinite(+start)||!Number.isFinite(+end)||end<=start){setMessage('End time must be after start time.');return;}const payload={title:val('title'),description:val('description'),venue:val('venue'),city:val('city'),state:val('state').toUpperCase(),zip:val('zip'),starts_at:start.toISOString(),ends_at:end.toISOString(),image_url:photo||null,status:val('status')};setBusy(true);try{const q=editing?supabase.from('business_events').update(payload).eq('id',editing.id).eq('owner_user_id',user.id):supabase.from('business_events').insert({...payload,owner_user_id:user.id});const {error}=await q;if(error){setMessage(error.message);return;}setEditing(null);setPhoto('');setMessage('Event saved.');await load();}finally{setBusy(false);}}
  async function cancel(id:string){if(!user)return;const {error}=await supabase.from('business_events').update({status:'cancelled'}).eq('id',id).eq('owner_user_id',user.id);setMessage(error?error.message:'Event canceled.');await load();}
+
+ async function remove(event: EventRow) {
+   if (!user || busy || !window.confirm('Delete "' + event.title + '"?')) return;
+   setBusy(true);
+   try {
+     const { data, error } = await supabase.from('business_events').delete()
+       .eq('id', event.id).eq('owner_user_id', user.id).neq('status', 'published').select('id').maybeSingle();
+     if (error || !data) {
+       setMessage(error?.message || 'Cancel the published event before deleting it.');
+       return;
+     }
+     if (editing?.id === event.id) { setEditing(null); setPhoto(''); }
+     setMessage('Event deleted.');
+     await load();
+   } finally { setBusy(false); }
+ }
  if(!allowed)return <main className="p-6">An active seller account is required to publish events.</main>;
  return <main className="mx-auto max-w-3xl space-y-4 p-4 text-slate-900"><h1 className="text-2xl font-bold">Manage business events</h1><p>Publish events for free. Enter times in your device’s local time zone.</p><form key={editing?.id||'new'} onSubmit={save} className="space-y-3 rounded-xl bg-white p-4">
  {(['title','venue','city','state','zip'] as const).map(k=><label key={k} className="block">{({title:'Event name',venue:'Public venue / address',city:'City',state:'State (two letters)',zip:'ZIP code',})[k]}<input className={inputClass} name={k} defaultValue={editing?.[k]||''} required pattern={k==='state'?'[A-Za-z]{2}':k==='zip'?'[0-9]{5}':undefined}/></label>)}
@@ -60,5 +76,5 @@ export function ManageEventsPage(){
  {(['starts_at','ends_at'] as const).map(k=><label key={k} className="block">{k==='starts_at'?'Starts':'Ends'}<input className={inputClass} name={k} type="datetime-local" required defaultValue={editing?localDate(editing[k]):''}/></label>)}
  <label className="block">Status<select className={inputClass} name="status" defaultValue={editing?.status||'draft'}><option value="draft">Draft</option><option value="published">Published</option><option value="cancelled">Canceled</option></select></label>
  <button disabled={busy} className="rounded-lg bg-yellow-400 px-4 py-2 font-bold">{busy?'Saving…':'Save event'}</button>{editing&&<button type="button" onClick={()=>{setEditing(null);setPhoto('');}} className="ml-3">Stop editing</button>}</form>
- <p role="status">{message}</p>{events.map(e=><div key={e.id} className="rounded-lg border bg-white p-3"><strong>{e.title}</strong> · {e.status}<div className="flex gap-4"><button onClick={()=>{setEditing(e);setPhoto(e.image_url||'');}}>Edit</button>{e.status!=='cancelled'&&<button onClick={()=>void cancel(e.id)}>Cancel event</button>}</div></div>)}<Link to="/events">View public events</Link></main>;
+ <p role="status">{message}</p>{events.map(e=><div key={e.id} className="rounded-lg border bg-white p-3"><strong>{e.title}</strong> · {e.status}<div className="flex gap-4"><button onClick={()=>{setEditing(e);setPhoto(e.image_url||'');}}>Edit</button>{e.status!=='cancelled'&&<button onClick={()=>void cancel(e.id)}>Cancel event</button>}{e.status!=='published'&&<button disabled={busy} onClick={()=>void remove(e)}>Delete</button>}</div></div>)}<Link to="/events">View public events</Link></main>;
 }

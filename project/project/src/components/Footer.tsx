@@ -19,7 +19,7 @@ const groups = [
     links: [
       ["Free seller pages", "/sellers"],
       ["Affiliate storefronts", "/affiliates"],
-      ["Referral program", "/ambassadors"],
+      ["Referral program", "/referrals"],
       ["How it works", "/how-it-works"],
       ["Business Center", "/business"],
     ],
@@ -39,7 +39,7 @@ const terms = [
   ["Privacy", "/legal/privacy"],
   ["Seller terms", "/legal/seller-terms"],
   ["Affiliate terms", "/legal/partner-terms"],
-  ["Ambassador terms", "/legal/influencer-terms"],
+  ["Referral program terms", "/legal/influencer-terms"],
   ["Payout policy", "/legal/payout-policy"],
   ["Refund policy", "/legal/refund-policy"],
   ["Dispute policy", "/legal/dispute-policy"],

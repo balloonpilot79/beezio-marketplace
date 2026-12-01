@@ -52,7 +52,7 @@ describe("Beezio public message and account boundaries", () => {
     expect(html).toContain('aria-label="Search Beezio"');
     expect(html).toContain('aria-label="Shopping area"');
     expect(html.indexOf('aria-label="Search Beezio"')).toBeLessThan(html.indexOf("Start Your Free Business Page"));
-    expect(html).toContain('href="/ambassadors"');
+    expect(html).toContain('href="/referrals"');
     expect(html).toContain('href="/stores"');
     expect(html).toContain("Business directory");
     expect(html).toContain("Start Your Free Business Page");

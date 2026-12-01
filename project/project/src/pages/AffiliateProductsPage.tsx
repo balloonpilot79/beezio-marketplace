@@ -14,11 +14,11 @@ import { describeOfferFulfillment } from '../utils/marketplaceOffers';
 type Scope = 'local' | 'state' | 'nationwide';
 
 export default function AffiliateProductsPage() {
-  const { user, profile, loading } = useAuth();
+  const { user, profile } = useAuth();
   const { offers, error, retry } = useMarketplaceOffers('affiliate', user?.id);
   const { isProductSelected, removeProduct, generateAffiliateLink } = useAffiliate();
   const [params, setParams] = useSearchParams();
-  const location = useShoppingArea(params, profile, loading);
+  const location = useShoppingArea(params, profile);
   const [scope, setScope] = useState<Scope | null>(null);
   const activeScope = scope || (location ? 'local' : 'nationwide');
   const [search, setSearch] = useState('');

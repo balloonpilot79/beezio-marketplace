@@ -251,7 +251,7 @@ const CartPage: React.FC = () => {
               onClick={handleCheckout}
               className="w-full bg-amber-600 text-white py-3 px-4 rounded-lg font-semibold hover:bg-amber-700 transition-colors mt-6"
             >
-              {user ? 'Checkout with PayPal' : 'Continue to checkout'}
+              Continue to checkout
             </button>
             {!user && (
               <p className="mt-2 text-center text-sm text-slate-600">A free Beezio account is required to pay.</p>

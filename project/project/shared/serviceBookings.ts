@@ -1,5 +1,13 @@
-export type ServiceKind = 'lawn_care' | 'snow_removal';
-export const serviceKinds: Record<ServiceKind, string> = { lawn_care: 'Lawn care and landscaping', snow_removal: 'Snow removal' };
+export const serviceKinds = {
+  lawn_care: 'Lawn care and landscaping',
+  snow_removal: 'Snow removal',
+  tree_service: 'Tree care and trimming',
+  home_service: 'Home maintenance and cleaning',
+  event_service: 'Events and catering',
+  lessons: 'Lessons and consultations',
+  other: 'Other local service',
+} as const;
+export type ServiceKind = keyof typeof serviceKinds;
 export type ServiceFunding = 'buyer_price' | 'seller_payout';
 export type ServiceDetails = {
   kind: ServiceKind;

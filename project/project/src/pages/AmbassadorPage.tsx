@@ -11,7 +11,7 @@ const steps = [
 
 export default function AmbassadorPage({ sideIncome = false }: { sideIncome?: boolean }) {
   const pageTitle = sideIncome ? 'Earn Extra Income by Referring | Beezio' : 'Beezio Referral Program | Beezio';
-  const pageUrl = sideIncome ? 'https://beezio.co/earn-by-referring' : 'https://beezio.co/ambassadors';
+  const pageUrl = sideIncome ? 'https://beezio.co/earn-by-referring' : 'https://beezio.co/referrals';
   const shareText = sideIncome ? 'Looking to earn extra side income? Refer sellers and affiliates to Beezio. When they make qualifying sales, you can earn too. Free to join; earnings are not guaranteed.' : 'Discover the free Beezio Referral Program. Introduce people to Beezio and earn commissions from qualifying sales. No guaranteed income.';
   const [copied, setCopied] = useState(false);
   const [imageSharing, setImageSharing] = useState(false);

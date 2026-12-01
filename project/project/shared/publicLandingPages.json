@@ -3,7 +3,7 @@
     "title": "Beezio Marketplace and Directory",
     "heading": "Beezio Marketplace and Directory",
     "description": "Find independent businesses and shop products from Beezio sellers.",
-    "links": [["Shop the Marketplace", "/marketplace"], ["Browse the Directory", "/stores"], ["Start Your Free Business Page", "/signup?intent=sell"], ["For Affiliates", "/affiliates"], ["Referral Program", "/ambassadors"], ["See MareBelle", "/store/marebelle"], ["See RedTail", "/store/redtail"]]
+    "links": [["Shop the Marketplace", "/marketplace"], ["Browse the Directory", "/stores"], ["Start Your Free Business Page", "/signup?intent=sell"], ["For Affiliates", "/affiliates"], ["Referral Program", "/referrals"], ["See MareBelle", "/store/marebelle"], ["See RedTail", "/store/redtail"]]
   },
   "/sellers": {
     "title": "Open a Free Online Store for Sellers | Beezio",
@@ -15,20 +15,20 @@
     "title": "Build a Free Affiliate Storefront | Beezio",
     "heading": "Build a free affiliate storefront.",
     "description": "Choose eligible Beezio products and earn commissions when your recommendations lead to qualifying sales. The seller fulfills the orders.",
-    "links": [["Start your affiliate storefront", "/signup?intent=earn"], ["Browse the marketplace", "/marketplace"], ["Beezio Ambassadors", "/ambassadors"]]
+    "links": [["Start your affiliate storefront", "/signup?intent=earn"], ["Browse the marketplace", "/marketplace"], ["Beezio Referral Program", "/referrals"]]
   },
-  "/ambassadors": {
-    "title": "Beezio Ambassador Program | Beezio",
+  "/referrals": {
+    "title": "Beezio Referral Program | Beezio",
     "heading": "Help grow Beezio. Earn from qualifying sales.",
-    "description": "Become a Beezio Ambassador. Introduce shoppers, sellers, and affiliates using your personal referral link and earn from qualifying sales.",
-    "links": [["Join Beezio", "/signup?role=influencer"], ["Read Ambassador terms", "/legal/influencer-terms"]],
+    "description": "Join the Beezio Referral Program. Introduce shoppers, sellers, and affiliates using your personal referral link and earn from qualifying sales.",
+    "links": [["Join Beezio", "/signup?role=influencer"], ["Read referral program terms", "/legal/influencer-terms"]],
     "ambassadorShare": true
   },
   "/earn-by-referring": {
     "title": "Earn Extra Income by Referring | Beezio",
     "heading": "Looking to earn extra side income? When they sell, you can earn too.",
     "description": "Introduce sellers and affiliates to Beezio and earn referral commissions on qualifying sales. Free to join. Earnings depend on eligible sales.",
-    "links": [["Join Beezio", "/signup?role=influencer"], ["See the Ambassador program", "/ambassadors"]],
+    "links": [["Join Beezio", "/signup?role=influencer"], ["See the Referral Program", "/referrals"]],
     "ambassadorShare": true
   },
   "/marketplace": {
@@ -40,7 +40,7 @@
   "/faq": {
     "title": "Selling, Shopping and Referrals FAQ | Beezio",
     "heading": "Frequently Asked Questions",
-    "description": "Find answers about shopping, opening a free store, affiliate commissions, Beezio Ambassador referrals, and payout timing.",
-    "links": [["For sellers", "/sellers"], ["For affiliates", "/affiliates"], ["Beezio Ambassadors", "/ambassadors"], ["Storefront setup guide", "/faq/storefronts"]]
+    "description": "Find answers about shopping, opening a free store, affiliate commissions, Beezio referral rewards, and payout timing.",
+    "links": [["For sellers", "/sellers"], ["For affiliates", "/affiliates"], ["Beezio Referral Program", "/referrals"], ["Storefront setup guide", "/faq/storefronts"]]
   }
 }

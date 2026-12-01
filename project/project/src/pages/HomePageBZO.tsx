@@ -80,8 +80,8 @@ export default function HomePageBZO() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const [editLocation, setEditLocation] = useState(false);
-  const { user, profile, loading: authLoading } = useAuth();
-  const location = useShoppingArea(params, user ? profile : null, authLoading);
+  const { user, profile } = useAuth();
+  const location = useShoppingArea(params, user ? profile : null);
   const [locationError, setLocationError] = useState(false);
   const changeLocation = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -476,7 +476,7 @@ export default function HomePageBZO() {
             <Link to="/how-it-works">
               Understand the Beezio model <ArrowRight size={16} />
             </Link>
-            <Link to="/ambassadors">Referral Program <ArrowRight size={16} /></Link>
+            <Link to="/referrals">Referral Program <ArrowRight size={16} /></Link>
           </div>
         </details>
       </div>

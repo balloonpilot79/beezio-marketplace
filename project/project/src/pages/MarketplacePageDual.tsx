@@ -193,10 +193,10 @@ const resolveDerivedCategory = (product: MarketplaceProduct, categoryById: Map<s
 };
 
 const MarketplacePageDual: React.FC = () => {
-  const { user, profile, currentRole, userRoles, loading: authLoading } = useAuth();
+  const { user, profile, currentRole, userRoles } = useAuth();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const area = useShoppingArea(searchParams, user ? profile : null, authLoading);
+  const area = useShoppingArea(searchParams, user ? profile : null);
   const requestedScope = searchParams.get('area');
   const scope = requestedScope === 'local' || requestedScope === 'state' ? requestedScope : 'nationwide';
   const [products, setProducts] = useState<MarketplaceProduct[]>([]);
@@ -314,7 +314,7 @@ const MarketplacePageDual: React.FC = () => {
   const scopedProducts = useMemo(() => productsWithCategory.filter(product => {
     const offer = product.fulfillment;
     if (scope === 'nationwide') {
-      return requestedScope !== 'nationwide' || !offer || ['shipping', 'digital', 'both'].includes(offer.kind);
+      return !offer || ['shipping', 'digital', 'both'].includes(offer.kind);
     }
     if (!offer || !area) return false;
     if (matchesOfferArea(offer, area, scope)) return true;
@@ -322,7 +322,7 @@ const MarketplacePageDual: React.FC = () => {
     const region = 'region' in offer ? offer.region :
       { city: offer.city, state: offer.state || '', zip: offer.zipCodes[0] };
     return Boolean(region && directoryPriority(region, area, localCoordinates).rank <= 1);
-  }), [area, localCoordinates, productsWithCategory, requestedScope, scope]);
+  }), [area, localCoordinates, productsWithCategory, scope]);
 
   const categoryOptions = useMemo(() => {
     const counts = new Map<string, number>();

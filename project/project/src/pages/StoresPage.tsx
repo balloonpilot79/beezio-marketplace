@@ -15,8 +15,8 @@ const StoresPage: React.FC = () => {
   const [params] = useSearchParams();
   const [query, setQuery] = useState(params.get('q') || '');
   const [category, setCategory] = useState(params.get('category') || '');
-  const { profile, user, loading: authLoading } = useAuth();
-  const location = useShoppingArea(params, user ? profile : null, authLoading);
+  const { profile, user } = useAuth();
+  const location = useShoppingArea(params, user ? profile : null);
   const [scope, setScope] = useState<'all' | 'local' | 'state'>('all');
   const coordinates = useDirectoryCoordinates(Boolean(location?.zip && stores.some(store => store.directory?.zip)));
   const areaName = location ? location.city ? `${location.city}, ${location.state}` : location.state : '';
