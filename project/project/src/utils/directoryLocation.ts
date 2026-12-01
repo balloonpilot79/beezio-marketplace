@@ -1,7 +1,7 @@
 import { normalizeUsState } from './locationMatching';
 
 export type DirectoryLocation = { city: string; state: string; zip: string };
-type Coordinates = [number, number];
+type Coordinates = readonly [number, number];
 export type ZipCoordinates = Map<string, Coordinates>;
 
 export function readDirectoryLocation(params: URLSearchParams, profile?: {
