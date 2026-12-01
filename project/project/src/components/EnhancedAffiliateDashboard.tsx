@@ -1326,7 +1326,7 @@ const EnhancedAffiliateDashboard: React.FC<EnhancedAffiliateDashboardProps> = ({
               <span className="text-sm text-gray-600">{referredAffiliates.length} total</span>
             </div>
             {referredAffiliates.length === 0 ? (
-              <p className="text-sm text-gray-600">Invite sellers and affiliates. Earn ambassador rewards on their qualifying sales.</p>
+              <p className="text-sm text-gray-600">Invite sellers and affiliates. Earn referral rewards on their qualifying sales.</p>
             ) : (
               <div className="space-y-3">
                 {referredAffiliates.map((aff) => (
@@ -1762,7 +1762,7 @@ const EnhancedAffiliateDashboard: React.FC<EnhancedAffiliateDashboardProps> = ({
             <div className="mt-4 p-3 bg-purple-50 border border-purple-200 rounded-lg">
               <p className="text-xs sm:text-sm text-purple-800">
                 <strong>💰 Influencer Earnings:</strong> When someone signs up using your code/link and makes sales, 
-                you earn ambassador rewards on their qualifying sales while the program is active.
+                you earn referral rewards on their qualifying sales while the program is active.
               </p>
             </div>
           </div>

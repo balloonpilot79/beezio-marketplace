@@ -7,7 +7,7 @@ const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" 
 const amounts = [
   ["Seller payout", example.sellerPayout],
   ["Affiliate commission", example.affiliatePayout],
-  ["Seller and affiliate Ambassador allocation", example.influencerAllocation],
+  ["Seller and affiliate referral allocation", example.influencerAllocation],
   ["Beezio platform fee", example.platformFee],
   ["Payment processing allowance", example.paypalProcessingAllowance],
   ["Buyer price before shipping and tax", example.finalAdvertisedPrice],

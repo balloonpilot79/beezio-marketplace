@@ -15,22 +15,18 @@ export interface DomainRouteResult {
   storeSettings?: any;
 }
 
+export function isBeezioPlatformHost(hostname: string) {
+  const host = hostname.toLowerCase();
+  return ['beezio.co', 'www.beezio.co', 'localhost', '127.0.0.1', '[::1]'].includes(host)
+    || host === 'netlify.app' || host.endsWith('.netlify.app');
+}
+
 /**
- * Check if current domain is a custom domain and get associated store
+ * Check if current domain is a custom domain and get associated store.
  */
 export async function checkCustomDomain(): Promise<DomainRouteResult> {
   const currentDomain = window.location.hostname.toLowerCase();
-  
-  // Skip if it's the main beezio.co domain or localhost
-  if (
-    currentDomain === 'beezio.co' ||
-    currentDomain === 'www.beezio.co' ||
-    currentDomain === 'localhost' ||
-    currentDomain.includes('netlify.app') ||
-    currentDomain.includes('127.0.0.1')
-  ) {
-    return { isCustomDomain: false };
-  }
+  if (isBeezioPlatformHost(currentDomain)) return { isCustomDomain: false };
 
   console.log('[CustomDomain] Checking domain:', currentDomain);
 

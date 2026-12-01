@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { readDirectoryLocation, type DirectoryLocation } from '../utils/directoryLocation';
 
 const SHOPPING_AREA_KEY = 'beezio:shopping-area:v1';
@@ -18,6 +17,5 @@ export function saveShoppingArea(area: DirectoryLocation) {
 
 export function useShoppingArea(params: URLSearchParams, profile?: Parameters<typeof readDirectoryLocation>[1]) {
   const explicit = params.has('state') || params.has('city') || params.has('zip');
-  const [preferred] = useState(readSavedArea);
-  return explicit ? readDirectoryLocation(params, profile) : preferred || readDirectoryLocation(params, profile);
+  return explicit ? readDirectoryLocation(params, profile) : readSavedArea() || readDirectoryLocation(params, profile);
 }

@@ -8,9 +8,6 @@ import { AuthProvider, useAuth } from './contexts/AuthContextMultiRole';
 import { CartProvider } from './contexts/CartContext';
 import { AffiliateProvider } from './contexts/AffiliateContext';
 import { GlobalProvider } from './contexts/GlobalContext';
-import AuthModal from './components/AuthModal';
-import SimpleSignupModal from './components/SimpleSignupModal';
-import PaymentForm from './components/PaymentForm';
 import Footer from './components/Footer';
 import { businessPath, legacyDashboardTarget, showBusinessNavigation } from './utils/businessNavigation';
 import GlobalHeaderBar from './components/GlobalHeaderBar';
@@ -20,6 +17,9 @@ import { initializeReferralTracking } from './utils/referralTracking';
 import { canAccessCJImport } from './utils/cjImportAccess';
 import { getNormalizedAccountRoles, hasBusinessAccountAccess, isBuyerOnlyAccount } from './utils/accountRoles';
 
+const AuthModal = lazy(() => import('./components/AuthModal'));
+const SimpleSignupModal = lazy(() => import('./components/SimpleSignupModal'));
+const PaymentForm = lazy(() => import('./components/PaymentForm'));
 const ContactSupport = lazy(() => import('./pages/ContactSupport'));
 const UniversalInbox = lazy(() => import('./components/UniversalInbox'));
 const BusinessPromotions = lazy(() => import('./components/BusinessPromotions'));
@@ -704,24 +704,27 @@ const AppWorking: React.FC = () => {
         )}
 
         {/* Auth Modal */}
-        {!hideGlobalAuthModal && (
-          <AuthModal
-            isOpen={authModal.isOpen}
-            mode={authModal.mode}
-            audience={authModal.audience}
-            onClose={() => setAuthModal(prev => ({ ...prev, isOpen: false }))}
-          />
+        {!hideGlobalAuthModal && authModal.isOpen && (
+          <Suspense fallback={<p role="status" className="sr-only">Loading sign in…</p>}>
+            <AuthModal
+              isOpen
+              mode={authModal.mode}
+              audience={authModal.audience}
+              onClose={() => setAuthModal(prev => ({ ...prev, isOpen: false }))}
+            />
+          </Suspense>
         )}
 
         {/* Simple Signup Modal */}
-        <SimpleSignupModal
-          isOpen={showSimpleSignup}
-          onClose={() => setShowSimpleSignup(false)}
-          onSuccess={() => {
-            setShowSimpleSignup(false);
-            // Optionally redirect to dashboard
-          }}
-        />
+        {showSimpleSignup && (
+          <Suspense fallback={<p role="status" className="sr-only">Loading signup…</p>}>
+            <SimpleSignupModal
+              isOpen
+              onClose={() => setShowSimpleSignup(false)}
+              onSuccess={() => setShowSimpleSignup(false)}
+            />
+          </Suspense>
+        )}
 
         {/* Payment Modal */}
         {paymentModal.isOpen && paymentModal.product && (
@@ -736,11 +739,13 @@ const AppWorking: React.FC = () => {
                   ×
                 </button>
               </div>
-              <PaymentForm
-                product={paymentModal.product}
-                onSuccess={handlePaymentSuccess}
-                onError={handlePaymentError}
-              />
+              <Suspense fallback={<p role="status" className="p-6">Loading checkout…</p>}>
+                <PaymentForm
+                  product={paymentModal.product}
+                  onSuccess={handlePaymentSuccess}
+                  onError={handlePaymentError}
+                />
+              </Suspense>
             </div>
           </div>
         )}

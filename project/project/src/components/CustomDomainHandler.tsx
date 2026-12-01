@@ -1,6 +1,6 @@
 import React, { Suspense, useEffect, useState } from 'react';
 import { Route, Routes, useParams } from 'react-router-dom';
-import { checkCustomDomain, DomainRouteResult } from '../utils/customDomainRouter';
+import { checkCustomDomain, isBeezioPlatformHost, type DomainRouteResult } from '../utils/customDomainRouter';
 
 const SellerStorePage = React.lazy(() => import('../pages/SellerStorePage'));
 const AffiliateStorePage = React.lazy(() => import('../pages/AffiliateStorePage'));
@@ -18,14 +18,14 @@ const StoreCustomPageView = React.lazy(() => import('../pages/StoreCustomPageVie
  * Detects if visitor is arriving via custom domain and routes to correct store
  */
 const CustomDomainHandler: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [checking, setChecking] = useState(true);
+  const [checking, setChecking] = useState(() => !isBeezioPlatformHost(window.location.hostname));
   const [domainResult, setDomainResult] = useState<DomainRouteResult | null>(null);
 
   const CustomDomainPageRoute: React.FC<{ ownerId: string; ownerType: 'seller' | 'affiliate' }> = ({ ownerId, ownerType }) => {
     const { pageSlug } = useParams<{ pageSlug: string }>();
     if (!pageSlug) return null;
     return (
-      <Suspense fallback={<div className="min-h-screen" />}>
+      <Suspense fallback={<div role="status" className="grid min-h-56 place-items-center text-slate-700">Loading storefront…</div>}>
         <StoreCustomPageView
           ownerId={ownerId}
           ownerType={ownerType}
@@ -37,6 +37,7 @@ const CustomDomainHandler: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   useEffect(() => {
+    if (isBeezioPlatformHost(window.location.hostname)) return;
     const checkDomain = async () => {
       const result = await checkCustomDomain();
       setDomainResult(result);
@@ -83,7 +84,7 @@ const CustomDomainHandler: React.FC<{ children: React.ReactNode }> = ({ children
 
     return (
       <div className="min-h-screen">
-        <Suspense fallback={<div className="min-h-screen" />}>
+        <Suspense fallback={<div role="status" className="grid min-h-56 place-items-center text-slate-700">Loading storefront…</div>}>
           <Routes>
             <Route path="/cart" element={<CartPage />} />
             <Route path="/checkout" element={<CheckoutPage />} />

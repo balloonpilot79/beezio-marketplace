@@ -20,7 +20,7 @@ interface PayPalPayoutSettingsCardProps {
 
 const DEFAULT_TITLE = 'PayPal payout email';
 const DEFAULT_DESCRIPTION =
-  'Connect PayPal to verify your payout email for seller, affiliate, and Ambassador earnings. Eligible earnings are paid on scheduled paydays after the hold and $5 minimum per role.';
+  'Connect PayPal to verify your payout email for seller, affiliate, and referral earnings. Eligible earnings are paid on scheduled paydays after the hold and $5 minimum per role.';
 
 export default function PayPalPayoutSettingsCard({
   title = DEFAULT_TITLE,
@@ -254,7 +254,7 @@ export default function PayPalPayoutSettingsCard({
             >
               {saving ? 'Saving…' : 'Save'}
             </button>
-            <div className="text-xs text-gray-500">{ambassadorOnly ? 'Applies to Ambassador payouts.' : 'Applies to seller, affiliate, and Ambassador payouts.'}</div>
+            <div className="text-xs text-gray-500">{ambassadorOnly ? 'Applies to referral payouts.' : 'Applies to seller, affiliate, and referral payouts.'}</div>
           </div>
         </div>
       )}

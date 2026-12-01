@@ -37,7 +37,7 @@ export async function requireRecruitInviter(invite: RecruitInvite | null): Promi
     ? invite
     : await fetchRecruitInvite(invite.code);
   if (result.status === 'invalid') {
-    throw new Error('This invite could not be verified. Ask your Ambassador for a working link, or start a signup without the invite.');
+    throw new Error('This invite could not be verified. Ask your referral partner for a working link, or start a signup without the invite.');
   }
   if (result.status !== 'accepted' || !result.referrerProfileId) {
     throw new Error('We could not verify your invite right now. Try again to continue with referral credit.');
@@ -67,7 +67,7 @@ export default function RecruitInviteNotice({ invite }: { invite: RecruitInvite 
     <p className="font-semibold">Invite link detected</p>
     <p className="mt-1 break-words">Invite code: {invite.code}</p>
     {invite.status === 'checking' && <p className="mt-1">Verifying referrer…</p>}
-    {invite.status === 'accepted' && <p className="mt-1">Invite link accepted. Invited by {invite.referrerName || 'a Beezio Ambassador'}.</p>}
+    {invite.status === 'accepted' && <p className="mt-1">Invite link accepted. Invited by {invite.referrerName || 'a Beezio referral partner'}.</p>}
     {invite.status === 'invalid' && <p className="mt-1 text-red-800">Invite link could not be verified. Check the link with the person who invited you.</p>}
     {invite.status === 'error' && <p className="mt-1 text-red-800">Your invite could not be checked right now. Refresh to try again.</p>}
   </div>;

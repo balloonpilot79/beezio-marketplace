@@ -36,7 +36,7 @@ import { fetchProductById, getVariantOptions, resolveImageUrl, resolveVariant, t
 import { getCJProductInventory } from '../services/cjDropshipping';
 import { fetchAccountOwnedProducts } from '../utils/accountOwnedProducts';
 import { formatMoneyDisplay, formatShippingDisplay } from '../utils/moneyDisplay';
-import { normalizeProductVideos } from '../utils/imageHelpers';
+import { isProductPlaceholder, normalizeProductVideos, PRODUCT_PLACEHOLDER_IMAGE } from '../utils/imageHelpers';
 import { resolveProductRefreshFailure } from '../utils/productRefreshState';
 import { resolveHouseBrandIdentity } from '../../shared/houseBrandIdentity';
 import {
@@ -45,7 +45,7 @@ import {
   submitProductReview as submitProductReviewFromService,
 } from '../services/reviewService';
 
-const PLACEHOLDER_IMAGE = '/api/placeholder/300/200';
+const PLACEHOLDER_IMAGE = PRODUCT_PLACEHOLDER_IMAGE;
 
 interface Product {
   id: string;
@@ -746,8 +746,7 @@ const ProductDetailPage: React.FC = () => {
   const isValidImageUrl = (value: unknown) => {
     const raw = String(value || '').trim();
     if (!raw) return false;
-    if (raw === PLACEHOLDER_IMAGE) return false;
-    if (raw.includes('/api/placeholder')) return false;
+    if (isProductPlaceholder(raw)) return false;
     if (/^\[object Object\]$/i.test(raw)) return false;
     if (/^(no image|image unavailable|n\/a)$/i.test(raw)) return false;
     return true;
@@ -1008,8 +1007,7 @@ const ProductDetailPage: React.FC = () => {
         .map((image) => String(image || '').trim())
         .filter((image) => {
           if (!image) return false;
-          if (image === PLACEHOLDER_IMAGE) return false;
-          if (image.startsWith('/api/placeholder') || image.startsWith('api/placeholder')) return false;
+          if (isProductPlaceholder(image)) return false;
           if (/^\[object Object\]$/i.test(image)) return false;
           if (/^(no image|image unavailable|n\/a)$/i.test(image)) return false;
           return true;
@@ -1018,8 +1016,7 @@ const ProductDetailPage: React.FC = () => {
         .map((image) => String(image || '').trim())
         .filter((image) => {
           if (!image) return false;
-          if (image === PLACEHOLDER_IMAGE) return false;
-          if (image.includes('/api/placeholder')) return false;
+          if (isProductPlaceholder(image)) return false;
           return true;
         });
       const unique: string[] = [];
@@ -1450,7 +1447,7 @@ const ProductDetailPage: React.FC = () => {
         commission_type: product.commission_type,
         flat_commission_amount: product.flat_commission_amount,
         quantity: quantity,
-          image: (selectedVariant?.image_url ? resolveImageUrl(selectedVariant.image_url) : '') || product.images[0] || 'https://images.pexels.com/photos/607812/pexels-photo-607812.jpeg?auto=compress&cs=tinysrgb&w=800',
+          image: (selectedVariant?.image_url ? resolveImageUrl(selectedVariant.image_url) : '') || product.images[0] || PRODUCT_PLACEHOLDER_IMAGE,
         sellerId: product.seller_id,
         sellerName: sellerDisplayName,
         shippingCost: getProductShipping(productWithSelectedVariant(product, selectedVariant)),
@@ -1493,7 +1490,7 @@ const ProductDetailPage: React.FC = () => {
         flat_commission_amount: 0,
         affiliateCommissionRate: 0,
         quantity: 1,
-        image: (selectedVariant?.image_url ? resolveImageUrl(selectedVariant.image_url) : '') || product.images[0] || 'https://images.pexels.com/photos/607812/pexels-photo-607812.jpeg?auto=compress&cs=tinysrgb&w=800',
+        image: (selectedVariant?.image_url ? resolveImageUrl(selectedVariant.image_url) : '') || product.images[0] || PRODUCT_PLACEHOLDER_IMAGE,
         sellerId: product.seller_id,
         sellerName: sellerDisplayName,
         shippingCost: getProductShipping(productWithSelectedVariant(product, selectedVariant)),
@@ -1857,8 +1854,9 @@ const ProductDetailPage: React.FC = () => {
                 );
               })()
             ) : (
-              <div className="w-full h-full flex items-center justify-center bg-gray-200 text-gray-700 text-sm font-medium">
-                Media unavailable
+              <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-amber-50">
+                <img src={PRODUCT_PLACEHOLDER_IMAGE} alt="" className="h-20 w-20 object-contain" />
+                <p className="text-sm font-medium text-slate-700">Product image placeholder</p>
               </div>
             )}
           </div>

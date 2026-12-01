@@ -78,7 +78,7 @@ function formatProducts(row: LedgerRow) {
 export default function PayoutHistoryCard({
   role,
   title = 'Payout History',
-  description = 'Track holds, ready-to-pay amounts, and completed transfers. Affiliate commissions and Ambassador rewards are separate earnings; self-referral rewards are excluded.',
+  description = 'Track holds, ready-to-pay amounts, and completed transfers. Affiliate commissions and referral rewards are separate earnings; self-referral rewards are excluded.',
   ledger: controlledLedger,
   items: controlledItems,
   loading: controlledLoading,

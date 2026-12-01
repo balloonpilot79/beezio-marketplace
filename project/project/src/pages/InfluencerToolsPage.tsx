@@ -26,7 +26,7 @@ export default function InfluencerToolsPage() {
         <div className="mt-2 rounded-2xl border border-amber-300 bg-white p-4 shadow-sm sm:p-6">
           <p className="text-xs font-bold uppercase tracking-widest text-amber-700">Your Beezio network</p>
           <h1 className="mt-1 flex items-center gap-2 text-2xl font-extrabold text-slate-950 sm:text-3xl">
-            <Megaphone className="h-6 w-6 text-amber-700" /> Ambassador Invite Tools
+            <Megaphone className="h-6 w-6 text-amber-700" /> Referral Invite Tools
           </h1>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-700">
             Invite people to start selling or promoting products through your tracked link. Share your invite and QR code, use ready-made messages, and see which accounts joined through you.

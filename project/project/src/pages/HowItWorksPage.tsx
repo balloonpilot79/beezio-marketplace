@@ -10,8 +10,8 @@ const steps = [
     detail: 'Sellers create product pages, set pricing, and manage availability from one dashboard.',
   },
   {
-    title: '2. Affiliates and Ambassadors share',
-    detail: 'Affiliates share products through their storefronts and campaigns, while Ambassadors refer shoppers, sellers, and affiliates.',
+    title: '2. Affiliates and referral partners share',
+    detail: 'Affiliates share products through their storefronts and campaigns, while referral partners refer shoppers, sellers, and affiliates.',
   },
   {
     title: '3. Buyers checkout on Beezio',
@@ -31,10 +31,10 @@ const HowItWorksPage: React.FC = () => {
             <div className="space-y-4">
               <p className="text-xs font-semibold uppercase tracking-[0.35em] text-amber-700">How it works</p>
               <h1 className="text-3xl font-semibold text-gray-900 md:text-5xl" style={{ fontFamily: 'Fraunces, serif' }}>
-                One visual flow for sellers, {getPartnerLabel().toLowerCase()}, and Ambassadors.
+                One visual flow for sellers, {getPartnerLabel().toLowerCase()}, and referral partners.
               </h1>
               <p className="max-w-3xl text-base text-gray-700 md:text-lg">
-                Beezio is designed so all three groups can win together. Sellers list products, {getPartnerLabel().toLowerCase()} and Ambassadors share, and buyers checkout in a clean experience.
+                Beezio is designed so all three groups can win together. Sellers list products, {getPartnerLabel().toLowerCase()} and referral partners share, and buyers checkout in a clean experience.
               </p>
             </div>
 
@@ -42,7 +42,7 @@ const HowItWorksPage: React.FC = () => {
               <p className="text-xs font-semibold uppercase tracking-[0.35em] text-amber-600">At a glance</p>
               <div className="mt-4 space-y-3 text-sm text-gray-700">
                 <div className="rounded-xl border border-amber-100 bg-white px-4 py-3">Store setup and product publishing</div>
-                <div className="rounded-xl border border-amber-100 bg-white px-4 py-3">Ambassador and {getPartnerLabel().toLowerCase()} sharing</div>
+                <div className="rounded-xl border border-amber-100 bg-white px-4 py-3">Referral and {getPartnerLabel().toLowerCase()} sharing</div>
                 <div className="rounded-xl border border-amber-100 bg-white px-4 py-3">Checkout, routing, and support</div>
               </div>
             </div>
@@ -53,11 +53,11 @@ const HowItWorksPage: React.FC = () => {
           <p className="text-xs font-semibold uppercase tracking-[0.35em] text-emerald-700">Free to join</p>
           <h2 className="mt-2 text-2xl font-semibold text-gray-900 md:text-3xl">Free business accounts. Clear product prices and checkout totals.</h2>
           <p className="mt-3 text-sm text-gray-700 md:text-base">
-            Beezio is free for sellers, affiliates, and Ambassadors. Buyers see the product price, any shipping charge, and applicable tax before payment. Earnings are recorded when a sale completes and paid according to the payout policy.
+            Beezio is free for sellers, affiliates, and referral partners. Buyers see the product price, any shipping charge, and applicable tax before payment. Earnings are recorded when a sale completes and paid according to the payout policy.
           </p>
           <ul className="mt-4 grid gap-2 text-sm text-gray-800 md:grid-cols-2">
             <li>✅ Free seller accounts</li>
-            <li>✅ Free affiliate + Ambassador accounts</li>
+            <li>✅ Free affiliate and referral accounts</li>
             <li>✅ No monthly fees / no listing fees</li>
             <li>✅ One clear buyer price (fees + commissions included)</li>
             <li>✅ Automated payout splits after checkout</li>
@@ -113,8 +113,8 @@ const HowItWorksPage: React.FC = () => {
               <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white text-slate-700 shadow-sm">
                 <ShoppingBag size={18} />
               </div>
-              <h3 className="mt-3 text-xl font-semibold text-gray-900">Ambassadors</h3>
-              <p className="mt-2 text-sm text-gray-700">Beezio Ambassadors use a personal referral link to introduce shoppers, sellers, and affiliates. They earn on qualifying sales from their referrals.</p>
+              <h3 className="mt-3 text-xl font-semibold text-gray-900">Referral partners</h3>
+              <p className="mt-2 text-sm text-gray-700">Beezio referral partners use a personal referral link to introduce shoppers, sellers, and affiliates. They earn on qualifying sales from their referrals.</p>
               <ul className="mt-3 space-y-2 text-sm text-gray-700">
                 <li>Share product links in social posts and livestreams.</li>
                 <li>Use campaign assets and QR links.</li>
@@ -128,7 +128,7 @@ const HowItWorksPage: React.FC = () => {
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
               <h2 className="text-2xl font-semibold text-gray-900">Ready to explore Beezio?</h2>
-              <p className="text-sm text-gray-700">Apply early to join the first wave of sellers, {getPartnerLabel().toLowerCase()}, and Ambassadors.</p>
+              <p className="text-sm text-gray-700">Apply early to join the first wave of sellers, {getPartnerLabel().toLowerCase()}, and referral partners.</p>
             </div>
             <div className="flex flex-wrap gap-3">
               <Link

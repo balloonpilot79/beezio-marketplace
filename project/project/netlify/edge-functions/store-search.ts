@@ -11,7 +11,8 @@ export default async (request: Request, context: { next: () => Promise<Response>
   const response = await context.next();
   if (!response.ok || !response.headers.get('content-type')?.includes('text/html')) return response;
   try {
-    const result = await fetch(new URL('/.netlify/functions/public-stores',url.origin), { signal:AbortSignal.timeout(8000) });
+    const signal = AbortSignal.timeout(1400);
+    const result = await fetch(new URL('/.netlify/functions/public-stores',url.origin), { signal });
     if (!result.ok) return response;
     const payload = await result.json();
     if (!payload.ok || !Array.isArray(payload.stores)) return response;
@@ -52,7 +53,7 @@ export default async (request: Request, context: { next: () => Promise<Response>
       // Use exactly the same public products and placements as the live storefront.
       const api = new URL('/api/public/store/get',url.origin);
       api.searchParams.set('store',store.slug);
-      const detailResponse = await fetch(api,{ signal:AbortSignal.timeout(8000) });
+      const detailResponse = await fetch(api,{ signal });
       if (!detailResponse.ok) return response;
       const detail = await detailResponse.json();
       if (!detail.ok || !detail.seller) return response;
@@ -71,7 +72,9 @@ export default async (request: Request, context: { next: () => Promise<Response>
     if (status === 404) headers.set('x-robots-tag','noindex');
     return new Response(html,{status,headers});
   } catch (error) {
-    console.error('[store-search] Public search content unavailable',error);
+    if (!(error instanceof Error && ['AbortError', 'TimeoutError'].includes(error.name))) {
+      console.error('[store-search] Public search content unavailable', error);
+    }
     return response;
   }
 };

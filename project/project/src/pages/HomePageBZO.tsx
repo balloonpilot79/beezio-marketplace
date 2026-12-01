@@ -15,7 +15,6 @@ import { fetchMarketplaceCatalog } from "../utils/marketplaceCatalog";
 import { prepareHomeProducts, type HomeProduct } from "../utils/homeCatalog";
 import { usePublicStores } from "../hooks/usePublicStores";
 import { withRecruitCode } from "../utils/referralSharing";
-import { useAuth } from "../contexts/AuthContextMultiRole";
 import { useShoppingArea, saveShoppingArea } from "../hooks/useShoppingArea";
 import HomeLocalOffers, { HomeLocalFulfillment, useLocalFulfillment } from "../components/HomeLocalOffers";
 import { EventDiscovery } from "../components/BusinessEvents";
@@ -79,9 +78,9 @@ const paths = [
 export default function HomePageBZO() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
-  const [editLocation, setEditLocation] = useState(false);
-  const { user, profile } = useAuth();
-  const location = useShoppingArea(params, user ? profile : null);
+  const [editLocation, setEditLocation] = useState<boolean | null>(null);
+  const location = useShoppingArea(params);
+  const showAreaEditor = editLocation ?? !location;
   const [locationError, setLocationError] = useState(false);
   const changeLocation = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -192,9 +191,9 @@ export default function HomePageBZO() {
           <h1 className="sr-only">Beezio Marketplace and Directory</h1>
           <div className="hm-local-location">
             <span className="flex min-w-0 items-center gap-2 font-semibold"><MapPin className="h-5 w-5 shrink-0 text-amber-300" aria-hidden="true" />{areaName}</span>
-            <button type="button" aria-expanded={editLocation} aria-controls="hm-area-editor" onClick={() => setEditLocation(value => !value)}>Change location</button>
+            <button type="button" aria-expanded={showAreaEditor} aria-controls="hm-area-editor" onClick={() => setEditLocation(!showAreaEditor)}>{showAreaEditor ? "Hide location form" : location ? "Change location" : "Set your area"}</button>
           </div>
-          {editLocation && (
+          {showAreaEditor && (
             <form id="hm-area-editor" className="hm-area-editor" onSubmit={changeLocation}
               key={`${location?.city || ''}:${location?.state || ''}:${location?.zip || ''}`}>
               <label>City<input name="city" defaultValue={location?.city} maxLength={80} /></label>

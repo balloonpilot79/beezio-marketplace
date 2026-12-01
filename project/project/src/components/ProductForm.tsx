@@ -22,7 +22,7 @@ import { calculatePricing, MIN_AFFILIATE_PAYOUT } from '../lib/pricing';
 import { getAdminOnlyLowPriceMessage, isAdminUser } from '../utils/adminPricePolicy';
 import { isTestItemTitle } from '../../shared/testItemPricing';
 import { getNormalizedAccountRoles, isBuyerOnlyAccount } from '../utils/accountRoles';
-import { normalizeProductVideos } from '../utils/imageHelpers';
+import { isProductPlaceholder, normalizeProductVideos, PRODUCT_PLACEHOLDER_IMAGE } from '../utils/imageHelpers';
 import { evaluateListingGuardrails } from '../utils/listingGuardrails';
 import { resolveStableProductSubmissionId } from '../utils/productSubmissionId';
 
@@ -1093,12 +1093,12 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
 
   const addPlaceholderImage = () => {
     setError(null);
-    const placeholderUrl = `/api/placeholder/800/800?v=${Date.now()}`;
+    const placeholderUrl = PRODUCT_PLACEHOLDER_IMAGE;
 
     setFormData((prev) => {
       const existing = Array.isArray(prev.images) ? prev.images : [];
       // Keep it to one placeholder by default.
-      if (existing.some((u) => String(u || '').startsWith('/api/placeholder/'))) {
+      if (existing.some(isProductPlaceholder)) {
         return prev;
       }
 
@@ -1109,7 +1109,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
     if (currentProductId) {
       setProductImages((prev) => {
         const existing = Array.isArray(prev) ? prev : [];
-        if (existing.some((u) => String(u || '').startsWith('/api/placeholder/'))) {
+        if (existing.some(isProductPlaceholder)) {
           return existing;
         }
         return [placeholderUrl, ...existing].slice(0, MAX_IMAGES);

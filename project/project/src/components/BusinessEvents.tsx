@@ -1,3 +1,4 @@
+import ConfirmBusinessDeletion from './ConfirmBusinessDeletion';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
@@ -54,7 +55,7 @@ export function ManageEventsPage(){
  async function cancel(id:string){if(!user)return;const {error}=await supabase.from('business_events').update({status:'cancelled'}).eq('id',id).eq('owner_user_id',user.id);setMessage(error?error.message:'Event canceled.');await load();}
 
  async function remove(event: EventRow) {
-   if (!user || busy || !window.confirm('Delete "' + event.title + '"?')) return;
+   if (!user || busy) return;
    setBusy(true);
    try {
      const { data, error } = await supabase.from('business_events').delete()
@@ -66,7 +67,9 @@ export function ManageEventsPage(){
      if (editing?.id === event.id) { setEditing(null); setPhoto(''); }
      setMessage('Event deleted.');
      await load();
-   } finally { setBusy(false); }
+   } catch {
+    setMessage('The event could not be deleted.');
+  } finally { setBusy(false); }
  }
  if(!allowed)return <main className="p-6">An active seller account is required to publish events.</main>;
  return <main className="mx-auto max-w-3xl space-y-4 p-4 text-slate-900"><h1 className="text-2xl font-bold">Manage business events</h1><p>Publish events for free. Enter times in your device’s local time zone.</p><form key={editing?.id||'new'} onSubmit={save} className="space-y-3 rounded-xl bg-white p-4">
@@ -76,5 +79,5 @@ export function ManageEventsPage(){
  {(['starts_at','ends_at'] as const).map(k=><label key={k} className="block">{k==='starts_at'?'Starts':'Ends'}<input className={inputClass} name={k} type="datetime-local" required defaultValue={editing?localDate(editing[k]):''}/></label>)}
  <label className="block">Status<select className={inputClass} name="status" defaultValue={editing?.status||'draft'}><option value="draft">Draft</option><option value="published">Published</option><option value="cancelled">Canceled</option></select></label>
  <button disabled={busy} className="rounded-lg bg-yellow-400 px-4 py-2 font-bold">{busy?'Saving…':'Save event'}</button>{editing&&<button type="button" onClick={()=>{setEditing(null);setPhoto('');}} className="ml-3">Stop editing</button>}</form>
- <p role="status">{message}</p>{events.map(e=><div key={e.id} className="rounded-lg border bg-white p-3"><strong>{e.title}</strong> · {e.status}<div className="flex gap-4"><button onClick={()=>{setEditing(e);setPhoto(e.image_url||'');}}>Edit</button>{e.status!=='cancelled'&&<button onClick={()=>void cancel(e.id)}>Cancel event</button>}{e.status!=='published'&&<button disabled={busy} onClick={()=>void remove(e)}>Delete</button>}</div></div>)}<Link to="/events">View public events</Link></main>;
+ <p role="status">{message}</p>{events.map(e=><div key={e.id} className="rounded-lg border bg-white p-3"><strong>{e.title}</strong> · {e.status}<div className="flex gap-4"><button onClick={()=>{setEditing(e);setPhoto(e.image_url||'');}}>Edit</button>{e.status!=='cancelled'&&<button onClick={()=>void cancel(e.id)}>Cancel event</button>}{e.status!=='published'&&<ConfirmBusinessDeletion name={e.title} busy={busy} onDelete={() => remove(e)} />}</div></div>)}<Link to="/events">View public events</Link></main>;
 }

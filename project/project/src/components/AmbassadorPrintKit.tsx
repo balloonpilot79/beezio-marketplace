@@ -62,7 +62,7 @@ export default function AmbassadorPrintKit({ inviteUrl, printDesign }: { inviteU
 
   return (
     <section id="print-kit" aria-labelledby="print-kit-title" className="mt-6 scroll-mt-28 rounded-2xl border border-amber-200 bg-white p-4 sm:p-6">
-      <h2 id="print-kit-title" className="text-xl font-bold text-slate-950">Ambassador Print Kit</h2>
+      <h2 id="print-kit-title" className="text-xl font-bold text-slate-950">Referral Print Kit</h2>
       <p className="mt-2 text-sm leading-6 text-slate-700">
         Hand out cards to vendors or display a flyer at your booth. Each design uses your own referral QR code to open seller signup.
       </p>

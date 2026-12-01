@@ -549,7 +549,7 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
             ) : (
               <>
                 Signed in as <span className="font-semibold">{email}</span>.
-                This Beezio account can use seller, affiliate, and ambassador
+                This Beezio account can use seller, affiliate, and referral
                 tools together. You can also shop with this login.
               </>
             )}
@@ -663,14 +663,14 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
       </Link>
       <div className="bg-white rounded-2xl border border-slate-200 w-full max-w-2xl p-4 sm:p-6 md:p-8">
         <p className="bz-eyebrow mb-3 text-center">
-          {isInfluencerSignup ? "Beezio ambassador signup" : isAffiliateSignup ? "Beezio affiliate signup" : "Beezio seller signup"}
+          {isInfluencerSignup ? "Beezio referral program signup" : isAffiliateSignup ? "Beezio affiliate signup" : "Beezio seller signup"}
         </p>
         <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-gray-900 mb-2 text-center">
           {isInfluencerSignup ? "Your referral link starts here." : isAffiliateSignup ? "Your free affiliate store starts here." : "Open your free store."}
         </h1>
         <p className="mb-4 text-center text-sm text-gray-600">
           {isInfluencerSignup
-            ? "Create your free account, open Ambassador tools in your Business Center, and share your personal referral link with sellers and affiliates. Earn when they make qualifying product sales. No products or store required to start. Your account also includes seller and affiliate tools."
+            ? "Create your free account, open Referral Tools in your Business Center, and share your personal referral link with sellers and affiliates. Earn when they make qualifying product sales. No products or store required to start. Your account also includes seller and affiliate tools."
             : isAffiliateSignup
               ? "Choose products already on Beezio, add them to your free store, and earn on qualifying sales. Sellers fulfill the orders. You can also list your own products anytime."
               : "List your own products, customize your storefront, and choose which listings affiliates can promote. You can also promote products from other sellers with this account."}
@@ -1070,7 +1070,7 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
               target="_blank"
               rel="noopener noreferrer"
             >
-              Ambassador terms
+              Referral program terms
             </Link>
             .
           </p>

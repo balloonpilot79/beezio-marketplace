@@ -5,6 +5,25 @@ const base = new URL('../dist/', import.meta.url);
 const template = await readFile(new URL('index.html', base), 'utf8');
 const pages = JSON.parse(await readFile(new URL('../shared/publicLandingPages.json', import.meta.url), 'utf8'));
 const origin = 'https://beezio.co';
+const manifest = JSON.parse(await readFile(new URL('.vite/manifest.json', base), 'utf8'));
+const routeEntries = {
+  '/': 'HomePageBZO',
+  '/sellers': 'BusinessLandingPage',
+  '/affiliates': 'BusinessLandingPage',
+  '/referrals': 'AmbassadorPage',
+  '/earn-by-referring': 'AmbassadorPage',
+  '/marketplace': 'MarketplacePageDual',
+  '/faq': 'FAQPage',
+};
+
+function preloadRoute(path) {
+  const route = manifest['src/pages/' + routeEntries[path] + '.tsx'];
+  if (!route) return [];
+  return [
+    `<link rel="modulepreload" href="/${route.file}" />`,
+    ...(route.css || []).map(file => `<link rel="preload" as="style" href="/${file}" />`),
+  ];
+}
 const escape = value => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const preloadCard = /(<div class="beezio-preload-card">)[\s\S]*?(?=\n        <\/div>\n      <\/div>\n    <\/div>)/;
 if (!preloadCard.test(template)) throw new Error('Unable to locate the initial public page content');
@@ -14,6 +33,7 @@ for (const [path, { title, heading, description, links, ambassadorShare }] of Ob
   const image = origin + (ambassadorShare ? '/share/beezio-ambassador-v1.jpg' : '/bzobee.png');
   const imageAlt = ambassadorShare ? 'Beezio Referral Program' : 'Beezio';
   const tags = [
+    ...preloadRoute(path),
     `<title>${escape(title)}</title>`,
     `<meta name="description" content="${escape(description)}" />`,
     `<link rel="canonical" href="${url}" />`,

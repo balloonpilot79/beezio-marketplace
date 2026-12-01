@@ -83,7 +83,7 @@ const StorefrontBuyerAccountPage: React.FC = () => {
           navigate({ pathname: location.pathname, search: params.toString() });
         }}
         title="Customer Account"
-        subtitle="Shop, manage your orders, and refer people to earn as a Beezio ambassador."
+        subtitle="Shop, manage your orders, and refer people to earn Beezio referral rewards."
       />
     </StorefrontBuyerShell>
   );

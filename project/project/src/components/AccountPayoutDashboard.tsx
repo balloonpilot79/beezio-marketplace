@@ -144,30 +144,33 @@ export default function AccountPayoutDashboard({ ambassadorOnly = false }: { amb
   const amountToMinimum = Math.max(0, MINIMUM_PAYOUT - Math.max(0, ...Object.values(summaries).map(row => Number(row.current_balance || 0))));
   const roleCards = [
     {
+      role: 'seller',
       label: 'Seller',
       summary: summaries.seller,
       description: 'Seller payout totals show what is still held, what is cleared for the next Beezio pay run, and what has already been paid.',
     },
     {
+      role: 'affiliate',
       label: 'Affiliate',
       summary: summaries.affiliate,
       description: 'Affiliate payout totals show the same hold, ready, and paid flow for partner commissions that have been logged to your account.',
     },
     {
+      role: 'influencer',
       label: 'Referral partner',
       summary: summaries.influencer,
-      description: 'Influencer payout totals show what is logged, what is still inside hold, and what has already cleared into a completed payout.',
+      description: 'Referral payout totals show what is logged, what is still inside hold, and what has already cleared into a completed payout.',
     },
-  ].filter(card => !ambassadorOnly || card.label === 'Ambassador');
+  ].filter(card => !ambassadorOnly || card.role === 'influencer');
 
   return (
     <div className="space-y-6">
       <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-xl font-bold text-gray-900">{ambassadorOnly ? 'Ambassador Earnings & Payouts' : 'Account Payouts'}</h2>
+            <h2 className="text-xl font-bold text-gray-900">{ambassadorOnly ? 'Referral Earnings & Payouts' : 'Account Payouts'}</h2>
             <p className="mt-1 text-sm text-gray-600">
-              {ambassadorOnly ? 'Your referral earnings, hold timing, available balance, and completed payouts.' : 'One combined payout view for seller, affiliate, and influencer earnings. This page is for hold timing, release timing, and completed Beezio payouts.'}
+              {ambassadorOnly ? 'Your referral earnings, hold timing, available balance, and completed payouts.' : 'One combined payout view for seller, affiliate, and referral earnings. This page is for hold timing, release timing, and completed Beezio payouts.'}
             </p>
           </div>
           <CreditCard className="h-6 w-6 text-amber-600" />
@@ -269,14 +272,14 @@ export default function AccountPayoutDashboard({ ambassadorOnly = false }: { amb
         </div>
         {!ambassadorOnly && <PayoutHistoryCard role="SELLER" title="Seller Earnings & Payout History" ledger={histories.seller.ledger} items={histories.seller.items} loading={loading} error={loadError} />}
         {!ambassadorOnly && <PayoutHistoryCard role="PARTNER" title="Affiliate Earnings & Payout History" ledger={histories.affiliate.ledger} items={histories.affiliate.items} loading={loading} error={loadError} />}
-        <PayoutHistoryCard role="INFLUENCER" title="Ambassador Earnings & Payout History" ledger={histories.influencer.ledger} items={histories.influencer.items} loading={loading} error={loadError} />
+        <PayoutHistoryCard role="INFLUENCER" title="Referral Earnings & Payout History" ledger={histories.influencer.ledger} items={histories.influencer.items} loading={loading} error={loadError} />
       </div>
 
       <div className="space-y-4">
         <PayPalPayoutSettingsCard
           ambassadorOnly={ambassadorOnly}
           title="PayPal payout settings"
-          description={ambassadorOnly ? 'Connect and verify PayPal to receive ambassador payouts. Saving an email alone does not verify it.' : 'Connect and verify PayPal to receive automatic seller, affiliate, and ambassador payouts. Saving an email alone does not verify it.'}
+          description={ambassadorOnly ? 'Connect and verify PayPal to receive referral payouts. Saving an email alone does not verify it.' : 'Connect and verify PayPal to receive automatic seller, affiliate, and referral payouts. Saving an email alone does not verify it.'}
         />
 
         <TaxComplianceCard

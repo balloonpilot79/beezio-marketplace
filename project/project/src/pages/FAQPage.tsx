@@ -15,7 +15,7 @@ const faqSections = [
       {
         question: 'How do I create an account?',
         answer:
-          'Create a shopper account for purchases, or a free business account for selling, affiliate promotion, and Beezio Ambassador referrals. Shopper accounts also have Ambassador referral tools. A business account also lets you shop with the same login and includes one shared store.'
+          'Create a shopper account for purchases, or a free business account for selling, affiliate promotion, and Beezio referrals. Shopper accounts also have referral tools. A business account also lets you shop with the same login and includes one shared store.'
       },
       {
         question: 'Is Beezio secure?',
@@ -90,7 +90,7 @@ const faqSections = [
       {
         question: 'Where is my referral signup link?',
         answer:
-          'Open the Ambassador referral tools in your shopper account or Business Center to copy your link or download your QR code.'
+          'Open the referral tools in your shopper account or Business Center to copy your link or download your QR code.'
       }
     ]
   },
@@ -115,7 +115,7 @@ const faqSections = [
       {
         question: 'How do sellers get paid?',
         answer:
-          'Eligible seller, affiliate, and Beezio Ambassador payouts are sent through PayPal. Add your payout details in your account.'
+          'Eligible seller, affiliate, and referral payouts are sent through PayPal. Add your payout details in your account.'
       },
       {
         question: 'How long do payouts take?',
@@ -125,7 +125,7 @@ const faqSections = [
       {
         question: 'Do sellers or affiliates pay monthly fees?',
         answer:
-          'Beezio is free to join and has no monthly fees for sellers, affiliates, or Ambassadors.'
+          'Beezio is free to join and has no monthly fees for sellers, affiliates, or referral partners.'
       },
       {
         question: 'Are there any signup fees?',
@@ -164,7 +164,7 @@ const FAQPage: React.FC = () => {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h1 className="text-3xl sm:text-4xl md:text-6xl font-bold mb-4 sm:mb-6">Frequently Asked Questions</h1>
           <p className="text-base sm:text-xl md:text-2xl opacity-90">
-            Answers about selling, affiliate commissions, Beezio Ambassador referrals, and shopping
+            Answers about selling, affiliate commissions, Beezio referrals, and shopping
           </p>
         </div>
       </section>

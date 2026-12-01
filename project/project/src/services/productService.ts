@@ -1,3 +1,4 @@
+import { isProductPlaceholder, PRODUCT_PLACEHOLDER_IMAGE } from '../utils/imageHelpers';
 import { isPublicStoreProduct } from '../../shared/publicProductVisibility';
 import { supabase, isSupabaseConfigured, supabaseUrl } from '../lib/supabase';
 import type { Database } from '../lib/supabase';
@@ -21,7 +22,6 @@ type ProductRowWithJoins = ProductRow & {
   } | null;
 };
 
-const PLACEHOLDER_IMAGE = '/api/placeholder/300/200';
 const PUBLIC_BUCKET_BASE = `${supabaseUrl}/storage/v1/object/public/product-images`;
 
 const tryDecodeURIComponent = (value: string): string => {
@@ -72,10 +72,7 @@ const resolveJsonEncodedImageString = (raw: string): string | null => {
 };
 
 export const resolveImageUrl = (path?: string | null) => {
-  if (!path) return PLACEHOLDER_IMAGE;
-  if (path === PLACEHOLDER_IMAGE) return PLACEHOLDER_IMAGE;
-  if (path.startsWith('/api/placeholder')) return PLACEHOLDER_IMAGE;
-  if (path.startsWith('api/placeholder')) return PLACEHOLDER_IMAGE;
+  if (!path || isProductPlaceholder(path)) return PRODUCT_PLACEHOLDER_IMAGE;
 
   const jsonCandidate = typeof path === 'string' ? resolveJsonEncodedImageString(path) : null;
   if (jsonCandidate) {
@@ -96,7 +93,7 @@ export const resolveImageUrl = (path?: string | null) => {
   cleaned = cleaned.replace(/^product-images\//, '');
 
   if (!cleaned || cleaned.startsWith('api/placeholder')) {
-    return PLACEHOLDER_IMAGE;
+    return PRODUCT_PLACEHOLDER_IMAGE;
   }
 
   const { data } = supabase.storage.from('product-images').getPublicUrl(cleaned);

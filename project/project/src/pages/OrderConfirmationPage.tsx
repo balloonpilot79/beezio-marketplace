@@ -350,7 +350,7 @@ export default function OrderConfirmationPage() {
               {[
                 ['Seller earnings (including any self-sale commission)', order.fee_summary.seller_earnings],
                 ['Affiliate payout', order.fee_summary.affiliate_earnings],
-                ['Ambassador payouts', order.fee_summary.influencer_earnings],
+                ['Referral payouts', order.fee_summary.influencer_earnings],
                 ['Payment processing', order.fee_summary.paypal_fee_estimate],
                 ['Beezio retained (fees and reserves)', order.fee_summary.beezio_retained_total],
                 ['Tax', order.fee_summary.tax_amount],
