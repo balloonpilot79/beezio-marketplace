@@ -93,6 +93,7 @@ const StoresPage: React.FC = () => {
                 </div>
                 <div className="p-6">
                   <h2 className="text-xl font-semibold">{store.name}</h2>
+                  {!!store.previews?.length && <div className="my-3 grid grid-cols-4 gap-2" aria-label="Products from this business">{store.previews.map(product=><Link key={product.id} to={'/product/'+product.id} title={product.title} className="overflow-hidden rounded-lg bg-slate-100"><img src={product.image} alt={product.title} loading="lazy" className="aspect-square w-full object-cover" /></Link>)}</div>}
                   {store.directory && (
                     <p className="mt-2 text-sm text-slate-600">
                       {store.directory.category} · {store.directory.city}, {store.directory.state}
