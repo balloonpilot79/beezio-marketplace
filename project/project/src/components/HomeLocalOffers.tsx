@@ -48,12 +48,15 @@ export default function HomeLocalOffers({ location }: { location: DirectoryLocat
     { title: 'Upcoming restaurant specials', href: `/restaurant-specials?zip=${zip || ''}`, offers: upcoming },
     { title: 'Featured local services', href: `/services?zip=${zip || ''}`, offers: rotateCatalog(matchingLocal?.services || [], slot) },
   ];
-  return sections.filter(section => section.offers.length).map(section => (
+  return sections.filter(section => section.href === '/deals' || section.offers.length).map(section => (
     <section key={section.title} className="hm-shop">
       <div className="hm-section-heading">
         <h2>{section.title}</h2>
         <Link className="hm-all-link" to={section.href}>See more</Link>
       </div>
+      {section.offers.length === 0 && (
+        <p className="py-4 text-sm">No active deals in your area right now. Check back for new offers from independent businesses.</p>
+      )}
       <div className="hm-spotlight-grid">
         {section.offers.slice(0, 4).map((offer: LocalOffer) => {
           const image = resolveProductImageFromList(offer.images);
