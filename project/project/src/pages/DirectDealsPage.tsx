@@ -5,6 +5,7 @@ import { usePublicStores } from '../hooks/usePublicStores';
 import { useDirectoryCoordinates } from '../hooks/useDirectoryCoordinates';
 import { useBusinessActivity } from '../hooks/useBusinessActivity';
 import { getLocalActivity } from '../utils/localActivity';
+import ActivityShareButton from '../components/ActivityShareButton';
 import BusinessActivityCards from '../components/BusinessActivityCards';
 import PublicLayout from '../components/layout/PublicLayout';
 import { useMarketplaceOffers } from '../hooks/useMarketplaceOffers';
@@ -51,7 +52,10 @@ export default function DirectDealsPage() {
                   <h2 className="mt-1 text-xl font-semibold">{offer.title}</h2>
                   <p className="mt-2 text-sm text-slate-600">{describeOfferFulfillment(offer.fulfillment)}</p>
                   <p className="mt-3 font-semibold">{formatMoneyDisplay(offer.price)}</p>
-                  <Link className="bz-text-link mt-3" to={`/product/${offer.id}`}>View deal <span className="sr-only">for {offer.title}</span></Link>
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                    <Link className="bz-text-link" to={`/product/${offer.id}`}>View deal <span className="sr-only">for {offer.title}</span></Link>
+                    <ActivityShareButton path={`/product/${offer.id}`} title={offer.title} />
+                  </div>
                 </div>
               </li>
             );

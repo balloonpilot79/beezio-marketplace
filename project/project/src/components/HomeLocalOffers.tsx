@@ -10,6 +10,7 @@ import { matchesOfferArea } from '../../shared/marketplaceOffers';
 import { getLocalActivity } from '../utils/localActivity';
 import type { DirectoryLocation, ZipCoordinates } from '../utils/directoryLocation';
 import BusinessActivityCards from './BusinessActivityCards';
+import ActivityShareButton from './ActivityShareButton';
 
 type LocalOffer = {
   id: string;
@@ -51,15 +52,21 @@ export function useLocalFulfillment(zip?: string) {
   };
 }
 
-function OfferCards({ offers }: { offers: LocalOffer[] }) {
+function OfferCards({ offers, share = false }: { offers: LocalOffer[]; share?: boolean }) {
   return <div className="hm-spotlight-grid">
     {offers.map(offer => {
       const image = resolveProductImageFromList(offer.images);
-      return <Link key={offer.id} to={'/product/' + encodeURIComponent(offer.id)} className="hm-spotlight-product">
+      const path = '/product/' + encodeURIComponent(offer.id);
+      const content = <Link key={offer.id} to={path} className="hm-spotlight-product">
         {image && <div className="hm-spotlight-image"><img src={image} alt="" loading="lazy" /></div>}
         <span className="hm-spotlight-title">{offer.title}</span>
         <strong>{formatMoneyDisplay(offer.price)}</strong>
       </Link>;
+      if (!share) return content;
+      return <article key={offer.id} className="flex flex-col gap-2">
+        {content}
+        <ActivityShareButton path={path} title={offer.title} />
+      </article>;
     })}
   </div>;
 }
@@ -89,7 +96,7 @@ export default function HomeLocalOffers({ location, stores, coordinates, fulfill
       <Link className="hm-all-link" to={params ? '/deals?' + params : '/deals'}>See more deals</Link>
     </div>
     {deals.length > 0 && <BusinessActivityCards rows={deals} stores={stores} />}
-    {products.length > 0 && <OfferCards offers={products.slice(0, 4)} />}
+    {products.length > 0 && <OfferCards offers={products.slice(0, 4)} share />}
     {!deals.length && !products.length && !loading && (
       <p className="py-4 text-sm">{failed ? 'Some deals are temporarily unavailable.' : 'There are no active deals right now.'}</p>
     )}

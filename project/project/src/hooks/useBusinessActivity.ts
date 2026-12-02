@@ -1,12 +1,8 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import type { DirectoryLocation } from '../utils/directoryLocation';
+import { eventFields, promotionFields, type PublicActivity } from '../../shared/publicBusinessActivity';
 
-export type Activity = DirectoryLocation & {
-  id: string; owner_user_id: string; title: string; description: string;
-  starts_at: string; ends_at: string; image_url?: string | null;
-  venue?: string; product_id?: string | null; beezio_exclusive?: boolean;
-};
+export type Activity = PublicActivity;
 
 type Kind = 'events' | 'daily_deal' | 'featured' | 'deals';
 
@@ -24,10 +20,9 @@ export function useBusinessActivity(kind: Kind, state?: string, ownerId?: string
     if (!enabled) return;
     const controller = new AbortController();
     const now = new Date().toISOString();
-    const common = 'id,owner_user_id,title,description,city,state,zip,starts_at,ends_at,image_url';
     const query = kind === 'events'
-      ? supabase.from('business_events').select(common + ',venue').eq('status', 'published')
-      : supabase.from('business_promotions').select(common + ',product_id,beezio_exclusive')
+      ? supabase.from('business_events').select(eventFields).eq('status', 'published')
+      : supabase.from('business_promotions').select(promotionFields)
         .in('placement', kind === 'deals' ? ['daily_deal', 'featured'] : [kind])
         .eq('cancelled', false).lte('starts_at', now);
     const scoped = ownerId ? query.eq('owner_user_id', ownerId) : state ? query.eq('state', state) : query;

@@ -1,3 +1,5 @@
+import { activityPath } from '../../shared/publicBusinessActivity';
+import ActivityShareButton from './ActivityShareButton';
 import BusinessListStatus from './BusinessListStatus';
 import { useOwnedBusinessList } from '../hooks/useOwnedBusinessList';
 import ConfirmBusinessDeletion from './ConfirmBusinessDeletion';
@@ -256,6 +258,8 @@ export default function BusinessPromotions() {
       {rows.map(row => <div key={row.id} className="border-b py-3">
       <strong>{row.title}</strong>{row.beezio_exclusive && <span className="ml-2 text-sm">Only on Beezio</span>}
       <p>{new Date(row.starts_at).toLocaleString()} – {new Date(row.ends_at).toLocaleString()}</p>
+      {!row.cancelled && Date.parse(row.starts_at) <= Date.now() && Date.now() < Date.parse(row.ends_at) &&
+        <ActivityShareButton path={activityPath('deals', row.id)} title={row.title} />}
       {row.cancelled ? 'Canceled' : <button onClick={() => void cancel(row.id)}>Cancel promotion</button>}
       {row.cancelled && <ConfirmBusinessDeletion name={row.title} busy={busy} onDelete={() => remove(row)} />}
     </div>)}

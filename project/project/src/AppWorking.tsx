@@ -94,6 +94,7 @@ const ProfileCompletion = lazy(() => import('./components/ProfileCompletion'));
 const AffiliateGuide = lazy(() => import('./pages/AffiliateGuide'));
 const BusinessLaunchAdminPage = lazy(() => import('./pages/BusinessLaunchAdminPage'));
 const FollowedBusinessesPage = lazy(() => import('./pages/FollowedBusinessesPage'));
+const BusinessActivityPage = lazy(() => import('./pages/BusinessActivityPage'));
 const DirectDealsPage = lazy(() => import('./pages/DirectDealsPage'));
 const StoresPage = lazy(() => import('./pages/StoresPage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
@@ -433,6 +434,7 @@ const AppWorking: React.FC = () => {
       'services',
       'restaurant-specials',
       'deals',
+      'events',
       'following',
       'about',
       'search',
@@ -770,6 +772,7 @@ const AppWorking: React.FC = () => {
                     <Route path="/" element={<HomePageBZO />} />
                     <Route path="/home" element={<HomePageBZO />} />
 <Route path="/events" element={<EventsPage />} />
+                    <Route path="/events/:id" element={<BusinessActivityPage kind="events" />} />
 <Route path="/business/promotions" element={<BusinessRoute><BusinessPromotions /></BusinessRoute>} />
 <Route path="/business/menu" element={<BusinessRoute><ManageMenu /></BusinessRoute>} />
 <Route path="/business/events" element={<BusinessRoute><ManageEventsPage /></BusinessRoute>} />
@@ -787,6 +790,7 @@ const AppWorking: React.FC = () => {
                     <Route path="/sell" element={<Navigate to="/sellers" replace />} />
                     <Route path="/affiliates/dashboard" element={<Navigate to="/business?section=affiliate" replace />} />
                     <Route path="/deals" element={<DirectDealsPage />} />
+                    <Route path="/deals/:id" element={<BusinessActivityPage kind="deals" />} />
                     <Route path="/following" element={<FollowedBusinessesPage />} />
                     <Route path="/about" element={<AboutPage />} />
                     <Route path="/ambassadors" element={<LegacyReferralRedirect />} />
