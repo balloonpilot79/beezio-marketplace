@@ -16,19 +16,22 @@ import { getLocalActivity } from '../utils/localActivity';
 type Promotion={id:string;product_id:string|null;owner_user_id:string;title:string;description:string;city:string;state:string;zip:string;placement:string;beezio_exclusive:boolean;starts_at:string;ends_at:string;cancelled:boolean};
 import { advertisingMoney, advertisingRequest, type AdvertisingRate, type Placement } from '../lib/businessAdvertising';
 const fields='id,product_id,owner_user_id,title,description,city,state,zip,placement,starts_at,ends_at,cancelled,beezio_exclusive';
-export function LocalPromotions({ location, stores, coordinates }: {
-  location: DirectoryLocation | null; stores: PublicStore[]; coordinates: ZipCoordinates | null;
-}) {
+export function useFeaturedBusinesses(
+  location: DirectoryLocation | null, stores: PublicStore[], coordinates: ZipCoordinates | null,
+) {
   const { rows } = useBusinessActivity('featured', location?.state);
   const placements = location ? getLocalActivity(rows, location, coordinates, rows.length) : rows;
   const storesByOwner = new Map(stores.map(store => [store.businessOwnerId, store]));
   const seen = new Set<string>();
-  const featured = placements.flatMap(placement => {
+  return placements.flatMap(placement => {
     const store = storesByOwner.get(placement.owner_user_id);
     if (!store?.storePath || seen.has(placement.owner_user_id)) return [];
     seen.add(placement.owner_user_id);
     return [{ store, path: store.storePath }];
   }).slice(0, 4);
+}
+
+export function LocalPromotions({ featured }: { featured: ReturnType<typeof useFeaturedBusinesses> }) {
   if (!featured.length) return null;
   return (
     <section className="hm-stores-section" aria-labelledby="featured-business-heading">

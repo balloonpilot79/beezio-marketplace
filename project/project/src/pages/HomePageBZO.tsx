@@ -20,7 +20,7 @@ import HomeLocalOffers, { HomeLocalFulfillment, useLocalFulfillment } from "../c
 import { useAuth } from "../contexts/AuthContextMultiRole";
 import { getDeviceShoppingArea, loadApproximateShoppingArea, resolveShoppingArea } from "../utils/homeShoppingArea";
 import { EventDiscovery } from "../components/BusinessEvents";
-import { LocalPromotions } from '../components/BusinessPromotions';
+import { LocalPromotions, useFeaturedBusinesses } from '../components/BusinessPromotions';
 import { useDirectoryCoordinates } from "../hooks/useDirectoryCoordinates";
 import { directoryLocationPath, directoryPriority, type DirectoryLocation } from "../utils/directoryLocation";
 import "../styles/beezio-home.css";
@@ -181,11 +181,13 @@ export default function HomePageBZO() {
   const discovery = useMemo(() => orderDiscoveryProducts(availableProducts, visit), [availableProducts, visit]);
   const coordinates = useDirectoryCoordinates(Boolean(location?.zip));
   const fulfillment = useLocalFulfillment(location?.zip);
+  const featuredBusinesses = useFeaturedBusinesses(location, stores, coordinates);
+  const featuredStores = new Set(featuredBusinesses.map(({ store }) => store));
   const nearbyBusinesses = stores
     .map(store => ({ store, ...directoryPriority(store.directory, location, coordinates) }))
     .filter(item => item.rank < 3)
-    .sort((a, b) => a.rank - b.rank || a.distance - b.distance)
-    .slice(0, 12);
+    .sort((a, b) => a.rank - b.rank || a.distance - b.distance);
+  const nearbyBusinessCards = nearbyBusinesses.filter(({ store }) => !featuredStores.has(store)).slice(0, 12);
   const regionalProducts = discovery
     .map(product => ({ product, ...directoryPriority(product.businessLocation, location, coordinates) }))
     .filter(item => item.rank < 3)
@@ -198,7 +200,7 @@ export default function HomePageBZO() {
   const selected = useMemo(() => category === "All" ? discovery :
     orderDiscoveryProducts(availableProducts.filter(product => product.category === category), visit),
   [availableProducts, category, discovery, visit]);
-  const localCategories = [...new Set(nearbyBusinesses.map(({ store }) => store.directory?.category).filter(Boolean))];
+  const localCategories = [...new Set(nearbyBusinesses.slice(0, 12).map(({ store }) => store.directory?.category).filter(Boolean))];
   const areaName = location ? [location.city, location.state].filter(Boolean).join(', ') : '';
   const directoryPath = directoryLocationPath(location, location?.zip);
   const shoppingPath = (scope: 'local' | 'state' | 'nationwide', query = '') => {
@@ -279,7 +281,7 @@ export default function HomePageBZO() {
         </section>
         <HomeLocalOffers location={location} stores={stores} coordinates={coordinates} fulfillment={fulfillment} />
         <EventDiscovery location={location} stores={stores} coordinates={coordinates} />
-        <LocalPromotions location={location} stores={stores} coordinates={coordinates} />
+        <LocalPromotions featured={featuredBusinesses} />
         <section className="hm-shop" aria-label="Shop local sellers">
           <div className="hm-section-heading">
             <h2>Shop local sellers</h2>
@@ -297,7 +299,7 @@ export default function HomePageBZO() {
             )}
           </nav>
         </section>
-        {location && nearbyBusinesses.length > 0 && (
+        {location && nearbyBusinessCards.length > 0 && (
           <section className="hm-shop" aria-label="Local and statewide shopping">
             <div className="hm-section-heading">
               <div>
@@ -308,10 +310,10 @@ export default function HomePageBZO() {
                 Browse nearby businesses <ArrowRight size={17} />
               </Link>
             </div>
-            {nearbyBusinesses.length > 0 && <div className="mt-6">
+            <div className="mt-6">
               <h3 className="mb-3 text-lg font-bold">Local businesses and services</h3>
                 <div className="hm-store-grid">
-                  {nearbyBusinesses.map(({ store }) => {
+                  {nearbyBusinessCards.map(({ store }) => {
                     const content = <>
                       {(store.cover || store.image)
                         ? <img src={store.cover || store.image || ''} alt="" loading="lazy" />
@@ -327,7 +329,7 @@ export default function HomePageBZO() {
                       : <div key={store.listingId} className="hm-store-card">{content}</div>;
                   })}
                 </div>
-            </div>}
+            </div>
           </section>
         )}
         {regionalProducts.length > 0 && (
