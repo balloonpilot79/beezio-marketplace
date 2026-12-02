@@ -1,3 +1,4 @@
+import { localNewsletterEnabled } from './_lib/newsletter-config';
 import type { Config } from '@netlify/functions';
 import { createHash } from 'node:crypto';
 import { SEARCH_ORIGIN } from '../../shared/searchMetadata';
@@ -11,7 +12,7 @@ type Recipient = { id: string; email: string; zip: string; opt_out_token: string
 export default async function localNewsletterDigest() {
   const address = process.env.NEWSLETTER_MAILING_ADDRESS?.trim();
   const key = process.env.RESEND_API_KEY?.trim();
-  if (!address || !key) return Response.json({ sent: 0, reason: 'sender_configuration_missing' });
+  if (!localNewsletterEnabled() || !address || !key) return Response.json({ sent: 0, reason: 'sender_configuration_missing' });
 
   const db = createSupabaseAdmin();
   const now = new Date();

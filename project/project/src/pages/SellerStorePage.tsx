@@ -1,3 +1,4 @@
+import { trackFollowActivity } from '../lib/businessFollows';
 import StorefrontLoading from '../components/storefront/StorefrontLoading';
 import { requestPublicStore } from '../lib/publicStoreRequest';
 import { PublicBusinessMenu } from '../components/BusinessMenu';
@@ -750,6 +751,8 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
   const showStoreIntroSection = headerStyle !== 'minimal';
   const storeHeroImage = storeBannerUrl || storeBackgroundUrl || '';
   const storeTagline = String(houseBrandIdentity?.about || seller?.bio || '').trim();
+  const followSlug = normalizedSlug && !/^[a-f0-9-]{36}$/i.test(normalizedSlug) ? normalizedSlug : seller?.subdomain;
+  const trackInquiry = () => { if (followSlug) trackFollowActivity('inquiry', { store: followSlug }); };
   const directoryInfo = readBusinessDirectoryListing(seller?.layout_config?.business_directory);
   const featuredProducts = products.filter((product) => Boolean(product?.is_featured)).slice(0, 4);
   const storeColors = seller?.color_scheme || {};
@@ -836,7 +839,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
 
   const renderStorefrontSection = (sectionId: string) => {
     if (sectionId === 'hero') return renderStoreHero();
-    if (sectionId === 'contact' && showContactButton) return (<div className="mb-4 rounded-[24px] border bg-white p-5 text-center" style={{ borderColor: secondaryColor }}><p style={{ color: textColor }}>Need help before checkout?</p><button onClick={() => setContactModal(true)} className="mt-3 rounded-full px-5 py-3 text-sm font-semibold text-white" style={{ backgroundColor: primaryColor }}>Contact this store</button></div>);
+    if (sectionId === 'contact' && showContactButton) return (<div className="mb-4 rounded-[24px] border bg-white p-5 text-center" style={{ borderColor: secondaryColor }}><p style={{ color: textColor }}>Need help before checkout?</p><button onClick={() => { trackInquiry(); setContactModal(true); }} className="mt-3 rounded-full px-5 py-3 text-sm font-semibold text-white" style={{ backgroundColor: primaryColor }}>Contact this store</button></div>);
     if (sectionId === 'search' || sectionId === 'categories') {
       if (products.length === 0 || (!showSearchBar && !showCategoryFilters) || (hasCustomSectionOrder && ((sectionId === 'search' && !showSearchBar) || (sectionId === 'categories' && !showCategoryFilters)))) return null;
       return (
@@ -978,7 +981,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
                   <a href="#products" className="rounded-none px-6 py-3 text-sm font-bold text-white" style={{ backgroundColor: editorialAccentColor }}>Shop the collection</a>
                 ) : null}
                 {showContactButton ? (
-                  <button onClick={() => setContactModal(true)} className="border border-white/30 px-6 py-3 text-sm font-bold text-white hover:bg-white/10">Contact</button>
+                  <button onClick={() => { trackInquiry(); setContactModal(true); }} className="border border-white/30 px-6 py-3 text-sm font-bold text-white hover:bg-white/10">Contact</button>
                 ) : null}
               </div>
             </div>
@@ -1045,7 +1048,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
                     </a>
                     {showContactButton ? (
                       <button
-                        onClick={() => setContactModal(true)}
+                        onClick={() => { trackInquiry(); setContactModal(true); }}
                         className="inline-flex items-center rounded-full border px-5 py-2.5 text-sm font-semibold text-white transition"
                         style={{ borderColor: 'rgba(255,255,255,0.35)', backgroundColor: 'rgba(255,255,255,0.1)' }}
                       >
@@ -1171,7 +1174,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
         <style>{seller.custom_css}</style>
       )}
       
-      <CompactStoreHeader name={displayStoreName} logoUrl={effectiveStoreLogoUrl} homePath={storeHomePath} inverse={hasEditorialBrand} accentColor={hasEditorialBrand ? editorialAccentColor : primaryColor} label={houseBrandIdentity?.headerLabel || ''} onContact={showContactButton ? () => setContactModal(true) : undefined} />
+      <CompactStoreHeader name={displayStoreName} logoUrl={effectiveStoreLogoUrl} homePath={storeHomePath} inverse={hasEditorialBrand} accentColor={hasEditorialBrand ? editorialAccentColor : primaryColor} label={houseBrandIdentity?.headerLabel || ''} onContact={showContactButton ? () => { trackInquiry(); setContactModal(true); } : undefined} />
       <header
         className="hidden lg:block sticky top-0 z-40 border-b shadow-sm backdrop-blur"
         style={hasEditorialBrand
@@ -1297,13 +1300,16 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
       {directoryInfo ? <section className="mx-auto max-w-[1440px] px-3 py-5 sm:px-6 lg:px-8">
         <div className="overflow-hidden rounded-3xl bg-white shadow-lg">
           {storeHeroImage && <img src={storeHeroImage} alt={displayStoreName} className="h-56 w-full object-cover sm:h-80 lg:h-96"/>}
-          <div className="p-6 sm:p-10"><p className="text-sm font-bold uppercase tracking-wider" style={{color:primaryColor}}>{directoryInfo.category} · {directoryInfo.city}, {directoryInfo.state}</p><h1 className="mt-2 text-4xl font-black text-slate-950 sm:text-5xl">{displayStoreName}</h1>{storeTagline&&<p className="mt-4 max-w-3xl whitespace-pre-line text-lg text-slate-700">{storeTagline}</p>}<div className="mt-5 flex flex-wrap gap-3">{directoryInfo.phone&&<a className="rounded-full bg-slate-900 px-5 py-3 font-bold text-white" href={'tel:'+directoryInfo.phone}>Call business</a>}{directoryInfo.publicAddress&&<a className="rounded-full border px-5 py-3 font-bold text-slate-900" href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([directoryInfo.publicAddress,directoryInfo.city,directoryInfo.state].join(' '))}>Get directions</a>}{products.length>0&&<a className="rounded-full border px-5 py-3 font-bold text-slate-900" href="#products">Shop products</a>}</div>{directoryInfo.hours&&<p className="mt-4 whitespace-pre-line text-slate-700">{directoryInfo.hours}</p>}</div>
+          <div className="p-6 sm:p-10"><p className="text-sm font-bold uppercase tracking-wider" style={{color:primaryColor}}>{directoryInfo.category} · {directoryInfo.city}, {directoryInfo.state}</p><h1 className="mt-2 text-4xl font-black text-slate-950 sm:text-5xl">{displayStoreName}</h1>{storeTagline&&<p className="mt-4 max-w-3xl whitespace-pre-line text-lg text-slate-700">{storeTagline}</p>}<div className="mt-5 flex flex-wrap gap-3">{directoryInfo.phone&&<a className="rounded-full bg-slate-900 px-5 py-3 font-bold text-white" href={'tel:'+directoryInfo.phone} onClick={trackInquiry}>Call business</a>}{directoryInfo.publicAddress&&<a className="rounded-full border px-5 py-3 font-bold text-slate-900" href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([directoryInfo.publicAddress,directoryInfo.city,directoryInfo.state].join(' '))}>Get directions</a>}{products.length>0&&<a className="rounded-full border px-5 py-3 font-bold text-slate-900" href="#products">Shop products</a>}</div>{directoryInfo.hours&&<p className="mt-4 whitespace-pre-line text-slate-700">{directoryInfo.hours}</p>}</div>
           {Array.isArray((seller.layout_config as any)?.business_gallery)&&<div className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-4">{((seller.layout_config as any).business_gallery as string[]).filter(url=>typeof url==='string'&&/^https?:\/\//i.test(url)).slice(0,4).map((url,i)=><img key={i} src={url} alt={displayStoreName+' showcase '+(i+1)} className="aspect-square w-full rounded-xl object-cover" loading="lazy"/>)}</div>}
-          {seller?.subdomain && <div className="px-6 pb-6 text-slate-900 sm:px-10">
-            <FollowBusinessButton slug={seller.subdomain} />
-          </div>}
         </div><PublicBusinessMenu ownerId={String(seller?.user_id || resolvedSellerId)} />
       </section> : !hasCustomSectionOrder && renderStoreHero()}
+
+      {followSlug && <div className="mx-auto max-w-[1440px] px-3 pb-4 pt-3 sm:px-6 lg:px-8">
+        <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+          <FollowBusinessButton slug={followSlug} name={displayStoreName} />
+        </div>
+      </div>}
 
       {isOwner && seller?.subdomain && (
         <div className="mx-auto max-w-[1440px] px-3 pb-4 sm:px-6 lg:px-8">
@@ -1356,7 +1362,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
                     : "Explore the story, connect with the brand, and return soon when the first products are released."}
                 </p>
                 {!isOwner && showContactButton && (
-                  <button onClick={() => setContactModal(true)} className="mt-7 inline-flex rounded-full px-5 py-3 text-sm font-bold text-white" style={{ backgroundColor: primaryColor }}>Contact the brand</button>
+                  <button onClick={() => { trackInquiry(); setContactModal(true); }} className="mt-7 inline-flex rounded-full px-5 py-3 text-sm font-bold text-white" style={{ backgroundColor: primaryColor }}>Contact the brand</button>
                 )}
               </div>
               <aside className="border-t p-7 sm:p-10 lg:border-l lg:border-t-0" style={{ borderColor: secondaryColor, backgroundColor: `${secondaryColor}35` }}>
@@ -1456,7 +1462,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">{!hasCustomSectionOrder && renderStorefrontSection('about')}</div>
       <footer id="policies" className="border-t border-slate-200 bg-white/95">
         <div className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
-          <nav aria-label="Store information" className="mb-5 flex flex-wrap gap-5 text-sm font-semibold"><Link to={aboutPath}>About us</Link><a href="#policies">Policies</a>{showContactButton && <button onClick={() => setContactModal(true)}>Contact</button>}</nav>
+          <nav aria-label="Store information" className="mb-5 flex flex-wrap gap-5 text-sm font-semibold"><Link to={aboutPath}>About us</Link><a href="#policies">Policies</a>{showContactButton && <button onClick={() => { trackInquiry(); setContactModal(true); }}>Contact</button>}</nav>
           <div className="grid gap-6 lg:grid-cols-[1.15fr_1fr_1fr]">
             <div className="rounded-[28px] border border-slate-200 bg-slate-50 p-6">
               <div className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Store highlights</div>
@@ -1540,7 +1546,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
                 {connectedSocialLinks.map(({ key, url }) => {
                   const SocialIcon = socialIconByKey[key] || Globe;
                   return (
-                    <a key={`${key}-${url}`} href={url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${key}`} className="inline-flex h-10 w-10 items-center justify-center rounded-full border bg-white transition hover:-translate-y-0.5 hover:shadow-md" style={{ borderColor: secondaryColor, color: primaryColor }}>
+                    <a key={`${key}-${url}`} href={url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${key}`} onClick={() => { if (key === 'website' && followSlug) trackFollowActivity('website', { store: followSlug }); }} className="inline-flex h-10 w-10 items-center justify-center rounded-full border bg-white transition hover:-translate-y-0.5 hover:shadow-md" style={{ borderColor: secondaryColor, color: primaryColor }}>
                       <SocialIcon className="h-4 w-4" />
                     </a>
                   );

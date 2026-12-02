@@ -337,6 +337,7 @@ export default function ManageClassifiedListings() {
       <Link className="underline" to="/store-builder">Set up your business page</Link>
     </nav>
     <h1 className="text-3xl font-bold">Real Estate and Vehicle Listings</h1>
+    <Link className="font-semibold underline" to="/business/audience">Audience and announcements</Link>
     {!allowed ? <p>A seller business account is required to manage advertising listings.</p> : <>
       <div className="flex gap-2" aria-label="Listing type">
         {(Object.keys(kindName) as ListingKind[]).map(value => <button key={value} className={buttonClass + ' aria-pressed:bg-amber-300'} aria-pressed={kind === value}

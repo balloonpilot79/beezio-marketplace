@@ -1,3 +1,5 @@
+import FollowBusinessButton from '../components/FollowBusinessButton';
+import { trackFollowActivity } from '../lib/businessFollows';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { listingPath } from '../../shared/classifiedListings';
@@ -25,6 +27,10 @@ export default function BusinessActivityPage({ kind }: { kind: ActivityKind }) {
   const label = isEvent ? 'Event' : 'Deal';
   const path = activityPath(kind, id);
   const image = publicActivityPhoto(row?.image_url) || store?.cover || store?.image;
+  const publicId = row?.id;
+  useEffect(() => {
+    if (publicId) trackFollowActivity('listing', { item: publicId, source: isEvent ? 'event' : 'promotion' });
+  }, [publicId, isEvent]);
   const area = row ? [row.city, row.state].filter(Boolean).join(', ') : '';
   const search = row ? new URLSearchParams({ city: row.city, state: row.state, zip: row.zip }) : null;
   const community = row?.event_type === 'community';
@@ -77,7 +83,7 @@ export default function BusinessActivityPage({ kind }: { kind: ActivityKind }) {
         {row.product_id && <Link className="bz-text-link" to={`/product/${row.product_id}`}>Shop this offer</Link>}
         {store?.storePath && <Link className="bz-text-link" to={store.storePath}>Visit {store.name}</Link>}
       </div>
-      <Link className="bz-text-link" to={'/newsletter?zip=' + encodeURIComponent(row.zip)}>Get new deals and events by email</Link>
+      <FollowBusinessButton city={row.city} state={row.state} />
     </article> : !validId || (current && !current.failed) ? (
       <p className="mt-5">{label} unavailable. It may have ended or been removed.</p>
     ) : current?.failed ? (

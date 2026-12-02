@@ -1,3 +1,5 @@
+import FollowBusinessButton from '../components/FollowBusinessButton';
+import { trackFollowActivity } from '../lib/businessFollows';
 import ReportButton from '../components/ReportButton';
 import { formatRestaurantWindow, type RestaurantWindow } from '../../shared/restaurantWindow';
 import type { ServiceDetails } from '../../shared/serviceBookings';
@@ -954,6 +956,7 @@ const ProductDetailPage: React.FC = () => {
     if (product) {
       trackView(product.id);
       trackClick(product.id, 'product_detail');
+      trackFollowActivity('listing', { item: product.id, source: 'product' });
     }
   }, [product, trackView, trackClick]);
 
@@ -2484,6 +2487,9 @@ const ProductDetailPage: React.FC = () => {
                     <span> · {(product as any).local_listing_standalone ? 'Local Seller' : 'Local pickup'} · {(product as any).local_listing_city}, {(product as any).pickup_state}</span>
                   )}
                 </h3>
+                  {(product as any).local_listing_standalone && <div className="mt-3 rounded-xl border bg-white p-3">
+                    <FollowBusinessButton listing={product.id} source="product" name="Local seller" />
+                  </div>}
                 <p className="text-sm text-gray-600">
                   Returns and support are handled directly by the seller.
                 </p>

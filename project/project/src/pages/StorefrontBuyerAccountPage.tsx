@@ -76,7 +76,7 @@ const StorefrontBuyerAccountPage: React.FC = () => {
     <StorefrontBuyerShell branding={branding}>
       <div className="mx-auto max-w-7xl px-4">
         <AccountInviterCard />
-        <Link to="/account/newsletter" className="bz-text-link mt-4">Local newsletter settings</Link>
+        <Link to="/following" className="bz-text-link mt-4">My Feed and notifications</Link>
       </div>
       <EnhancedBuyerDashboard
         activeTabOverride={activeTab}

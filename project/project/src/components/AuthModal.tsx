@@ -1,4 +1,3 @@
-import LocalNewsletterOptIn from "./LocalNewsletterOptIn";
 import SignupAddressFields from "./SignupAddressFields";
 import RecruitInviteNotice, { requireRecruitInviter, useRecruitInvite } from './RecruitInviteNotice';
 import React, { useEffect, useState } from 'react';
@@ -56,7 +55,6 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, mode: initialMod
   const { signIn, signUp, resendVerificationEmail, resetPassword, sendMagicLink, currentRole, user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
 
-  const [localNewsletterOptIn, setLocalNewsletterOptIn] = useState(false);
   const [formData, setFormData] = useState({
     email: '',
     password: '',
@@ -365,7 +363,6 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, mode: initialMod
         const buyerReferrerProfileId = await requireRecruitInviter(buyerInvite);
         const result = await signUp(formData.email, formData.password, {
           ...formData,
-          localNewsletterOptIn,
           role: signupRole,
           buyerReferrerProfileId,
           bundleBusinessRoles: isBusinessAudience,
@@ -705,7 +702,6 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, mode: initialMod
                   </div>
                 )}
                 <SignupAddressFields address={formData} onChange={handleChange} />
-                <LocalNewsletterOptIn checked={localNewsletterOptIn} onChange={setLocalNewsletterOptIn} />
                 {isBusinessAudience && (
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">

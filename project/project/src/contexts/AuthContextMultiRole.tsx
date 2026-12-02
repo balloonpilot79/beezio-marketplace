@@ -1,3 +1,4 @@
+import { removeFollowingPushDevice } from '../lib/businessFollows';
 import { SIGNUP_GUIDE_LAUNCHED_AT } from '../content/signupWelcome';
 import { parseSignupAddress } from '../utils/signupAddress';
 import { requestBusinessWelcome } from '../services/businessWelcomeClient';
@@ -896,7 +897,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             city: address.city,
             state: address.state,
             zip_code: address.zipCode,
-            local_newsletter_opt_in: userData?.localNewsletterOptIn === true,
             paypal_email: payoutConfirmed ? payoutEmail : '',
             paypal_confirmed: payoutConfirmed,
             referrer_profile_id: referrerProfileId,
@@ -1249,6 +1249,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signOut = async () => {
     try {
       console.log('Starting sign out process...');
+      await Promise.race([removeFollowingPushDevice().catch(() => undefined), new Promise(resolve => window.setTimeout(resolve, 1200))]);
+      const followingVisitor = localStorage.getItem('beezio-following-visitor');
 
       // Clear local state first
       setUser(null);
@@ -1259,6 +1261,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       // Clear ALL localStorage completely on logout
       localStorage.clear();
+      if (followingVisitor) localStorage.setItem('beezio-following-visitor', followingVisitor);
       
       // Clear session storage
       sessionStorage.clear();

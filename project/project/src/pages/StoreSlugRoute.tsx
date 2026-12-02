@@ -1,3 +1,4 @@
+import { trackFollowActivity } from '../lib/businessFollows';
 import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import StorefrontLoading from '../components/storefront/StorefrontLoading';
@@ -41,6 +42,7 @@ const StoreSlugRoute: React.FC<StoreSlugRouteProps> = ({ mode = 'store' }) => {
     if (lastTrackedPage.current === key) return;
     lastTrackedPage.current = key;
     trackBusinessDirectoryEvent('business_page_view', normalizedSlug);
+    trackFollowActivity('page', { store: normalizedSlug });
   }, [mode, loading, loadError, storeId, storeType, normalizedSlug, resolvedSlug]);
 
   const isTimeoutError = (error: unknown) => String((error as any)?.message || '').toLowerCase().includes('timed out');

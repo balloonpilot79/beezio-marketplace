@@ -75,9 +75,9 @@ function GuestNewsletter() {
     <h1 className="text-3xl font-bold sm:text-4xl">
       {link?.action === 'unsubscribe' ? 'Unsubscribe from the local newsletter' : link ? 'Confirm your local newsletter' : 'Beezio Local Newsletter'}
     </h1>
-    {!link && <p className="mt-3 text-slate-600">Get new deals and upcoming events near your ZIP code. We email at most once a day, when there’s something new. Unsubscribe anytime.</p>}
-    {!link && sending === false && <p className="mt-2 text-sm text-slate-700">Signups are open. Regular emails will start when the newsletter launches.</p>}
-    {message ? <p className="mt-5" role="status">{message}</p> : <form className="mt-5 space-y-3" onSubmit={submit}>
+    {!link && sending === true && <p className="mt-3 text-slate-600">Get new deals and upcoming events near your ZIP code. We email at most once a day, when there’s something new. Unsubscribe anytime.</p>}
+    {sending === false && <p className="mt-2 text-sm text-slate-700">The local newsletter is paused. <Link className="underline" to="/following?tab=preferences">Follow your community on Beezio</Link>.</p>}
+    {message ? <p className="mt-5" role="status">{message}</p> : (sending === true || link?.action === 'unsubscribe') && <form className="mt-5 space-y-3" onSubmit={submit}>
       {!link && <>
         <label className="block font-semibold">Email<input className={inputClass} name="email" type="email" autoComplete="email" maxLength={254} required /></label>
         <label className="block font-semibold">ZIP code<input className={inputClass} name="zip" autoComplete="postal-code" inputMode="numeric"

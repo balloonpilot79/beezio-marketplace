@@ -1,3 +1,4 @@
+import { localNewsletterEnabled } from './_lib/newsletter-config';
 import type { Handler } from '@netlify/functions';
 import { createHash } from 'node:crypto';
 import { isActivityId } from '../../shared/publicBusinessActivity';
@@ -20,7 +21,7 @@ export const handler: Handler = async event => {
   if (event.httpMethod !== 'GET' && event.httpMethod !== 'POST') return reply(405, { error: 'Method not allowed.' });
   const action = event.queryStringParameters?.action;
   if (event.httpMethod === 'GET' && action === 'status') {
-    return reply(200, { sending: Boolean(process.env.NEWSLETTER_MAILING_ADDRESS?.trim() && process.env.RESEND_API_KEY?.trim()) });
+    return reply(200, { sending: localNewsletterEnabled() });
   }
   if (event.httpMethod === 'GET' && action !== 'account') return reply(405, { error: 'Method not allowed.' });
 
@@ -31,6 +32,9 @@ export const handler: Handler = async event => {
     if (event.httpMethod === 'POST' && !oneClick) {
       try { body = JSON.parse(event.body || '{}') || {}; }
       catch { return reply(400, { error: 'Invalid request.' }); }
+    }
+    if (!localNewsletterEnabled() && (action === 'subscribe' || action === 'confirm' || (action === 'account' && body.subscribed === true))) {
+      return reply(403, { error: 'The local newsletter is paused.' });
     }
     const db = createSupabaseAdmin();
 

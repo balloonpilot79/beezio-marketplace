@@ -1,3 +1,4 @@
+import FollowBusinessButton from '../components/FollowBusinessButton';
 import CompactStoreHeader from '../components/storefront/CompactStoreHeader';
 import { isPublicAffiliateProduct } from '../../shared/publicProductVisibility';
 import React, { useEffect, useState } from 'react';
@@ -596,6 +597,7 @@ const AffiliateStorePage: React.FC<AffiliateStorePageProps> = ({ affiliateId: pr
       }}
     >
       <CompactStoreHeader name={storeName} logoUrl={storeLogoUrl} homePath={storeHomePath} accentColor={primaryColor} onContact={() => setContactModal(true)} />
+      {storeSettings?.subdomain && <div className="mx-auto max-w-6xl px-4 py-3"><div className="rounded-xl border bg-white p-4"><FollowBusinessButton slug={storeSettings.subdomain} name={storeName} /></div></div>}
       <header className="hidden lg:block sticky top-0 z-40 border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur">
         <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center gap-4 justify-between">
           <Link to={storeHomePath} className="flex items-center gap-3">

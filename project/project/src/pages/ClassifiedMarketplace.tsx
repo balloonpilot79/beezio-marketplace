@@ -1,3 +1,4 @@
+import FollowBusinessButton from '../components/FollowBusinessButton';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
@@ -177,6 +178,7 @@ export function ClassifiedDetail({ kind }: { kind: ListingKind }) {
       </dl>
       <p className="whitespace-pre-line break-words">{item.description}</p>
       <Link to={'/store/id/' + item.owner_id} className="font-semibold underline">Visit {item.business_name}</Link>
+      {item.availability === 'available' && <div className="rounded-xl border bg-white p-4"><FollowBusinessButton listing={item.id} name={item.business_name} /></div>}
       <ListingSharing item={item} />
       <ListingReport key={item.id} id={item.id} />
     </article>

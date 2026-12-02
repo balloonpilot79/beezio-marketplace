@@ -1,3 +1,4 @@
+import FollowBusinessButton from '../components/FollowBusinessButton';
 import React, { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, MapPin, Search, Store } from 'lucide-react';
@@ -44,9 +45,10 @@ const StoresPage: React.FC = () => {
           <Link to="/deals" className="bz-text-link">Direct Deals</Link>
           <Link to="/real-estate" className="bz-text-link">Real Estate</Link>
           <Link to="/vehicles" className="bz-text-link">Vehicles</Link>
-          {user && <Link to="/following" className="bz-text-link">Followed businesses</Link>}
+          {user && <Link to="/following" className="bz-text-link">My Feed</Link>}
           {import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true' && <Link to="/restaurant-specials" className="bz-text-link">Restaurant Specials</Link>}
         </nav>
+        {location?.city && <div className="mt-4"><FollowBusinessButton city={location.city} state={location.state} /></div>}
         {areaName && <Link to="/" className="bz-text-link mt-3">Choose another area</Link>}
         <p className="mt-5 leading-7 text-slate-600">Search by business name, category, city, or state. Visit business pages to shop or contact a local provider.</p>
       </header>

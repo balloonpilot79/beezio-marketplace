@@ -2319,6 +2319,7 @@ export default function PlatformAdminDashboard() {
 
           {activeTab === 'analytics' && (
             <div className="bg-white rounded-lg shadow-sm p-6">
+              <a className="mb-4 inline-block font-semibold underline" href="/admin/audience">Following and notification performance</a>
               <h3 className="text-lg font-semibold text-gray-900 mb-6">Revenue Trend</h3>
               <div className="h-96">
                 <ResponsiveContainer width="100%" height="100%">

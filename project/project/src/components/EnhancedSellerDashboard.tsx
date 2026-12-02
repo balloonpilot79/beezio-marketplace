@@ -1404,6 +1404,7 @@ const EnhancedSellerDashboard: React.FC<EnhancedSellerDashboardProps> = ({
 
             {activeTab === 'analytics' && (
               <div className="space-y-6">
+                <a className="inline-block font-semibold underline" href="/business/audience">Audience and announcements</a>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
                   <StatCard label="Products Selling" value={String(stats.sellingProducts)} />
                   <StatCard label="Products Not Selling" value={String(stats.unsoldProducts)} />

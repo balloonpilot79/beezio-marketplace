@@ -1,3 +1,4 @@
+import FollowingBell from './FollowingBell';
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -134,6 +135,7 @@ const GlobalHeaderBar: React.FC = () => {
                 Start your free website
               </Link>
             )}
+            {user && <FollowingBell userId={user.id} />}
             <Link
               to="/cart"
               aria-label={`Cart${count ? `, ${count} items` : ""}`}
