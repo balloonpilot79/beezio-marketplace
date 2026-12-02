@@ -135,7 +135,7 @@ const AffiliateStoreCustomization: React.FC<{ affiliateId: string }> = ({ affili
     'Travel & Experiences', 'Business & Industrial', 'Baby & Kids', 'Jewelry'
   ];
   const reservedSlugs = new Set([
-    'home','marketplace','stores','affiliates','affiliate','partner','affiliate-signup','affiliate-dashboard-preview',
+    'home','marketplace','stores','real-estate','vehicles','affiliates','affiliate','partner','affiliate-signup','affiliate-dashboard-preview',
     'seller','sellers','store','products','product','dashboard','dashboard-preview','buyer-dashboard-preview',
     'admin','auth','login','signup','onboarding','messages','earnings','checkout','cart',
     'about','contact','privacy','terms','faq','search','how-it-works','get-started','start-earning',

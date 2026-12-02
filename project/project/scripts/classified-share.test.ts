@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import storeSearch from '../netlify/edge-functions/store-search';
+import { isValidStoreSlug } from '../src/utils/storeSlug';
 import share from '../netlify/edge-functions/classified-share';
 
 const id = '10000000-0000-0000-0000-000000000001';
@@ -31,5 +33,14 @@ describe('classified social link previews', () => {
     const result = await share(new Request(path), { next });
     expect(result?.status).toBe(404);
     expect(await result?.text()).toContain('noindex');
+  });
+});
+
+describe('classified marketplace paths', () => {
+  it.each(['real-estate', 'vehicles'])('passes /%s through to the marketplace app', async slug => {
+    const next = vi.fn();
+    expect(await storeSearch(new Request('https://beezio.co/' + slug), { next })).toBeUndefined();
+    expect(next).not.toHaveBeenCalled();
+    expect(isValidStoreSlug(slug)).toBe(false);
   });
 });
