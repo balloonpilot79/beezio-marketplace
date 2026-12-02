@@ -75,6 +75,7 @@ export default function BusinessActivityPage({ kind }: { kind: ActivityKind }) {
         {row.product_id && <Link className="bz-text-link" to={`/product/${row.product_id}`}>Shop this offer</Link>}
         {store?.storePath && <Link className="bz-text-link" to={store.storePath}>Visit {store.name}</Link>}
       </div>
+      <Link className="bz-text-link" to={'/newsletter?zip=' + encodeURIComponent(row.zip)}>Get new deals and events by email</Link>
     </article> : !validId || (current && !current.failed) ? (
       <p className="mt-5">{label} unavailable. It may have ended or been removed.</p>
     ) : current?.failed ? (

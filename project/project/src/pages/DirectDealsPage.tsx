@@ -28,6 +28,7 @@ export default function DirectDealsPage() {
       <p className="mt-4 text-slate-600">Shop featured prices from Beezio businesses.</p>
       <nav aria-label="Shop local" className="mt-4 flex flex-wrap gap-4">
         <Link className="bz-text-link" to="/stores">Business Directory</Link>
+        <Link className="bz-text-link" to={location?.zip ? '/newsletter?zip=' + location.zip : '/newsletter'}>Get local deals by email</Link>
         {import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true' && (
           <Link className="bz-text-link" to="/restaurant-specials">Restaurant Specials</Link>
         )}

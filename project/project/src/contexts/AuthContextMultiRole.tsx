@@ -896,6 +896,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             city: address.city,
             state: address.state,
             zip_code: address.zipCode,
+            local_newsletter_opt_in: userData?.localNewsletterOptIn === true,
             paypal_email: payoutConfirmed ? payoutEmail : '',
             paypal_confirmed: payoutConfirmed,
             referrer_profile_id: referrerProfileId,

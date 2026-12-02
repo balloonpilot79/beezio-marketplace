@@ -9,6 +9,14 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700;800&amp;family=Inter:wght@300;400;500;600;700&amp;family=Poppins:wght@400;500;600;700&amp;family=Sora:wght@400;500;600;700;800&amp;display=swap" media="print" onload="this.media='all'" />
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700;800&amp;family=Inter:wght@300;400;500;600;700&amp;family=Poppins:wght@400;500;600;700&amp;family=Sora:wght@400;500;600;700;800&amp;display=swap" /></noscript>
 
+    <script>
+      // Keep email-link tokens out of page URLs before third-party scripts load.
+      if (location.pathname === '/newsletter' && /^#(confirm|unsubscribe)=/.test(location.hash)) {
+        window.beezioNewsletterAction = location.hash.slice(1);
+        history.replaceState(history.state, '', location.pathname + location.search);
+      }
+    </script>
+
     <!-- Google Analytics 4: Beezio web traffic and SPA navigation -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-RNZSDH7MB9"></script>
     <script>

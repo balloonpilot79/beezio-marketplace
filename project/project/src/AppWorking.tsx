@@ -94,6 +94,7 @@ const ProfileCompletion = lazy(() => import('./components/ProfileCompletion'));
 const AffiliateGuide = lazy(() => import('./pages/AffiliateGuide'));
 const BusinessLaunchAdminPage = lazy(() => import('./pages/BusinessLaunchAdminPage'));
 const FollowedBusinessesPage = lazy(() => import('./pages/FollowedBusinessesPage'));
+const LocalNewsletterPage = lazy(() => import('./pages/LocalNewsletterPage'));
 const BusinessActivityPage = lazy(() => import('./pages/BusinessActivityPage'));
 const DirectDealsPage = lazy(() => import('./pages/DirectDealsPage'));
 const StoresPage = lazy(() => import('./pages/StoresPage'));
@@ -436,6 +437,7 @@ const AppWorking: React.FC = () => {
       'deals',
       'events',
       'following',
+      'newsletter',
       'about',
       'search',
       'product',
@@ -814,6 +816,8 @@ const AppWorking: React.FC = () => {
                     <Route path="/auth/register" element={<AuthPage mode="register" />} />
                     <Route path="/auth/signup" element={<AuthPage mode="register" />} />
                     <Route path="/account" element={<AccountHubPage />} />
+                    <Route path="/account/newsletter" element={<LocalNewsletterPage account />} />
+                    <Route path="/newsletter" element={<LocalNewsletterPage />} />
                     <Route path="/account/buyer" element={<StorefrontBuyerAccountPage />} />
                     <Route path="/account/login" element={<StorefrontAuthPage mode="login" />} />
                     <Route path="/account/register" element={<StorefrontAuthPage mode="register" />} />

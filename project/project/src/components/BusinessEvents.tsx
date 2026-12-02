@@ -47,6 +47,7 @@ export function EventDiscovery({ location, stores, coordinates, full = false, co
         <nav className="flex flex-wrap gap-4" aria-label="Event categories">
           <Link className="bz-text-link" aria-current={!communityOnly ? 'page' : undefined} to={eventsLink(false)}>All events</Link>
           <Link className="bz-text-link" aria-current={communityOnly ? 'page' : undefined} to={eventsLink(true)}>Community Events</Link>
+          <Link className="bz-text-link" to={location?.zip ? '/newsletter?zip=' + location.zip : '/newsletter'}>Get local events by email</Link>
         </nav>
         {location && <div className="flex flex-wrap items-center gap-2 text-sm">
           <span>{[location.city, location.state].filter(Boolean).join(', ')}</span>
@@ -56,7 +57,7 @@ export function EventDiscovery({ location, stores, coordinates, full = false, co
       </div>
     )}
     {sections.filter(section => !communityOnly || section.id === 'community-events').map(section => (
-      <section key={section.id} className="hm-shop mb-8" aria-labelledby={section.id}>
+      <section key={section.id} className="hm-shop hm-events-section mb-8" aria-labelledby={section.id}>
         <div className="hm-section-heading">
           <h2 id={section.id}>{section.title}</h2>
           {!full && <Link className="hm-all-link" to={eventsLink(section.id === 'community-events')}>See more <span className="sr-only">{section.title.toLowerCase()}</span></Link>}

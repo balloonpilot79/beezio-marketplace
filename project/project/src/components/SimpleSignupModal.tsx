@@ -1,3 +1,4 @@
+import LocalNewsletterOptIn from "./LocalNewsletterOptIn";
 import SignupAddressFields from "./SignupAddressFields";
 import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
@@ -26,6 +27,7 @@ const SimpleSignupModal: React.FC<SimpleSignupModalProps> = ({ isOpen, onClose, 
   const [pendingVerificationEmail, setPendingVerificationEmail] = useState('');
   const [step, setStep] = useState(2);
   
+  const [localNewsletterOptIn, setLocalNewsletterOptIn] = useState(false);
   const [formData, setFormData] = useState({
     email: '',
     password: '',
@@ -164,6 +166,7 @@ const SimpleSignupModal: React.FC<SimpleSignupModalProps> = ({ isOpen, onClose, 
         }
         const result = await signUp(formData.email, formData.password, {
           ...formData,
+          localNewsletterOptIn,
           role: 'seller',
           bundleBusinessRoles: true,
           storeName: resolvedStoreName,
@@ -493,6 +496,7 @@ const SimpleSignupModal: React.FC<SimpleSignupModalProps> = ({ isOpen, onClose, 
                       address={formData}
                       onChange={(event) => setFormData({ ...formData, [event.target.name]: event.target.value })}
                     />
+                    <LocalNewsletterOptIn checked={localNewsletterOptIn} onChange={setLocalNewsletterOptIn} />
                   </>
                 )}
               </div>

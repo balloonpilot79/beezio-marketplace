@@ -1,3 +1,4 @@
+import LocalNewsletterOptIn from "../components/LocalNewsletterOptIn";
 import JoinPage from "./JoinPage";
 import SignupAddressFields from "../components/SignupAddressFields";
 import React, { useState, useEffect, useCallback } from "react";
@@ -31,6 +32,7 @@ const legacySignupIntents = new Map<string, SignupIntent>([
 ]);
 
 function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit: string }) {
+  const [localNewsletterOptIn, setLocalNewsletterOptIn] = useState(false);
   const [formData, setFormData] = useState({
     email: "",
     password: "",
@@ -360,6 +362,7 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
       const referrerProfileId = await requireRecruitInviter(invite);
       const result = await signUp(formData.email, formData.password, {
         ...formData,
+        localNewsletterOptIn,
         role: "seller",
         bundleBusinessRoles: true,
         storeName: resolvedStoreName,
@@ -903,6 +906,7 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
 
           <RecruitInviteNotice invite={invite} />
           <SignupAddressFields address={formData} onChange={handleChange} />
+          <LocalNewsletterOptIn checked={localNewsletterOptIn} onChange={setLocalNewsletterOptIn} />
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Phone (optional)
