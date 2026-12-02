@@ -674,7 +674,7 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
     }
   };
 
-  const createPayPalOrder = async () => {
+  const createPayPalOrder = async (paymentMethod: 'paypal' | 'card') => {
     let pendingPayment = recoveryOrderId;
     try { pendingPayment = localStorage.getItem('beezio-pending-paypal-payment') || pendingPayment; } catch { /* use in-memory state */ }
     if (pendingPayment) throw new Error('A previous payment needs verification. Use Check existing payment before starting another purchase.');
@@ -687,7 +687,7 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
       const response = await fetch('/api/paypal/create-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(sessionData.session?.access_token ? {Authorization: `Bearer ${sessionData.session.access_token}`} : {}) },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ ...payload, payment_method: paymentMethod }),
       });
 
       const data = await response.json().catch(() => ({}));
@@ -716,7 +716,7 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
   };
 
   const createPayPalOrderForSession = async () => {
-    const orderId = await createPayPalOrder();
+    const orderId = await createPayPalOrder('paypal');
     return { orderId };
   };
 
@@ -1233,8 +1233,9 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
       setCardPaymentProcessing(true);
       setCardFieldsStatus('Processing card payment...');
       setProcessing(true);
-      const orderId = await createPayPalOrder();
+      const orderId = await createPayPalOrder('card');
       setCardFieldsStatus('Submitting card details securely...');
+      const cardSubmitError = 'PayPal could not process the card. Check your card and billing details, or try another payment method.';
       const { data, state } = await currentCardFields.submit(orderId, {
         billingAddress: {
           addressLine1: billingDetails.address.line1,
@@ -1244,6 +1245,8 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
           postalCode: billingDetails.address.postal_code,
           countryCode: billingDetails.address.country,
         },
+      }).catch(() => {
+        throw new Error(cardSubmitError);
       });
       if (state === 'succeeded') {
         setCardFieldsStatus('Finalizing payment...');
@@ -1254,7 +1257,7 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
       if (state === 'canceled') {
         throw new Error('Card checkout was canceled.');
       }
-      throw new Error(String((data as any)?.message || 'Card checkout failed'));
+      throw new Error(cardSubmitError);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Card checkout failed';
       setError(message);
@@ -1526,7 +1529,7 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
                 )}
               </div>
               {cardFieldsStatus && (
-                <div className="mt-3 rounded-md border border-amber-300 bg-white p-2.5 text-sm text-amber-900">
+                <div role="status" className="mt-3 break-words rounded-md border border-amber-300 bg-white p-2.5 text-sm text-amber-900">
                   {cardFieldsStatus}
                 </div>
               )}

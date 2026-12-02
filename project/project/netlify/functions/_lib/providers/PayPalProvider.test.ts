@@ -58,6 +58,25 @@ describe('PayPalProvider.createOrder', () => {
     const payload = JSON.parse(String(init?.body || '{}'));
     expect(payload.purchase_units?.[0]?.items?.[0]?.category).toBe('DIGITAL_GOODS');
   });
+
+  it('leaves the payment source open for hosted card fields to attach a card', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ id: 'card-order' })),
+    );
+    const result = await new PayPalProvider().createOrder({
+      paymentMethod: 'card',
+      currency: 'USD',
+      subtotal: 5,
+      shipping: 2,
+      tax: 0.35,
+      items: [{ name: 'Vintage item', quantity: 1, unit_amount: 5 }],
+    });
+
+    const payload = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
+    expect(payload).not.toHaveProperty('payment_source');
+    expect(payload.purchase_units[0].amount.value).toBe('7.35');
+    expect(result.providerOrderId).toBe('card-order');
+  });
 });
 
 describe('PayPalProvider.captureOrder', () => {

@@ -5,6 +5,7 @@ export type ProviderCreateOrderInput = {
   subtotal: number;
   shipping: number;
   localPickup?: boolean;
+  paymentMethod?: 'paypal' | 'card';
   tax: number;
   items: Array<{
     name: string;

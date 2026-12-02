@@ -74,7 +74,8 @@ export class PayPalProvider implements PaymentProvider {
       },
       body: JSON.stringify({
         intent: 'CAPTURE',
-        payment_source: {
+        // The hosted fields attach the card after the order has been created.
+        payment_source: input.paymentMethod === 'card' ? undefined : {
           paypal: {
             experience_context: {
               landing_page: 'LOGIN',

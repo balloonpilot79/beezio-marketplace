@@ -507,6 +507,7 @@ type CartLineItem = {
 };
 
 type CreateOrderBody = {
+  payment_method?: 'paypal' | 'card';
   digital_policy_version?: string;
   cart: {
     line_items: CartLineItem[];
@@ -1987,6 +1988,7 @@ export const handler: Handler = async (event) => {
     try {
       const providerResult = await provider.createOrder({
         currency,
+        paymentMethod: body.payment_method === 'card' ? 'card' : 'paypal',
         subtotal: subtotalListing,
         shipping: shippingAmount,
         localPickup: localPickup || digitalOnly,
