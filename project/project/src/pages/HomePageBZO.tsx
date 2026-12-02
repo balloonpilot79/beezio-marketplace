@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
@@ -17,11 +17,12 @@ import { usePublicStores } from "../hooks/usePublicStores";
 import { withRecruitCode } from "../utils/referralSharing";
 import { useShoppingArea, saveShoppingArea } from "../hooks/useShoppingArea";
 import HomeLocalOffers, { HomeLocalFulfillment, useLocalFulfillment } from "../components/HomeLocalOffers";
-import InstallBeezio from "../components/InstallBeezio";
+import { useAuth } from "../contexts/AuthContextMultiRole";
+import { getDeviceShoppingArea, loadApproximateShoppingArea, resolveShoppingArea } from "../utils/homeShoppingArea";
 import { EventDiscovery } from "../components/BusinessEvents";
 import { LocalPromotions } from '../components/BusinessPromotions';
 import { useDirectoryCoordinates } from "../hooks/useDirectoryCoordinates";
-import { directoryLocationPath, directoryPriority, readDirectoryLocation } from "../utils/directoryLocation";
+import { directoryLocationPath, directoryPriority, type DirectoryLocation } from "../utils/directoryLocation";
 import "../styles/beezio-home.css";
 
 const money = (amount: number) =>
@@ -79,28 +80,59 @@ const paths = [
 export default function HomePageBZO() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
-  const [editLocation, setEditLocation] = useState<boolean | null>(null);
-  const location = useShoppingArea(params);
-  const showAreaEditor = editLocation ?? !location;
-  const [locationError, setLocationError] = useState(false);
-  const changeLocation = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const next = new URLSearchParams(params);
-    next.set('city', String(form.get('city') || '').trim());
-    next.set('state', String(form.get('state') || '').trim());
-    const zip = String(form.get('zip') || '').trim();
-    if (zip) next.set('zip', zip);
-    else next.delete('zip');
-    const chosenArea = readDirectoryLocation(next);
-    if (!chosenArea) {
-      setLocationError(true);
-      return;
-    }
-    saveShoppingArea(chosenArea);
-    setLocationError(false);
-    setParams(next);
+  const { user, profile } = useAuth();
+  const savedArea = useShoppingArea(params, user ? profile : null);
+  const [approximateArea, setApproximateArea] = useState<DirectoryLocation | null>(null);
+  const location = savedArea || approximateArea;
+  const [showAreaEditor, setEditLocation] = useState(false);
+  const [locationError, setLocationError] = useState('');
+  const [locationPending, setLocationPending] = useState(false);
+  const locationButton = useRef<HTMLButtonElement>(null);
+  const locationInput = useRef<HTMLInputElement>(null);
+
+  const needsApproximateArea = !savedArea;
+  useEffect(() => {
+    if (!needsApproximateArea) return;
+    const controller = new AbortController();
+    loadApproximateShoppingArea(controller.signal)
+      .then(area => { if (!controller.signal.aborted) setApproximateArea(area); })
+      .catch(() => { /* Browsing remains available when location is unknown. */ });
+    return () => controller.abort();
+  }, [needsApproximateArea]);
+
+  useEffect(() => {
+    if (showAreaEditor) locationInput.current?.focus();
+  }, [showAreaEditor]);
+
+  const closeAreaEditor = () => {
     setEditLocation(false);
+    setLocationError('');
+    if (locationInput.current) locationInput.current.value = '';
+    locationButton.current?.focus();
+  };
+
+  const changeLocation = async (resolveArea: () => Promise<DirectoryLocation | null>, errorMessage: string) => {
+    setLocationPending(true);
+    setLocationError('');
+    try {
+      const chosenArea = await resolveArea();
+      if (!chosenArea) {
+        setLocationError(errorMessage);
+        return;
+      }
+      const next = new URLSearchParams(params);
+      next.set('city', chosenArea.city);
+      next.set('state', chosenArea.state);
+      if (chosenArea.zip) next.set('zip', chosenArea.zip);
+      else next.delete('zip');
+      saveShoppingArea(chosenArea);
+      setParams(next, { replace: true });
+      closeAreaEditor();
+    } catch {
+      setLocationError(errorMessage);
+    } finally {
+      setLocationPending(false);
+    }
   };
   const recruit = params.get("recruit") || params.get("influencer") || params.get("ic");
   const { stores, loading: storesLoading } = usePublicStores();
@@ -167,7 +199,7 @@ export default function HomePageBZO() {
     orderDiscoveryProducts(availableProducts.filter(product => product.category === category), visit),
   [availableProducts, category, discovery, visit]);
   const localCategories = [...new Set(nearbyBusinesses.map(({ store }) => store.directory?.category).filter(Boolean))];
-  const areaName = location ? [location.city, location.state].filter(Boolean).join(', ') : 'Choose your area';
+  const areaName = location ? [location.city, location.state].filter(Boolean).join(', ') : '';
   const directoryPath = directoryLocationPath(location, location?.zip);
   const shoppingPath = (scope: 'local' | 'state' | 'nationwide', query = '') => {
     const area = new URLSearchParams({ area: scope });
@@ -190,27 +222,44 @@ export default function HomePageBZO() {
       <div className="hm-wrap">
         <section className="hm-local-header" aria-label="Shop Beezio">
           <h1 className="sr-only">Beezio Marketplace and Directory</h1>
-          <div className="hm-local-location">
-            <span className="flex min-w-0 items-center gap-2 font-semibold"><MapPin className="h-5 w-5 shrink-0 text-amber-300" aria-hidden="true" />{areaName}</span>
-            <button type="button" aria-expanded={showAreaEditor} aria-controls="hm-area-editor" onClick={() => setEditLocation(!showAreaEditor)}>{showAreaEditor ? "Hide location form" : location ? "Change location" : "Set your area"}</button>
-          </div>
-          {showAreaEditor && (
-            <form id="hm-area-editor" className="hm-area-editor" onSubmit={changeLocation}
-              key={`${location?.city || ''}:${location?.state || ''}:${location?.zip || ''}`}>
-              <label>City<input name="city" defaultValue={location?.city} maxLength={80} /></label>
-              <label>State<input name="state" defaultValue={location?.state} maxLength={20} required /></label>
-              <label>ZIP code<input name="zip" defaultValue={location?.zip || ''} inputMode="numeric" pattern="[0-9]{5}" maxLength={5} /></label>
-              <button className="bz-button bz-button-gold" type="submit">Save location</button>
-              {locationError && <p role="alert" className="text-sm text-amber-200">Enter a U.S. state to choose your area.</p>}
-            </form>
-          )}
+          <button ref={locationButton} className="hm-local-location" type="button"
+            aria-expanded={showAreaEditor} aria-controls="hm-area-editor" aria-disabled={locationPending}
+            onClick={() => {
+              if (locationPending) return;
+              if (showAreaEditor) closeAreaEditor();
+              else setEditLocation(true);
+            }}>
+            <MapPin size={18} aria-hidden="true" />
+            <span>{areaName || 'Set your area'}</span>
+            {areaName && <span className="hm-location-change">{showAreaEditor ? 'Close' : 'Change'}</span>}
+          </button>
+          <form id="hm-area-editor" hidden={!showAreaEditor} className="hm-area-editor"
+            onKeyDown={event => { if (event.key === 'Escape' && !locationPending) closeAreaEditor(); }}
+            onSubmit={event => {
+              event.preventDefault();
+              const value = String(new FormData(event.currentTarget).get('area') || '');
+              void changeLocation(() => resolveShoppingArea(value), 'Enter a valid ZIP code or a city and state, like Ottumwa, IA.');
+            }}>
+            <label>
+              City, state or ZIP code
+              <input ref={locationInput} name="area" maxLength={110} required
+                placeholder="Ottumwa, IA or 52501" disabled={locationPending} />
+            </label>
+            <button className="bz-button bz-button-gold" type="submit" disabled={locationPending}>Save</button>
+            <button className="hm-device-location" type="button" disabled={locationPending}
+              onClick={() => void changeLocation(getDeviceShoppingArea, 'Couldn’t find your location. Enter your city and state or ZIP code instead.')}>
+              Use my location
+            </button>
+            {locationPending && <p role="status">Finding your area…</p>}
+            {locationError && <p role="alert">{locationError}</p>}
+          </form>
           <form aria-label="Search Beezio" className="hm-local-search" onSubmit={event => {
             event.preventDefault();
             const query = String(new FormData(event.currentTarget).get('q') || '').trim();
             navigate(shoppingPath(location ? 'local' : 'nationwide', query));
           }}>
             <Search aria-hidden="true" size={20} />
-            <input name="q" aria-label="Search products" type="search" placeholder="What are you looking for?" maxLength={100} />
+            <input name="q" aria-label="Search products" type="search" placeholder="Search products" maxLength={100} />
             <button type="submit">Search</button>
           </form>
           <nav className="hm-local-scopes" aria-label="Shopping area">
@@ -227,7 +276,6 @@ export default function HomePageBZO() {
             )}
             <Link to={shoppingPath('nationwide')}>Nationwide</Link>
           </nav>
-          <InstallBeezio />
         </section>
         <HomeLocalOffers location={location} stores={stores} coordinates={coordinates} fulfillment={fulfillment} />
         <EventDiscovery location={location} stores={stores} coordinates={coordinates} />

@@ -22,6 +22,7 @@ import {
 } from "../utils/accountRoles";
 import { BeezioMark } from "./brand/BeezioBrand";
 import MarketplaceSearch from "./MarketplaceSearch";
+import InstallBeezio from "./InstallBeezio";
 
 const publicLinks = [
   { label: "Sellers", href: "/sellers" },
@@ -381,6 +382,7 @@ const GlobalHeaderBar: React.FC = () => {
             >
               How Beezio works
             </Link>
+            <InstallBeezio />
             <Link
               to={hasBusinessAccess ? "/business" : "/signup"}
               className="bz-button bz-button-gold mt-2"

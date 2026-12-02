@@ -27,8 +27,8 @@ export default function InstallBeezio() {
   }, [browser]);
 
   if (!browser || installed || (!prompt && !appleMobile && !showInstructions)) return null;
-  return <div className="px-4 pb-3 text-center">
-    <button type="button" className="min-h-11 px-3 text-sm font-semibold text-white underline"
+  return <div className="px-4 text-left">
+    <button type="button" className="min-h-11 text-sm font-semibold text-slate-700 underline"
       aria-expanded={showInstructions}
       onClick={async () => {
         if (!prompt) {
@@ -43,7 +43,7 @@ export default function InstallBeezio() {
           setShowInstructions(true);
         }
       }}>Install Beezio</button>
-    {showInstructions && <p className="mt-2 text-sm text-white">
+    {showInstructions && <p className="pb-2 text-sm text-slate-700">
       {appleMobile
         ? 'In Safari, tap Share, then Add to Home Screen.'
         : 'Open your browser menu and choose Install Beezio or Add to Home Screen.'}
