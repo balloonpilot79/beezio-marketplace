@@ -22,6 +22,10 @@ const SimpleSignupModal = lazy(() => import('./components/SimpleSignupModal'));
 const PaymentForm = lazy(() => import('./components/PaymentForm'));
 const ContactSupport = lazy(() => import('./pages/ContactSupport'));
 const UniversalInbox = lazy(() => import('./components/UniversalInbox'));
+const ClassifiedMarketplace = lazy(() => import('./pages/ClassifiedMarketplace').then(module => ({ default: module.ClassifiedMarketplace })));
+const ClassifiedDetail = lazy(() => import('./pages/ClassifiedMarketplace').then(module => ({ default: module.ClassifiedDetail })));
+const ManageClassifiedListings = lazy(() => import('./pages/ManageClassifiedListings'));
+const AdminClassifiedListings = lazy(() => import('./pages/AdminClassifiedListings'));
 const BusinessPromotions = lazy(() => import('./components/BusinessPromotions'));
 const AdminPromotionRates = lazy(() => import('./components/AdminPromotionRates'));
 const ManageMenu = lazy(() => import('./components/BusinessMenu'));
@@ -778,6 +782,11 @@ const AppWorking: React.FC = () => {
 <Route path="/business/promotions" element={<BusinessRoute><BusinessPromotions /></BusinessRoute>} />
 <Route path="/business/menu" element={<BusinessRoute><ManageMenu /></BusinessRoute>} />
 <Route path="/business/events" element={<BusinessRoute><ManageEventsPage /></BusinessRoute>} />
+                    <Route path="/business/listings" element={<BusinessRoute><ManageClassifiedListings /></BusinessRoute>} />
+                    <Route path="/real-estate" element={<ClassifiedMarketplace kind="property" />} />
+                    <Route path="/real-estate/:id" element={<ClassifiedDetail kind="property" />} />
+                    <Route path="/vehicles" element={<ClassifiedMarketplace kind="vehicle" />} />
+                    <Route path="/vehicles/:id" element={<ClassifiedDetail kind="vehicle" />} />
                     <Route path="/revolutionary" element={<Navigate to="/how-it-works" replace />} />
                     <Route path="/marketplace" element={<MarketplacePage />} />
                     <Route path="/picks" element={<SharedProductCollectionPage />} />
@@ -912,6 +921,7 @@ const AppWorking: React.FC = () => {
                     <Route path="/admin/platform" element={<AdminRoute><PlatformAdminDashboard /></AdminRoute>} />
                     <Route path="/admin/payouts" element={<AdminRoute><AdminPayoutsQueuePage /></AdminRoute>} />
                     <Route path="/admin/storefronts" element={<AdminRoute><AdminStorefrontCleanup /></AdminRoute>} />
+                    <Route path="/admin/classifieds" element={<AdminRoute><AdminClassifiedListings /></AdminRoute>} />
                     <Route path="/admin/reports" element={<AdminRoute><AdminMarketplaceReports /></AdminRoute>} />
                     <Route path="/admin/users" element={<AdminRoute><AdminUsersPage /></AdminRoute>} />
                     <Route path="/admin/recruiting" element={<AdminRoute><AdminRecruitingAgentsPage /></AdminRoute>} />

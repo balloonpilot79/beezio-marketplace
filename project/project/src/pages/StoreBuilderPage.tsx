@@ -76,6 +76,7 @@ const StoreBuilderPage: React.FC = () => {
             )}
             {canPublishDirectory && <Link to="/business/promotions" className="inline-flex min-h-12 items-center justify-center rounded-lg border border-amber-300 px-3 font-semibold">Schedule deals and featured placements</Link>}
             {canPublishDirectory && <Link to="/business/menu" className="inline-flex min-h-12 items-center justify-center rounded-lg border border-amber-300 px-3 font-semibold">Manage digital menu</Link>}
+            {canPublishDirectory && <Link to="/business/listings" className="inline-flex min-h-12 items-center justify-center rounded-lg border border-amber-300 px-3 font-semibold">Manage real estate and vehicles</Link>}
             {canPublishDirectory && <Link to="/business/events" className="inline-flex min-h-12 items-center justify-center rounded-lg border border-amber-300 px-3 font-semibold">Manage events</Link>}
             {canPublishDirectory && <Link to="/business/products/add" className="inline-flex min-h-12 items-center justify-center rounded-lg border border-amber-300 px-3 font-semibold">Sell products and promote deals</Link>}
             <Link to={previewHref} target="_blank" rel="noopener noreferrer"

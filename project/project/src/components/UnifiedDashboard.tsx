@@ -457,6 +457,11 @@ const UnifiedDashboard: React.FC<UnifiedDashboardProps> = ({ initialSellerTab, i
             </div>
           </section>
         )}
+        {businessOnly && (effectiveRoles.includes('seller') || isAdminUser) && (
+          <div className="mx-auto max-w-7xl px-4 pt-3 sm:px-6 lg:px-8">
+            <Link className="inline-flex min-h-11 items-center rounded-lg border bg-white px-3 font-semibold text-slate-900" to="/business/listings">Manage real estate and vehicles</Link>
+          </div>
+        )}
         {sellerFulfillmentAlert && !sellerFulfillmentAlertDismissed && (
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
             <div className="rounded-xl border border-amber-300 bg-amber-50 p-4">
