@@ -26,6 +26,7 @@ type Body = {
   state?: string;
   zip?: string;
   image_url?: string;
+  beezio_exclusive?: boolean;
   start?: string;
 };
 
@@ -101,12 +102,14 @@ export const handler: Handler = async event => {
         title: detail(body.title), description: detail(body.description), city: detail(body.city),
         state: detail(body.state).toUpperCase(), zip: detail(body.zip),
         product_id: productId || null, image_url: image || null,
+        beezio_exclusive: placement === 'daily_deal' && body.beezio_exclusive === true,
       };
       if (!draft.title || draft.title.length > 150 || draft.description.length > 1000 ||
         !draft.city || draft.city.length > 100 || !/^[A-Z]{2}$/.test(draft.state) ||
         !/^\d{5}$/.test(draft.zip) || (image && (!/^https:\/\//i.test(image) || image.length > 2048))) {
         fail('Check the title, city, state, ZIP and photo for your placement.');
       }
+      if (draft.beezio_exclusive && !draft.description) fail('Add details so customers know how to claim this offer.');
       if (productId) {
         if (!uuid.test(productId)) fail('Choose a valid product.');
         const { data, error } = await db.from('products').select('id').eq('id', productId)

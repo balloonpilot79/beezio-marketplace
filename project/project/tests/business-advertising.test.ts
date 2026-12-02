@@ -45,6 +45,8 @@ beforeAll(async () => {
   `);
   const migration = readdirSync('supabase/migrations').find(name => name.endsWith('_independent_business_ad_checkout.sql'))!;
   await db.exec(readFileSync('supabase/migrations/' + migration, 'utf8'));
+  const exclusiveMigration = readdirSync('supabase/migrations').find(name => name.endsWith('_beezio_exclusive_deals.sql'))!;
+  await db.exec(readFileSync('supabase/migrations/' + exclusiveMigration, 'utf8'));
 });
 
 afterAll(async () => db.close());
@@ -64,6 +66,12 @@ describe('launch advertising and paid placement accounting', () => {
     await expect(db.exec(`select set_business_ad_waiver('${founder}', 'daily_deal', false, true)`)).rejects.toThrow(/permission denied/);
     await db.exec(`insert into business_promotions (owner_user_id, placement, title, city, state, zip, starts_at, ends_at)
       values ('${seller}', 'featured', 'Free feature', 'Ottumwa', 'IA', '52501', now(), now() + interval '7 days');`);
+    const insertExclusive = (placement: string, description: string) => db.exec(`insert into business_promotions
+      (owner_user_id, placement, title, description, city, state, zip, starts_at, ends_at, beezio_exclusive)
+      values ('${seller}', '${placement}', 'Exclusive', '${description}', 'Ottumwa', 'IA', '52501', now(), now() + interval '1 day', true)`);
+    await expect(insertExclusive('daily_deal', '   ')).rejects.toThrow(/exclusive_daily_deal/);
+    await expect(insertExclusive('featured', 'Show your code')).rejects.toThrow(/exclusive_daily_deal/);
+    await insertExclusive('daily_deal', 'Show your code');
     await expect(db.exec('update business_promotions set cancelled = true, ad_checkout_id = null')).rejects.toThrow(/permission denied/);
     await db.exec('update business_promotions set cancelled = true; reset role;');
   });
@@ -89,7 +97,7 @@ describe('launch advertising and paid placement accounting', () => {
       insert into business_ad_checkouts (id, owner_user_id, placement, details, windows, total_cents, paypal_env, paypal_order_id)
       values (
         '${checkout}', '${seller}', 'daily_deal',
-        '{"title":"Deal","description":"","city":"Ottumwa","state":"IA","zip":"52501"}',
+        '{"title":"Deal","description":"Show your code","beezio_exclusive":true,"city":"Ottumwa","state":"IA","zip":"52501"}',
         '[{"starts_at":"2030-01-01T12:00:00Z","ends_at":"2030-01-02T12:00:00Z"},{"starts_at":"2030-01-02T12:00:00Z","ends_at":"2030-01-03T12:00:00Z"}]',
         400, 'sandbox', 'PAYPALORDER'
       );
@@ -105,17 +113,17 @@ describe('launch advertising and paid placement accounting', () => {
     await capture(400);
     expect((await db.query('select entry_type, amount_cents, paypal_fee_cents, net_cents from business_ad_ledger')).rows)
       .toEqual([{ entry_type: 'capture', amount_cents: 400, paypal_fee_cents: 49, net_cents: 351 }]);
-    const placements = () => db.query(`select cancelled from business_promotions where ad_checkout_id = '${checkout}'`);
-    expect((await placements()).rows).toEqual([{ cancelled: false }, { cancelled: false }]);
+    const placements = () => db.query(`select cancelled, beezio_exclusive from business_promotions where ad_checkout_id = '${checkout}'`);
+    expect((await placements()).rows).toEqual([{ cancelled: false, beezio_exclusive: true }, { cancelled: false, beezio_exclusive: true }]);
     const refund = (id: string, cents: number) => db.exec(
       `select record_business_ad_reversal('${checkout}', 'CAPTURE', '${id}', 'refund', ${cents}, null, null)`,
     );
     await refund('first', 100);
     await refund('first', 100);
-    expect((await placements()).rows).toEqual([{ cancelled: false }, { cancelled: false }]);
+    expect((await placements()).rows).toEqual([{ cancelled: false, beezio_exclusive: true }, { cancelled: false, beezio_exclusive: true }]);
     await refund('second', 300);
     await capture(400);
-    expect((await placements()).rows).toEqual([{ cancelled: true }, { cancelled: true }]);
+    expect((await placements()).rows).toEqual([{ cancelled: true, beezio_exclusive: true }, { cancelled: true, beezio_exclusive: true }]);
     expect((await db.query("select amount_cents from business_ad_ledger where entry_type = 'refund' order by amount_cents")).rows)
       .toEqual([{ amount_cents: 100 }, { amount_cents: 300 }]);
     await db.exec('reset role');

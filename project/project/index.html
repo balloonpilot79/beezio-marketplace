@@ -62,8 +62,7 @@
     <meta name="msapplication-TileColor" content="#ffcb05" />
 
     <!-- Apple Touch Icons -->
-    <link rel="apple-touch-icon" href="/bumblebee.svg" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/bumblebee.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/beezio-icon-180.png" />
 
     <!-- Description for Mobile -->
     <meta
@@ -295,6 +294,15 @@
             });
         } catch (_) {}
       })();
+    </script>
+    <script>
+      window.addEventListener('beforeinstallprompt', function (event) {
+        event.preventDefault();
+        window.beezioInstallPrompt = event;
+      });
+      window.addEventListener('appinstalled', function () {
+        window.beezioInstallPrompt = undefined;
+      });
     </script>
     <!-- Service worker registration is handled by client script (swRegister) to provide a safe update flow -->
     <script type="module" src="/src/main.tsx"></script>

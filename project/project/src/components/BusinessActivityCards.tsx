@@ -18,6 +18,7 @@ export default function BusinessActivityCards({ rows, stores = [], onStore = fal
             {image && <img src={image} alt="" loading="lazy" decoding="async" className={events && row.image_url ? "aspect-[4/3] w-full bg-slate-50 object-contain" : "aspect-[16/9] w-full object-cover"} />}
             <div className="space-y-2 p-4">
               {store && <p className="text-sm font-semibold text-slate-600">{store.name}</p>}
+              {row.beezio_exclusive && <p className="inline-block rounded-full bg-amber-100 px-2 py-1 text-xs font-bold text-amber-950">Only on Beezio</p>}
               <h3 className="font-bold">{row.title}</h3>
               {events && <p className="text-sm"><time dateTime={row.starts_at}>{new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(row.starts_at))}</time></p>}
               <p className="text-sm text-slate-600">{[row.venue, [row.city, row.state].filter(Boolean).join(', ')].filter(Boolean).join(' · ')}</p>

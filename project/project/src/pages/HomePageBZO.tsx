@@ -17,6 +17,7 @@ import { usePublicStores } from "../hooks/usePublicStores";
 import { withRecruitCode } from "../utils/referralSharing";
 import { useShoppingArea, saveShoppingArea } from "../hooks/useShoppingArea";
 import HomeLocalOffers, { HomeLocalFulfillment, useLocalFulfillment } from "../components/HomeLocalOffers";
+import InstallBeezio from "../components/InstallBeezio";
 import { EventDiscovery } from "../components/BusinessEvents";
 import { LocalPromotions } from '../components/BusinessPromotions';
 import { useDirectoryCoordinates } from "../hooks/useDirectoryCoordinates";
@@ -226,6 +227,7 @@ export default function HomePageBZO() {
             )}
             <Link to={shoppingPath('nationwide')}>Nationwide</Link>
           </nav>
+          <InstallBeezio />
         </section>
         <HomeLocalOffers location={location} stores={stores} coordinates={coordinates} fulfillment={fulfillment} />
         <EventDiscovery location={location} stores={stores} coordinates={coordinates} />

@@ -11,9 +11,9 @@ import { useBusinessActivity, type Activity } from '../hooks/useBusinessActivity
 import type { PublicStore } from '../hooks/usePublicStores';
 import type { DirectoryLocation, ZipCoordinates } from '../utils/directoryLocation';
 import { getLocalActivity } from '../utils/localActivity';
-type Promotion={id:string;product_id:string|null;owner_user_id:string;title:string;description:string;city:string;state:string;zip:string;placement:string;starts_at:string;ends_at:string;cancelled:boolean};
+type Promotion={id:string;product_id:string|null;owner_user_id:string;title:string;description:string;city:string;state:string;zip:string;placement:string;beezio_exclusive:boolean;starts_at:string;ends_at:string;cancelled:boolean};
 import { advertisingMoney, advertisingRequest, type AdvertisingRate, type Placement } from '../lib/businessAdvertising';
-const fields='id,product_id,owner_user_id,title,description,city,state,zip,placement,starts_at,ends_at,cancelled';
+const fields='id,product_id,owner_user_id,title,description,city,state,zip,placement,starts_at,ends_at,cancelled,beezio_exclusive';
 export function LocalPromotions({ location, stores, coordinates }: {
   location: DirectoryLocation | null; stores: PublicStore[]; coordinates: ZipCoordinates | null;
 }) {
@@ -105,7 +105,12 @@ export default function BusinessPromotions() {
     const details = {
       placement: kind, product_id: selected || null, title: value('title'), description: value('description'),
       city: value('city'), state: value('state').toUpperCase(), zip: value('zip'), image_url: photo || null,
+      beezio_exclusive: kind === 'daily_deal' && form.has('beezio_exclusive'),
     };
+    if (details.beezio_exclusive && !details.description) {
+      setMessage('Add details so customers know how to claim this offer.');
+      return;
+    }
     setBusy(true);
     setMessage('');
     try {
@@ -207,9 +212,10 @@ export default function BusinessPromotions() {
       setPreview({
         title: String(data.get('title') || ''), description: String(data.get('description') || ''),
         city: String(data.get('city') || ''), state: String(data.get('state') || ''),
+        beezio_exclusive: data.has('beezio_exclusive') && data.get('placement') === 'daily_deal',
       });
     }}>
-      <label>Placement<select className={inputClass} value={kind} onChange={event => setKind(event.target.value as Placement)}>
+      <label>Placement<select name="placement" className={inputClass} value={kind} onChange={event => setKind(event.target.value as Placement)}>
         <option value="daily_deal">Daily deal</option><option value="featured">Featured placement</option>
       </select></label>
       {rate && <p>Regular rate {advertisingMoney(rate.price_cents)} per {rate.duration_days === 1 ? 'day' : 'week'}.
@@ -223,7 +229,11 @@ export default function BusinessPromotions() {
         <option value="">General business promotion</option>{products.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
       </select></label>
       <label>Deal or business title<input className={inputClass} name="title" required maxLength={150} /></label>
-      <label>Offer details<textarea className={inputClass} name="description" maxLength={1000} /></label>
+      <label>Offer details<textarea className={inputClass} name="description" maxLength={1000} required={kind === 'daily_deal' && Boolean(preview.beezio_exclusive)} /></label>
+      {kind === 'daily_deal' && <label className="flex items-start gap-2">
+        <input className="mt-1" type="checkbox" name="beezio_exclusive" />
+        <span><strong>Only on Beezio</strong><br />Check this if customers can get this exact offer only through Beezio. Include how to claim it in the offer details.</span>
+      </label>}
       <label>City<input className={inputClass} name="city" required maxLength={100} /></label>
       <label>State<input className={inputClass} name="state" required pattern="[A-Za-z]{2}" /></label>
       <label>ZIP<input className={inputClass} name="zip" required pattern="[0-9]{5}" /></label>
@@ -244,7 +254,7 @@ export default function BusinessPromotions() {
       {user?.email && <p className="text-sm">Signed in as {user.email}</p>}
       <BusinessListStatus loading={loading} error={loadError} empty={rows.length === 0 ? 'No promotions saved for this account.' : undefined} reload={load} />
       {rows.map(row => <div key={row.id} className="border-b py-3">
-      <strong>{row.title}</strong>
+      <strong>{row.title}</strong>{row.beezio_exclusive && <span className="ml-2 text-sm">Only on Beezio</span>}
       <p>{new Date(row.starts_at).toLocaleString()} – {new Date(row.ends_at).toLocaleString()}</p>
       {row.cancelled ? 'Canceled' : <button onClick={() => void cancel(row.id)}>Cancel promotion</button>}
       {row.cancelled && <ConfirmBusinessDeletion name={row.title} busy={busy} onDelete={() => remove(row)} />}

@@ -3,6 +3,7 @@ import { requestPublicStore } from '../lib/publicStoreRequest';
 import { PublicBusinessMenu } from '../components/BusinessMenu';
 import StoreLocalActivity from '../components/StoreLocalActivity';
 import FollowBusinessButton from '../components/FollowBusinessButton';
+import BusinessShareAd from '../components/BusinessShareAd';
 import { readBusinessDirectoryListing } from '../../shared/businessDirectoryListing';
 import { useSearchHead } from '../hooks/useSearchHead';
 import { plainText, storeSearchUrl } from '../../shared/searchMetadata';
@@ -1026,7 +1027,6 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
                                 target="_blank" rel="noopener noreferrer">Get directions</a>
                             )}
                           </div>
-                          {seller?.subdomain && <FollowBusinessButton slug={seller.subdomain} />}
                         </div>
                       )}
                       {storeTagline ? (
@@ -1299,8 +1299,19 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
           {storeHeroImage && <img src={storeHeroImage} alt={displayStoreName} className="h-56 w-full object-cover sm:h-80 lg:h-96"/>}
           <div className="p-6 sm:p-10"><p className="text-sm font-bold uppercase tracking-wider" style={{color:primaryColor}}>{directoryInfo.category} · {directoryInfo.city}, {directoryInfo.state}</p><h1 className="mt-2 text-4xl font-black text-slate-950 sm:text-5xl">{displayStoreName}</h1>{storeTagline&&<p className="mt-4 max-w-3xl whitespace-pre-line text-lg text-slate-700">{storeTagline}</p>}<div className="mt-5 flex flex-wrap gap-3">{directoryInfo.phone&&<a className="rounded-full bg-slate-900 px-5 py-3 font-bold text-white" href={'tel:'+directoryInfo.phone}>Call business</a>}{directoryInfo.publicAddress&&<a className="rounded-full border px-5 py-3 font-bold text-slate-900" href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([directoryInfo.publicAddress,directoryInfo.city,directoryInfo.state].join(' '))}>Get directions</a>}{products.length>0&&<a className="rounded-full border px-5 py-3 font-bold text-slate-900" href="#products">Shop products</a>}</div>{directoryInfo.hours&&<p className="mt-4 whitespace-pre-line text-slate-700">{directoryInfo.hours}</p>}</div>
           {Array.isArray((seller.layout_config as any)?.business_gallery)&&<div className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-4">{((seller.layout_config as any).business_gallery as string[]).filter(url=>typeof url==='string'&&/^https?:\/\//i.test(url)).slice(0,4).map((url,i)=><img key={i} src={url} alt={displayStoreName+' showcase '+(i+1)} className="aspect-square w-full rounded-xl object-cover" loading="lazy"/>)}</div>}
+          {seller?.subdomain && <div className="px-6 pb-6 text-slate-900 sm:px-10">
+            <FollowBusinessButton slug={seller.subdomain} />
+          </div>}
         </div><PublicBusinessMenu ownerId={String(seller?.user_id || resolvedSellerId)} />
       </section> : !hasCustomSectionOrder && renderStoreHero()}
+
+      {isOwner && seller?.subdomain && (
+        <div className="mx-auto max-w-[1440px] px-3 pb-4 sm:px-6 lg:px-8">
+          <BusinessShareAd name={displayStoreName}
+            location={directoryInfo ? [directoryInfo.city, directoryInfo.state].filter(Boolean).join(', ') : undefined}
+            url={`https://beezio.co/store/${encodeURIComponent(seller.subdomain)}`} />
+        </div>
+      )}
 
       {/* Products Section */}
       <div id="products" className="mx-auto max-w-[1440px] scroll-mt-20 px-3 py-3 sm:px-6 md:scroll-mt-32 md:py-8 lg:px-8">
