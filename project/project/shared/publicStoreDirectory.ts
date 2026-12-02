@@ -16,6 +16,7 @@ export function buildPublicStoreDirectory(products: any[], settingsBySeller: Map
   };
   const brandSlugs = new Set(Array.from(storefrontsByProduct.values()).flat().map(store => String(store.slug)));
   visibleProducts.forEach(product => {
+    if (product.local_listing_standalone === true) return;
     const settings = settingsBySeller.get(String(product.seller_id));
     if (settings?.subdomain && !brandSlugs.has(String(settings.subdomain))) {
       addStore(settings.subdomain, getPublicSellerName(product.profiles?.full_name, settings), product);

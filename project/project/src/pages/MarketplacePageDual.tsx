@@ -1,6 +1,6 @@
 import { useDirectoryCoordinates } from '../hooks/useDirectoryCoordinates';
 import { directoryPriority } from '../utils/directoryLocation';
-import { matchesOfferArea, type OfferFulfillment } from '../../shared/marketplaceOffers';
+import { matchesOfferArea, offerFulfillment, type OfferFulfillment } from '../../shared/marketplaceOffers';
 import { useShoppingArea } from '../hooks/useShoppingArea';
 import { matchesMarketplaceSearch } from '../utils/marketplaceSearch';
 import { shoppingCategory } from "../utils/shoppingCategory";
@@ -29,6 +29,7 @@ interface ProductProfile {
 interface MarketplaceProduct {
   id: string;
   fulfillment?: OfferFulfillment;
+  local_seller_type?: 'individual' | 'business' | null;
   title: string;
   description?: string;
   price: number;
@@ -83,7 +84,7 @@ type CategoryRow = {
 const PAGE_SIZE = 160;
 const MARKETPLACE_FETCH_TIMEOUT_MS = 12000;
 const MARKETPLACE_SELECT_FIELDS =
-  'id,title,item_condition,merchandise_types,direct_marketplace_listing,affiliate_enabled,description,price,calculated_customer_price,shipping_price,shipping_cost,source_platform,source,is_digital,category,category_id,images,seller_id,created_at,is_active,is_promotable,status';
+  'id,title,item_condition,merchandise_types,direct_marketplace_listing,affiliate_enabled,description,price,calculated_customer_price,shipping_price,shipping_cost,source_platform,source,is_digital,category,category_id,images,seller_id,created_at,is_active,is_promotable,status,pickup_mode,pickup_state,pickup_zip,local_listing_city';
 
 const CATEGORY_KEYWORDS: Array<{ category: string; keywords: string[] }> = [
   { category: 'Electronics', keywords: ['microphone', 'usb', 'keyboard', 'speaker', 'charger', 'camera', 'phone', 'tablet', 'laptop', 'tech', 'wireless', 'led', 'headphone'] },
@@ -168,7 +169,9 @@ const fetchMarketplaceRows = async (signal: AbortSignal, affiliate: boolean) => 
         .range(offset, offset + PAGE_SIZE - 1)
         .abortSignal(signal);
       if (queryError) throw queryError;
-      rows.push(...(data || []));
+      rows.push(...(data || []).map((row: any) => row.local_listing_city ? {
+        ...row, local_seller_type: 'individual', fulfillment: offerFulfillment(row, null),
+      } : row));
       if (!data || data.length < PAGE_SIZE) return rows;
     }
   }
@@ -199,6 +202,7 @@ const MarketplacePageDual: React.FC = () => {
   const area = useShoppingArea(searchParams, user ? profile : null);
   const requestedScope = searchParams.get('area');
   const scope = requestedScope === 'local' || requestedScope === 'state' ? requestedScope : 'nationwide';
+  const sellerType = scope === 'nationwide' ? '' : searchParams.get('seller_type') || '';
   const [products, setProducts] = useState<MarketplaceProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const { visit, root, restored } = useCatalogVisit(!loading);
@@ -312,6 +316,7 @@ const MarketplacePageDual: React.FC = () => {
 
   const localCoordinates = useDirectoryCoordinates(Boolean(area?.zip && scope === 'local'));
   const scopedProducts = useMemo(() => productsWithCategory.filter(product => {
+    if (sellerType && product.local_seller_type !== sellerType) return false;
     const offer = product.fulfillment;
     if (scope === 'nationwide') {
       return !offer || ['shipping', 'digital', 'both'].includes(offer.kind);
@@ -322,7 +327,7 @@ const MarketplacePageDual: React.FC = () => {
     const region = 'region' in offer ? offer.region :
       { city: offer.city, state: offer.state || '', zip: offer.zipCodes[0] };
     return Boolean(region && directoryPriority(region, area, localCoordinates).rank <= 1);
-  }), [area, localCoordinates, productsWithCategory, scope]);
+  }), [area, localCoordinates, productsWithCategory, scope, sellerType]);
 
   const categoryOptions = useMemo(() => {
     const counts = new Map<string, number>();
@@ -454,6 +459,7 @@ const MarketplacePageDual: React.FC = () => {
               <select className="min-h-11 rounded-lg border bg-white px-3" value={scope} onChange={event => {
                 const next = new URLSearchParams(searchParams);
                 next.set('area', event.target.value);
+                next.delete('seller_type');
                 setSearchParams(next);
               }}>
                 <option value="nationwide">Nationwide</option>
@@ -461,7 +467,23 @@ const MarketplacePageDual: React.FC = () => {
                 <option value="state" disabled={!area}>Statewide{area?.state ? ' · ' + area.state : ''}</option>
               </select>
             </label>
+            {scope !== 'nationwide' && <label className="grid gap-1 text-sm font-semibold">Seller type
+              <select className="min-h-11 rounded-lg border bg-white px-3" value={sellerType} onChange={event => {
+                setSearchParams(previous => {
+                  const next = new URLSearchParams(previous);
+                  if (event.target.value) next.set('seller_type', event.target.value);
+                  else next.delete('seller_type');
+                  return next;
+                });
+              }}>
+                <option value="">All local listings</option>
+                <option value="individual">Local sellers</option>
+                <option value="business">Local businesses</option>
+              </select>
+            </label>}
             <Link to="/" className="min-h-11 py-3 text-sm font-semibold underline">Change area</Link>
+            {import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true' &&
+              <Link to="/sell-local" className="min-h-11 py-3 text-sm font-semibold underline">Sell an item locally</Link>}
           </div>
           {canUseBusinessView && (
             <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="Marketplace view">

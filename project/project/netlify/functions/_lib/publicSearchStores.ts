@@ -22,7 +22,7 @@ export async function loadPublicSearchStores(db: any, { ownListingsOnly = false 
     read('store_settings','seller_id,subdomain,store_name,store_description,store_logo,store_banner,layout_config','seller_id'),
     read('affiliate_store_settings','affiliate_id,subdomain,store_name,store_description,store_logo,is_active','affiliate_id'),
     read('profiles','id,user_id,subdomain,full_name,bio,role,primary_role,store_logo_url,avatar_url','id'),
-    read('products','id,seller_id,title,images,is_active,status,is_promotable,affiliate_enabled,stock_quantity,total_inventory,in_stock,track_inventory','id'),
+    read('products','id,seller_id,title,images,is_active,status,is_promotable,affiliate_enabled,stock_quantity,total_inventory,in_stock,track_inventory,local_listing_standalone','id'),
     read('storefront_products','storefront_id,product_id,placement_source','id'),
     ownListingsOnly ? [] : read('seller_product_order','seller_id,product_id','id'),
     ownListingsOnly ? [] : read('affiliate_products','affiliate_id,product_id,is_active','id'),
@@ -61,12 +61,12 @@ export async function loadPublicSearchStores(db: any, { ownListingsOnly = false 
   const brandStoresWithProducts = new Set<string>();
 
   publicProducts.forEach(product => {
-    if (product.seller_id) { memberStoresWithProducts.add(canonicalOwner(product.seller_id)); addPreview(previewsByOwner,canonicalOwner(product.seller_id),product); }
+    if (product.seller_id && product.local_listing_standalone !== true) { memberStoresWithProducts.add(canonicalOwner(product.seller_id)); addPreview(previewsByOwner,canonicalOwner(product.seller_id),product); }
   });
   sellerOrder.forEach(row => {
     const product = publicProducts.get(row.product_id);
     const owner = canonicalOwner(row.seller_id);
-    if (owner && (canonicalOwner(product?.seller_id) === owner || isPublicAffiliateProduct(product))) {
+    if (owner && (canonicalOwner(product?.seller_id) === owner ? product?.local_listing_standalone !== true : isPublicAffiliateProduct(product))) {
       memberStoresWithProducts.add(owner);
     }
   });
@@ -79,7 +79,7 @@ export async function loadPublicSearchStores(db: any, { ownListingsOnly = false 
   brandProducts.forEach(row => {
     const product = publicProducts.get(row.product_id);
     const owner = brandOwnerById.get(row.storefront_id);
-    const ownsListing = canonicalOwner(product?.seller_id) === owner && row.placement_source !== 'affiliate';
+    const ownsListing = canonicalOwner(product?.seller_id) === owner && row.placement_source !== 'affiliate' && product?.local_listing_standalone !== true;
     if (owner && (ownsListing || (!ownListingsOnly && isPublicAffiliateProduct(product)))) {
       brandStoresWithProducts.add(row.storefront_id); if(ownsListing)addPreview(previewsByBrand,row.storefront_id,product);
     }

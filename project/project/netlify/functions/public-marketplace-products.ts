@@ -30,6 +30,19 @@ function json(statusCode: number, body: unknown, cacheAtEdge = false) {
 
 const text = (value: unknown) => String(value ?? '').trim();
 
+async function fetchSellerProfiles(db: ReturnType<typeof createSupabaseAdmin>, sellerIds: string[]) {
+  const data = [];
+  let error = null;
+  for (let offset = 0; offset < sellerIds.length; offset += 100) {
+    const ids = sellerIds.slice(offset, offset + 100).join(',');
+    const result = await db.from('profiles').select('id,user_id,full_name,location,role,primary_role')
+      .or(`id.in.(${ids}),user_id.in.(${ids})`);
+    if (result.error) error = result.error;
+    data.push(...(result.data || []));
+  }
+  return { data, error };
+}
+
 async function fetchVerifiedRatings(db: ReturnType<typeof createSupabaseAdmin>, productIds: string[]) {
   const ratings = new Map<string, { total: number; count: number }>();
   if (!productIds.length) return ratings;
@@ -100,6 +113,8 @@ const handler: Handler = async (event) => {
       'id',
       'title',
       'direct_marketplace_listing',
+      'local_listing_city',
+      'local_listing_standalone',
       'price',
       'calculated_customer_price',
       'seller_ask',
@@ -147,10 +162,11 @@ const handler: Handler = async (event) => {
     let query = supabaseAdmin
       .from('products')
       .select(storesOnly
-        ? 'id,seller_id,images,is_active,is_promotable,affiliate_enabled,direct_marketplace_listing,status,is_digital,in_stock,track_inventory,stock_quantity,total_inventory'
+        ? 'id,seller_id,images,is_active,is_promotable,affiliate_enabled,direct_marketplace_listing,local_listing_standalone,status,is_digital,in_stock,track_inventory,stock_quantity,total_inventory'
         : selectFields)
       .eq('is_active', true)
       .eq('status', 'active');
+    if (homeView) query = query.is('local_listing_city', null);
     if (affiliateView) {
       query = query.eq('is_promotable', true).eq('affiliate_enabled', true);
     } else if (directDealsView) {
@@ -202,9 +218,7 @@ const handler: Handler = async (event) => {
       !storesOnly && categoryIds.length
         ? supabaseAdmin.from('categories').select('id,name,slug,parent_id').in('id', categoryIds.slice(0, 500))
         : { data: [] },
-      sellerIds.length
-        ? supabaseAdmin.from('profiles').select('id,full_name,location').in('id', sellerIds.slice(0, 500))
-        : { data: [] },
+      fetchSellerProfiles(supabaseAdmin, sellerIds),
       sellerIds.length
         ? supabaseAdmin.from('store_settings').select('seller_id,store_name,subdomain,layout_config').in('seller_id', sellerIds.slice(0, 500))
         : { data: [] },
@@ -226,16 +240,31 @@ const handler: Handler = async (event) => {
         parent_id: row?.parent_id ? text(row.parent_id) : null,
       });
     });
-    const sellerMetaById = new Map<string, { full_name?: string; location?: string }>();
+    const sellerMetaById = new Map<string, any>();
     (sellers.data || []).forEach((row: any) => {
-      const id = text(row?.id);
-      if (id) sellerMetaById.set(id, {
-        full_name: text(row?.full_name) || undefined,
-        location: text(row?.location) || undefined,
-      });
+      for (const id of [row.id, row.user_id].filter(Boolean)) sellerMetaById.set(id, row);
     });
     const sellerSettingsById = new Map((sellerSettings.data || []).map((row: any) => [text(row.seller_id), row]));
-    let directoryComplete = ![sellers, sellerSettings, placements, selections].some(result => 'error' in result && result.error);
+    // Products can use either the auth ID or the profile ID as their seller key.
+    const missingSettingsIds = [...new Set(sellerIds.flatMap(id => {
+      const profile = sellerMetaById.get(id);
+      return [profile?.id, profile?.user_id].filter(alias => alias && !sellerIds.includes(alias));
+    }))];
+    const aliasedSettings = missingSettingsIds.length
+      ? await supabaseAdmin.from('store_settings').select('seller_id,store_name,subdomain,layout_config').in('seller_id', missingSettingsIds)
+      : { data: [] };
+    for (const row of aliasedSettings.data || []) sellerSettingsById.set(text(row.seller_id), row);
+    const possibleBusinessIds = [...new Set(sellerIds.flatMap(id => {
+      const profile = sellerMetaById.get(id);
+      const settings = [id, profile?.id, profile?.user_id].map(key => sellerSettingsById.get(key));
+      return profile?.user_id && settings.some(row => readBusinessDirectoryListing(row?.layout_config?.business_directory))
+        ? [profile.user_id] : [];
+    }))];
+    const sellerRoles = shoppingView && possibleBusinessIds.length
+      ? await supabaseAdmin.from('user_roles').select('user_id').eq('role', 'seller').eq('is_active', true).in('user_id', possibleBusinessIds)
+      : { data: [] };
+    const verifiedSellerIds = new Set((sellerRoles.data || []).map(row => row.user_id));
+    let directoryComplete = ![sellers, sellerSettings, aliasedSettings, sellerRoles, placements, selections].some(result => 'error' in result && result.error);
     const { data: placementRows } = placements;
     const storefrontsByProductId = new Map<string, any[]>();
     if (placementRows?.length) {
@@ -276,12 +305,20 @@ const handler: Handler = async (event) => {
       const categoryMeta = categoryMetaById.get(categoryId) || {};
       const sellerMeta = sellerMetaById.get(text(raw?.seller_id)) || {};
       const productStorefronts = storefrontsByProductId.get(text(raw?.id)) || [];
-      const houseStorefront = getOwnedProductStorefront(productStorefronts, raw?.seller_id);
-      const publicSellerName = getPublicSellerName(sellerMeta.full_name, sellerSettingsById.get(text(raw?.seller_id)), houseStorefront);
-
-      const directory = homeView || offerView || shoppingView
-        ? readBusinessDirectoryListing(sellerSettingsById.get(text(raw.seller_id))?.layout_config?.business_directory)
+      const houseStorefront = getOwnedProductStorefront(productStorefronts, raw.seller_id)
+        || getOwnedProductStorefront(productStorefronts, sellerMeta.id)
+        || getOwnedProductStorefront(productStorefronts, sellerMeta.user_id);
+      const settings = [sellerSettingsById.get(text(raw.seller_id)), sellerSettingsById.get(sellerMeta.id), sellerSettingsById.get(sellerMeta.user_id)].filter(Boolean);
+      const hasSellerRole = [sellerMeta.role, sellerMeta.primary_role].some(role => ['seller', 'admin', 'business'].includes(role))
+        || verifiedSellerIds.has(sellerMeta.user_id);
+      const businessSettings = settings.find(row => readBusinessDirectoryListing(row.layout_config?.business_directory));
+      const standalone = raw.local_listing_standalone === true || Boolean(raw.local_listing_city && !businessSettings);
+      const directory = !standalone && (homeView || offerView || shoppingView)
+        ? readBusinessDirectoryListing(businessSettings?.layout_config?.business_directory)
         : null;
+      const linkedBusiness = shoppingView && hasSellerRole && directory ? businessSettings : null;
+      const localSellerType = linkedBusiness ? 'business' : raw.local_listing_city ? 'individual' : null;
+      const publicSellerName = getPublicSellerName(sellerMeta.full_name, standalone ? null : linkedBusiness || settings[0], standalone ? null : houseStorefront);
       // Use only the seller's existing public city/state location, never a shopper's area.
       const locationParts = text(sellerMeta.location).split(',').map(part => part.trim());
       const sellerState = locationParts.length === 2 ? normalizeUsState(locationParts[1]) : '';
@@ -298,7 +335,9 @@ const handler: Handler = async (event) => {
         category_name: text(categoryMeta.name || raw?.category) || null,
         category_slug: text(categoryMeta.slug) || null,
         category_parent_id: categoryMeta.parent_id || null,
-        storefront_slug: houseStorefront?.slug || null,
+        storefront_slug: standalone ? null : houseStorefront?.slug || linkedBusiness?.subdomain || null,
+        local_seller_type: localSellerType,
+        business_page_slug: linkedBusiness?.subdomain || null,
         ...(directory ? { business_location: { city: directory.city, state: directory.state, zip: directory.zip } } : sellerRegion ? { business_location: sellerRegion } : {}),
         profiles: {
           full_name: publicSellerName,

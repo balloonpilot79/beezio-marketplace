@@ -862,6 +862,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               fullName,
               storeName,
               storeSlug,
+              localSeller: Boolean(userData?.localSeller),
               phone: userData.phone || '',
               paypalEmail: payoutEmail,
               paypalConfirmed: payoutConfirmed,
@@ -889,6 +890,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             primary_role: initialRole,
             account_type: bundleBusinessRoles || initialRole !== 'buyer' ? 'business' : 'buyer',
             store_slug: storeSlug,
+            local_seller_signup: Boolean(userData?.localSeller),
             phone: userData.phone || null,
             street_address: address.streetAddress,
             city: address.city,
@@ -1035,7 +1037,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         try {
           const resolvedStoreName = storeName || (email.split('@')[0] || 'My Store');
           const resolvedSlug = String(storeSlug || '').trim();
-          if (data.session && initialRole === 'seller') {
+          if (data.session && initialRole === 'seller' && !userData?.localSeller) {
             await supabase.from('store_settings').upsert(
               {
                 seller_id: profileId,

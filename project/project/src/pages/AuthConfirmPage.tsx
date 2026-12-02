@@ -15,10 +15,12 @@ const isBusinessSignupPayload = (payload: any) =>
   Boolean(payload?.bundleBusinessRoles) || String(payload?.role || '').trim().toLowerCase() !== 'buyer';
 
 const resolveDashboardTarget = (payload: any) =>
-  isBusinessSignupPayload(payload) ? '/dashboard' : '/dashboard?section=buyer';
+  payload?.localSeller ? '/sell-local' : isBusinessSignupPayload(payload) ? '/dashboard' : '/dashboard?section=buyer';
 
 const resolveSignInTarget = (payload: any) =>
-  isBusinessSignupPayload(payload)
+  payload?.localSeller
+    ? '/auth/login?next=%2Fsell-local'
+    : isBusinessSignupPayload(payload)
     ? '/auth/login?next=%2Fdashboard'
     : '/account/login?next=%2Fdashboard%3Fsection%3Dbuyer';
 
@@ -69,6 +71,7 @@ const AuthConfirmPage: React.FC = () => {
       fullName: String(storedPayload.fullName || ''),
       storeName: String(storedPayload.storeName || ''),
       storeSlug: String(storedPayload.storeSlug || ''),
+      localSeller: storedPayload.localSeller === true,
       phone: String(storedPayload.phone || ''),
       paypalEmail: String(storedPayload.paypalEmail || ''),
       paypalConfirmed: Boolean(storedPayload.paypalConfirmed),
@@ -137,6 +140,7 @@ const AuthConfirmPage: React.FC = () => {
         fullName: String(metadata.full_name || storedPayload?.fullName || ''),
         storeName: String(metadata.store_name || storedPayload?.storeName || ''),
         storeSlug: String(metadata.store_slug || storedPayload?.storeSlug || ''),
+        localSeller: metadata.local_seller_signup === true || storedPayload?.localSeller === true,
         phone: String(metadata.phone || storedPayload?.phone || ''),
         paypalEmail: String(metadata.paypal_email || storedPayload?.paypalEmail || ''),
         paypalConfirmed: Boolean(
@@ -384,11 +388,13 @@ const AuthConfirmPage: React.FC = () => {
       ? resolveDashboardTarget({
           role: String((profile as any)?.primary_role || (profile as any)?.role || storedPayload?.role || 'buyer'),
           bundleBusinessRoles: Boolean((storedPayload as any)?.bundleBusinessRoles),
+          localSeller: user?.user_metadata?.local_seller_signup === true || storedPayload?.localSeller === true,
         })
       : resolveSignInTarget(storedPayload));
 
   const primaryLabel = (confirmedDestination?.signedIn ?? Boolean(user || profile))
-    ? 'Continue to dashboard' : 'Go to sign in';
+    ? primaryTarget === '/sell-local' ? 'Continue to local listing' : 'Continue to dashboard'
+    : 'Go to sign in';
 
   return (
     <div className="min-h-screen bg-gray-50 px-4 py-16">

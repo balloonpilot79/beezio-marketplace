@@ -1192,6 +1192,8 @@ const EnhancedSellerDashboard: React.FC<EnhancedSellerDashboardProps> = ({
           </div>
           <div className="flex flex-wrap gap-2">
             <Link to={'/store-builder'} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#101820] px-4 py-2 text-sm font-bold text-[#ffcb05]"><Settings className="h-4 w-4" />Build My Store</Link>
+            {import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true' &&
+              <Link to="/sell-local" className="inline-flex min-h-11 items-center rounded-lg border border-amber-400 px-4 text-sm font-bold">Sell an item locally</Link>}
             <Link to="/business/products/add" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#ffcb05] px-4 py-2 text-sm font-bold text-[#101820]">+ Add product</Link>
             <Link to="/marketplace" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700">Find products to promote</Link>
             <Link to={storePath} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700"><ExternalLink className="h-4 w-4" />View store</Link>

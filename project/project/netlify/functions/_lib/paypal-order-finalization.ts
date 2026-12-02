@@ -684,6 +684,7 @@ export async function finalizePayPalOrderPayment(params: {
       'order_number',
       'status',
       'payment_status',
+      'fulfillment_method',
       'provider_capture_id',
       'seller_id',
       'partner_id',
@@ -722,7 +723,7 @@ export async function finalizePayPalOrderPayment(params: {
       provider_order_id: providerOrderId, provider_capture_id: providerCaptureId, snapshots: existingSnapshots };
   }
 
-  if (process.env.BEEZIO_VENDOR_STOCK_RESERVATIONS === 'true') {
+  if (process.env.BEEZIO_VENDOR_STOCK_RESERVATIONS === 'true' || orderRow.fulfillment_method === 'pickup') {
     const { error: stockError } = await supabaseAdmin.rpc('consume_vendor_order_stock', { p_order_id: orderId });
     if (stockError) throw new Error(`Unable to finalize reserved vendor inventory: ${stockError.message}`);
   }

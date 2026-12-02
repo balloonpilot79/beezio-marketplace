@@ -17,6 +17,7 @@ type ProductFulfillment = {
   restaurant_special?: boolean;
   restaurant_window?: { startsAt?: string; endsAt?: string };
   pickup_mode?: string;
+  local_listing_city?: string | null;
   pickup_state?: string;
   pickup_zip?: string;
   service_details?: { zipCodes?: unknown };
@@ -35,7 +36,7 @@ export function offerFulfillment(product: ProductFulfillment, directory: Busines
     return {
       kind: product.restaurant_special ? 'restaurant' : product.pickup_mode === 'both' ? 'both' : 'pickup',
       state: product.pickup_state,
-      city: directory?.zip && directory.zip === product.pickup_zip ? directory.city : '',
+      city: product.local_listing_city || (directory?.zip && directory.zip === product.pickup_zip ? directory.city : ''),
       zipCodes: product.pickup_zip ? [product.pickup_zip] : [],
       startsAt: product.restaurant_window?.startsAt,
       endsAt: product.restaurant_window?.endsAt,

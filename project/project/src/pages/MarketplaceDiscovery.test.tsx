@@ -60,3 +60,33 @@ describe('digital marketplace discovery', () => {
     act(() => view.unmount());
   });
 });
+
+describe('local marketplace seller types', () => {
+  const seller = { ...physical, id: 'mower', title: 'Used mower', local_seller_type: 'individual',
+    fulfillment: { kind: 'pickup', city: 'Ottumwa', state: 'IA', zipCodes: ['52501'] } };
+  const business = { ...physical, id: 'trimmer', title: 'New trimmer', local_seller_type: 'business',
+    fulfillment: { kind: 'shipping', region: { city: 'Ottumwa', state: 'IA', zip: '52501' } } };
+  const remote = { ...seller, id: 'remote', title: 'Remote mower',
+    fulfillment: { kind: 'pickup', city: 'Omaha', state: 'NE', zipCodes: ['68102'] } };
+
+  it.each([
+    ['', [business.title, seller.title]],
+    ['&seller_type=individual', [seller.title]],
+    ['&seller_type=business', [business.title]],
+  ])('filters matching local listings %s', async (filter, expected) => {
+    catalog.fetch.mockResolvedValue([seller, business, remote]);
+    let view: any;
+    const url = '/marketplace?area=local&city=Ottumwa&state=IA&zip=52501&q=er' + filter;
+    await act(async () => { view = create(<MemoryRouter initialEntries={[url]}><MarketplacePage /></MemoryRouter>); });
+    expect(view.root.findAllByType('article').map((row: any) => row.children.join('')).sort()).toEqual(expected);
+    act(() => view.unmount());
+  });
+
+  it('does not put pickup-only listings in nationwide results', async () => {
+    catalog.fetch.mockResolvedValue([seller, business]);
+    let view: any;
+    await act(async () => { view = create(<MemoryRouter initialEntries={['/marketplace?q=er']}><MarketplacePage /></MemoryRouter>); });
+    expect(view.root.findAllByType('article').map((row: any) => row.children.join(''))).toEqual([business.title]);
+    act(() => view.unmount());
+  });
+});

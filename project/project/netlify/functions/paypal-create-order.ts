@@ -105,6 +105,7 @@ const PRODUCT_SELECT_COLUMNS = [
   'restaurant_window',
   'service_details',
   'vendor_managed_stock',
+  'local_listing_city',
   'pickup_state',
   'pickup_zip',
   'is_digital',
@@ -933,7 +934,7 @@ export const handler: Handler = async (event) => {
     const localPickup = Boolean(serviceProduct) || restaurantSpecial || body?.fulfillment_method === 'pickup';
     const pickupEnabled = process.env.BEEZIO_LOCAL_PICKUP === 'true';
     if (process.env.BEEZIO_VENDOR_STOCK_RESERVATIONS !== 'true' &&
-      checkoutProducts.some(product => product.vendor_managed_stock === true)) {
+      checkoutProducts.some(product => product.vendor_managed_stock === true && !product.local_listing_city)) {
       return json(503, { error: 'Inventory checkout is temporarily unavailable for an item in your cart.' });
     }
     const pickupLocation = serviceProduct && serviceAddress
@@ -1965,7 +1966,7 @@ export const handler: Handler = async (event) => {
       }
     }
 
-    if (process.env.BEEZIO_VENDOR_STOCK_RESERVATIONS === 'true') {
+    if (process.env.BEEZIO_VENDOR_STOCK_RESERVATIONS === 'true' || checkoutProducts.some(product => product.local_listing_city)) {
       const { data: reserved, error: reservationError } = await supabaseAdmin.rpc(
         'reserve_vendor_order', { p_order_id: beezioOrderId },
       );

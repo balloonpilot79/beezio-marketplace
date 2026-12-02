@@ -1927,7 +1927,7 @@ const ProductDetailPage: React.FC = () => {
                 </span>
                 {showBuyerCtas && !product.service_details && !product.restaurant_special && product.requires_shipping && (
                   <span className="text-sm text-gray-600">
-                    {getProductShipping(productWithSelectedVariant(product, selectedVariant)) === 0 ? 'Free shipping' : 'Shipping at checkout'}
+                    {(product as any).pickup_mode === 'pickup' ? 'Local pickup' : getProductShipping(productWithSelectedVariant(product, selectedVariant)) === 0 ? 'Free shipping' : 'Shipping at checkout'}
                   </span>
                 )}
                 {showBuyerCtas && product.is_digital && (
@@ -2480,6 +2480,9 @@ const ProductDetailPage: React.FC = () => {
               <div>
                 <h3 className="font-semibold text-gray-900">
                   Sold by {sellerDisplayName}
+                  {(product as any).local_listing_city && (
+                    <span> · {(product as any).local_listing_standalone ? 'Local Seller' : 'Local pickup'} · {(product as any).local_listing_city}, {(product as any).pickup_state}</span>
+                  )}
                 </h3>
                 <p className="text-sm text-gray-600">
                   Returns and support are handled directly by the seller.

@@ -170,6 +170,11 @@ const handler: Handler = async (event) => {
       'affiliate_enabled',
       'direct_marketplace_listing',
       'requires_shipping',
+      'pickup_mode',
+      'pickup_state',
+      'pickup_zip',
+      'local_listing_city',
+      'local_listing_standalone',
       'is_digital',
       'restaurant_special',
       'restaurant_window',
@@ -325,16 +330,24 @@ const handler: Handler = async (event) => {
 
     if (sellerId) {
       const [{ data: seller }, { data: settings }] = await Promise.all([
-        supabaseAdmin.from('profiles').select('full_name').eq('id', sellerId).maybeSingle(),
+        supabaseAdmin.from('profiles').select('id,full_name').eq('id', sellerId).maybeSingle(),
         supabaseAdmin
           .from('store_settings')
           .select('store_name, return_policy, shipping_policy, subdomain, custom_domain')
           .eq('seller_id', sellerId)
           .maybeSingle(),
       ]);
-      const name = String((seller as any)?.full_name || '').trim();
-      sellerName = getPublicSellerName(name, settings, productStorefront);
-      storeSettings = settings || null;
+      const alias = !seller && product.local_listing_city
+        ? (await supabaseAdmin.from('profiles').select('id,full_name').eq('user_id', sellerId).maybeSingle()).data
+        : null;
+      const name = String(seller?.full_name || alias?.full_name || '').trim();
+      if (product.local_listing_standalone === true) {
+        productStorefront = null;
+        sellerName = name || 'Local Seller';
+      } else {
+        sellerName = getPublicSellerName(name, settings, productStorefront);
+        storeSettings = settings || null;
+      }
     }
 
     const houseBrand = resolveHouseBrandIdentity(
@@ -375,7 +388,7 @@ const handler: Handler = async (event) => {
         storefront_slug: productStorefront?.slug || null,
         shipping_cost: getProductShipping(normalizedProduct),
         shipping_price: getProductShipping(normalizedProduct),
-        shipping_options: isDigital || normalizedProduct?.restaurant_special === true
+        shipping_options: isDigital || normalizedProduct?.pickup_mode === 'pickup' || normalizedProduct?.restaurant_special === true
           ? []
           : [{
               name: 'Standard shipping',

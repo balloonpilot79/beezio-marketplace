@@ -237,6 +237,7 @@ export default function HomePageBZO() {
           </div>
           <nav className="hm-local-categories" aria-label="Local business categories">
             {localCategories.map(name => <Link key={name} to={directoryPath + (directoryPath.includes('?') ? '&' : '?') + new URLSearchParams({ category: String(name) })}>{name}</Link>)}
+            {import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true' && <Link to="/sell-local">Sell an item locally</Link>}
             <Link to="/deals">Direct Deals</Link>
             {import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true' && (
               <Link to={`/restaurant-specials?zip=${location?.zip || ''}`}>Restaurant Specials</Link>

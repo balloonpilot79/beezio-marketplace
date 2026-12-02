@@ -396,7 +396,7 @@ export const handler: Handler = async (event) => {
       }
     }
 
-    const vendorReservations = process.env.BEEZIO_VENDOR_STOCK_RESERVATIONS === 'true';
+    const vendorReservations = process.env.BEEZIO_VENDOR_STOCK_RESERVATIONS === 'true' || orderRow.fulfillment_method === 'pickup';
     if (vendorReservations) {
       const { data: ready, error: reservationError } = await supabaseAdmin.rpc(
         'begin_vendor_order_capture', { p_order_id: orderId },

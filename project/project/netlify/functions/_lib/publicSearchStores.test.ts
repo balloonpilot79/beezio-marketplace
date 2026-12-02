@@ -11,6 +11,7 @@ describe('public store directory', () => {
       store_settings: [
         { seller_id: 'member-profile', subdomain: 'member-shop' },
         { seller_id: 'empty', subdomain: 'empty-shop' },
+        { seller_id: 'local-seller', subdomain: 'personal-listings' },
         { seller_id: 'promoter', subdomain: 'promoter-directory', layout_config: {
           business_directory: { enabled: true, category: 'Restaurant', city: 'Ottumwa', state: 'IA' },
         } },
@@ -39,6 +40,7 @@ describe('public store directory', () => {
         { id: 'jewelry', seller_id: 'seller', status: 'active', is_active: true, track_inventory: false },
         { id: 'shirt', seller_id: 'member-auth', status: 'active', is_active: true, track_inventory: false },
         { id: 'draft', seller_id: 'empty', status: 'draft', is_active: false },
+        { id: 'mower', seller_id: 'local-seller', status: 'active', is_active: true, stock_quantity: 1, local_listing_standalone: true },
       ],
       storefront_products: [
         { storefront_id: 'house', product_id: 'jewelry', placement_source: 'manual' },
@@ -70,6 +72,7 @@ describe('public store directory', () => {
 
     const sitemap = await loadPublicSearchStores(db);
     expect(sitemap.map(store => store.slug)).toContain('promoter-shop');
+    expect(sitemap.map(store => store.slug)).not.toContain('personal-listings');
     expect(sitemap.some(store => store.name === 'Unlinked Bakery')).toBe(false);
   });
 });

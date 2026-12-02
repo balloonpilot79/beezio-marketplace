@@ -25,6 +25,11 @@ export interface CanonicalProductCardProduct {
   seller_ask?: number;
   seller_amount?: number;
   seller_id?: string;
+  pickup_mode?: string | null;
+  pickup_state?: string | null;
+  local_listing_city?: string | null;
+  local_seller_type?: 'individual' | 'business' | null;
+  business_page_slug?: string | null;
   shipping_cost?: number | null;
   shipping_price?: number | null;
   shipping_reserve_amount?: number | null;
@@ -156,6 +161,8 @@ const CanonicalProductCard: React.FC<Props> = ({
   let deliveryLabel = 'See shipping details';
   if (product.catalog_preview) {
     deliveryLabel = 'Coming soon';
+  } else if (product.pickup_mode === 'pickup') {
+    deliveryLabel = 'Local pickup';
   } else if (product.is_digital) {
     deliveryLabel = 'Digital download';
   } else if (requiresProductDetails && ['cj', 'supplyline_plus'].includes(shippingSource)) {
@@ -163,6 +170,15 @@ const CanonicalProductCard: React.FC<Props> = ({
   } else if (knownShipping) {
     deliveryLabel = shippingCost > 0 ? `+ $${shippingCost.toFixed(2)} shipping` : 'Free shipping';
   }
+  const sellerBadge = product.local_seller_type && (
+    <p className="mt-2 text-xs font-semibold text-slate-700">
+      {product.local_seller_type === 'individual' ? 'Local Seller' : 'Local Business'}
+      {product.local_listing_city && ` · ${product.local_listing_city}, ${product.pickup_state}`}
+    </p>
+  );
+  const businessLink = product.business_page_slug && (
+    <Link className="text-xs font-semibold underline" to={'/store/' + encodeURIComponent(product.business_page_slug)}>Visit business page</Link>
+  );
   const delivery = <p className="mt-1 text-xs text-gray-500">{deliveryLabel}</p>;
   const rating = Number(product.average_rating);
   const reviewCount = Number(product.review_count);
@@ -281,12 +297,13 @@ const CanonicalProductCard: React.FC<Props> = ({
         <ProductLink>
           <h3 className="text-lg font-semibold text-gray-900 hover:text-purple-600 line-clamp-2">{product.title}</h3>
           <p className="text-sm text-gray-500 mt-1 truncate">by {product.profiles?.full_name || 'Seller'}</p>
+          {sellerBadge}
           {ratingSummary}
           <p className="text-2xl font-bold text-gray-900 mt-3">${buyerPrice.toFixed(2)}</p>
           {delivery}
           {affiliateEarnings}
         </ProductLink>
-        <div className="mt-3 flex flex-col gap-2 [&>div]:w-full">{purchaseButtons}{storeButtons}{shareActions}</div>
+        <div className="mt-3 flex flex-col gap-2 [&>div]:w-full">{businessLink}{purchaseButtons}{storeButtons}{shareActions}</div>
       </div>
     </div>
   ) : (
@@ -299,6 +316,7 @@ const CanonicalProductCard: React.FC<Props> = ({
           {promoterBadge && <div className="marketplace-badge mb-3">{promoterBadge}</div>}
           <h3 className={`${compact ? 'text-sm' : 'text-lg'} font-semibold text-gray-900 hover:text-purple-600 line-clamp-2`}>{product.title}</h3>
           <p className="text-sm text-gray-500 mt-1 truncate">by {product.profiles?.full_name || 'Seller'}</p>
+          {sellerBadge}
           {ratingSummary}
           <div className={`flex items-center justify-between ${compactMarketplace ? 'mt-2' : 'mt-3'}`}>
             <span className="text-2xl font-bold text-gray-900">${buyerPrice.toFixed(2)}</span>
@@ -308,7 +326,7 @@ const CanonicalProductCard: React.FC<Props> = ({
         </div>
       </ProductLink>
       <div className={compact ? 'p-3 pt-0' : 'p-5 pt-0'}>
-        <div className="flex flex-col gap-2 [&>div]:w-full">{purchaseButtons}{storeButtons}{shareActions}</div>
+        <div className="flex flex-col gap-2 [&>div]:w-full">{businessLink}{purchaseButtons}{storeButtons}{shareActions}</div>
         <Link to={productUrl} state={productNavigationState} className={compactMarketplace ? "mt-1 min-h-11 text-gray-600 font-medium flex items-center justify-center" : "mt-2 w-full bg-gray-50 border border-gray-200 text-gray-700 rounded-xl py-3 font-medium flex items-center justify-center"}>
           <ExternalLink className="w-4 h-4 mr-2" /> View Product
         </Link>

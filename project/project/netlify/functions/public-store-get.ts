@@ -338,7 +338,7 @@ const handler: Handler = async (event) => {
 
     // Conservative public fields only; tolerate schema drift by retrying when a column is missing.
     let selectFields =
-      'id,title,description,price,currency,images,videos,category,category_id,shipping_cost,shipping_price,shipping_options,shipping_reserve_amount,requires_shipping,is_digital,stock_quantity,total_inventory,in_stock,track_inventory,affiliate_enabled,inventory_source,commission_rate,affiliate_commission_rate,commission_type,flat_commission_amount,affiliate_commission_type,affiliate_commission_value,affiliate_payout_amount,supplier_cost_amount,seller_markup_amount,influencer_allocation_amount,paypal_processing_allowance,seller_id,average_rating,review_count,created_at,is_active,is_promotable,status,lineage,source_platform,source,dropship_provider,cj_product_id,cj_pid,cj_spu,display_search_code,seller_ask,seller_amount,seller_ask_price,calculated_customer_price';
+      'id,title,description,price,currency,images,videos,category,category_id,shipping_cost,shipping_price,shipping_options,shipping_reserve_amount,requires_shipping,is_digital,pickup_mode,local_listing_city,local_listing_standalone,stock_quantity,total_inventory,in_stock,track_inventory,affiliate_enabled,inventory_source,commission_rate,affiliate_commission_rate,commission_type,flat_commission_amount,affiliate_commission_type,affiliate_commission_value,affiliate_payout_amount,supplier_cost_amount,seller_markup_amount,influencer_allocation_amount,paypal_processing_allowance,seller_id,average_rating,review_count,created_at,is_active,is_promotable,status,lineage,source_platform,source,dropship_provider,cj_product_id,cj_pid,cj_spu,display_search_code,seller_ask,seller_amount,seller_ask_price,calculated_customer_price';
 
     let sellerOwnedProducts: any[] = [];
     let curatedProducts: any[] = [];
@@ -395,7 +395,8 @@ const handler: Handler = async (event) => {
     const productCandidates = [
       ...sellerOwnedProducts,
       ...curatedProducts.filter((product: any) => sellerAliases.includes(String(product.seller_id)) || isPublicAffiliateProduct(product)),
-    ].filter((product: any) => isVisibleStorefrontProduct(product));
+    ].filter((product: any) => isVisibleStorefrontProduct(product) &&
+      !(product.local_listing_standalone === true && sellerAliases.includes(String(product.seller_id))));
     const otherSellerIds = Array.from(new Set(productCandidates
       .map((product: any) => String(product?.seller_id || '').trim())
       .filter((id: string) => Boolean(id) && !sellerAliases.includes(id))));

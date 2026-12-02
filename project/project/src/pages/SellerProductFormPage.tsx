@@ -1,16 +1,33 @@
 import React from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContextMultiRole';
+import { hasBusinessAccountAccess, getNormalizedAccountRoles } from '../utils/accountRoles';
 import ProductForm from '../components/ProductForm';
 
-const SellerProductFormPage: React.FC = () => {
+const SellerProductFormPage: React.FC<{ localListing?: boolean }> = ({ localListing = false }) => {
   const navigate = useNavigate();
+  const { user, loading, profile, userRoles } = useAuth();
   const [params] = useSearchParams();
   const restaurantPickup = import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true' &&
     params.get('offer') === 'restaurant-pickup';
 
   const serviceOffer = import.meta.env.VITE_BEEZIO_SERVICE_BOOKINGS === 'true' && params.get('offer') === 'service';
   const directDealOffer = params.get('offer') === 'direct-deal';
+  if (localListing) {
+    if (loading) return <p className="p-8" role="status">Loading account…</p>;
+    const roles = getNormalizedAccountRoles(userRoles, profile?.primary_role, profile?.role);
+    if (!user || (!hasBusinessAccountAccess(roles) && !roles.includes('admin'))) {
+      return <section className="mx-auto max-w-xl space-y-4 p-8">
+        <h1 className="text-2xl font-bold">Sell an item locally</h1>
+        <p>List an item for local pickup using Beezio’s seller and affiliate tools. No store setup is required.</p>
+        <div className="flex flex-wrap gap-4">
+          <Link className="bz-button bz-button-gold" to="/signup?intent=local">Create a local seller account</Link>
+          {!user && <Link className="bz-button" to="/auth/login?next=%2Fsell-local">Sign in</Link>}
+        </div>
+      </section>;
+    }
+  }
   return (
     <div className="min-h-screen bg-[#faf9f5] py-4 sm:py-6">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -22,7 +39,11 @@ const SellerProductFormPage: React.FC = () => {
           Back to products
         </button>
 
-        {restaurantPickup && (
+        {localListing && <div className="mb-4 rounded-xl border border-amber-300 bg-white p-4">
+          <h1 className="text-xl font-bold">Sell an item locally</h1>
+          <p className="mt-2 text-sm text-slate-700">Post a physical item for local pickup. Buyers pay through Beezio, and you arrange the pickup after payment.</p>
+        </div>}
+        {!localListing && restaurantPickup && (
           <div className="mb-4 rounded-xl border border-amber-300 bg-white p-4">
             <h1 className="text-xl font-bold">Add a restaurant special</h1>
             <p className="mt-2 text-sm text-slate-700">
@@ -31,20 +52,21 @@ const SellerProductFormPage: React.FC = () => {
             </p>
           </div>
         )}
-        {serviceOffer && <div className="mb-4 rounded-xl border border-amber-300 bg-white p-4">
+        {!localListing && serviceOffer && <div className="mb-4 rounded-xl border border-amber-300 bg-white p-4">
           <h1 className="text-xl font-bold">Add a service tier</h1>
           <p>Give the service a specific title and describe what’s included. After saving, add appointment times under Manage Services.</p>
         </div>}
-        {directDealOffer && <div className="mb-4 rounded-xl border border-amber-300 bg-white p-4">
+        {!localListing && directDealOffer && <div className="mb-4 rounded-xl border border-amber-300 bg-white p-4">
           <h1 className="text-xl font-bold">Create a Direct Deal</h1>
           <p>Set the seller ask for your deal, then review the customer price before publishing.</p>
         </div>}
         <ProductForm
-          directDealOffer={directDealOffer}
-          serviceOffer={serviceOffer}
-          key={serviceOffer ? 'service' : restaurantPickup ? 'restaurant-pickup' : directDealOffer ? 'direct-deal' : 'product'}
-          restaurantPickup={restaurantPickup}
-          onSuccess={() => navigate(serviceOffer ? '/business/services' : '/business?section=seller&tab=products')}
+          localListing={localListing}
+          directDealOffer={!localListing && directDealOffer}
+          serviceOffer={!localListing && serviceOffer}
+          key={localListing ? 'local' : serviceOffer ? 'service' : restaurantPickup ? 'restaurant-pickup' : directDealOffer ? 'direct-deal' : 'product'}
+          restaurantPickup={!localListing && restaurantPickup}
+          onSuccess={() => navigate(!localListing && serviceOffer ? '/business/services' : '/business?section=seller&tab=products')}
           onCancel={() => navigate('/business?tab=products')}
         />
       </div>

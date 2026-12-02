@@ -22,7 +22,7 @@ import {
 
 const SIGNUP_DRAFT_KEY = "beezio_signup_draft_v1";
 
-type SignupIntent = "sell" | "earn" | "ambassador";
+type SignupIntent = "sell" | "earn" | "ambassador" | "local";
 
 const legacySignupIntents = new Map<string, SignupIntent>([
   ["seller", "sell"],
@@ -91,6 +91,7 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
 
   const passwordStrength = getPasswordStrength(formData.password);
 
+  const isLocalSignup = intent === "local";
   const isInfluencerSignup = intent === "ambassador";
   const isAffiliateSignup = intent === "earn";
   const urlInfluencer = recruit.trim();
@@ -215,6 +216,7 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
   }, [acceptedTerms, formData, user]);
 
   useEffect(() => {
+    if (isLocalSignup) return;
     const candidate = resolveStoreName();
     if (!candidate) {
       setStoreSlugStatus("idle");
@@ -257,6 +259,7 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
     };
   }, [
     checkStoreAvailability,
+    isLocalSignup,
     formData.email,
     formData.storeName,
     resolveStoreName,
@@ -312,10 +315,10 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
       return;
     }
 
-    const resolvedStoreName = resolveStoreName();
+    const resolvedStoreName = isLocalSignup ? "" : resolveStoreName();
     const storeSlug = deriveStoreSlug(resolvedStoreName);
 
-    if (!resolvedStoreName || resolvedStoreName.trim().length < 2) {
+    if (!isLocalSignup && resolvedStoreName.trim().length < 2) {
       setError(
         "Please choose a business or store name (at least 2 characters).",
       );
@@ -342,18 +345,16 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
     }
 
     try {
-      if (!isValidStoreSlug(storeSlug)) {
-        setError(
-          "Your store URL is not valid. Please choose a different business name.",
-        );
-        setLoading(false);
-        return;
-      }
-      const conflict = await checkStoreAvailability(resolvedStoreName, storeSlug);
-      if (conflict) {
-        setError(conflict);
-        setLoading(false);
-        return;
+      if (!isLocalSignup) {
+        if (!isValidStoreSlug(storeSlug)) {
+          setError("Your store URL is not valid. Please choose a different business name.");
+          return;
+        }
+        const conflict = await checkStoreAvailability(resolvedStoreName, storeSlug);
+        if (conflict) {
+          setError(conflict);
+          return;
+        }
       }
 
       const referrerProfileId = await requireRecruitInviter(invite);
@@ -363,6 +364,7 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
         bundleBusinessRoles: true,
         storeName: resolvedStoreName,
         storeSlug,
+        localSeller: isLocalSignup,
         paypalEmail: paypalEmail.trim(),
         paypalConfirmed,
         referrerProfileId,
@@ -470,7 +472,9 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
             await new Promise((resolve) => setTimeout(resolve, 500));
 
             console.log("✅ Sign up complete! Navigating to dashboard...");
-            if (skipPayoutSetup) {
+            if (isLocalSignup) {
+              navigate("/sell-local");
+            } else if (skipPayoutSetup) {
               navigate("/onboarding");
             } else {
               navigate("/business");
@@ -663,13 +667,15 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
       </Link>
       <div className="bg-white rounded-2xl border border-slate-200 w-full max-w-2xl p-4 sm:p-6 md:p-8">
         <p className="bz-eyebrow mb-3 text-center">
-          {isInfluencerSignup ? "Beezio referral program signup" : isAffiliateSignup ? "Beezio affiliate signup" : "Beezio seller signup"}
+          {isLocalSignup ? "Beezio local seller signup" : isInfluencerSignup ? "Beezio referral program signup" : isAffiliateSignup ? "Beezio affiliate signup" : "Beezio seller signup"}
         </p>
         <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-gray-900 mb-2 text-center">
-          {isInfluencerSignup ? "Your referral link starts here." : isAffiliateSignup ? "Your free affiliate store starts here." : "Open your free store."}
+          {isLocalSignup ? "Start selling locally." : isInfluencerSignup ? "Your referral link starts here." : isAffiliateSignup ? "Your free affiliate store starts here." : "Open your free store."}
         </h1>
         <p className="mb-4 text-center text-sm text-gray-600">
-          {isInfluencerSignup
+          {isLocalSignup
+            ? "List your own items for local pickup and use the same account to promote eligible products as an affiliate. You can set up a store later."
+            : isInfluencerSignup
             ? "Create your free account, open Referral Tools in your Business Center, and share your personal referral link with sellers and affiliates. Earn when they make qualifying product sales. No products or store required to start. Your account also includes seller and affiliate tools."
             : isAffiliateSignup
               ? "Choose products already on Beezio, add them to your free store, and earn on qualifying sales. Sellers fulfill the orders. You can also list your own products anytime."
@@ -688,7 +694,7 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
           </Link>{" "}
           instead. Already registered?{" "}
           <Link
-            to="/auth/login?audience=business"
+            to={isLocalSignup ? "/auth/login?audience=business&next=%2Fsell-local" : "/auth/login?audience=business"}
             className="font-semibold text-slate-700 underline underline-offset-4"
           >
             Sign in
@@ -847,7 +853,7 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
             />
           </div>
 
-          <div>
+          {!isLocalSignup && <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               {isInfluencerSignup ? "Creator or business name (optional)" : "Business or store name (optional)"}
             </label>
@@ -893,7 +899,7 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
                 </p>
               </div>
             )}
-          </div>
+          </div>}
 
           <RecruitInviteNotice invite={invite} />
           <SignupAddressFields address={formData} onChange={handleChange} />
@@ -1082,7 +1088,7 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
               !acceptedTerms ||
               !acceptedIndependentContractor ||
               invite?.status === "checking" ||
-              storeSlugBlockingState
+              (!isLocalSignup && storeSlugBlockingState)
             }
             className="bz-button bz-button-gold w-full disabled:opacity-50 disabled:cursor-not-allowed"
           >
@@ -1095,7 +1101,7 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
           <p className="text-sm sm:text-base text-gray-600">
             Already have an account?{" "}
             <Link
-              to="/auth/login?audience=business"
+              to={isLocalSignup ? "/auth/login?audience=business&next=%2Fsell-local" : "/auth/login?audience=business"}
               className="font-semibold text-slate-900 underline underline-offset-4"
             >
               Sign in here
@@ -1116,7 +1122,7 @@ export default function SignUpPage({ defaultIntent }: { defaultIntent?: SignupIn
   }
 
   const requestedIntent = params.get("intent");
-  const intent = requestedIntent === "sell" || requestedIntent === "earn"
+  const intent = requestedIntent === "sell" || requestedIntent === "earn" || (requestedIntent === "local" && import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === "true")
     ? requestedIntent
     : legacySignupIntents.get(role || "") ?? defaultIntent;
 
