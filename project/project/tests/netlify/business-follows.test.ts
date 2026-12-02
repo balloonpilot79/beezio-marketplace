@@ -2,65 +2,51 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HandlerEvent } from '@netlify/functions';
 import { handler } from '../../netlify/functions/business-follows';
 
-const mocks = vi.hoisted(() => ({
-  authenticate: vi.fn(),
-  write: vi.fn(),
-  filter: vi.fn(),
-  from: vi.fn(),
-}));
-vi.mock('../../netlify/functions/_lib/auth', () => ({ requireAuthenticatedProfile: mocks.authenticate }));
-vi.mock('../../netlify/functions/_lib/supabase', () => ({ createSupabaseAdmin: () => ({ from: mocks.from }) }));
+const mocks = vi.hoisted(() => ({ authenticate: vi.fn(), rpc: vi.fn(), resolve: vi.fn() }));
+vi.mock('../../netlify/functions/_lib/auth', () => ({ getAuthedUser: mocks.authenticate }));
+vi.mock('../../netlify/functions/_lib/supabase', () => ({ createSupabaseAdmin: () => ({ rpc: mocks.rpc }) }));
+vi.mock('../../netlify/functions/public-store-resolve', () => ({ handler: mocks.resolve }));
 
-const event = (following: boolean): HandlerEvent => ({
-  httpMethod: 'POST',
-  headers: {},
-  queryStringParameters: { store: 'ice-cream-shop' },
-  body: JSON.stringify({ following, shopper_id: 'another-shopper' }),
+const business = 'f11212ab-e9be-489d-8323-011ab0cdffda';
+const event = (following: boolean, options: Partial<HandlerEvent> = {}): HandlerEvent => ({
+  httpMethod: 'POST', headers: { authorization: 'Bearer test' }, queryStringParameters: { store: 'ice-cream-shop' },
+  body: JSON.stringify({ following, shopper_id: 'another-shopper' }), ...options,
 } as HandlerEvent);
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.authenticate.mockResolvedValue({ userId: 'actual-shopper' });
-  const stores = {
-    store_settings: { seller_id: 'eligible-store', layout_config: {
-      business_directory: { enabled: true, category: 'Ice cream', city: 'Ottumwa', state: 'IA' },
-    } },
-    profiles: { id: 'eligible-store', role: 'seller' },
-  } as Record<string, unknown>;
-  mocks.from.mockImplementation(table => {
-    const query = {
-      select: () => query,
-      eq: (...filters: unknown[]) => {
-        if (table === 'business_follows') mocks.filter(...filters);
-        return query;
-      },
-      maybeSingle: async () => ({ data: stores[table] }),
-      upsert: mocks.write,
-      delete: () => query,
-    };
-    return query;
-  });
-  mocks.write.mockResolvedValue({ error: null });
+  mocks.authenticate.mockResolvedValue({ user: { id: 'actual-shopper' } });
+  mocks.resolve.mockResolvedValue({ statusCode: 200, body: JSON.stringify({ store_id: business }) });
+  mocks.rpc.mockResolvedValue({ error: null, data: null });
 });
 
-describe('business follows', () => {
-  it('ignores a client-supplied shopper ID and saves each follow only once', async () => {
-    const result = await handler(event(true), {} as never, vi.fn());
+describe('business and community follows', () => {
+  it.each([true, false])('only updates the authenticated shopper when following is %s', async following => {
+    const result = await handler(event(following), {} as never, vi.fn());
     expect(result?.statusCode).toBe(200);
-    expect(mocks.write).toHaveBeenCalledWith({ shopper_id: 'actual-shopper', seller_id: 'eligible-store' }, { ignoreDuplicates: true });
+    expect(mocks.rpc).toHaveBeenCalledWith('following_set_business', {
+      shopper: 'actual-shopper', seller: business, slug: 'ice-cream-shop', follow: following,
+    });
   });
 
-  it('scopes deletion to the authenticated shopper and the selected business', async () => {
-    const result = await handler(event(false), {} as never, vi.fn());
+  it('uses city and state without touching the shopper’s home location', async () => {
+    const result = await handler(event(true, { queryStringParameters: { action: 'target', city: ' Orlando ', state: 'fl' } }), {} as never, vi.fn());
     expect(result?.statusCode).toBe(200);
-    expect(mocks.filter).toHaveBeenCalledWith('shopper_id', 'actual-shopper');
-    expect(mocks.filter).toHaveBeenCalledWith('seller_id', 'eligible-store');
+    expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith('following_set_community', {
+      shopper: 'actual-shopper', community_city: 'Orlando', community_state: 'FL', follow: true,
+    });
   });
 
-  it('rejects anonymous requests before reading the database', async () => {
-    mocks.authenticate.mockRejectedValueOnce(Object.assign(new Error('Unauthorized'), { statusCode: 401 }));
-    const result = await handler(event(true), {} as never, vi.fn());
+  it('rejects anonymous requests before resolving a storefront', async () => {
+    const result = await handler(event(true, { headers: {} }), {} as never, vi.fn());
     expect(result?.statusCode).toBe(401);
-    expect(mocks.from).not.toHaveBeenCalled();
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(mocks.resolve).not.toHaveBeenCalled();
+  });
+
+  it('rejects a push endpoint outside the supported browser services', async () => {
+    const result = await handler(event(true, { queryStringParameters: { action: 'push' }, body: JSON.stringify({ endpoint: 'https://localhost/push' }) }), {} as never, vi.fn());
+    expect(result?.statusCode).toBe(400);
+    expect(mocks.rpc).not.toHaveBeenCalled();
   });
 });

@@ -238,7 +238,7 @@
               .then(function () {
                 if (!('serviceWorker' in navigator)) return;
                 return navigator.serviceWorker.getRegistrations().then(function (regs) {
-                  return Promise.all(regs.map(function (r) { return r.unregister(); }));
+                  return Promise.all(regs.filter(function (reg) { return ![reg.active, reg.waiting, reg.installing].some(function (worker) { return worker && worker.scriptURL.endsWith('/beezio-push.js'); }); }).map(function (r) { return r.unregister(); }));
                 });
               })
               .then(function () {
@@ -267,7 +267,7 @@
       (function () {
         var BOOTSTRAP_VERSION = '2026-05-22-cache-reset-1';
         // A fresh profile has no stale worker and can use the current document.
-        if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return;
+        if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller || navigator.serviceWorker.controller.scriptURL.endsWith('/beezio-push.js')) return;
 
         var STORAGE_KEY = 'beezio_bootstrap_version';
         var RELOAD_KEY = 'beezio_bootstrap_reload';
@@ -281,7 +281,7 @@
             .then(function () {
               if (!('serviceWorker' in navigator)) return;
               return navigator.serviceWorker.getRegistrations().then(function (regs) {
-                return Promise.all(regs.map(function (reg) { return reg.unregister(); }));
+                return Promise.all(regs.filter(function (reg) { return ![reg.active, reg.waiting, reg.installing].some(function (worker) { return worker && worker.scriptURL.endsWith('/beezio-push.js'); }); }).map(function (reg) { return reg.unregister(); }));
               });
             })
             .then(function () {

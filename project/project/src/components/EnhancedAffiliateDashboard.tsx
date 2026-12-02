@@ -1946,6 +1946,7 @@ const EnhancedAffiliateDashboard: React.FC<EnhancedAffiliateDashboardProps> = ({
         </div>
       )}
 
+      {activeTab === 'analytics' && <a className="mb-4 inline-block font-semibold underline" href="/business/audience">Audience and announcements</a>}
       {activeTab === 'analytics' && (
         <div className="space-y-6">
           <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">

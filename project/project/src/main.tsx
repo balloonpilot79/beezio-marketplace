@@ -14,7 +14,12 @@ if (typeof window !== 'undefined') {
 // Service workers are intentionally disabled for the rebuild unless explicitly enabled.
 if (typeof window !== 'undefined' && 'serviceWorker' in navigator && import.meta.env.VITE_ENABLE_SW !== 'true') {
   navigator.serviceWorker.getRegistrations().then((registrations) => {
-    registrations.forEach((registration) => registration.unregister().catch(() => {}));
+    registrations.forEach(registration => {
+      const workers = [registration.active, registration.waiting, registration.installing];
+      if (!workers.some(worker => worker?.scriptURL.endsWith('/beezio-push.js'))) {
+        void registration.unregister().catch(() => {});
+      }
+    });
   }).catch(() => {});
 }
 

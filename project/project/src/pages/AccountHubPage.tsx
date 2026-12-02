@@ -39,7 +39,7 @@ const AccountHubPage: React.FC = () => {
         </p>
 
         <AccountInviterCard />
-        <Link to="/account/newsletter" className="bz-text-link mt-4">Local newsletter settings</Link>
+        <Link to="/following" className="bz-text-link mt-4">My Feed and notifications</Link>
         <div className="mt-8 grid gap-5 lg:grid-cols-2">
           <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-700">

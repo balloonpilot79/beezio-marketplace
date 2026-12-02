@@ -14,10 +14,8 @@ type SupportedEmailType =
   | 'commission_earned'
   | 'product_sold'
   | 'new_affiliate_signup'
-  | 'weekly_report'
   | 'account_verification'
-  | 'support_ticket'
-  | 'marketing_update';
+  | 'support_ticket';
 
 type Body = {
   to?: string;
@@ -38,10 +36,8 @@ const allowedTypes = new Set<SupportedEmailType>([
   'commission_earned',
   'product_sold',
   'new_affiliate_signup',
-  'weekly_report',
   'account_verification',
   'support_ticket',
-  'marketing_update',
 ]);
 
 export const handler: Handler = async (event) => {

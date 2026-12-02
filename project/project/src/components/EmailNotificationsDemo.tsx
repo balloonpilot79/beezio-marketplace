@@ -88,7 +88,6 @@ const EmailNotificationsDemo: React.FC = () => {
       'user@example.com',
       'Custom Notification',
       '<h1>Custom Email</h1><p>This is a custom notification email.</p>',
-      'marketing_update',
       { customData: 'example' }
     );
     setResults(prev => ({ ...prev, custom: success }));

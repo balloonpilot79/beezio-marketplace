@@ -10,6 +10,7 @@ import { AffiliateProvider } from './contexts/AffiliateContext';
 import { GlobalProvider } from './contexts/GlobalContext';
 import Footer from './components/Footer';
 import { businessPath, legacyDashboardTarget, showBusinessNavigation } from './utils/businessNavigation';
+import FollowingActivityTracker from './components/FollowingActivityTracker';
 import GlobalHeaderBar from './components/GlobalHeaderBar';
 import ScrollToTop from './components/ScrollToTop';
 import CustomDomainHandler from './components/CustomDomainHandler';
@@ -97,6 +98,8 @@ const SellerProductFormPage = lazy(() => import('./pages/SellerProductFormPage')
 const ProfileCompletion = lazy(() => import('./components/ProfileCompletion'));
 const AffiliateGuide = lazy(() => import('./pages/AffiliateGuide'));
 const BusinessLaunchAdminPage = lazy(() => import('./pages/BusinessLaunchAdminPage'));
+const FollowingDashboardPage = lazy(() => import('./pages/FollowingDashboardPage'));
+const BusinessAnnouncementPage = lazy(() => import('./pages/BusinessAnnouncementPage'));
 const FollowedBusinessesPage = lazy(() => import('./pages/FollowedBusinessesPage'));
 const LocalNewsletterPage = lazy(() => import('./pages/LocalNewsletterPage'));
 const BusinessActivityPage = lazy(() => import('./pages/BusinessActivityPage'));
@@ -441,6 +444,7 @@ const AppWorking: React.FC = () => {
       'deals',
       'events',
       'following',
+      'business-updates',
       'newsletter',
       'about',
       'search',
@@ -772,6 +776,7 @@ const AppWorking: React.FC = () => {
               <ScrollToTop />
               <CustomDomainHandler>
               <SignupWelcomeGuide />
+              <FollowingActivityTracker />
               <StorefrontChromeGate>
                 <Suspense fallback={<RouteFallback />}>
                   <Routes>
@@ -803,6 +808,9 @@ const AppWorking: React.FC = () => {
                     <Route path="/deals" element={<DirectDealsPage />} />
                     <Route path="/deals/:id" element={<BusinessActivityPage kind="deals" />} />
                     <Route path="/following" element={<FollowedBusinessesPage />} />
+                    <Route path="/business/audience" element={<BusinessRoute><FollowingDashboardPage /></BusinessRoute>} />
+                    <Route path="/admin/audience" element={<AdminRoute><FollowingDashboardPage admin /></AdminRoute>} />
+                    <Route path="/business-updates/:id" element={<BusinessAnnouncementPage />} />
                     <Route path="/about" element={<AboutPage />} />
                     <Route path="/ambassadors" element={<LegacyReferralRedirect />} />
                     <Route path="/earn-by-referring" element={<AmbassadorPage sideIncome />} />

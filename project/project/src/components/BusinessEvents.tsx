@@ -1,3 +1,4 @@
+import FollowBusinessButton from './FollowBusinessButton';
 import BusinessListStatus from './BusinessListStatus';
 import '../styles/business-events.css';
 import { useOwnedBusinessList } from '../hooks/useOwnedBusinessList';
@@ -48,8 +49,9 @@ export function EventDiscovery({ location, stores, coordinates, full = false, co
         <nav className="flex flex-wrap gap-4" aria-label="Event categories">
           <Link className="bz-text-link" aria-current={!communityOnly ? 'page' : undefined} to={eventsLink(false)}>All events</Link>
           <Link className="bz-text-link" aria-current={communityOnly ? 'page' : undefined} to={eventsLink(true)}>Community Events</Link>
-          <Link className="bz-text-link" to={location?.zip ? '/newsletter?zip=' + location.zip : '/newsletter'}>Get local events by email</Link>
+
         </nav>
+        {location?.city && <FollowBusinessButton city={location.city} state={location.state} />}
         {location && <div className="flex flex-wrap items-center gap-2 text-sm">
           <span>{[location.city, location.state].filter(Boolean).join(', ')}</span>
           <button type="button" className="min-h-11 rounded border px-3 aria-pressed:bg-amber-100" onClick={() => setStatewide(false)} aria-pressed={!statewide}>Nearby first</button>
