@@ -65,7 +65,7 @@ beforeAll(async () => {
     insert into auth.users values ('${seller}',now()),('${other}',now()),('${admin}',now());
     insert into public.user_roles values ('${seller}','seller',true),('${other}','seller',true),('${admin}','admin',true);
   `);
-  await db.exec(await readFile(new URL('../supabase/migrations/20261202160000_classified_listings.sql', import.meta.url), 'utf8'));
+  await db.exec(await readFile(new URL('../supabase/migrations/20261202153549_classified_listings.sql', import.meta.url), 'utf8'));
 }, 20000);
 afterAll(async () => db.close());
 
