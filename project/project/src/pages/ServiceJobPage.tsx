@@ -184,6 +184,7 @@ export default function ServiceJobPage() {
           {data.buyer && booking.status === 'completed' && <Link className="inline-block font-semibold underline"
             to={'/product/' + booking.product_id}>Book another visit</Link>}
           {booking.issue && <p className="font-medium text-amber-950">{booking.issue}</p>}
+          {booking.status === 'review' && <p className="text-sm">Payout is on hold while Beezio reviews this job.</p>}
         </div>
 
         <section className="space-y-3 rounded-xl border p-4">
@@ -215,11 +216,19 @@ export default function ServiceJobPage() {
                 I completed the work at {addressText(booking.service_address)}.
               </label>
               <button className={button} disabled={busy || !addressConfirmed || booking.completion_draft.length < 2}
-                onClick={() => void perform({ action: 'submit_proof', addressConfirmed }, 'Completion photos sent for customer confirmation.')}>Submit completion photos</button>
+                onClick={() => void perform({ action: 'submit_proof', addressConfirmed }, 'Completion photos sent for customer confirmation.')}>Confirm job complete and send photos</button>
             </>}
           </div>}
-          {data.buyer && booking.status === 'awaiting_customer' && <button className={button} disabled={busy}
-            onClick={() => void perform({ action: 'confirm' }, 'Work confirmed. Thank you.')}>Confirm work complete</button>}
+          {data.buyer && booking.status === 'awaiting_customer' && <div className="space-y-2 border-t pt-3">
+            <h3 className="font-semibold">Was the job completed?</h3>
+            <p className="text-sm">Review the photos and confirm you’re satisfied, or ask Beezio to review the job.</p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={button} disabled={busy}
+                onClick={() => void perform({ action: 'confirm' }, 'You confirmed that the job was completed to your satisfaction.')}>I’m satisfied</button>
+              <button type="button" className="min-h-11 rounded-lg border border-slate-300 px-4 font-semibold disabled:opacity-50" disabled={busy}
+                onClick={() => void perform({ action: 'report', issue: 'Job was never completed' }, 'Job sent for review. Payout is on hold.')}>Job was never completed</button>
+            </div>
+          </div>}
         </section>
 
         {booking.change_proposal && <section className="space-y-2 rounded-xl border p-4">

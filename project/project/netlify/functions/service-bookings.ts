@@ -224,7 +224,7 @@ export const handler: Handler = async event => {
         details.address = address;
       }
     } else if (action === 'report') {
-      if (!['No-show','Incomplete work','Wrong address','Other issue'].includes(body.issue)) return reply(400, { error: 'Select a service issue.' });
+      if (!['No-show','Job was never completed','Incomplete work','Wrong address','Other issue'].includes(body.issue)) return reply(400, { error: 'Select a service issue.' });
       details = { issue: body.issue, notes: typeof body.notes === 'string' ? body.notes.trim().slice(0, 800) : '' };
     }
     const { data: changed, error: actionError } = await db.rpc('service_booking_action', {

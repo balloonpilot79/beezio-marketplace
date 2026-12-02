@@ -123,6 +123,25 @@ it('requires separate completion photos, the service address, and buyer confirma
   expect((await db.query('select count(*)::integer as total from owner_alert_outbox')).rows).toEqual([{ total: 1 }]);
 });
 
+it('holds funds and notifies staff when the customer rejects the provider’s completion', async () => {
+  await capture();
+  const rejected = { issue: 'Job was never completed' };
+  expect(await action(buyer, 'report', rejected)).toBe(false);
+  expect(await action(seller, 'before', proof('before'))).toBe(true);
+  expect(await action(seller, 'completion_photo', proof('after'))).toBe(true);
+  expect(await action(seller, 'completion_photo', proof('another angle'))).toBe(true);
+  expect(await action(seller, 'submit_proof', { addressConfirmed: true })).toBe(true);
+  expect(await action(seller, 'report', rejected)).toBe(false);
+  expect(await action(buyer, 'report', rejected)).toBe(true);
+  expect(await action(buyer, 'confirm')).toBe(false);
+  expect((await db.query('select status, issue, completed_at from service_bookings')).rows)
+    .toEqual([{ status: 'review', issue: 'Job was never completed', completed_at: null }]);
+  expect((await db.query("select extract(year from hold_until)::integer as year from order_money_ledger")).rows)
+    .toEqual([{ year: 9999 }]);
+  expect((await db.query('select count(*)::integer as total from owner_alert_outbox')).rows)
+    .toEqual([{ total: 1 }]);
+});
+
 it('requires buyer acceptance for an address change and sends mismatched photo locations to staff review', async () => {
   await capture();
   const changed = { ...address, line1: '2 Test Ave' };

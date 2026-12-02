@@ -118,11 +118,13 @@ begin
       history = history || jsonb_build_array(jsonb_build_object('event','provider_confirmed_address',
         'actor',p_actor,'at',clock_timestamp())) where order_id = p_order_id;
   elsif p_action = 'confirm' and b.buyer_user_id = p_actor and b.status = 'awaiting_customer'
-    and b.before_photo is not null and b.after_photo is not null then
+    and b.before_photo is not null and b.after_photo is not null
+    and b.address_verification is distinct from 'pending' then
     update public.service_bookings set status = 'completed', completed_at = clock_timestamp() where order_id = p_order_id;
   elsif p_action = 'report' and b.buyer_user_id = p_actor
     and b.status in ('scheduled','awaiting_customer','review','completed')
-    and (p_details->>'issue' <> 'No-show' or clock_timestamp() >= v_end) then
+    and (p_details->>'issue' <> 'No-show' or clock_timestamp() >= v_end)
+    and (p_details->>'issue' <> 'Job was never completed' or b.status = 'awaiting_customer') then
     update public.service_bookings set status = 'review', issue = concat_ws(': ', p_details->>'issue', nullif(p_details->>'notes','')) where order_id = p_order_id;
   elsif p_action = 'staff_resume' and b.status = 'review' then
     if (b.address_verification = 'pending' or b.issue = 'Photo location requires staff review')
