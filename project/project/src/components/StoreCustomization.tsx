@@ -30,6 +30,7 @@ import { getThemeStyles, normalizeThemeName } from '../utils/themes';
 import { normalizeStoreSlug } from '../utils/normalizeStoreSlug';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 
+import { directoryCategories } from '../../shared/classifiedListings';
 import { readBusinessDirectoryListing, type BusinessDirectoryListing } from '../../shared/businessDirectoryListing';
 
 interface StoreSettings {
@@ -852,8 +853,11 @@ const StoreCustomization: React.FC<{ userId: string; role: 'seller' | 'affiliate
                     {directoryListing.enabled && (
                       <div className="grid gap-3 sm:grid-cols-2">
                         <label>Category
-                          <input className="block w-full rounded border p-2" value={directoryListing.category} maxLength={60}
+                          <input className="block w-full rounded border p-2" value={directoryListing.category} maxLength={60} list="directory-category-suggestions"
                             placeholder="Restaurant or lawn care" onChange={event => updateDirectoryListing({ category: event.target.value })} />
+                          <datalist id="directory-category-suggestions">
+                            {directoryCategories.map(category => <option key={category} value={category} />)}
+                          </datalist>
                         </label>
                         <label>City served
                           <input className="block w-full rounded border p-2" value={directoryListing.city} maxLength={80}

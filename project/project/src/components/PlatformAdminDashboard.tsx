@@ -2729,6 +2729,9 @@ export default function PlatformAdminDashboard() {
               <section className="bg-white rounded-lg shadow-sm p-6">
                 <h3 className="text-lg font-semibold text-gray-900 mb-4">Admin Tools</h3>
                 <div className="flex flex-wrap gap-3">
+                  <Link to="/admin/classifieds" className="inline-flex items-center px-5 py-2 rounded-lg bg-gray-900 text-amber-200 font-semibold">
+                    Real Estate and Vehicle Advertising
+                  </Link>
                   <Link
                     to="/admin/products"
                     className="inline-flex items-center px-5 py-2 rounded-lg bg-gray-900 text-amber-200 font-semibold hover:bg-black transition-colors"

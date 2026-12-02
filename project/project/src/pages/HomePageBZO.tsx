@@ -19,6 +19,7 @@ import { useShoppingArea, saveShoppingArea } from "../hooks/useShoppingArea";
 import HomeLocalOffers, { HomeLocalFulfillment, useLocalFulfillment } from "../components/HomeLocalOffers";
 import { useAuth } from "../contexts/AuthContextMultiRole";
 import { getDeviceShoppingArea, loadApproximateShoppingArea, resolveShoppingArea } from "../utils/homeShoppingArea";
+import { HomeClassifiedListings } from '../components/ClassifiedListings';
 import { EventDiscovery } from "../components/BusinessEvents";
 import { LocalPromotions, useFeaturedBusinesses } from '../components/BusinessPromotions';
 import { useDirectoryCoordinates } from "../hooks/useDirectoryCoordinates";
@@ -281,6 +282,7 @@ export default function HomePageBZO() {
         </section>
         <HomeLocalOffers location={location} stores={stores} coordinates={coordinates} fulfillment={fulfillment} />
         <EventDiscovery location={location} stores={stores} coordinates={coordinates} />
+        <HomeClassifiedListings location={location} coordinates={coordinates} />
         <LocalPromotions featured={featuredBusinesses} />
         <section className="hm-shop" aria-label="Shop local sellers">
           <div className="hm-section-heading">
