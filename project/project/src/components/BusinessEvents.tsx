@@ -1,4 +1,5 @@
 import BusinessListStatus from './BusinessListStatus';
+import '../styles/business-events.css';
 import { useOwnedBusinessList } from '../hooks/useOwnedBusinessList';
 import ConfirmBusinessDeletion from './ConfirmBusinessDeletion';
 import { useState, type FormEvent } from 'react';

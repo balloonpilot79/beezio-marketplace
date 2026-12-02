@@ -1012,21 +1012,3 @@
   background: #fff;
   font-weight: 600;
 }
-
-@media (max-width: 639px) {
-  .hm-events-section { margin: 12px 0 16px; }
-  .hm-events-section > .hm-section-heading {
-    flex-direction: row;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 6px;
-  }
-  .hm-events-section > .hm-section-heading h2 {
-    margin: 0;
-    font-size: 20px;
-  }
-  .hm-events-section > p {
-    margin: 0;
-    font-size: 14px;
-  }
-}
