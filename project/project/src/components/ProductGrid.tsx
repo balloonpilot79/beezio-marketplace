@@ -2,7 +2,7 @@ import { isPublicStoreProduct } from '../../shared/publicProductVisibility';
 ﻿import React, { useMemo, useState, useEffect } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { TrendingUp, ShoppingBag, Store } from 'lucide-react';
+import { ChevronRight, TrendingUp, ShoppingBag, Store } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import AffiliateLink from './AffiliateLink';
 import { useAuth } from '../contexts/AuthContextMultiRole';
@@ -127,10 +127,10 @@ const ProductGrid: React.FC<ProductGridProps> = ({
 
   // Grid layout configurations
   const gridClasses = {
-    compact: 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3',
-    standard: 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6',
-    comfortable: 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8',
-    large: 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-10'
+    compact: `grid sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 ${isStorefrontCtas ? 'grid-cols-1 gap-2 sm:gap-3' : 'grid-cols-2 gap-3'}`,
+    standard: `grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 ${isStorefrontCtas ? 'gap-2 sm:gap-6' : 'gap-6'}`,
+    comfortable: `grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 ${isStorefrontCtas ? 'gap-2 sm:gap-8' : 'gap-8'}`,
+    large: `grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 ${isStorefrontCtas ? 'gap-2 sm:gap-10' : 'gap-10'}`,
   };
 
   const cardSizeClasses = {
@@ -365,6 +365,7 @@ const ProductGrid: React.FC<ProductGridProps> = ({
             affiliateRate,
             affiliateType,
           });
+          const priceLabel = formatStorefrontPrice(payouts.salePrice);
           const commissionDisplayLabel = affiliateType === 'flat'
             ? `Affiliate earns $${Number(commissionConfig.value || 0).toFixed(2)} per completed sale.`
             : `${Number(commissionConfig.value || 0)}% affiliate commission`;
@@ -493,7 +494,7 @@ const ProductGrid: React.FC<ProductGridProps> = ({
             data-testid={`product-card-${normalizedProduct.id}`}
             className={`group overflow-hidden transition-all duration-300 ${cardSizeClasses[gridLayout]} ${
               storefrontCard
-                ? 'rounded-[28px] border bg-white shadow-[0_20px_60px_rgba(15,23,42,0.08)] hover:-translate-y-1 hover:shadow-[0_28px_80px_rgba(15,23,42,0.14)]'
+                ? 'rounded-xl border bg-white sm:rounded-[28px] sm:shadow-[0_20px_60px_rgba(15,23,42,0.08)] sm:hover:-translate-y-1 sm:hover:shadow-[0_28px_80px_rgba(15,23,42,0.14)]'
                 : 'bg-white rounded-lg shadow-lg hover:shadow-xl border-2'
             }`}
             style={{ 
@@ -504,16 +505,21 @@ const ProductGrid: React.FC<ProductGridProps> = ({
             onMouseLeave={(e) => e.currentTarget.style.borderColor = colorScheme?.secondary || '#e5e7eb'}
             onClick={handleCardClick}
           >
-            <Link to={productPathWithAttribution} className="block" onClick={(e) => e.stopPropagation()}>
-              <div className={`${storefrontCard ? 'aspect-[4/5]' : 'aspect-square'} relative overflow-hidden`}>
+            <Link to={productPathWithAttribution}
+              state={storefrontCard ? backState : undefined}
+              aria-label={storefrontCard ? `${normalizedProduct.title}, ${priceLabel}${isUnavailable ? ', out of stock' : ''}` : undefined}
+              className={storefrontCard ? 'flex items-center gap-3 p-2.5 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-600 sm:block sm:p-0' : 'block'}
+              onClick={(e) => e.stopPropagation()}>
+              <div className={`relative overflow-hidden ${storefrontCard ? 'h-14 w-14 shrink-0 rounded-md bg-slate-50 sm:aspect-[4/5] sm:h-auto sm:w-full sm:rounded-none' : 'aspect-square'}`}>
                 <img
                   src={heroImage}
-                  alt={normalizedProduct.title}
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  alt={storefrontCard ? '' : normalizedProduct.title}
+                  loading={storefrontCard ? 'lazy' : undefined}
+                  className={`h-full w-full transition-transform duration-500 group-hover:scale-105 ${storefrontCard ? 'object-contain sm:object-cover' : 'object-cover'}`}
                 />
-                {storefrontCard && <div className="absolute inset-0 bg-gradient-to-t from-slate-950/18 via-transparent to-transparent" />}
+                {storefrontCard && <div className="absolute inset-0 hidden bg-gradient-to-t from-slate-950/18 via-transparent to-transparent sm:block" />}
                 {isUnavailable && (
-                  <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                  <div className={`absolute inset-0 items-center justify-center bg-black/40 ${storefrontCard ? 'hidden sm:flex' : 'flex'}`}>
                     <span className="bg-red-600 text-white text-xs font-semibold px-3 py-1 rounded-full">
                       Out of stock
                     </span>
@@ -521,7 +527,7 @@ const ProductGrid: React.FC<ProductGridProps> = ({
                 )}
                 
                 {/* Affiliate Status Badge - Top Left */}
-                <div className="absolute top-2 left-2 flex flex-col gap-1">
+                <div className={`absolute left-2 top-2 flex-col gap-1 ${storefrontCard ? 'hidden sm:flex' : 'flex'}`}>
                   {/* Featured Badge */}
                   {(normalizedProduct as any).is_featured && (
                     <span className="rounded-full bg-white/90 px-3 py-1 text-[11px] font-semibold text-slate-900 shadow-md backdrop-blur">
@@ -569,9 +575,24 @@ const ProductGrid: React.FC<ProductGridProps> = ({
                   </div>
                 )}
               </div>
+              {storefrontCard && (
+                <>
+                  <div className="min-w-0 flex-1 space-y-1 sm:hidden">
+                    <span className="line-clamp-2 break-words text-sm font-semibold leading-tight text-slate-900">{normalizedProduct.title}</span>
+                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                      <span className="text-sm font-bold text-slate-900">{priceLabel}</span>
+                      {normalizedProduct.is_subscription && normalizedProduct.subscription_interval && (
+                        <span className="text-xs text-slate-600">{normalizedProduct.subscription_interval === 'weekly' ? 'per week' : 'per month'}</span>
+                      )}
+                      {isUnavailable && <span className="text-xs text-slate-600">Out of stock</span>}
+                    </div>
+                  </div>
+                  <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-500 sm:hidden" />
+                </>
+              )}
             </Link>
 
-            <div className={storefrontCard ? 'p-5' : 'p-4'}>
+            <div className={storefrontCard ? 'hidden p-5 sm:block' : 'p-4'}>
               {storefrontCard && (
                 <div className="mb-3 flex items-center justify-between gap-3">
                   <div className="text-[0.68rem] font-semibold uppercase tracking-[0.22em]" style={{ color: accentColor }}>
@@ -610,7 +631,7 @@ const ProductGrid: React.FC<ProductGridProps> = ({
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center space-x-2">
                   <div className="flex items-center space-x-2">
-                    <span className={`${storefrontCard ? 'text-2xl' : 'text-lg'} font-bold text-gray-900`}>{formatStorefrontPrice(payouts.salePrice)}</span>
+                    <span className={`${storefrontCard ? 'text-2xl' : 'text-lg'} font-bold text-gray-900`}>{priceLabel}</span>
                   </div>
 
                   {normalizedProduct.is_subscription && normalizedProduct.subscription_interval && (
