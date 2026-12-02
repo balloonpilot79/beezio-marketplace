@@ -38,6 +38,7 @@ beforeAll(async () => {
   await db.exec(readFileSync('supabase/migrations/20261130191000_customer_service_rescheduling.sql', 'utf8'));
   const removalGuard = readdirSync('supabase/migrations').find(file => file.endsWith('_guard_archived_service_review.sql'))!;
   await db.exec(readFileSync('supabase/migrations/' + removalGuard, 'utf8'));
+  await db.exec(readFileSync('supabase/migrations/20261202190000_service_order_photo_proof.sql', 'utf8'));
 });
 afterAll(async () => { await db?.close(); });
 beforeEach(async () => {
@@ -73,7 +74,7 @@ async function capture() {
     insert into order_money_ledger values ('${firstOrder}',now(),8);
   `);
 }
-const proof = (path: string) => ({ path, position: address.position });
+const proof = (path: string) => ({ path, digest: path, position: address.position });
 
 it('uses integer cents for both commission funding methods and rejects invalid deductions', () => {
   expect(servicePricing(6500, 800, 'buyer_price')).toEqual({ sellerCents: 6500, commissionCents: 800, subtotalCents: 7300 });
@@ -92,14 +93,22 @@ it('rejects unapproved offers and holds overlapping time without allowing captur
   expect(await reserve(secondOrder, overlap)).toBe(true);
 });
 
-it('requires both photos and buyer confirmation, starts the hold at completion, and freezes it on a report', async () => {
+it('requires separate completion photos, the service address, and buyer confirmation, starts the hold at completion, and freezes it on a report', async () => {
   await capture();
   expect(await action(stranger, 'before', proof('stranger'))).toBe(false);
-  expect(await action(seller, 'after', proof('after'))).toBe(false);
+  expect(await action(seller, 'completion_photo', proof('after'))).toBe(false);
+  expect(await action(seller, 'scope_photo', proof('scope'))).toBe(false);
+  expect(await action(buyer, 'scope_photo', proof('front yard'))).toBe(true);
+  expect(await action(buyer, 'scope_photo', proof('sidewalk'))).toBe(true);
   expect(await action(buyer, 'confirm')).toBe(false);
   expect(await action(seller, 'before', proof('before'))).toBe(true);
   expect(await action(seller, 'before', proof('overwrite'))).toBe(false);
-  expect(await action(seller, 'after', proof('after'))).toBe(true);
+  expect(await action(seller, 'completion_photo', proof('after'))).toBe(true);
+  expect(await action(seller, 'submit_proof', { addressConfirmed: true })).toBe(false);
+  expect(await action(seller, 'completion_photo', { ...proof('after'), path: 'copy' })).toBe(false);
+  expect(await action(seller, 'completion_photo', proof('another angle'))).toBe(true);
+  expect(await action(seller, 'submit_proof')).toBe(false);
+  expect(await action(seller, 'submit_proof', { addressConfirmed: true })).toBe(true);
   expect(await action(seller, 'confirm')).toBe(false);
   expect(await action(buyer, 'confirm')).toBe(true);
   const holds = await db.query(`
@@ -122,13 +131,32 @@ it('requires buyer acceptance for an address change and sends mismatched photo l
   expect(await action(buyer, 'accept_change')).toBe(true);
   expect((await db.query("select service_address->>'line1' as address from service_bookings")).rows).toEqual([{ address: '2 Test Ave' }]);
   expect(await action(seller, 'before', { path: 'before', position: { lat: 42, lng: -91, accuracy: 5 } })).toBe(true);
-  expect(await action(seller, 'after', proof('after'))).toBe(true);
+  expect(await action(seller, 'completion_photo', proof('after'))).toBe(true);
+  expect(await action(seller, 'submit_proof', { addressConfirmed: true })).toBe(false);
+  expect(await action(seller, 'completion_photo', { ...proof('after'), path: 'copy' })).toBe(false);
+  expect(await action(seller, 'completion_photo', proof('another angle'))).toBe(true);
+  expect(await action(seller, 'submit_proof')).toBe(false);
+  expect(await action(seller, 'submit_proof', { addressConfirmed: true })).toBe(true);
   expect(await action(buyer, 'confirm')).toBe(false);
   expect((await db.query('select status from service_bookings')).rows).toEqual([{ status: 'review' }]);
-  expect(await action(staff, 'staff_resume')).toBe(true);
+  expect(await action(staff, 'staff_resume')).toBe(false);
+  expect(await action(staff, 'staff_resume', { addressVerified: true })).toBe(true);
   expect(await action(buyer, 'confirm')).toBe(true);
 });
 
+it('requires staff address verification when GPS evidence is unavailable', async () => {
+  await capture();
+  expect(await action(seller, 'before', { path: 'before', digest: 'before' })).toBe(true);
+  expect(await action(seller, 'completion_photo', proof('after'))).toBe(true);
+  expect(await action(seller, 'completion_photo', proof('another angle'))).toBe(true);
+  expect(await action(seller, 'submit_proof', { addressConfirmed: true })).toBe(true);
+  expect(await action(buyer, 'report', { issue: 'Incomplete work' })).toBe(true);
+  expect(await action(staff, 'staff_resume')).toBe(false);
+  expect(await action(buyer, 'confirm')).toBe(false);
+  expect(await action(staff, 'staff_resume', { addressVerified: true })).toBe(true);
+  expect(await action(buyer, 'confirm')).toBe(true);
+  expect((await db.query('select address_verification from service_bookings')).rows).toEqual([{ address_verification: 'staff' }]);
+});
 
 it('lets the buyer request a different date and requires the provider to approve it', async () => {
   await capture();
