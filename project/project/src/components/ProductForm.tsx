@@ -2523,9 +2523,9 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
                 <label className="flex items-center gap-3 text-sm font-semibold">
                   <input type="checkbox" checked={formData.affiliate_enabled}
                     onChange={event => setFormData(prev => ({ ...prev, affiliate_enabled: event.target.checked }))} />
-                  Offer affiliate commission
+                  Let affiliates promote this listing
                 </label>
-                <p className="text-sm text-gray-600">Set a payout and save. Once the listing is active and available, it appears automatically in Find affiliate offers. Affiliates can then promote it with a tracked link.</p>
+                <p className="text-sm text-gray-600">Set what an affiliate earns for a qualifying {isService ? 'completed booking' : 'sale'}. Once this listing is available, affiliates can find it and share their own tracked links. Turn this off to sell directly without an affiliate commission.</p>
                 {(!formData.affiliate_enabled || pricingSeed.affiliateAmount <= 0) && !isLocalListing && !isRestaurantSpecial && !isService && (
                   <>
                     <label className="flex items-center gap-3 text-sm font-semibold">
@@ -2719,12 +2719,12 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
                 <textarea className="rounded-lg border p-2" required maxLength={3000} value={serviceTerms}
                   onChange={event => setServiceTerms(event.target.value)} />
               </label>
-              <label className="grid gap-1">Who funds the affiliate commission?
+              {formData.affiliate_enabled && <label className="grid gap-1">Who funds the affiliate commission?
                 <select className="rounded-lg border p-2" value={serviceFunding} onChange={event => setServiceFunding(event.target.value as ServiceFunding)}>
                   <option value="buyer_price">Add commission to buyer price</option>
                   <option value="seller_payout">Deduct commission from my payout</option>
                 </select>
-              </label>
+              </label>}
               {serviceQuote ? <label className="flex gap-2 font-semibold">
                 <input type="checkbox" checked={confirmedServicePrice === servicePriceKey}
                   onChange={event => setConfirmedServicePrice(event.target.checked ? servicePriceKey : '')} />

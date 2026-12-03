@@ -29,6 +29,7 @@ export async function loadPayoutCreditRows(db: any, orderIds: string[]) {
     net_amount: number;
     status: string;
     payout_batch_id: string | null;
+    hold_until: string | null;
   }> = [];
   const pageSize = 500;
   const orderChunkSize = 100;
@@ -36,7 +37,7 @@ export async function loadPayoutCreditRows(db: any, orderIds: string[]) {
     const ids = orderIds.slice(start, start + orderChunkSize);
     for (let offset = 0; ; offset += pageSize) {
       const { data, error } = await db.from('order_money_ledger')
-        .select('id, order_id, payee_type, payee_id, net_amount, status, payout_batch_id')
+        .select('id, order_id, payee_type, payee_id, net_amount, status, payout_batch_id, hold_until')
         .in('order_id', ids)
         .in('payee_type', ['seller', 'affiliate', 'influencer'])
         .order('id')

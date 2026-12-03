@@ -1,3 +1,4 @@
+import { PAYOUT_TIMEZONE } from "../../../shared/payoutCalendar";
 import {
   groupOrderPayeeCredits,
   loadPayoutCreditRows,
@@ -10,6 +11,8 @@ import {
   getTimeZoneDateString,
   resolveRequestedPayoutDate,
 } from "./payoutSchedule";
+export type PayoutKind = "scheduled" | "service_provider";
+
 type Entry = {
   ledgerId: string;
   orderId: string;
@@ -23,10 +26,11 @@ const check = (error: any) => {
 };
 export async function prepareNormalPayoutBatch(
   db: any,
-  options: { dryRun?: boolean; payoutDate?: string } = {},
+  options: { dryRun?: boolean; payoutDate?: string; kind?: PayoutKind } = {},
 ) {
-  const { payoutDate } = resolveRequestedPayoutDate(options.payoutDate),
-    today = getTimeZoneDateString(new Date());
+  const kind = options.kind ?? "scheduled";
+  const now = new Date(), today = getTimeZoneDateString(now, PAYOUT_TIMEZONE);
+  const payoutDate = kind === "service_provider" ? today : resolveRequestedPayoutDate(options.payoutDate, now, PAYOUT_TIMEZONE).payoutDate;
   if (!options.dryRun && payoutDate !== today)
     throw new Error(
       "Live payouts can only be prepared on their scheduled payday.",
@@ -44,14 +48,15 @@ export async function prepareNormalPayoutBatch(
         "status",
         options.dryRun ? ["PENDING_HOLD", "READY_TO_PAY"] : ["READY_TO_PAY"],
       )
-      .lte("hold_release_at", new Date().toISOString())
+      .lte("hold_release_at", now.toISOString())
       .order("id")
       .range(offset, offset + 499);
     check(error);
     rows.push(...(data || []));
     if (!data || data.length < 500) break;
   }
-  const eligible = await getEligibleLedgerIds(db, rows),
+  const serviceOrders = new Set<string>();
+  const eligible = await getEligibleLedgerIds(db, rows, now.getTime(), serviceOrders),
     byOrder = new Map(
       rows.filter((r) => eligible.has(r.id)).map((r) => [r.order_id, r.id]),
     );
@@ -62,6 +67,8 @@ export async function prepareNormalPayoutBatch(
         (r) =>
           ["ready", ...(options.dryRun ? ["held"] : [])].includes(r.status) &&
           !r.payout_batch_id &&
+          Boolean(r.hold_until && Date.parse(r.hold_until) <= now.getTime()) &&
+          (kind === "service_provider") === (r.payee_type === "seller" && serviceOrders.has(r.order_id)) &&
           Number(r.net_amount) > 0,
       )
       .map((r) => ({
@@ -147,6 +154,7 @@ export async function prepareNormalPayoutBatch(
       recipient_count: keys.length,
       item_count: selected.length,
       payout_date: payoutDate,
+      payout_kind: kind,
     });
   check(be);
   const { error: ie } = await db

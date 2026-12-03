@@ -3,18 +3,18 @@ import React from 'react';
 import LegalPageLayout from './LegalPageLayout';
 
 const PayoutPolicy: React.FC = () => (
-  <LegalPageLayout title="Payout Policy" updated="October 12, 2026">
+  <LegalPageLayout title="Payout Policy" updated="December 3, 2026">
     <section>
       <p>
-        Seller, affiliate, and influencer earnings are held for 14 days from the date the order payment is
-        completed. The hold starts at payment, not delivery. Early payout cannot bypass this hold, including
-        for administrative accounts.
+        Standard orders have a 14-day hold from completed payment. Booked services become eligible under a separate schedule after
+        the provider submits completion photos and the customer confirms satisfaction.
       </p>
     </section>
     <section>
       <h2 className="text-xl font-semibold text-gray-900">Payout Schedule and Eligibility</h2>
       <ul className="list-disc list-inside space-y-2">
-        <li>Eligible payouts are processed on the 15th and the last calendar day of each month.</li>
+        <li>Eligible standard payouts and service affiliate payouts are processed on the 15th and the last calendar day of each month.</li>
+        <li>Eligible service provider payouts are attempted automatically starting the next calendar day after confirmation, Central Time. Timing depends on PayPal accepting the payout.</li>
         <li>Beezio covers the PayPal payout transfer fee.</li>
         <li>Payouts are sent through PayPal only. A valid, confirmed PayPal payout email must be on file.</li>
         <li>The minimum payout is ${MARKETPLACE_MINIMUM_PAYOUT_USD.toFixed(2)} in eligible earnings per role. Smaller balances carry forward until the minimum is reached.</li>

@@ -7,14 +7,14 @@
   },
   "/sellers": {
     "title": "Open a Free Online Store for Sellers | Beezio",
-    "heading": "Your products. Your website. More people selling for you.",
-    "description": "Open a free Beezio store with no monthly or listing fees. Sell directly to shoppers and choose the products that affiliates can promote.",
+    "heading": "Give local affiliates a reason to send you customers.",
+    "description": "Open a free Beezio business page. Offer a commission on eligible products and bookable services so local affiliates can promote them through tracked links. Affiliate promotion is optional for each offer.",
     "links": [["Start Your Free Store", "/signup?intent=sell"], ["See MareBelle", "/store/marebelle"], ["Storefront setup guide", "/faq/storefronts"]]
   },
   "/affiliates": {
     "title": "Build a Free Affiliate Storefront | Beezio",
     "heading": "Build a free affiliate storefront.",
-    "description": "Choose eligible Beezio products and earn commissions when your recommendations lead to qualifying sales. The seller fulfills the orders.",
+    "description": "Share eligible products and bookable services. Earn the displayed commission on qualifying purchases and completed bookings you bring in.",
     "links": [["Start your affiliate storefront", "/signup?intent=earn"], ["Browse the marketplace", "/marketplace"], ["Beezio Referral Program", "/referrals"]]
   },
   "/referrals": {

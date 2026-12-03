@@ -38,9 +38,9 @@ const PaymentsRolesPayouts: React.FC = () => (
     <section>
       <h2 className="text-xl font-semibold text-gray-900">4. Hold and Payout Schedule</h2>
       <ul className="list-disc list-inside space-y-2">
-        <li>Seller, affiliate, and Ambassador earnings are held for 14 days from completed order payment, not delivery.</li>
-        <li>Early payout cannot bypass the hold, including for administrative accounts.</li>
-        <li>Eligible payouts are processed according to Beezio&apos;s current payout schedule.</li>
+        <li>Standard orders have a 14-day hold from completed payment.</li>
+        <li>For booked services, the provider submits completion photos and the customer confirms satisfaction. Eligible provider payouts are attempted starting the next calendar day, Central Time, subject to PayPal availability.</li>
+        <li>Eligible standard and service affiliate payouts are processed on the 15th and the last day of each month.</li>
         <li>Physical-product seller payouts require valid shipment tracking when tracking is required for the order.</li>
         <li>Disputes, chargebacks, fraud review, or missing tracking pause only the affected order’s related funds. Other eligible earnings release normally.</li>
       </ul>

@@ -31,12 +31,13 @@ export function isOrderPayoutEligible(
   if (
     !Number.isFinite(paid) ||
     !Number.isFinite(hold) ||
-    Math.max(paid + MARKETPLACE_PAYOUT_HOLD_DAYS * 86400000, hold) > now
+    hold > now ||
+    (o.fulfillment_method !== "service" && paid + MARKETPLACE_PAYOUT_HOLD_DAYS * 86400000 > now)
   )
     return false;
   if (!String(o?.provider_capture_id || "").trim()) return false;
   if (o.fulfillment_method === "pickup") return Boolean(o.picked_up_at);
-  if (o.fulfillment_method === "digital") return true;
+  if (o.fulfillment_method === "digital" || o.fulfillment_method === "service") return true;
   const address =
     o.shipping_address &&
     typeof o.shipping_address === "object" &&
@@ -46,7 +47,9 @@ export function isOrderPayoutEligible(
     Boolean(String(o.tracking_number || o.cj_tracking_number || "").trim())
   );
 }
-export async function getEligibleLedgerIds(db: any, rows: any[], now = Date.now()) {
+export async function getEligibleLedgerIds(
+  db: any, rows: any[], now = Date.now(), serviceOrderIds?: Set<string>,
+) {
   const ids = [...new Set(rows.map((r) => r.order_id).filter(Boolean))],
     result = new Set<string>();
   for (let i = 0; i < ids.length; i += 100) {
@@ -67,12 +70,13 @@ export async function getEligibleLedgerIds(db: any, rows: any[], now = Date.now(
     if (de) throw new Error("Could not verify dispute holds: " + de.message);
     const blocked = new Set((disputes || []).map((d: any) => d.order_id));
     const byId = new Map((orders || []).map((o: any) => [o.id, o]));
-    for (const row of rows)
-      if (
-        !blocked.has(row.order_id) &&
-        isOrderPayoutEligible(byId.get(row.order_id), row, now)
-      )
+    for (const row of rows) {
+      const order = byId.get(row.order_id);
+      if (!blocked.has(row.order_id) && isOrderPayoutEligible(order, row, now)) {
         result.add(String(row.id));
+        if (order?.fulfillment_method === "service") serviceOrderIds?.add(row.order_id);
+      }
+    }
   }
   return result;
 }

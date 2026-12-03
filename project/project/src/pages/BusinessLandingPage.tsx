@@ -14,9 +14,9 @@ import {
 const content = {
   seller: {
     label: "For sellers",
-    title: "Your products. Your website. More people selling for you.",
+    title: "Give local affiliates a reason to send you customers.",
     description:
-      "Get a free custom website you design yourself. Sell directly to shoppers and let affiliates feature your products in their own stores and promotions. No monthly fees, listing fees, or seller fees.",
+      "Create a free business page and sell directly to shoppers. When you choose to offer a commission on an eligible product or bookable service, local affiliates can share it with people nearby.",
     features: [
       [
         "Design your own website",
@@ -24,11 +24,11 @@ const content = {
       ],
       [
         "Let others help you sell",
-        "Make eligible products available to affiliates. They promote through their websites and tracked links, earning the commission shown for each sale.",
+        "Choose an offer and set a fixed commission. Affiliates can find it by area and share a tracked link. If a shopper buys through that link or completes an eligible booking, Beezio credits the affiliate. Leave affiliate promotion off for any offer you want to sell directly.",
       ],
       [
         "Stay in control",
-        "Set the amount you need to receive, manage product availability, and handle orders and fulfillment in your Business Center.",
+        "A dealership could list a prepaid detailing package. A lawn care business could list a bookable mow. You set the offer and handle the work. Vehicle and property listing inquiries go directly to the dealership or brokerage.",
       ],
     ],
   },
@@ -36,7 +36,7 @@ const content = {
     label: "For affiliates",
     title: "Build a free affiliate storefront.",
     description:
-      "Choose eligible Beezio products and earn commissions when your recommendations lead to qualifying sales. The seller fulfills the orders.",
+      "Share eligible products and bookable services. Earn the displayed commission on qualifying purchases and completed bookings you bring in.",
     features: [
       [
         "Build a store people trust",
@@ -44,7 +44,7 @@ const content = {
       ],
       [
         "Turn recommendations into commissions",
-        "Choose eligible marketplace products, review the commission offered, and add them to your store. Share tracked links with your audience and earn on qualifying sales attributed to you.",
+        "Choose local, statewide, or nationwide offers, review what each pays, and add them to your store. Share your tracked link so a qualifying sale or completed booking can be credited to you.",
       ],
       [
         "No inventory to fulfill",
