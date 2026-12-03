@@ -58,6 +58,9 @@ const StoreBuilderPage: React.FC = () => {
           <p className="mt-2 text-sm leading-6 text-slate-700">
             One website for everything you sell. Customize the design here; manage your own and affiliate products from your product dashboards.
           </p>
+          {canPublishDirectory && <p className="mt-2 text-sm text-slate-700">
+            Help people in your town find your business. <Link className="bz-text-link" to="/business/community">Manage your free directory page</Link>
+          </p>}
           <div className="mt-4 grid gap-2 sm:grid-cols-2">
             <Link to="/business?section=seller&tab=products"
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-amber-300 bg-white px-3 py-3 text-sm font-bold text-slate-800">

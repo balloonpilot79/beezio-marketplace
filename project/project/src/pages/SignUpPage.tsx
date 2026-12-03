@@ -688,10 +688,10 @@ function BusinessSignupForm({ intent, recruit, area }: { intent: SignupIntent; r
             ? "Create your free account, open Referral Tools in your Business Center, and share your personal referral link with sellers and affiliates. Earn when they make qualifying product sales. No products or store required to start. Your account also includes seller and affiliate tools."
             : isAffiliateSignup
               ? "Choose products already on Beezio, add them to your free store, and earn on qualifying sales. Sellers fulfill the orders. You can also list your own products anytime."
-              : "List your own products, customize your storefront, and choose which listings affiliates can promote. You can also promote products from other sellers with this account."}
+              : "List your products, customize your storefront, and choose which listings affiliates can promote. You can also publish a free local directory page with this account."}
         </p>
         <p className="mb-4 rounded-lg bg-amber-50 px-4 py-3 text-center text-sm text-amber-950">
-          {isCommunitySignup ? "A free business page works on its own. Selling and affiliate promotion are optional." : "Free to join. No credit card needed. Contact details and payout setup can wait."}
+          {isCommunitySignup ? "Your free directory page works on its own. You can add an online store later with the same account." : "Free to join. No credit card needed. Contact details and payout setup can wait."}
         </p>
         <p className="mb-6 text-center text-xs text-slate-500">
           Just shopping?{" "}

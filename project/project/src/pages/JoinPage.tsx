@@ -3,19 +3,20 @@ import { ArrowRight, Globe, MapPin, Store } from "lucide-react";
 import PublicLayout from "../components/layout/PublicLayout";
 import RecruitInviteNotice, { useRecruitInvite } from "../components/RecruitInviteNotice";
 import { useAuth } from "../contexts/AuthContextMultiRole";
+import { readDirectoryLocation, withDirectoryLocation } from "../utils/directoryLocation";
 import { withRecruitCode } from "../utils/referralSharing";
 
 const signupPaths = [
   {
     intent: "community",
-    title: "Put my business on Beezio",
-    description: "Publish a free business page and share updates or events with your community.",
+    title: "List my business locally",
+    description: "Publish a free directory page with your hours, contact info, specials, and events. Add an online store whenever you’re ready.",
     icon: MapPin,
   },
   {
     intent: "sell",
-    title: "I want to sell",
-    description: "Open a free store, list your own products, and let affiliates promote the listings you choose.",
+    title: "Open a free online store",
+    description: "Customize a storefront, list your products, and sell locally or ship nationwide. Choose which products affiliates can promote.",
     icon: Store,
   },
   {
@@ -31,6 +32,7 @@ export default function JoinPage() {
   const [params] = useSearchParams();
   const recruit = params.get("recruit") || params.get("influencer") || params.get("ic");
   const invite = useRecruitInvite(recruit);
+  const area = readDirectoryLocation(params);
 
   return (
     <PublicLayout>
@@ -39,7 +41,7 @@ export default function JoinPage() {
           How do you want to start on Beezio?
         </h1>
         <p className="mx-auto mt-4 max-w-xl text-center leading-7 text-slate-600">
-          You can sell and promote products with the same account.
+          Use one account for a free business directory page, a free online store, or both.
         </p>
         <RecruitInviteNotice invite={invite} />
         <div className="mt-10 grid gap-5 sm:grid-cols-3">
@@ -49,7 +51,7 @@ export default function JoinPage() {
             return (
               <Link
                 key={intent}
-                to={`/signup?${next}`}
+                to={withDirectoryLocation(`/signup?${next}`, area)}
                 aria-labelledby={`signup-${intent}-title`}
                 aria-describedby={`signup-${intent}-description`}
                 className="bz-panel flex flex-col p-7 transition-shadow hover:shadow-lg"

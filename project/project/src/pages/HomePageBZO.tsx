@@ -31,6 +31,7 @@ import { withDirectoryLocation, directoryPriority, type DirectoryLocation } from
 import { TownCategoryNav, TownMarketIntro, type TownCategory } from "../components/TownMarketIntro";
 import HomeShoppingHeader from "../components/HomeShoppingHeader";
 import { publicActivityPhoto } from "../utils/localActivity";
+import BusinessStartOptions from "../components/BusinessStartOptions";
 import HomeProductCard from "../components/HomeProductCard";
 import "../styles/beezio-home.css";
 
@@ -77,7 +78,7 @@ function StoreThumbnail({ images }: { images: string[] }) {
 export default function HomePageBZO() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
-  const { user, profile, hasRole } = useAuth();
+  const { user, profile } = useAuth();
   const savedArea = useShoppingArea(params, user ? profile : null);
   const [approximateArea, setApproximateArea] = useState<DirectoryLocation | null>(null);
   const location = savedArea || approximateArea;
@@ -230,10 +231,6 @@ export default function HomePageBZO() {
     if (query) area.set('q', query);
     return '/marketplace?' + area;
   };
-  const communityPath = withDirectoryLocation(
-    user && (hasRole('seller') || hasRole('admin')) ? '/business/community' : withRecruitCode('/signup?intent=community', recruit),
-    location,
-  );
   const townCategoryPaths: Record<TownCategory, string> = {
     restaurants: withDirectoryLocation('/stores?scope=local&q=restaurant', location),
     stores: directoryPath,
@@ -429,10 +426,7 @@ export default function HomePageBZO() {
         <LocalPromotions featured={featuredBusinesses} />
         <HomeClassifiedRail kind="property" title="Featured Real Estate" location={location} listings={featuredHomes} />
         <HomeClassifiedRail kind="vehicle" title="Featured Vehicles" location={location} listings={featuredVehicles} />
-        <nav className="hm-shop flex flex-wrap items-center gap-x-5 gap-y-2" aria-label="Business directory and signup">
-          <Link to={directoryPath} className="bz-text-link">Business directory</Link>
-          <Link to={communityPath} className="text-sm font-semibold underline underline-offset-4">Start Your Free Business Page</Link>
-        </nav>
+        <BusinessStartOptions area={location} />
         <section id="shop" className="hm-shop">
           <div className="hm-section-heading">
             <div>
@@ -554,7 +548,6 @@ export default function HomePageBZO() {
         )}
         <p className="hm-build-note">Free storefronts. No listing fees or monthly subscriptions.</p>
         <nav id="start" aria-label="Sell on Beezio" className="flex flex-wrap gap-x-5 gap-y-3 py-3 text-sm">
-          <Link to={withRecruitCode("/signup?intent=sell", recruit)} className="bz-text-link">Open an online store</Link>
           {import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true' && <Link to="/sell-local" className="bz-text-link">Sell an item locally</Link>}
           <Link to={withRecruitCode("/signup?intent=earn", recruit)} className="bz-text-link">Become an affiliate</Link>
         </nav>

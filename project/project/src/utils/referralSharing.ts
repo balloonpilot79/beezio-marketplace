@@ -17,7 +17,7 @@ export function buildSmsShareHref(
   return `sms:${separator}body=${body}`;
 }
 
-export function withRecruitCode(path: '/join' | '/account/signup' | '/signup' | '/signup?intent=sell' | '/signup?intent=earn', code: string | null | undefined): string {
+export function withRecruitCode(path: '/join' | '/account/signup' | '/signup' | '/signup?intent=sell' | '/signup?intent=earn' | '/signup?intent=community', code: string | null | undefined): string {
   const cleanCode = code?.trim();
   const separator = path.includes('?') ? '&' : '?';
   return cleanCode ? `${path}${separator}${new URLSearchParams({ recruit: cleanCode })}` : path;

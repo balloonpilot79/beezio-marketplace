@@ -3,6 +3,7 @@ import FollowBusinessButton from '../components/FollowBusinessButton';
 import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, MapPin, Search, Store } from 'lucide-react';
+import BusinessStartOptions from '../components/BusinessStartOptions';
 import PublicLayout from '../components/layout/PublicLayout';
 
 import { trackBusinessDirectoryEvent } from '../lib/businessDirectoryAnalytics';
@@ -86,7 +87,10 @@ const DirectoryContent: React.FC = () => {
         {areaName && <Link to={withDirectoryLocation("/?changeLocation=1", location)} className="bz-text-link mt-3">Change Location</Link>}
         <p className="mt-5 leading-7 text-slate-600">Search by business name, category, city, or state. Visit business pages to shop or contact a local provider.</p>
       </header>
-      {!group && <LocalBusinessUpdates location={location} updates={updates.updates} />}
+      {!group && <>
+        <BusinessStartOptions area={location} />
+        <LocalBusinessUpdates location={location} updates={updates.updates} />
+      </>}
       {group === 'services' && <nav className="mt-5 flex flex-wrap gap-2" aria-label="Filter local services">
         {[['', 'All services'], ...Object.entries(townServiceFilters)].map(([filter, label]) => (
           <Link key={filter} className="min-h-11 rounded-lg border px-3 py-2 aria-[current=page]:bg-amber-100"
@@ -109,7 +113,7 @@ const DirectoryContent: React.FC = () => {
           <Search className="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" />
           <input aria-label="Search businesses" placeholder="Name, category, or city" value={query} onChange={event => setQuery(event.target.value)} className="min-w-0 w-full bg-transparent outline-none" />
         </label>
-        <Link to={communitySetupPath} className="bz-text-link">Start Your Free Business Page <ArrowRight className="h-4 w-4" /></Link>
+        {group && <Link to={communitySetupPath} className="bz-text-link">Start Your Free Business Page <ArrowRight className="h-4 w-4" /></Link>}
       </div>
       {!group && <label className="mt-4 flex flex-wrap items-center gap-3 text-sm font-semibold">
         Business area

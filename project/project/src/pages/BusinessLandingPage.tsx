@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import landingPages from '../../shared/publicLandingPages.json';
 import { Link } from "react-router-dom";
 import { ArrowRight, Check, Palette } from "lucide-react";
+import BusinessStartOptions from "../components/BusinessStartOptions";
 import BusinessEarningsExample from "../components/BusinessEarningsExample";
 import PublicLayout from "../components/layout/PublicLayout";
 import {
@@ -149,6 +150,7 @@ export default function BusinessLandingPage({
           </Link>
         </aside>
       </section>
+      {(audience === "seller" || audience === "overview") && <BusinessStartOptions />}
       {audience === "influencer" && (
         <section className="bz-panel mt-8 p-6 sm:p-8" aria-labelledby="influencer-example">
           <p className="bz-eyebrow">How referral earnings work</p>
