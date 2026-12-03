@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContextMultiRole";
 import { useCart } from "../contexts/CartContext";
+import { readDirectoryLocation, withDirectoryLocation } from "../utils/directoryLocation";
 import { canAccessCJImport } from "../utils/cjImportAccess";
 import {
   getBusinessAccountRoles,
@@ -39,6 +40,10 @@ const GlobalHeaderBar: React.FC = () => {
   const { getTotalItems } = useCart();
   const location = useLocation();
   const navigate = useNavigate();
+  const area = readDirectoryLocation(new URLSearchParams(location.search));
+  const directoryPath = withDirectoryLocation("/stores", area);
+  const localNavigationPath = (href: string) =>
+    href === "/stores" || href === "/deals" ? withDirectoryLocation(href, area) : href;
   const isHomepage = location.pathname === "/" || location.pathname === "/home";
   const menuRef = useRef<HTMLDivElement>(null);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -95,7 +100,7 @@ const GlobalHeaderBar: React.FC = () => {
     <>
       <header className="bz-header fixed inset-x-0 top-0 z-[70] border-b border-[#e8b900] bg-[#ffcb05] text-[#101820]">
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-          <Link to="/" aria-label="Beezio home">
+          <Link to={withDirectoryLocation("/", area)} aria-label="Beezio home">
             <BeezioMark
               subtitle={isBusiness ? "Business Center" : "Sell. Share. Earn."}
             />
@@ -108,7 +113,7 @@ const GlobalHeaderBar: React.FC = () => {
             {publicLinks.map((link) => (
               <Link
                 key={link.href}
-                to={link.href}
+                to={localNavigationPath(link.href)}
                 aria-current={
                   location.pathname === link.href ? "page" : undefined
                 }
@@ -286,7 +291,7 @@ const GlobalHeaderBar: React.FC = () => {
       >
         <div className="flex h-full items-center gap-3 px-3 lg:hidden">
           {isHomepage
-            ? <Link to="/stores" className="flex-1 py-3 text-sm font-semibold text-slate-800">Business directory</Link>
+            ? <Link to={directoryPath} className="flex-1 py-3 text-sm font-semibold text-slate-800">Business directory</Link>
             : <MarketplaceSearch className="flex-1" />}
           <Link to="/marketplace#categories" className="shrink-0 py-3 text-xs font-semibold text-slate-800">Categories</Link>
         </div>
@@ -329,7 +334,7 @@ const GlobalHeaderBar: React.FC = () => {
           <Link to="/marketplace?category=digital-products" className="bz-shopping-link">
             Digital downloads
           </Link>
-          <Link to="/stores" className="bz-shopping-link bz-shopping-link-accent">
+          <Link to={directoryPath} className="bz-shopping-link bz-shopping-link-accent">
             Discover stores
           </Link>
           </>)}
@@ -363,13 +368,13 @@ const GlobalHeaderBar: React.FC = () => {
             {publicLinks.map((link) => (
               <Link
                 key={link.href}
-                to={link.href}
+                to={localNavigationPath(link.href)}
                 className="rounded-lg px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
               >
                 {link.label}
               </Link>
             ))}
-            <Link to="/stores" className="rounded-lg px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+            <Link to={directoryPath} className="rounded-lg px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">
               Discover stores
             </Link>
             <Link to="/support" className="rounded-lg px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">
