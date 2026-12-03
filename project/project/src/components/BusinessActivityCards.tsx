@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { activityPath, type PublicActivity } from '../../shared/publicBusinessActivity';
 import type { PublicStore } from '../hooks/usePublicStores';
@@ -7,8 +8,11 @@ import ActivityShareButton from './ActivityShareButton';
 
 const eventTime = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
-export default function BusinessActivityCards({ rows, stores = [], onStore = false, events = false, home = false, location = null }: {
+export default function BusinessActivityCards({ rows, stores = [], onStore = false, events = false, home = false, location = null, pathFor, imageFor, canShare }: {
   rows: PublicActivity[]; stores?: PublicStore[]; onStore?: boolean; events?: boolean; home?: boolean; location?: DirectoryLocation | null;
+  pathFor?: (row: PublicActivity) => string;
+  imageFor?: (row: PublicActivity, className: string) => ReactNode;
+  canShare?: (row: PublicActivity) => boolean;
 }) {
   const compact = events || home;
   const byOwner = new Map(stores.filter(store => store.businessOwnerId).map(store => [store.businessOwnerId, store]));
@@ -17,15 +21,15 @@ export default function BusinessActivityCards({ rows, stores = [], onStore = fal
       {rows.map(row => {
         const store = byOwner.get(row.owner_user_id);
         const image = publicActivityPhoto(row.image_url) || store?.cover || store?.image;
-        const path = withDirectoryLocation(activityPath(events ? 'events' : 'deals', row.id), location);
+        const path = pathFor?.(row) ?? withDirectoryLocation(activityPath(events ? 'events' : 'deals', row.id), location);
+        const imageClass = compact
+          ? `h-14 w-14 shrink-0 rounded-md bg-slate-50 object-cover sm:h-auto sm:w-full sm:rounded-none ${row.image_url ? 'sm:aspect-[4/3] sm:object-contain' : 'sm:aspect-video'}`
+          : 'aspect-video w-full object-cover';
         return (
           <article key={row.id} className={`overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900 ${compact ? 'relative grid grid-cols-[minmax(0,1fr)_auto] items-center sm:block' : ''}`}>
             <Link to={path} aria-label={store ? `${row.title} at ${store.name}` : row.title}
               className={`hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-600 ${compact ? 'flex min-h-[84px] items-center gap-2.5 p-2.5 sm:block sm:min-h-0 sm:p-0' : 'block'}`}>
-              {image && <img src={image} alt="" loading="lazy" decoding="async"
-                className={compact
-                  ? `h-14 w-14 shrink-0 rounded-md bg-slate-50 object-cover sm:h-auto sm:w-full sm:rounded-none ${row.image_url ? 'sm:aspect-[4/3] sm:object-contain' : 'sm:aspect-video'}`
-                  : 'aspect-video w-full object-cover'} />}
+              {imageFor ? imageFor(row, imageClass) : image && <img src={image} alt="" loading="lazy" decoding="async" className={imageClass} />}
               <div className={compact ? 'min-w-0 space-y-0.5 sm:space-y-2 sm:p-4' : 'space-y-2 p-4'}>
                 {store && <p className={`text-sm font-semibold text-slate-600 ${compact ? 'hidden sm:block' : ''}`}>{store.name}</p>}
                 {row.beezio_exclusive && <p className="inline-block rounded-full bg-amber-100 px-2 py-1 text-xs font-bold text-amber-950">Only on Beezio</p>}
@@ -36,7 +40,7 @@ export default function BusinessActivityCards({ rows, stores = [], onStore = fal
               </div>
             </Link>
             <div className={`flex flex-wrap items-center gap-3 text-sm font-semibold ${compact ? 'pr-2 sm:px-4 sm:pb-4' : 'px-4 pb-4'}`}>
-              <ActivityShareButton path={path} title={row.title} compact={compact} />
+              {(canShare?.(row) ?? true) && <ActivityShareButton path={path} title={row.title} compact={compact} />}
               {row.product_id && <Link className="underline" to={`/product/${row.product_id}`}>Shop this offer</Link>}
               {!onStore && store?.storePath && <Link className={compact ? "hidden underline sm:inline" : "underline"} to={withDirectoryLocation(store.storePath, location)}>Visit business</Link>}
             </div>

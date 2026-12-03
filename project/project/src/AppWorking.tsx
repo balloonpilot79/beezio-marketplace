@@ -139,6 +139,7 @@ const isSupportOperatorEmail = (value: string | null | undefined) => {
 
 const AdminRoute = ({ children }: { children: React.ReactNode }) => {
   const { profile, hasRole, user, loading } = useAuth();
+  const location = useLocation();
   const isAdminByRole = profile?.role === 'admin' || profile?.primary_role === 'admin' || hasRole('admin');
   const isAdminByEmailFallback = profile?.email === ADMIN_EMAIL || user?.email === ADMIN_EMAIL;
   const isAdminByAllowlist = canAccessCJImport(user?.email || profile?.email || '');
@@ -152,6 +153,7 @@ const AdminRoute = ({ children }: { children: React.ReactNode }) => {
       </div>
     );
   }
+  if (!user) return <Navigate to={'/auth/login?next=' + encodeURIComponent(location.pathname + location.search)} replace />;
   if (!isAdminByRole && !isAdminByEmailFallback && !isAdminByAllowlist) {
     return <div className="max-w-xl mx-auto mt-20 text-center text-red-600 text-lg font-bold">Access denied. Admin only.</div>;
   }

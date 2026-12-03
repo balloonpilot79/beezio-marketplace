@@ -23,6 +23,7 @@ export type Listing = {
   stock: number;
   visible: boolean;
   art: Section;
+  photos?: string[];
 };
 export const kindLabels: Record<Kind, string> = {
   restaurant: 'Restaurant', store: 'Retail store', dealer: 'Dealership', brokerage: 'Brokerage',

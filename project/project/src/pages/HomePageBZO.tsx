@@ -7,7 +7,6 @@ import {
   Package,
   Store,
   MapPin,
-  Search,
 } from "lucide-react";
 import { pricingExplanation } from "../components/brand/BeezioBrand";
 import { orderDiscoveryProducts, rotateCatalog } from "../utils/catalogRotation";
@@ -26,6 +25,9 @@ import { LocalPromotions, useFeaturedBusinesses } from '../components/BusinessPr
 import { useBusinessActivity } from "../hooks/useBusinessActivity";
 import { useDirectoryCoordinates } from "../hooks/useDirectoryCoordinates";
 import { withDirectoryLocation, directoryLocationPath, directoryPriority, type DirectoryLocation } from "../utils/directoryLocation";
+import { TownCategoryNav, TownMarketIntro, type TownCategory } from "../components/TownMarketIntro";
+import HomeShoppingHeader from "../components/HomeShoppingHeader";
+import HomeProductCard from "../components/HomeProductCard";
 import "../styles/beezio-home.css";
 
 const money = (amount: number) =>
@@ -229,6 +231,17 @@ export default function HomePageBZO() {
     user && (hasRole('seller') || hasRole('admin')) ? '/business/community' : withRecruitCode('/signup?intent=community', recruit),
     location,
   );
+  const townCategoryPaths: Record<TownCategory, string> = {
+    restaurants: withDirectoryLocation('/stores?q=restaurant', location),
+    stores: directoryPath,
+    products: shoppingPath(location ? 'local' : 'nationwide'),
+    vehicles: withDirectoryLocation('/vehicles', location),
+    homes: withDirectoryLocation('/real-estate', location),
+    services: import.meta.env.VITE_BEEZIO_SERVICE_BOOKINGS === 'true'
+      ? withDirectoryLocation('/services', location) : withDirectoryLocation('/stores?q=service', location),
+    deals: withDirectoryLocation('/deals', location),
+    events: withDirectoryLocation('/events', location),
+  };
   const nearbyPath = withDirectoryLocation('/stores?scope=local', location);
   const hasLocalContent = offers.deals.length || offers.products.length || events.length || updates.updates.length ||
     classified.listings.length || fulfillment.services.length || fulfillment.specials.length ||
@@ -247,9 +260,9 @@ export default function HomePageBZO() {
   return (
     <div className="hm-page" ref={root}>
       <div className="hm-wrap">
-        <section className="hm-local-header" aria-label="Shop Beezio">
-          <h1 className="sr-only">Beezio Marketplace and Directory</h1>
-          <button ref={locationButton} className="hm-local-location" type="button"
+        <HomeShoppingHeader
+          onSearch={query => navigate(shoppingPath(location ? 'local' : 'nationwide', query))}
+          locationControl={<button ref={locationButton} className="hm-local-location" type="button"
             aria-expanded={showAreaEditor} aria-controls="hm-area-editor" aria-disabled={locationPending}
             onClick={() => {
               if (locationPending) return;
@@ -259,8 +272,8 @@ export default function HomePageBZO() {
             <MapPin size={18} aria-hidden="true" />
             <span>{areaName || 'Set your area'}</span>
             {areaName && <span className="hm-location-change">{showAreaEditor ? 'Close' : 'Change Location'}</span>}
-          </button>
-          <form id="hm-area-editor" hidden={!showAreaEditor} className="hm-area-editor"
+          </button>}
+          areaEditor={<form id="hm-area-editor" hidden={!showAreaEditor} className="hm-area-editor"
             onKeyDown={event => { if (event.key === 'Escape' && !locationPending) closeAreaEditor(); }}
             onSubmit={event => {
               event.preventDefault();
@@ -283,17 +296,8 @@ export default function HomePageBZO() {
             </label>
             {locationPending && <p role="status">Finding your area…</p>}
             {locationError && <p role="alert">{locationError}</p>}
-          </form>
-          <form aria-label="Search Beezio" className="hm-local-search" onSubmit={event => {
-            event.preventDefault();
-            const query = String(new FormData(event.currentTarget).get('q') || '').trim();
-            navigate(shoppingPath(location ? 'local' : 'nationwide', query));
-          }}>
-            <Search aria-hidden="true" size={20} />
-            <input name="q" aria-label="Search products" type="search" placeholder="Search products" maxLength={100} />
-            <button type="submit">Search</button>
-          </form>
-          <nav className="hm-local-scopes" aria-label="Shopping area">
+          </form>}
+          scopes={<>
             {location ? (
               <>
                 <Link to={shoppingPath('local')}>Local</Link>
@@ -306,8 +310,11 @@ export default function HomePageBZO() {
               </>
             )}
             <Link to={shoppingPath('nationwide')}>Nationwide</Link>
-          </nav>
-        </section>
+          </>}
+        />
+        <TownMarketIntro place={areaName || 'Beezio Marketplace and Directory'}
+          deals={townCategoryPaths.deals} directory={directoryPath} />
+        <TownCategoryNav pathFor={category => townCategoryPaths[category]} />
         <div className={pairHighlights ? 'hm-paired-highlights' : undefined}>
           <HomeLocalOffers location={location} stores={stores} offers={offers} />
           <EventSections location={location} stores={stores} rows={events} home />
@@ -467,33 +474,17 @@ export default function HomePageBZO() {
           ) : selected.length ? (
             <div className="hm-product-grid">
               {selected.slice(0, 10).map((product) => (
-                <Link
+                <HomeProductCard
                   key={product.id}
-                  to={`/product/${encodeURIComponent(product.id)}`}
+                  href={`/product/${encodeURIComponent(product.id)}`}
                   state={backState}
-                  data-discovery-product={product.id}
-                  className="hm-product-card"
-                >
-                  <div className="hm-product-image">
-                    <ProductImage product={product} />
-                    {!product.available && (
-                      <span className="hm-stock-label">Out of stock</span>
-                    )}
-                  </div>
-                  <div className="hm-product-info">
-                    <p className="hm-product-seller">{product.seller}</p>
-                    <h3>{product.title}</h3>
-                    <div className="hm-product-bottom">
-                      <strong>{money(product.price)}</strong>
-                      <span aria-hidden="true">
-                        <ArrowRight size={17} />
-                      </span>
-                    </div>
-                    <p className="hm-product-detail">
-                      See product & delivery details
-                    </p>
-                  </div>
-                </Link>
+                  id={product.id}
+                  image={<ProductImage product={product} />}
+                  title={product.title}
+                  seller={product.seller}
+                  price={money(product.price)}
+                  available={product.available}
+                />
               ))}
             </div>
           ) : (

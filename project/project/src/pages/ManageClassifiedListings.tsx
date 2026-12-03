@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  categories, categoryLabel, fieldLabels, generalHousingReach, isRadius, listingFields, listingPath,
+  MAX_LISTING_PHOTOS, categories, categoryLabel, fieldLabels, generalHousingReach, isRadius, listingFields, listingPath,
   listingPrice, numericFields, reachOptions, type Listing, type ListingKind, type ListingReach,
 } from '../../shared/classifiedListings';
 import ImageUploader from '../components/ImageUploader';
@@ -186,14 +186,17 @@ function ListingEditor({ kind, item, owner, config, onSaved, onCancel }: {
     {kind === 'property' && !config.property_targeting_enabled && <p className="text-sm">Property ads can appear on local, statewide or nationwide community pages during launch. All approved listings appear in public search.</p>}
     <fieldset disabled={busy} className="space-y-2">
       <legend className="font-bold">Listing photos</legend>
+      <p className="text-sm text-slate-600">{photos.length} of {MAX_LISTING_PHOTOS} photos. The first photo is the cover image.</p>
       <div className="flex flex-wrap gap-2">
         {photos.map((photo, index) => <div key={photo + index} className="space-y-1">
           <img src={photo} alt={`Listing photo ${index + 1}`} className="h-20 w-24 rounded object-cover" />
+          {index > 0 && <button type="button" className="block text-sm underline"
+            onClick={() => setPhotos(value => [value[index], ...value.filter((_, i) => i !== index)])}>Make cover</button>}
           <button type="button" className="text-sm underline" onClick={() => setPhotos(value => value.filter((_, i) => i !== index))}>Remove <span className="sr-only">photo {index + 1}</span></button>
         </div>)}
       </div>
-      {photos.length < 12 && <ImageUploader key={photos.length} label="Upload photo" currentImageUrl=""
-        folderPath={owner + '/classifieds'} onImageUpload={photo => { if (photo) setPhotos(value => [...value, photo].slice(0, 12)); }} />}
+      {photos.length < MAX_LISTING_PHOTOS && <ImageUploader key={photos.length} label="Upload photo" currentImageUrl=""
+        folderPath={owner + '/classifieds'} onImageUpload={photo => { if (photo) setPhotos(value => [...value, photo].slice(0, MAX_LISTING_PHOTOS)); }} />}
     </fieldset>
     <div className="flex flex-wrap gap-2">
       <button className={buttonClass + ' bg-amber-400'} disabled={busy}>{busy ? 'Saving…' : 'Submit for review'}</button>

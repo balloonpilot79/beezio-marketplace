@@ -1,3 +1,5 @@
+export const MAX_LISTING_PHOTOS = 12;
+
 export const categories = {
   property: {
     homes: 'Residential homes', farmland: 'Farmland', recreation: 'Hunting and recreational land',
