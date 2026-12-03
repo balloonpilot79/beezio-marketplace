@@ -4,8 +4,10 @@ import { Search } from "lucide-react";
 
 export default function MarketplaceSearch({
   className = "",
+  resolveHref = (path: string) => path,
 }: {
   className?: string;
+  resolveHref?: (path: string) => string;
 }) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -21,9 +23,9 @@ export default function MarketplaceSearch({
       onSubmit={(event) => {
         event.preventDefault();
         navigate(
-          query.trim()
+          resolveHref(query.trim()
             ? `/marketplace?q=${encodeURIComponent(query.trim())}`
-            : "/marketplace",
+            : "/marketplace"),
         );
       }}
     >

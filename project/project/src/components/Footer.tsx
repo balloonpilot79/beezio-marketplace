@@ -45,12 +45,12 @@ const terms = [
   ["Dispute policy", "/legal/dispute-policy"],
 ];
 
-const Footer: React.FC = () => (
+const Footer: React.FC<{ resolveHref?: (path: string) => string }> = ({ resolveHref = path => path }) => (
   <footer className="border-t-4 border-amber-300 bg-white pb-20 text-slate-600 xl:pb-0">
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-[1.35fr_1fr_1fr_1fr]">
         <div>
-          <Link to="/" aria-label="Beezio home">
+          <Link to={resolveHref("/")} aria-label="Beezio home">
             <BeezioMark />
           </Link>
           <p className="mt-5 max-w-xs text-sm leading-6">
@@ -72,7 +72,7 @@ const Footer: React.FC = () => (
               {group.links.map(([label, href]) => (
                 <li key={href}>
                   <Link
-                    to={href}
+                    to={resolveHref(href)}
                     className="text-slate-600 hover:text-amber-800"
                   >
                     {label}
@@ -89,7 +89,7 @@ const Footer: React.FC = () => (
           {terms.map(([label, href]) => (
             <Link
               key={href}
-              to={href}
+              to={resolveHref(href)}
               className="text-slate-600 hover:text-amber-800"
             >
               {label}

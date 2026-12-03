@@ -8,7 +8,7 @@ import {Link,useSearchParams} from 'react-router-dom';
 import {supabase} from '../lib/supabase';
 import {useAuth} from '../contexts/AuthContextMultiRole';
 import ImageUploader from './ImageUploader';
-import { ArrowRight, Store } from 'lucide-react';
+import FeaturedBusinessCards from './FeaturedBusinessCards';
 import { useBusinessActivity, type Activity } from '../hooks/useBusinessActivity';
 import type { PublicStore } from '../hooks/usePublicStores';
 import type { DirectoryLocation, ZipCoordinates } from '../utils/directoryLocation';
@@ -32,28 +32,11 @@ export function useFeaturedBusinesses(
 }
 
 export function LocalPromotions({ featured }: { featured: ReturnType<typeof useFeaturedBusinesses> }) {
-  if (!featured.length) return null;
-  return (
-    <section className="hm-stores-section" aria-labelledby="featured-business-heading">
-      <div className="hm-section-heading">
-        <h2 id="featured-business-heading">{featured.length === 1 ? 'Featured business' : 'Featured businesses'}</h2>
-      </div>
-      <div className="hm-store-grid">
-        {featured.map(({ store, path }) => (
-          <Link key={store.slug} to={path} className="hm-store-card">
-            {store.cover || store.image
-              ? <img src={store.cover || store.image || ''} alt="" loading="lazy" />
-              : <div className="hm-store-image-placeholder"><Store size={36} aria-hidden="true" /></div>}
-            <div>
-              <h3>{store.name}</h3>
-              {store.directory && <p>{store.directory.category} · {store.directory.city}, {store.directory.state}</p>}
-              <span className="mt-2 inline-flex items-center gap-1 text-sm font-semibold">Visit business <ArrowRight size={15} /></span>
-            </div>
-          </Link>
-        ))}
-      </div>
-    </section>
-  );
+  return <FeaturedBusinessCards entries={featured.map(({ store, path }) => ({
+    id: store.slug, name: store.name, path,
+    image: store.cover || store.image ? <img src={store.cover || store.image || ''} alt="" loading="lazy" /> : undefined,
+    caption: store.directory ? `${store.directory.category} · ${store.directory.city}, ${store.directory.state}` : undefined,
+  }))} />;
 }
 
 const day = 24 * 60 * 60 * 1000;

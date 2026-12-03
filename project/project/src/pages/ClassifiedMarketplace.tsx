@@ -7,6 +7,7 @@ import {
 import { isActivityId } from '../../shared/publicBusinessActivity';
 import { plainText, SEARCH_ORIGIN } from '../../shared/searchMetadata';
 import ActivityShareButton from '../components/ActivityShareButton';
+import ListingPhotoGallery from '../components/ListingPhotoGallery';
 import { ClassifiedCard } from '../components/ClassifiedListings';
 import PublicLayout from '../components/layout/PublicLayout';
 import { useAuth } from '../contexts/AuthContextMultiRole';
@@ -161,16 +162,16 @@ export function ClassifiedDetail({ kind }: { kind: ListingKind }) {
       <header className="space-y-2">
         <p className="text-sm font-semibold text-slate-600">{categoryLabel(kind, item.category)} · {item.availability === 'pending' ? 'Pending' : item.availability === 'sold' ? 'Sold' : 'Available'}</p>
         <h1 className="break-words text-3xl font-bold sm:text-5xl">{item.title}</h1>
-        <p className="text-xl font-bold">{listingPrice(item.price_cents)}{item.details.price_type === 'Lease' ? ' · Lease' : ''}</p>
+        <p className="text-xl font-bold">Asking price · {listingPrice(item.price_cents)}{item.details.price_type === 'Lease' ? ' · Lease' : ''}</p>
         <p>{[item.address, item.city, item.state, item.zip].filter(Boolean).join(', ')}{item.county && ' · ' + item.county}</p>
         <p className="font-semibold">{[item.agent_name, item.business_name].filter(Boolean).join(' · ')}</p>
         {item.featured_paid && item.featured_until && Date.parse(item.featured_until) > Date.now() && <p className="text-sm font-semibold">Sponsored</p>}
       </header>
-      <div className="flex snap-x gap-3 overflow-x-auto pb-2" aria-label="Listing photos">
-        {item.photos.map((photo, index) => <img key={photo + index} src={photo} alt={item.title + ' photo ' + (index + 1)}
-          loading={index ? 'lazy' : 'eager'} decoding="async" className="aspect-[4/3] w-full shrink-0 snap-start rounded-xl bg-slate-100 object-contain sm:max-w-lg" />)}
-      </div>
-      {item.availability !== 'sold' && <ListingContact item={item} />}
+      <ListingPhotoGallery key={item.id} photos={item.photos} title={item.title} />
+      {item.availability !== 'sold' && <>
+        <p className="text-sm text-slate-600">Contact the listing business to arrange the sale. Beezio adds no buyer fees.</p>
+        <ListingContact item={item} />
+      </>}
       <dl className="grid grid-cols-2 gap-3 rounded-xl border bg-white p-4 sm:grid-cols-4">
         {Object.entries(fieldLabels).filter(([key]) => item.details[key]).map(([key, label]) => <div key={key}>
           <dt className="text-sm text-slate-600">{label}</dt><dd className="break-words font-semibold">{item.details[key]}</dd>
