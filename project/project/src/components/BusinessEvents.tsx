@@ -95,7 +95,56 @@ export function ManageEventsPage(){
  const {user,hasRole}=useAuth();const allowed=hasRole('seller')||hasRole('admin');
  const {rows:events,loading,error:loadError,reload:load}=useOwnedBusinessList<EventRow>(allowed?user?.id:undefined,'business_events',fields,'starts_at');const [editing,setEditing]=useState<EventRow|null>(null);const [message,setMessage]=useState('');const [busy,setBusy]=useState(false);const [photo,setPhoto]=useState('');
  const localDate=(v:string)=>{const d=new Date(v);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);};
- async function save(e:FormEvent<HTMLFormElement>){e.preventDefault();if(!user||!allowed||busy)return;const f=new FormData(e.currentTarget);const val=(k:string)=>String(f.get(k)||'').trim();const start=new Date(val('starts_at')),end=new Date(val('ends_at'));if(!Number.isFinite(+start)||!Number.isFinite(+end)||end<=start){setMessage('End time must be after start time.');return;}const eventUrl=publicWebUrl(val('event_url'));if(val('event_url')&&!eventUrl){setMessage('Enter a public HTTPS ticket or information link.');return;}const payload={event_url:eventUrl||null,event_category:val('event_category')||null,title:val('title'),description:val('description'),venue:val('venue'),city:val('city'),state:val('state').toUpperCase(),zip:val('zip'),starts_at:start.toISOString(),ends_at:end.toISOString(),image_url:photo||null,status:val('status'),event_type:val('event_type')};setBusy(true);try{const q=editing?supabase.from('business_events').update(payload).eq('id',editing.id).eq('owner_user_id',user.id):supabase.from('business_events').insert({...payload,owner_user_id:user.id});const {error}=await q;if(error){setMessage(error.message);return;}setEditing(null);setPhoto('');setMessage('Event saved.');await load();}finally{setBusy(false);}}
+ async function save(event: FormEvent<HTMLFormElement>) {
+   event.preventDefault();
+   if (!user || !allowed || busy) return;
+   const form = new FormData(event.currentTarget);
+   const value = (key: string) => String(form.get(key) || '').trim();
+   const starts = new Date(value('starts_at'));
+   const ends = new Date(value('ends_at'));
+   if (!Number.isFinite(+starts) || !Number.isFinite(+ends) || ends <= starts) {
+     setMessage('End time must be after start time.');
+     return;
+   }
+   const link = value('event_url');
+   const eventUrl = publicWebUrl(link);
+   if (link && !eventUrl) {
+     setMessage('Enter a public HTTPS ticket or information link.');
+     return;
+   }
+   const payload = {
+     title: value('title'),
+     description: value('description'),
+     venue: value('venue'),
+     city: value('city'),
+     state: value('state').toUpperCase(),
+     zip: value('zip'),
+     starts_at: starts.toISOString(),
+     ends_at: ends.toISOString(),
+     image_url: photo || null,
+     status: value('status'),
+     event_type: value('event_type'),
+     event_category: value('event_category') || null,
+     event_url: eventUrl || null,
+   };
+   setBusy(true);
+   try {
+     const request = editing
+       ? supabase.from('business_events').update(payload).eq('id', editing.id).eq('owner_user_id', user.id)
+       : supabase.from('business_events').insert({ ...payload, owner_user_id: user.id });
+     const { error } = await request;
+     if (error) {
+       setMessage(error.message);
+       return;
+     }
+     setEditing(null);
+     setPhoto('');
+     setMessage('Event saved.');
+     await load();
+   } finally {
+     setBusy(false);
+   }
+ }
  async function cancel(id:string){if(!user)return;const {error}=await supabase.from('business_events').update({status:'cancelled'}).eq('id',id).eq('owner_user_id',user.id);setMessage(error?error.message:'Event canceled.');await load();}
 
  async function remove(event: EventRow) {
