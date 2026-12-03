@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  MAX_LISTING_PHOTOS, categories, categoryLabel, fieldLabels, generalHousingReach, isRadius, listingFields, listingPath,
+  LISTING_PHOTO_LIMITS, categories, categoryLabel, fieldLabels, generalHousingReach, isRadius, listingFields, listingPath,
   listingPrice, numericFields, reachOptions, type Listing, type ListingKind, type ListingReach,
 } from '../../shared/classifiedListings';
 import ImageUploader from '../components/ImageUploader';
@@ -62,6 +62,9 @@ function ListingEditor({ kind, item, owner, config, onSaved, onCancel }: {
   const [photos, setPhotos] = useState<string[]>(item?.photos || []);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const photoLimit = LISTING_PHOTO_LIMITS[kind];
+  const hasExistingExtraPhotos = photos.length > photoLimit;
+  const photosChanged = photos !== item?.photos;
   const fields = listingFields(kind, category);
   const land = ['farmland', 'recreation', 'lots', 'acreages'].includes(category);
   const eligibleReach = Object.entries(reachOptions).filter(([key]) => kind === 'vehicle' || config.property_targeting_enabled || generalHousingReach.includes(key));
@@ -100,6 +103,10 @@ function ListingEditor({ kind, item, owner, config, onSaved, onCancel }: {
     if (busy) return;
     const value = readForm(event.currentTarget);
     if (!photos.length) { setMessage('Add at least one photo.'); return; }
+    if (hasExistingExtraPhotos && photosChanged) {
+      setMessage(`Keep ${photoLimit} photos or fewer when changing this gallery.`);
+      return;
+    }
     const details = Object.fromEntries(fields.flatMap(key => {
       const data = value(key);
       return data ? [[key, key === 'vin' ? data.toUpperCase() : data]] : [];
@@ -186,7 +193,7 @@ function ListingEditor({ kind, item, owner, config, onSaved, onCancel }: {
     {kind === 'property' && !config.property_targeting_enabled && <p className="text-sm">Property ads can appear on local, statewide or nationwide community pages during launch. All approved listings appear in public search.</p>}
     <fieldset disabled={busy} className="space-y-2">
       <legend className="font-bold">Listing photos</legend>
-      <p className="text-sm text-slate-600">{photos.length} of {MAX_LISTING_PHOTOS} photos. The first photo is the cover image.</p>
+      <p className="text-sm text-slate-600">{photos.length} photos · limit {photoLimit}. The first photo is the cover image.</p>
       <div className="flex flex-wrap gap-2">
         {photos.map((photo, index) => <div key={photo + index} className="space-y-1">
           <img src={photo} alt={`Listing photo ${index + 1}`} className="h-20 w-24 rounded object-cover" />
@@ -195,8 +202,11 @@ function ListingEditor({ kind, item, owner, config, onSaved, onCancel }: {
           <button type="button" className="text-sm underline" onClick={() => setPhotos(value => value.filter((_, i) => i !== index))}>Remove <span className="sr-only">photo {index + 1}</span></button>
         </div>)}
       </div>
-      {photos.length < MAX_LISTING_PHOTOS && <ImageUploader key={photos.length} label="Upload photo" currentImageUrl=""
-        folderPath={owner + '/classifieds'} onImageUpload={photo => { if (photo) setPhotos(value => [...value, photo].slice(0, MAX_LISTING_PHOTOS)); }} />}
+      {hasExistingExtraPhotos && <p className="text-sm text-slate-600">
+        You can keep the existing gallery when editing other details. To change the gallery, save with {photoLimit} photos or fewer.
+      </p>}
+      {photos.length < photoLimit && <ImageUploader key={photos.length} label="Upload photo" currentImageUrl=""
+        folderPath={owner + '/classifieds'} onImageUpload={photo => { if (photo) setPhotos(value => [...value, photo].slice(0, photoLimit)); }} />}
     </fieldset>
     <div className="flex flex-wrap gap-2">
       <button className={buttonClass + ' bg-amber-400'} disabled={busy}>{busy ? 'Saving…' : 'Submit for review'}</button>

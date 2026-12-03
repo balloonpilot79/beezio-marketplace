@@ -19,7 +19,7 @@ import { useShoppingArea, browseShoppingArea, saveShoppingArea } from "../hooks/
 import HomeLocalOffers, { HomeLocalFulfillment, useHomeLocalOffers, useLocalFulfillment } from "../components/HomeLocalOffers";
 import { useAuth } from "../contexts/AuthContextMultiRole";
 import { getDeviceShoppingArea, loadApproximateShoppingArea, resolveShoppingArea } from "../utils/homeShoppingArea";
-import { HomeClassifiedListings, useHomeClassifiedListings } from '../components/ClassifiedListings';
+import { HomeClassifiedRail, useHomeClassifiedListings, useLocalClassifiedListings } from '../components/ClassifiedListings';
 import { EventSections } from "../components/BusinessEvents";
 import { LocalPromotions, useFeaturedBusinesses } from '../components/BusinessPromotions';
 import { useBusinessActivity } from "../hooks/useBusinessActivity";
@@ -193,15 +193,21 @@ export default function HomePageBZO() {
   const offers = useHomeLocalOffers(location, fulfillment);
   const eventResults = useBusinessActivity('events', location?.state);
   const events = location ? eventResults.rows.filter(row => directoryPriority(row, location, null).rank === 0) : [];
-  const classified = useHomeClassifiedListings({ location, coordinates });
+  const featuredClassified = useHomeClassifiedListings({ location, coordinates });
+  const localProperties = useLocalClassifiedListings('property', location);
+  const localVehicles = useLocalClassifiedListings('vehicle', location);
+  const featuredHomes = featuredClassified.listings
+    .filter(item => item.kind === 'property' && Date.parse(item.featured_until || '') > Date.now()).slice(0, 1);
+  const featuredVehicles = featuredClassified.listings
+    .filter(item => item.kind === 'vehicle' && Date.parse(item.featured_until || '') > Date.now()).slice(0, 1);
   const updates = useLocalBusinessUpdates(location);
-  const featuredBusinesses = useFeaturedBusinesses(location, stores, coordinates);
+  const featuredBusinesses = useFeaturedBusinesses(location, stores, coordinates).slice(0, 2);
   const featuredStores = new Set(featuredBusinesses.map(({ store }) => store));
   const nearbyBusinesses = stores
     .map(store => ({ store, ...directoryPriority(store.directory, location, coordinates) }))
     .filter(item => item.rank < 2)
     .sort((a, b) => a.rank - b.rank || a.distance - b.distance);
-  const nearbyBusinessCards = nearbyBusinesses.filter(({ store }) => !featuredStores.has(store)).slice(0, 12);
+  const nearbyBusinessCards = nearbyBusinesses.filter(({ store }) => !featuredStores.has(store)).slice(0, 6);
   const regionalProducts = discovery
     .map(product => ({ product, ...directoryPriority(product.businessLocation, location, coordinates) }))
     .filter(item => item.rank < 3)
@@ -243,14 +249,16 @@ export default function HomePageBZO() {
     events: withDirectoryLocation('/events', location),
   };
   const nearbyPath = withDirectoryLocation('/stores?scope=local', location);
+  const servicePath = (query: string) => withDirectoryLocation(
+    '/stores?' + new URLSearchParams({ q: query, ...(location ? { scope: 'local' } : {}) }),
+    location,
+  );
   const hasLocalContent = offers.deals.length || offers.products.length || events.length || updates.updates.length ||
-    classified.listings.length || fulfillment.services.length || fulfillment.specials.length ||
+    localProperties.listings.length || localVehicles.listings.length || fulfillment.services.length || fulfillment.specials.length ||
     nearbyBusinesses.some(item => item.rank === 0) || regionalProducts.some(item => item.rank === 0);
-  const localLoading = storesLoading || loading || offers.loading || eventResults.loading || updates.loading || classified.loading;
-  const localFailed = storesError || error || offers.failed || eventResults.failed || updates.failed || classified.failed;
-  const upcomingCount = events.filter(event => event.event_type !== 'community').length;
-  const pairHighlights = offers.deals.length + offers.products.length === 1 &&
-    (upcomingCount === 1 || (upcomingCount === 0 && events.length === 1));
+  const localLoading = storesLoading || loading || offers.loading || eventResults.loading || updates.loading || localProperties.loading || localVehicles.loading;
+  const localFailed = storesError || error || offers.failed || eventResults.failed || updates.failed || localProperties.failed || localVehicles.failed;
+  const pairHighlights = offers.deals.length + offers.products.length === 1 && events.length === 1;
   // The public directory verifies that each returned store has eligible listings.
   const discoveryStores = useMemo(() => rotateCatalog(
     stores.filter((store) => store.storePath && !store.directory && !store.directoryOnly && store.productCount !== 0).map((store) => ({ ...store, id: store.slug })),
@@ -315,6 +323,11 @@ export default function HomePageBZO() {
         <TownMarketIntro place={areaName || 'Beezio Marketplace and Directory'}
           deals={townCategoryPaths.deals} directory={directoryPath} />
         <TownCategoryNav pathFor={category => townCategoryPaths[category]} />
+        <nav className="hm-shop hm-local-categories" aria-label="Popular local services">
+          <Link to={servicePath('mowing')}>Lawn mowing</Link>
+          <Link to={servicePath('snow removal')}>Snow removal</Link>
+          <Link to={servicePath('tree')}>Tree care</Link>
+        </nav>
         <div className={pairHighlights ? 'hm-paired-highlights' : undefined}>
           <HomeLocalOffers location={location} stores={stores} offers={offers} />
           <EventSections location={location} stores={stores} rows={events} home />
@@ -332,8 +345,6 @@ export default function HomePageBZO() {
             </div>
           </section>
         )}
-        <HomeClassifiedListings listings={classified.listings} />
-        <LocalPromotions featured={featuredBusinesses} />
         <nav className="hm-shop flex flex-wrap items-center gap-x-5 gap-y-2" aria-label="Business directory and signup">
           {(!location?.city || hasLocalContent) && <Link to={directoryPath} className="bz-text-link">Business directory</Link>}
           <Link to={communityPath} className="bz-text-link">Start Your Free Business Page</Link>
@@ -412,8 +423,15 @@ export default function HomePageBZO() {
             })}
           </section>
         )}
+        <HomeClassifiedRail kind="property" title="Local Real Estate" location={location}
+          listings={localProperties.listings.filter(item => item.id !== featuredHomes[0]?.id).slice(0, 4)} />
+        <HomeClassifiedRail kind="vehicle" title="Local Vehicles" location={location}
+          listings={localVehicles.listings.filter(item => item.id !== featuredVehicles[0]?.id).slice(0, 4)} />
         <LocalBusinessUpdates location={location} updates={updates.updates} />
         <HomeLocalFulfillment zip={location?.zip} fulfillment={fulfillment} />
+        <LocalPromotions featured={featuredBusinesses} />
+        <HomeClassifiedRail kind="property" title="Featured Real Estate" location={location} listings={featuredHomes} />
+        <HomeClassifiedRail kind="vehicle" title="Featured Vehicles" location={location} listings={featuredVehicles} />
         <section id="shop" className="hm-shop">
           <div className="hm-section-heading">
             <div>

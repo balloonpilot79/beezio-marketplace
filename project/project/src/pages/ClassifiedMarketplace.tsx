@@ -14,6 +14,7 @@ import { useAuth } from '../contexts/AuthContextMultiRole';
 import { useClassifiedQuery } from '../hooks/useClassifiedQuery';
 import { useSearchHead } from '../hooks/useSearchHead';
 import { supabase } from '../lib/supabase';
+import { readDirectoryLocation, withDirectoryLocation } from '../utils/directoryLocation';
 import { normalizeUsState } from '../utils/locationMatching';
 
 const input = 'w-full min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900';
@@ -23,6 +24,7 @@ const marketTitle = (kind: ListingKind) => kind === 'property' ? 'Real Estate Ma
 
 export function ClassifiedMarketplace({ kind }: { kind: ListingKind }) {
   const [params, setParams] = useSearchParams();
+  const location = readDirectoryLocation(params);
   const business = params.get('business') || '';
   const page = Math.max(0, Math.min(4000, Math.floor(Number(params.get('page')) || 0)));
   const title = marketTitle(kind);
@@ -54,9 +56,9 @@ export function ClassifiedMarketplace({ kind }: { kind: ListingKind }) {
   return <PublicLayout>
     <div className="space-y-6">
       <nav className="flex flex-wrap gap-4 text-sm font-semibold" aria-label="Listing marketplaces">
-        <Link to="/real-estate" aria-current={kind === 'property' ? 'page' : undefined} className="underline">Real Estate</Link>
-        <Link to="/vehicles" aria-current={kind === 'vehicle' ? 'page' : undefined} className="underline">Vehicles</Link>
-        <Link to="/stores" className="underline">Business Directory</Link>
+        <Link to={withDirectoryLocation("/real-estate", location)} aria-current={kind === 'property' ? 'page' : undefined} className="underline">Real Estate</Link>
+        <Link to={withDirectoryLocation("/vehicles", location)} aria-current={kind === 'vehicle' ? 'page' : undefined} className="underline">Vehicles</Link>
+        <Link to={withDirectoryLocation("/stores", location)} className="underline">Business Directory</Link>
       </nav>
       <h1 className="text-3xl font-bold sm:text-5xl">{title}</h1>
       {business && <Link className="underline" to={listingRoot(kind)}>Browse all businesses</Link>}
@@ -78,7 +80,7 @@ export function ClassifiedMarketplace({ kind }: { kind: ListingKind }) {
       {failed && <p role="alert">Listings couldn’t be loaded. Refresh to try again.</p>}
       {!loading && !failed && !listings.length && <p>No listings match these filters.</p>}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-        {listings.slice(0, pageSize).map(item => <ClassifiedCard key={item.id} item={item} />)}
+        {listings.slice(0, pageSize).map(item => <ClassifiedCard key={item.id} item={item} href={withDirectoryLocation(listingPath(kind, item.id), location)} />)}
       </div>
       {(page > 0 || listings.length > pageSize) && <nav className="flex gap-3" aria-label="Listing pages">
         <button className={button} onClick={() => changePage(page - 1)} disabled={!page}>Previous</button>
@@ -146,6 +148,8 @@ function ListingReport({ id }: { id: string }) {
 
 export function ClassifiedDetail({ kind }: { kind: ListingKind }) {
   const { id = '' } = useParams();
+  const [params] = useSearchParams();
+  const location = readDirectoryLocation(params);
   const { listings, loading, failed } = useClassifiedQuery('classified_detail', isActivityId(id) ? { listing_id: id } : null);
   const item = listings.find(row => row.kind === kind);
   const itemId = item?.id;
@@ -154,7 +158,7 @@ export function ClassifiedDetail({ kind }: { kind: ListingKind }) {
     title: item.title + ' | Beezio', description: plainText(item.description).slice(0, 300),
     canonical: SEARCH_ORIGIN + listingPath(kind, item.id), content: '', image: item.photos[0],
   } : null);
-  const back = <Link className="font-semibold underline" to={listingRoot(kind)}>Browse {kind === 'property' ? 'real estate' : 'vehicles'}</Link>;
+  const back = <Link className="font-semibold underline" to={withDirectoryLocation(listingRoot(kind), location)}>Browse {kind === 'property' ? 'real estate' : 'vehicles'}</Link>;
   if (!item) return <PublicLayout>{back}<p className="mt-4" role="status">{loading ? 'Loading listing…' : failed ? 'Listing couldn’t be loaded.' : 'This listing is unavailable.'}</p></PublicLayout>;
   return <PublicLayout>
     <article className="space-y-5">
@@ -178,7 +182,7 @@ export function ClassifiedDetail({ kind }: { kind: ListingKind }) {
         </div>)}
       </dl>
       <p className="whitespace-pre-line break-words">{item.description}</p>
-      <Link to={'/store/id/' + item.owner_id} className="font-semibold underline">Visit {item.business_name}</Link>
+      <Link to={withDirectoryLocation('/store/id/' + item.owner_id, location)} className="font-semibold underline">Visit {item.business_name}</Link>
       {item.availability === 'available' && <div className="rounded-xl border bg-white p-4"><FollowBusinessButton listing={item.id} name={item.business_name} /></div>}
       <ListingSharing item={item} />
       <ListingReport key={item.id} id={item.id} />

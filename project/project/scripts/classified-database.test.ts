@@ -176,4 +176,25 @@ describe.sequential('classified listings through production SQL entry points', (
     await session('authenticated', seller);
     expect(await scalar('select public.classified_owner_credit_balance()::int result')).toBe(600);
   });
+  it('accepts 24 property photos and eight new vehicle photos, preserving older galleries', async () => {
+    const photos = (count: number) => Array.from({ length: count }, (_, index) => `https://example.com/photo-${index}.jpg`);
+    await session('authenticated', seller);
+    const legacy = await save({ ...fixtures.vehicle, photos: photos(12) });
+    await db.exec('reset role');
+    await db.exec(await readFile(new URL('../supabase/migrations/20261203162105_classified_photo_limits.sql', import.meta.url), 'utf8'));
+    await session('authenticated', seller);
+
+    const largeProperty = await save({ ...fixtures.property, photos: photos(24) });
+    const newVehicle = await save({ ...fixtures.vehicle, photos: photos(8) });
+    await expect(save({ ...fixtures.property, photos: photos(25) })).rejects.toThrow('classified_listings_photos_check');
+    await expect(save({ ...fixtures.vehicle, photos: photos(9) })).rejects.toThrow('up to 8 photos');
+    await expect(save({ ...fixtures.vehicle, photos: photos(9) }, legacy)).rejects.toThrow('up to 8 photos');
+    await save({ ...fixtures.vehicle, photos: photos(12), title: 'Older pickup gallery' }, legacy);
+    for (const [id, count] of [[largeProperty, 24], [newVehicle, 8], [legacy, 12]]) {
+      expect(await scalar('select cardinality(photos) result from public.classified_listings where id = $1', [id])).toBe(count);
+    }
+    await save({ ...fixtures.vehicle, photos: photos(8) }, legacy);
+    await expect(save({ ...fixtures.vehicle, photos: photos(12) }, legacy)).rejects.toThrow('up to 8 photos');
+  });
+
 });

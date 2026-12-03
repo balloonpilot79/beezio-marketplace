@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import type { Listing } from '../../shared/classifiedListings';
+import { listingPath, listingRoot, type Listing, type ListingKind } from '../../shared/classifiedListings';
 import { ClassifiedRail } from './ClassifiedListingCards';
 import { useClassifiedQuery } from '../hooks/useClassifiedQuery';
-import type { DirectoryLocation, ZipCoordinates } from '../utils/directoryLocation';
+import { withDirectoryLocation, type DirectoryLocation, type ZipCoordinates } from '../utils/directoryLocation';
 
 export { ClassifiedCard } from './ClassifiedListingCards';
 
@@ -35,11 +35,18 @@ export function useHomeClassifiedListings({ location, coordinates }: {
   } : null, 60000);
 }
 
-export function HomeClassifiedListings({ listings }: { listings: Listing[] }) {
-  return <>
-    <ClassifiedRail home kind="property" title="Featured Real Estate" listings={listings.filter(row => row.kind === 'property')} />
-    <ClassifiedRail home kind="vehicle" title="Featured Vehicles" listings={listings.filter(row => row.kind === 'vehicle')} />
-  </>;
+export function useLocalClassifiedListings(kind: ListingKind, location: DirectoryLocation | null) {
+  return useClassifiedQuery('classified_search', location?.city ? {
+    listing_kind: kind, city_filter: location.city, state_filter: location.state, page_size: 8,
+  } : null, 60000);
+}
+
+export function HomeClassifiedRail({ kind, title, listings, location }: {
+  kind: ListingKind; title: string; listings: Listing[]; location: DirectoryLocation | null;
+}) {
+  return <ClassifiedRail home kind={kind} title={title} listings={listings}
+    href={withDirectoryLocation(listingRoot(kind), location)}
+    cardOptions={item => ({ href: withDirectoryLocation(listingPath(kind, item.id), location) })} />;
 }
 
 export function StoreClassifiedListings({ ownerId }: { ownerId: string }) {

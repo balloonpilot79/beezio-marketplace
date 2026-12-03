@@ -12,6 +12,12 @@ import { useDirectoryCoordinates } from '../hooks/useDirectoryCoordinates';
 import { directoryPriority, withDirectoryLocation } from '../utils/directoryLocation';
 import { useShoppingArea } from '../hooks/useShoppingArea';
 
+const serviceSearchTerms: Record<string, string[]> = {
+  mowing: ['mowing', 'lawn care', 'landscaping'],
+  'snow removal': ['snow removal', 'snow plow', 'snow shovel'],
+  tree: ['tree care', 'tree trim', 'tree removal', 'tree service', 'arborist'],
+};
+
 const StoresPage: React.FC = () => {
   const { stores, loading, error, retry } = usePublicStores();
   const [params] = useSearchParams();
@@ -30,10 +36,13 @@ const StoresPage: React.FC = () => {
   const visibleStores = useMemo(() => stores.filter(store => {
     if (scope !== 'all' && directoryPriority(store.directory, location, coordinates).rank > (scope === 'local' ? 1 : 2)) return false;
     if (category && store.directory?.category !== category) return false;
-    const terms = query.toLowerCase().trim().split(/[\s,]+/);
+    const normalizedQuery = query.toLowerCase().trim();
     const directory = store.directory;
-    const searchable = [store.name, directory?.category, directory?.city, directory?.state].join(' ').toLowerCase();
-    return terms.every(term => searchable.includes(term));
+    const searchable = [store.name, store.description, directory?.category, directory?.city, directory?.state].join(' ').toLowerCase();
+    const serviceTerms = serviceSearchTerms[normalizedQuery];
+    return Array.isArray(serviceTerms)
+      ? serviceTerms.some(term => searchable.includes(term))
+      : normalizedQuery.split(/[\s,]+/).every(term => searchable.includes(term));
   }).map(store => ({ store, ...directoryPriority(store.directory, location, coordinates) }))
     .sort((a, b) => a.rank - b.rank || a.distance - b.distance)
     .map(item => item.store), [stores, query, category, scope, location?.city, location?.state, location?.zip, coordinates]);
@@ -47,8 +56,9 @@ const StoresPage: React.FC = () => {
 
         <nav aria-label="Business offers" className="mt-4 flex flex-wrap gap-4">
           <Link to={withDirectoryLocation("/deals", location)} className="bz-text-link">Direct Deals</Link>
-          <Link to="/real-estate" className="bz-text-link">Real Estate</Link>
-          <Link to="/vehicles" className="bz-text-link">Vehicles</Link>
+          <Link to={withDirectoryLocation("/real-estate", location)} className="bz-text-link">Real Estate</Link>
+          <Link to={withDirectoryLocation("/vehicles", location)} className="bz-text-link">Vehicles</Link>
+          <Link to={withDirectoryLocation("/events", location)} className="bz-text-link">Events</Link>
           {user && <Link to="/following" className="bz-text-link">My Feed</Link>}
           {import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true' && <Link to="/restaurant-specials" className="bz-text-link">Restaurant Specials</Link>}
         </nav>
