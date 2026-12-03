@@ -17,61 +17,60 @@ import { useBusinessActivity } from '../hooks/useBusinessActivity';
 import { usePublicStores, type PublicStore } from '../hooks/usePublicStores';
 import { useDirectoryCoordinates } from '../hooks/useDirectoryCoordinates';
 import { getLocalActivity } from '../utils/localActivity';
-import type { DirectoryLocation, ZipCoordinates } from '../utils/directoryLocation';
+import { withDirectoryLocation, type DirectoryLocation, type ZipCoordinates } from '../utils/directoryLocation';
 
 type EventRow = { id: string; title: string; description: string; venue: string; city: string; state: string; zip: string; starts_at: string; ends_at: string; image_url: string | null; status: string; event_type: 'business' | 'community' };
 const fields = 'id,title,description,venue,city,state,zip,starts_at,ends_at,image_url,status,event_type';
 const inputClass = 'w-full rounded-lg border border-slate-300 bg-white p-2 text-slate-900';
-export function EventDiscovery({ location, stores, coordinates, full = false, communityOnly = false }: {
-  location: DirectoryLocation | null; stores: PublicStore[]; coordinates: ZipCoordinates | null;
-  full?: boolean; communityOnly?: boolean;
+const eventSections = [
+  { id: 'upcoming-events', title: 'Upcoming Events', community: false },
+  { id: 'community-events', title: 'Community Events', community: true },
+] as const;
+
+export function EventSections({ rows, stores, location, home = false, loading, failed, communityOnly = false }: {
+  rows: PublicActivity[]; stores: PublicStore[]; location: DirectoryLocation | null;
+  home?: boolean; loading?: boolean; failed?: boolean; communityOnly?: boolean;
+}) {
+  return eventSections.filter(section => !communityOnly || section.community).map(section => {
+    const events = rows.filter(row => (row.event_type === 'community') === section.community).slice(0, home ? 4 : 100);
+    if (home && !events.length) return null;
+    return <section key={section.id} className={home ? 'hm-shop hm-events-section' : 'hm-shop hm-events-section mb-8'} aria-labelledby={section.id}>
+      <div className="hm-section-heading">
+        <h2 id={section.id}>{section.title}</h2>
+        {home && <Link className="hm-all-link" to={withDirectoryLocation(section.community ? '/events?category=community' : '/events', location)}>
+          See more <span className="sr-only">{section.title.toLowerCase()}</span>
+        </Link>}
+      </div>
+      {events.length > 0
+        ? <BusinessActivityCards rows={events} stores={stores} location={location} home={home} events />
+        : loading ? <p role="status">Loading events…</p>
+        : <p>{failed ? 'Events are temporarily unavailable.' : `No ${section.title.toLowerCase()}${location ? ' in this area' : ''} yet.`}</p>}
+    </section>;
+  });
+}
+
+function EventDiscovery({ location, stores, coordinates, communityOnly }: {
+  location: DirectoryLocation | null; stores: PublicStore[]; coordinates: ZipCoordinates | null; communityOnly: boolean;
 }) {
   const [statewide, setStatewide] = useState(false);
   const { rows, loading, failed } = useBusinessActivity('events', location?.state);
-  const limit = full ? 100 : 4;
-  const byArea = (events: PublicActivity[]) => location
-    ? getLocalActivity(events, location, coordinates, limit, statewide)
-    : events.slice(0, limit);
-  const sections = [
-    { id: 'upcoming-events', title: 'Upcoming events', rows: byArea(rows.filter(row => row.event_type !== 'community')) },
-    { id: 'community-events', title: 'Community Events', rows: byArea(rows.filter(row => row.event_type === 'community')) },
-  ];
-  const eventsLink = (community: boolean) => {
-    const search = new URLSearchParams(location || undefined);
-    if (community) search.set('category', 'community');
-    return search.size ? '/events?' + search : '/events';
-  };
-
+  const events = location ? getLocalActivity(rows, location, coordinates, rows.length, statewide) : rows;
   return <>
-    {full && (
-      <div className="mb-6 space-y-4">
-        <h1 className="text-3xl font-bold sm:text-5xl">Events</h1>
-        <nav className="flex flex-wrap gap-4" aria-label="Event categories">
-          <Link className="bz-text-link" aria-current={!communityOnly ? 'page' : undefined} to={eventsLink(false)}>All events</Link>
-          <Link className="bz-text-link" aria-current={communityOnly ? 'page' : undefined} to={eventsLink(true)}>Community Events</Link>
-
-        </nav>
-        {location?.city && <FollowBusinessButton city={location.city} state={location.state} />}
-        {location && <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span>{[location.city, location.state].filter(Boolean).join(', ')}</span>
-          <button type="button" className="min-h-11 rounded border px-3 aria-pressed:bg-amber-100" onClick={() => setStatewide(false)} aria-pressed={!statewide}>Nearby first</button>
-          <button type="button" className="min-h-11 rounded border px-3 aria-pressed:bg-amber-100" onClick={() => setStatewide(true)} aria-pressed={statewide}>Statewide</button>
-        </div>}
-      </div>
-    )}
-    {sections.filter(section => !communityOnly || section.id === 'community-events').map(section => (
-      <section key={section.id} className="hm-shop hm-events-section mb-8" aria-labelledby={section.id}>
-        <div className="hm-section-heading">
-          <h2 id={section.id}>{section.title}</h2>
-          {!full && <Link className="hm-all-link" to={eventsLink(section.id === 'community-events')}>See more <span className="sr-only">{section.title.toLowerCase()}</span></Link>}
-        </div>
-        {section.rows.length > 0
-          ? <BusinessActivityCards rows={section.rows} stores={stores} events />
-          : loading ? <p role="status">Loading events…</p>
-          : <p>{failed ? 'Events are temporarily unavailable.' : `No ${section.title.toLowerCase()}${location ? ' in this area' : ''} yet.`}</p>}
-      </section>
-    ))}
-    {full && <Link className="bz-text-link" to="/business/events">Manage business events</Link>}
+    <div className="mb-6 space-y-4">
+      <h1 className="text-3xl font-bold sm:text-5xl">Events</h1>
+      <nav className="flex flex-wrap gap-4" aria-label="Event categories">
+        <Link className="bz-text-link" aria-current={!communityOnly ? 'page' : undefined} to={withDirectoryLocation('/events', location)}>All events</Link>
+        <Link className="bz-text-link" aria-current={communityOnly ? 'page' : undefined} to={withDirectoryLocation('/events?category=community', location)}>Community Events</Link>
+      </nav>
+      {location?.city && <FollowBusinessButton city={location.city} state={location.state} />}
+      {location && <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span>{[location.city, location.state].filter(Boolean).join(', ')}</span>
+        <button type="button" className="min-h-11 rounded border px-3 aria-pressed:bg-amber-100" onClick={() => setStatewide(false)} aria-pressed={!statewide}>Nearby first</button>
+        <button type="button" className="min-h-11 rounded border px-3 aria-pressed:bg-amber-100" onClick={() => setStatewide(true)} aria-pressed={statewide}>Statewide</button>
+      </div>}
+    </div>
+    <EventSections rows={events} stores={stores} location={location} loading={loading} failed={failed} communityOnly={communityOnly} />
+    <Link className="bz-text-link" to="/business/events">Manage business events</Link>
   </>;
 }
 
@@ -81,7 +80,7 @@ export function EventsPage() {
   const location = useShoppingArea(params, user ? profile : null);
   const coordinates = useDirectoryCoordinates(Boolean(location?.zip));
   const { stores } = usePublicStores();
-  return <PublicLayout><EventDiscovery location={location} stores={stores} coordinates={coordinates} full communityOnly={params.get('category') === 'community'} /></PublicLayout>;
+  return <PublicLayout><EventDiscovery location={location} stores={stores} coordinates={coordinates} communityOnly={params.get('category') === 'community'} /></PublicLayout>;
 }
 
 export function ManageEventsPage(){

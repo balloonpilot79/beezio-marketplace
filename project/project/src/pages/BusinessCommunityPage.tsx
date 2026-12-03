@@ -1,10 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import type { BusinessDirectoryListing } from '../../shared/businessDirectoryListing';
 import { directoryCategories } from '../../shared/classifiedListings';
 import { followingStates } from '../../shared/following';
 import ActivityShareButton from '../components/ActivityShareButton';
 import PublicLayout from '../components/layout/PublicLayout';
+import { useAuth } from '../contexts/AuthContextMultiRole';
+import { readDirectoryLocation } from '../utils/directoryLocation';
 import { supabase } from '../lib/supabase';
 
 type Update = { id: string; title: string; status: 'approved' | 'review' | 'removed' };
@@ -26,6 +28,14 @@ async function communityRequest<T>(action: string, body?: Record<string, unknown
 }
 
 export default function BusinessCommunityPage() {
+  const [params] = useSearchParams();
+  const { user, profile } = useAuth();
+  const metadata = user?.user_metadata;
+  const area = readDirectoryLocation(params) || readDirectoryLocation(new URLSearchParams(), {
+    city: metadata?.city || profile?.city,
+    state: metadata?.state || profile?.state,
+    zip_code: metadata?.zip_code || profile?.zip_code,
+  });
   const [page, setPage] = useState<Page>();
   const [refresh, setRefresh] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -77,15 +87,15 @@ export default function BusinessCommunityPage() {
       {page && !page.slug && <p><Link className="underline" to="/business?tab=store-customization">Set your business page name</Link> to get started.</p>}
       {page?.slug && <>
         <section className={panel}>
-          <h2 className="text-xl font-bold">{page.name || 'Your business page'}</h2>
+          <h2 className="text-xl font-bold">{page.directory ? page.name || 'Your business page' : 'Publish your business page'}</h2>
           <form key={JSON.stringify(page.directory)} className="grid gap-3 sm:grid-cols-2" onSubmit={event => void submit(event, 'page')}>
             <label>Business category<input className={field} name="category" list="community-business-categories" required maxLength={60} defaultValue={page.directory?.category} /></label>
             <datalist id="community-business-categories">{directoryCategories.map(category => <option key={category} value={category} />)}</datalist>
-            <label>City<input className={field} name="city" required maxLength={80} defaultValue={page.directory?.city} /></label>
-            <label>State<select className={field} name="state" required defaultValue={page.directory?.state || ''}>
+            <label>City<input className={field} name="city" required maxLength={80} defaultValue={page.directory?.city || area?.city} /></label>
+            <label>State<select className={field} name="state" required defaultValue={page.directory?.state || area?.state || ''}>
               <option value="">Choose a state</option>{followingStates.map(state => <option key={state}>{state}</option>)}
             </select></label>
-            <label>ZIP code<input className={field} name="zip" required pattern="[0-9]{5}" inputMode="numeric" maxLength={5} defaultValue={page.directory?.zip} /></label>
+            <label>ZIP code<input className={field} name="zip" required pattern="[0-9]{5}" inputMode="numeric" maxLength={5} defaultValue={page.directory?.zip || area?.zip} /></label>
             <label>Public phone (optional)<input className={field} name="phone" type="tel" maxLength={24} defaultValue={page.directory?.phone} /></label>
             <div className="flex items-end"><button type="submit" className="bz-button bz-button-gold" disabled={busy}>{page.directory ? 'Save page details' : 'Publish free business page'}</button></div>
           </form>
@@ -95,8 +105,14 @@ export default function BusinessCommunityPage() {
           </div>}
         </section>
         {page.directory && <section className={panel}>
-          <h2 className="text-xl font-bold">Post an update</h2>
+          <h2 className="text-xl font-bold">{page.updates.length ? 'Post an update' : 'Add something customers can use'}</h2>
           <p className="text-sm text-slate-600">Share a special, new hours, or what’s happening today. You can post one free update per day.</p>
+          <nav className="flex flex-wrap gap-x-4 gap-y-2 text-sm" aria-label="First business post">
+            <Link className="underline" to="/business/events">Add an event</Link>
+            <Link className="underline" to="/business/menu">Add a menu</Link>
+            {import.meta.env.VITE_BEEZIO_SERVICE_BOOKINGS === 'true' && <Link className="underline" to="/business/services">Add a service</Link>}
+            <Link className="underline" to="/business/products/add">Add a product</Link>
+          </nav>
           <form className="space-y-3" onSubmit={event => void submit(event, 'publish')}>
             <label className="block">Title<input className={field} name="title" required maxLength={150} /></label>
             <label className="block">Details<textarea className={field} name="body" required maxLength={2000} rows={4} /></label>
@@ -114,7 +130,6 @@ export default function BusinessCommunityPage() {
           </div>)}
         </section>}
         <nav className="flex flex-wrap gap-4" aria-label="More business tools">
-          <Link className="underline" to="/business/events">Add an event</Link>
           <Link className="underline" to="/business/listings">Add property or vehicles</Link>
           <Link className="underline" to="/business/audience">Audience and sharing stats</Link>
           <Link className="underline" to="/business">Business Center</Link>

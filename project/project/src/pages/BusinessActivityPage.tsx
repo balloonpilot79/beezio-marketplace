@@ -2,7 +2,7 @@ import NearbyBusinessDiscovery from '../components/NearbyBusinessDiscovery';
 import FollowBusinessButton from '../components/FollowBusinessButton';
 import { trackFollowActivity } from '../lib/businessFollows';
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { listingPath } from '../../shared/classifiedListings';
 import { activityPath, isActivityId, type ActivityKind, type PublicActivity } from '../../shared/publicBusinessActivity';
 import { plainText, SEARCH_ORIGIN } from '../../shared/searchMetadata';
@@ -10,6 +10,7 @@ import ActivityShareButton from '../components/ActivityShareButton';
 import PublicLayout from '../components/layout/PublicLayout';
 import { usePublicStores } from '../hooks/usePublicStores';
 import { useSearchHead } from '../hooks/useSearchHead';
+import { readDirectoryLocation, withDirectoryLocation } from '../utils/directoryLocation';
 import { publicActivityPhoto } from '../utils/localActivity';
 
 type Result = { id: string; kind: ActivityKind; row?: PublicActivity; failed?: boolean };
@@ -17,6 +18,8 @@ const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'full', timeSty
 
 export default function BusinessActivityPage({ kind }: { kind: ActivityKind }) {
   const { id = '' } = useParams();
+  const [params] = useSearchParams();
+  const browsingArea = readDirectoryLocation(params);
   const validId = isActivityId(id);
   const [result, setResult] = useState<Result>();
   const current = result?.id === id && result.kind === kind ? result : undefined;
@@ -33,10 +36,8 @@ export default function BusinessActivityPage({ kind }: { kind: ActivityKind }) {
     if (publicId) trackFollowActivity('listing', { item: publicId, source: isEvent ? 'event' : 'promotion' });
   }, [publicId, isEvent]);
   const area = row ? [row.city, row.state].filter(Boolean).join(', ') : '';
-  const search = row ? new URLSearchParams({ city: row.city, state: row.state, zip: row.zip }) : null;
   const community = row?.event_type === 'community';
-  if (community) search?.set('category', 'community');
-  const backPath = `/${kind}${search ? '?' + search : ''}`;
+  const backPath = withDirectoryLocation(community ? '/events?category=community' : `/${kind}`, browsingArea || row || null);
 
   useEffect(() => {
     if (!validId) return;
@@ -82,7 +83,7 @@ export default function BusinessActivityPage({ kind }: { kind: ActivityKind }) {
         <ActivityShareButton key={id} path={path} title={row.title} />
         {row.classified_listing_id && <Link className="bz-text-link" to={listingPath('property', row.classified_listing_id)}>View property</Link>}
         {row.product_id && <Link className="bz-text-link" to={`/product/${row.product_id}`}>Shop this offer</Link>}
-        {store?.storePath && <Link className="bz-text-link" to={store.storePath}>Visit {store.name}</Link>}
+        {store?.storePath && <Link className="bz-text-link" to={withDirectoryLocation(store.storePath, browsingArea)}>Visit {store.name}</Link>}
       </div>
       {store?.slug ? <FollowBusinessButton slug={store.slug} name={store.name} />
         : <FollowBusinessButton listing={row.id} source={isEvent ? 'event' : 'promotion'} name="This business" />}

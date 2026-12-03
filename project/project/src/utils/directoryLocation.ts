@@ -21,6 +21,18 @@ export function readDirectoryLocation(params: URLSearchParams, profile?: {
   return state ? { city, state, zip } : null;
 }
 
+export function withDirectoryLocation(path: string, location: DirectoryLocation | null) {
+  if (!location) return path;
+  const [pathname, query] = path.split('?');
+  const params = new URLSearchParams(query);
+  for (const key of ['city', 'state', 'zip'] as const) {
+    const value = location[key];
+    if (value) params.set(key, value);
+    else params.delete(key);
+  }
+  return params.size ? pathname + '?' + params : pathname;
+}
+
 export function directoryLocationPath(location: DirectoryLocation | null, explicitZip: string | null = null) {
   if (!location) return '/stores';
   const params = new URLSearchParams({ state: location.state });

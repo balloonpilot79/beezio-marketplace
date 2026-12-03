@@ -5,6 +5,7 @@ import { useShoppingArea } from '../hooks/useShoppingArea';
 import { usePublicStores } from '../hooks/usePublicStores';
 import { useDirectoryCoordinates } from '../hooks/useDirectoryCoordinates';
 import { useBusinessActivity } from '../hooks/useBusinessActivity';
+import { withDirectoryLocation } from '../utils/directoryLocation';
 import { getLocalActivity } from '../utils/localActivity';
 import ActivityShareButton from '../components/ActivityShareButton';
 import BusinessActivityCards from '../components/BusinessActivityCards';
@@ -25,10 +26,11 @@ export default function DirectDealsPage() {
   const localDeals = location ? getLocalActivity(activity.rows, location, coordinates, 100) : activity.rows.slice(0, 100);
   return (
     <PublicLayout>
+      {location?.city && <p className="bz-eyebrow">{location.city}, {location.state}</p>}
       <h1 className="text-3xl font-semibold tracking-tight sm:text-5xl">Direct Deals</h1>
       <p className="mt-4 text-slate-600">Shop featured prices from Beezio businesses.</p>
       <nav aria-label="Shop local" className="mt-4 flex flex-wrap gap-4">
-        <Link className="bz-text-link" to="/stores">Business Directory</Link>
+        <Link className="bz-text-link" to={withDirectoryLocation("/stores", location)}>Business Directory</Link>
 
         {import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true' && (
           <Link className="bz-text-link" to="/restaurant-specials">Restaurant Specials</Link>
@@ -37,7 +39,7 @@ export default function DirectDealsPage() {
       {location?.city && <div className="mt-4"><FollowBusinessButton city={location.city} state={location.state} /></div>}
       {localDeals.length > 0 && <section className="mt-8 space-y-4">
         <h2 className="text-2xl font-bold">Today’s deals</h2>
-        <BusinessActivityCards rows={localDeals} stores={stores} />
+        <BusinessActivityCards rows={localDeals} stores={stores} location={location} />
       </section>}
       {error ? <p role="alert" className="mt-8">Couldn’t load deals. <button className="underline" onClick={retry}>Try again</button></p> :
         !offers ? <p role="status" className="mt-8">Loading deals…</p> :
