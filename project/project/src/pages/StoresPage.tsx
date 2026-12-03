@@ -59,6 +59,7 @@ const StoresPage: React.FC = () => {
           <Link to={withDirectoryLocation("/real-estate", location)} className="bz-text-link">Real Estate</Link>
           <Link to={withDirectoryLocation("/vehicles", location)} className="bz-text-link">Vehicles</Link>
           <Link to={withDirectoryLocation("/events", location)} className="bz-text-link">Events</Link>
+          <Link to={withDirectoryLocation("/things-to-do", location)} className="bz-text-link">Things to Do</Link>
           {user && <Link to="/following" className="bz-text-link">My Feed</Link>}
           {import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true' && <Link to="/restaurant-specials" className="bz-text-link">Restaurant Specials</Link>}
         </nav>

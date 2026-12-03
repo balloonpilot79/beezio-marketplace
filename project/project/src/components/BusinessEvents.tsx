@@ -27,33 +27,17 @@ const eventSections = [
   { id: 'community-events', title: 'Community Events', community: true },
 ] as const;
 
-function happensToday(row: PublicActivity, now: Date) {
-  const tomorrow = new Date(now);
-  tomorrow.setHours(24, 0, 0, 0);
-  return Date.parse(row.starts_at) < +tomorrow && Date.parse(row.ends_at) > +now;
-}
-
 export function EventSections({ rows, stores, location, home = false, loading, failed, communityOnly = false }: {
   rows: PublicActivity[]; stores: PublicStore[]; location: DirectoryLocation | null;
   home?: boolean; loading?: boolean; failed?: boolean; communityOnly?: boolean;
 }) {
-  const now = new Date();
-  const today = home ? rows.filter(row => happensToday(row, now)) : [];
-  const todayIds = new Set(today.map(row => row.id));
-  const sections = eventSections.filter(section => !communityOnly || section.community).map(section => ({
-    id: section.id,
-    title: section.title,
-    path: section.community ? '/events?category=community' : '/events',
-    rows: rows.filter(row => !todayIds.has(row.id) && (row.event_type === 'community') === section.community),
-  }));
-  if (today.length) sections.unshift({ id: 'events-today', title: 'Things to Do Today', path: '/events?when=today', rows: today });
-  return sections.map(section => {
-    const events = section.rows.slice(0, home ? 4 : 100);
+  return eventSections.filter(section => !communityOnly || section.community).map(section => {
+    const events = rows.filter(row => (row.event_type === 'community') === section.community).slice(0, home ? 4 : 100);
     if (home && !events.length) return null;
     return <section key={section.id} className={home ? 'hm-shop hm-events-section' : 'hm-shop hm-events-section mb-8'} aria-labelledby={section.id}>
       <div className="hm-section-heading">
         <h2 id={section.id}>{section.title}</h2>
-        {home && <Link className="hm-all-link" to={withDirectoryLocation(section.path, location)}>
+        {home && <Link className="hm-all-link" to={withDirectoryLocation(section.community ? '/events?category=community' : '/events', location)}>
           See more <span className="sr-only">{section.title.toLowerCase()}</span>
         </Link>}
       </div>
@@ -65,20 +49,17 @@ export function EventSections({ rows, stores, location, home = false, loading, f
   });
 }
 
-function EventDiscovery({ location, stores, coordinates, communityOnly, todayOnly }: {
-  location: DirectoryLocation | null; stores: PublicStore[]; coordinates: ZipCoordinates | null; communityOnly: boolean; todayOnly: boolean;
+function EventDiscovery({ location, stores, coordinates, communityOnly }: {
+  location: DirectoryLocation | null; stores: PublicStore[]; coordinates: ZipCoordinates | null; communityOnly: boolean;
 }) {
   const [statewide, setStatewide] = useState(false);
   const { rows, loading, failed } = useBusinessActivity('events', location?.state);
-  const areaEvents = location ? getLocalActivity(rows, location, coordinates, rows.length, statewide) : rows;
-  const now = new Date();
-  const events = todayOnly ? areaEvents.filter(row => happensToday(row, now)) : areaEvents;
+  const events = location ? getLocalActivity(rows, location, coordinates, rows.length, statewide) : rows;
   return <>
     <div className="mb-6 space-y-4">
       <h1 className="text-3xl font-bold sm:text-5xl">Events</h1>
       <nav className="flex flex-wrap gap-4" aria-label="Event categories">
-        <Link className="bz-text-link" aria-current={!communityOnly && !todayOnly ? 'page' : undefined} to={withDirectoryLocation('/events', location)}>All events</Link>
-        <Link className="bz-text-link" aria-current={todayOnly ? 'page' : undefined} to={withDirectoryLocation('/events?when=today', location)}>Today</Link>
+        <Link className="bz-text-link" aria-current={!communityOnly ? 'page' : undefined} to={withDirectoryLocation('/events', location)}>All events</Link>
         <Link className="bz-text-link" aria-current={communityOnly ? 'page' : undefined} to={withDirectoryLocation('/events?category=community', location)}>Community Events</Link>
       </nav>
       {location?.city && <FollowBusinessButton city={location.city} state={location.state} />}
@@ -99,7 +80,7 @@ export function EventsPage() {
   const location = useShoppingArea(params, user ? profile : null);
   const coordinates = useDirectoryCoordinates(Boolean(location?.zip));
   const { stores } = usePublicStores();
-  return <PublicLayout><EventDiscovery location={location} stores={stores} coordinates={coordinates} communityOnly={params.get('category') === 'community'} todayOnly={params.get('when') === 'today'} /></PublicLayout>;
+  return <PublicLayout><EventDiscovery location={location} stores={stores} coordinates={coordinates} communityOnly={params.get('category') === 'community'} /></PublicLayout>;
 }
 
 export function ManageEventsPage(){
