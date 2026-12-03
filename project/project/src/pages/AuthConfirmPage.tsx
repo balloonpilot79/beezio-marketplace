@@ -15,10 +15,12 @@ const isBusinessSignupPayload = (payload: any) =>
   Boolean(payload?.bundleBusinessRoles) || String(payload?.role || '').trim().toLowerCase() !== 'buyer';
 
 const resolveDashboardTarget = (payload: any) =>
-  payload?.localSeller ? '/sell-local' : isBusinessSignupPayload(payload) ? '/dashboard' : '/dashboard?section=buyer';
+  payload?.communityBusiness ? '/business/community' : payload?.localSeller ? '/sell-local' : isBusinessSignupPayload(payload) ? '/dashboard' : '/dashboard?section=buyer';
 
 const resolveSignInTarget = (payload: any) =>
-  payload?.localSeller
+  payload?.communityBusiness
+    ? '/auth/login?next=%2Fbusiness%2Fcommunity'
+    : payload?.localSeller
     ? '/auth/login?next=%2Fsell-local'
     : isBusinessSignupPayload(payload)
     ? '/auth/login?next=%2Fdashboard'
@@ -141,6 +143,7 @@ const AuthConfirmPage: React.FC = () => {
         storeName: String(metadata.store_name || storedPayload?.storeName || ''),
         storeSlug: String(metadata.store_slug || storedPayload?.storeSlug || ''),
         localSeller: metadata.local_seller_signup === true || storedPayload?.localSeller === true,
+        communityBusiness: metadata.community_business_signup === true || storedPayload?.communityBusiness === true,
         phone: String(metadata.phone || storedPayload?.phone || ''),
         paypalEmail: String(metadata.paypal_email || storedPayload?.paypalEmail || ''),
         paypalConfirmed: Boolean(
@@ -205,7 +208,9 @@ const AuthConfirmPage: React.FC = () => {
       if (!active) return;
       setConfirmedDestination({ path, signedIn });
       finalizeSuccess();
-      if (!signedIn && bootstrapData?.usesSignupWelcomeGuide) {
+      if (!signedIn && signup.communityBusiness) {
+        setMessage('Your email is confirmed. Sign in to set up your free business page.');
+      } else if (!signedIn && bootstrapData?.usesSignupWelcomeGuide) {
         setMessage('Your email is confirmed. Sign in to see your welcome guide.');
       }
       window.setTimeout(() => {
@@ -389,11 +394,12 @@ const AuthConfirmPage: React.FC = () => {
           role: String((profile as any)?.primary_role || (profile as any)?.role || storedPayload?.role || 'buyer'),
           bundleBusinessRoles: Boolean((storedPayload as any)?.bundleBusinessRoles),
           localSeller: user?.user_metadata?.local_seller_signup === true || storedPayload?.localSeller === true,
+          communityBusiness: user?.user_metadata?.community_business_signup === true || storedPayload?.communityBusiness === true,
         })
       : resolveSignInTarget(storedPayload));
 
   const primaryLabel = (confirmedDestination?.signedIn ?? Boolean(user || profile))
-    ? primaryTarget === '/sell-local' ? 'Continue to local listing' : 'Continue to dashboard'
+    ? primaryTarget === '/business/community' ? 'Set up your business page' : primaryTarget === '/sell-local' ? 'Continue to local listing' : 'Continue to dashboard'
     : 'Go to sign in';
 
   return (

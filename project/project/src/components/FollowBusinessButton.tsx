@@ -5,7 +5,7 @@ import { businessFollowsApi, notificationsChanged, trackFollowActivity } from '.
 import type { FollowTarget } from '../../shared/following';
 import ActivityShareButton from './ActivityShareButton';
 
-type Props = { slug: string; name: string } | { listing: string; name: string; source?: 'product' } | { city: string; state: string };
+type Props = { slug: string; name: string } | { listing: string; name: string; source?: 'product' | 'event' | 'promotion' } | { city: string; state: string };
 
 export default function FollowBusinessButton(props: Props) {
   const { user } = useAuth();

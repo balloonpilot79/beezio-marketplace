@@ -78,10 +78,12 @@ export default function FollowingDashboardPage({ admin = false }: { admin?: bool
           ['Total followers', business.stats.followers], ['New followers', business.stats.newFollowers],
           ['Business page views', business.stats.engagement.page || 0], ['Listing views', business.stats.engagement.listing || 0],
           ['Shares', business.stats.engagement.share || 0], ['Customer inquiry actions', business.stats.engagement.inquiry || 0],
-          ['Website clicks', business.stats.engagement.website || 0], ['Notification clicks', business.stats.engagement.notification || 0],
+          ['Website clicks', business.stats.engagement.website || 0],
+          ['Visits sent to another local business', business.stats.engagement.discovery || 0], ['Notification clicks', business.stats.engagement.notification || 0],
         ]} />
         <section className={panel + ' space-y-3'}>
           <h2 className="text-lg font-bold">Business announcements</h2>
+          <p><Link className="underline" to="/business/community">Publish a free community update</Link></p>
           <form onSubmit={event => void submit(event)} className="max-w-xl space-y-3">
             <label className="block">Store page name <span className="text-sm text-slate-600">The part after /store/</span>
               <input className={input} name="store" placeholder="your-business" required maxLength={100} />

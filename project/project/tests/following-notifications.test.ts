@@ -47,6 +47,7 @@ beforeAll(async () => {
   await db.exec(migration('20261130220000_business_follows.sql'));
   await db.exec(`insert into business_follows values ('${shopper}','${seller}',now()-interval '2 days')`);
   await db.exec(migration('20261202180000_following_notifications.sql'));
+  await db.exec(migration('20261203080347_self_serve_community_publication.sql'));
 }, 20000);
 
 afterAll(() => db.close());
@@ -169,4 +170,30 @@ describe.sequential('following notification database', () => {
     await db.query('select public.following_disable_push($1)', [shopper]);
     expect((await db.query('select * from public.following_push_claim()')).rows).toEqual([]);
   });
+});
+
+it('lets a directory-only business self-publish, discover and remove a free update', async () => {
+  const storeId = '20000000-0000-4000-8000-000000000030';
+  const directory = { enabled: true, category: 'Café', city: 'Daytona Beach', state: 'FL', zip: '32114', phone: '' };
+  await db.query(`insert into store_settings values ($1,$2,'community-test-shop','Community Café',
+    '{"business_directory":{"hours":"9 AM to 5 PM"},"business_gallery":["photo"]}',now())`, [storeId, seller]);
+  const publish = (owner: string) => db.query<{ publish_community_update: string | null }>(
+    'select publish_community_update($1,$2,$3,$4)',
+    [owner, 'community-test-shop', 'Live music tonight', 'Join us at 6 PM.']);
+  expect((await publish(other)).rows[0].publish_community_update).toBeNull();
+  expect((await publish(seller)).rows[0].publish_community_update).toBeNull();
+  await db.query('select publish_community_business($1,$2)', [seller, directory]);
+  const { rows: [saved] } = await db.query<{layout_config: unknown}>('select layout_config from store_settings where id=$1', [storeId]);
+  expect(saved.layout_config).toMatchObject({ business_gallery: ['photo'], business_directory: { ...directory, hours: '9 AM to 5 PM' } });
+  const { rows: [published] } = await publish(seller);
+  expect(published.publish_community_update).toBeTruthy();
+  expect((await feed()).rows).toContainEqual(expect.objectContaining({
+    title: 'Live music tonight', path: '/business-updates/' + published.publish_community_update,
+  }));
+  expect((await publish(seller)).rows[0].publish_community_update).toBeNull();
+  expect((await db.query("select title from community_recent_updates('daytona beach','FL')")).rows).toEqual([{ title: 'Live music tonight' }]);
+  expect((await db.query("select title from community_recent_updates('Daytona Beach','IA')")).rows).toEqual([]);
+  await db.query("update following_announcements set status='removed' where id=$1", [published.publish_community_update]);
+  expect((await db.query("select title from community_recent_updates('Daytona Beach','FL')")).rows).toEqual([]);
+  expect((await feed()).rows.map(row => row.title)).not.toContain('Live music tonight');
 });

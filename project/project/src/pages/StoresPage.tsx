@@ -1,3 +1,4 @@
+import LocalBusinessUpdates from '../components/LocalBusinessUpdates';
 import FollowBusinessButton from '../components/FollowBusinessButton';
 import React, { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -16,9 +17,10 @@ const StoresPage: React.FC = () => {
   const [params] = useSearchParams();
   const [query, setQuery] = useState(params.get('q') || '');
   const [category, setCategory] = useState(params.get('category') || '');
-  const { profile, user } = useAuth();
+  const { profile, user, hasRole } = useAuth();
+  const communitySetupPath = user && (hasRole('seller') || hasRole('admin')) ? '/business/community' : '/signup?intent=community';
   const location = useShoppingArea(params, user ? profile : null);
-  const [scope, setScope] = useState<'all' | 'local' | 'state'>('all');
+  const [scope, setScope] = useState<'all' | 'local' | 'state'>(() => params.get('scope') === 'local' ? 'local' : 'all');
   const coordinates = useDirectoryCoordinates(Boolean(location?.zip && stores.some(store => store.directory?.zip)));
   const areaName = location ? location.city ? `${location.city}, ${location.state}` : location.state : '';
   const categories = [...new Set(stores.filter(store => scope === 'all' || directoryPriority(store.directory, location, coordinates).rank <= (scope === 'local' ? 1 : 2))
@@ -52,12 +54,13 @@ const StoresPage: React.FC = () => {
         {areaName && <Link to="/" className="bz-text-link mt-3">Choose another area</Link>}
         <p className="mt-5 leading-7 text-slate-600">Search by business name, category, city, or state. Visit business pages to shop or contact a local provider.</p>
       </header>
+      <LocalBusinessUpdates city={location?.city} state={location?.state} />
       <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <label className="flex w-full max-w-md items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
           <Search className="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" />
           <input aria-label="Search businesses" placeholder="Name, category, or city" value={query} onChange={event => setQuery(event.target.value)} className="min-w-0 w-full bg-transparent outline-none" />
         </label>
-        <Link to="/signup?intent=sell" className="bz-text-link">Start your free business page <ArrowRight className="h-4 w-4" /></Link>
+        <Link to={communitySetupPath} className="bz-text-link">Start your free business page <ArrowRight className="h-4 w-4" /></Link>
       </div>
       <label className="mt-4 flex flex-wrap items-center gap-3 text-sm font-semibold">
         Business area
@@ -83,7 +86,7 @@ const StoresPage: React.FC = () => {
           {areaName && !query.trim() && !category && !visibleStores.some(store => directoryPriority(store.directory, location, coordinates).rank === 0) && (
             <div className="bz-panel mt-6 p-5">
               <p>Listings for {areaName} are getting started. Browse other businesses below.</p>
-              <Link to="/signup?intent=sell" className="bz-text-link mt-2">Add your local business</Link>
+              <Link to={communitySetupPath} className="bz-text-link mt-2">Add your local business</Link>
             </div>
           )}
           <p className="mt-6 text-sm text-slate-500">{visibleStores.length} {visibleStores.length === 1 ? 'store' : 'stores'}</p>

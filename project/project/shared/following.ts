@@ -25,7 +25,7 @@ export function communityLocation(city: unknown, state: unknown) {
   return { city: name, state: code, key: code + ':' + name.toLowerCase() };
 }
 
-export type FollowTarget = { store: string } | { listing: string; source?: 'product' } | { city: string; state: string };
+export type FollowTarget = { store: string } | { listing: string; source?: 'product' | 'event' | 'promotion' } | { city: string; state: string };
 export type FollowPreference = {
   disabled_categories: FollowingCategory[];
   cadence: 'instant' | 'daily' | 'weekly';

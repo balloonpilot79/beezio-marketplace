@@ -1,3 +1,4 @@
+import LocalBusinessUpdates from '../components/LocalBusinessUpdates';
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -57,10 +58,10 @@ function ProductImage({
 
 const paths = [
   {
-    title: "Sell your products.",
-    label: "For sellers",
-    text: "Build your own free online store, list your products, and fulfill your orders. Choose which products affiliates can promote.",
-    signup: "/signup?intent=sell" as const,
+    title: "Put your business on Beezio.",
+    label: "For local businesses",
+    text: "Publish a free business page and share local updates and events. Add products or affiliates whenever you want.",
+    signup: "/signup?intent=community" as const,
     href: "/sellers",
     action: "Start Your Free Business Page",
     icon: Store,
@@ -358,6 +359,7 @@ export default function HomePageBZO() {
             })}
           </section>
         )}
+        <LocalBusinessUpdates city={location?.city} state={location?.state} />
         <HomeLocalFulfillment zip={location?.zip} fulfillment={fulfillment} />
         <section id="shop" className="hm-shop">
           <div className="hm-section-heading">

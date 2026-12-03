@@ -1,11 +1,17 @@
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowRight, Globe, Store } from "lucide-react";
+import { ArrowRight, Globe, MapPin, Store } from "lucide-react";
 import PublicLayout from "../components/layout/PublicLayout";
 import RecruitInviteNotice, { useRecruitInvite } from "../components/RecruitInviteNotice";
 import { useAuth } from "../contexts/AuthContextMultiRole";
 import { withRecruitCode } from "../utils/referralSharing";
 
 const signupPaths = [
+  {
+    intent: "community",
+    title: "Put my business on Beezio",
+    description: "Publish a free business page and share updates or events with your community.",
+    icon: MapPin,
+  },
   {
     intent: "sell",
     title: "I want to sell",
@@ -36,7 +42,7 @@ export default function JoinPage() {
           You can sell and promote products with the same account.
         </p>
         <RecruitInviteNotice invite={invite} />
-        <div className="mt-10 grid gap-5 sm:grid-cols-2">
+        <div className="mt-10 grid gap-5 sm:grid-cols-3">
           {signupPaths.map(({ intent, title, description, icon: Icon }) => {
             const next = new URLSearchParams({ intent });
             if (recruit?.trim()) next.set("recruit", recruit.trim());

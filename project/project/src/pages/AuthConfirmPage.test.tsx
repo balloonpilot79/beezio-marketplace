@@ -68,3 +68,15 @@ it.each([
   await act(async () => { await vi.advanceTimersByTimeAsync(1400); });
   expect(mocks.navigate).toHaveBeenCalledWith(signInPath, { replace: true });
 });
+
+it('sends a directory signup to the community page after confirmation', async () => {
+  const user = { id: 'test', email: 'test@example.test', email_confirmed_at: '2026-12-03',
+    user_metadata: { role: 'seller', community_business_signup: true } };
+  mocks.verify.mockResolvedValue({ data: { user }, error: null });
+  mocks.session.mockResolvedValue({ data: { session: { user } } });
+  vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ createdProfile: true, role: 'seller' })));
+  await act(async () => { view = create(<Page />); });
+  await act(async () => view.root.findAllByType('button').find(x => x.children.includes('Confirm my email'))!.props.onClick());
+  await act(async () => { await vi.advanceTimersByTimeAsync(1400); });
+  expect(mocks.navigate).toHaveBeenCalledWith('/business/community', { replace: true });
+});

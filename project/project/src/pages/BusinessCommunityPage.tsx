@@ -1,0 +1,125 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
+import type { BusinessDirectoryListing } from '../../shared/businessDirectoryListing';
+import { directoryCategories } from '../../shared/classifiedListings';
+import { followingStates } from '../../shared/following';
+import ActivityShareButton from '../components/ActivityShareButton';
+import PublicLayout from '../components/layout/PublicLayout';
+import { supabase } from '../lib/supabase';
+
+type Update = { id: string; title: string; status: 'approved' | 'review' | 'removed' };
+type Page = { slug: string | null; name: string; directory: BusinessDirectoryListing | null; updates: Update[] };
+const field = 'w-full rounded-lg border border-slate-300 p-2';
+const panel = 'space-y-3 rounded-xl border bg-white p-5';
+
+async function communityRequest<T>(action: string, body?: Record<string, unknown>, signal?: AbortSignal): Promise<T> {
+  const { data } = await supabase.auth.getSession();
+  if (!data.session) throw new Error('Sign in again to manage your business page.');
+  const response = await fetch('/.netlify/functions/business-community?action=' + action, {
+    method: body ? 'POST' : 'GET', signal,
+    headers: { Authorization: 'Bearer ' + data.session.access_token, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(result?.error || 'Your changes could not be saved. Try again.');
+  return result;
+}
+
+export default function BusinessCommunityPage() {
+  const [page, setPage] = useState<Page>();
+  const [refresh, setRefresh] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [status, setStatus] = useState('');
+  const [latest, setLatest] = useState<Update>();
+  useEffect(() => {
+    const request = new AbortController();
+    communityRequest<Page>('page', undefined, request.signal).then(value => {
+      if (!request.signal.aborted) setPage(value);
+    }).catch(reason => {
+      if (!request.signal.aborted) setError(reason.message);
+    });
+    return () => request.abort();
+  }, [refresh]);
+
+  async function write(action: string, data: Record<string, unknown>) {
+    setBusy(true);
+    setStatus('');
+    setError('');
+    try {
+      const result = await communityRequest<{ id?: string }>(action, data);
+      setStatus(action === 'page' ? 'Your business page is published.' : action === 'remove' ? 'Update removed.' : 'Your update is live. Share it with your customers.');
+      if (action === 'publish' && result.id) setLatest({ id: result.id, title: String(data.title), status: 'approved' });
+      if (action === 'remove' && data.id === latest?.id) setLatest(undefined);
+      setRefresh(value => value + 1);
+      return true;
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Your changes could not be saved.');
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>, action: string) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    if (await write(action, Object.fromEntries(new FormData(form))) && action === 'publish') form.reset();
+  }
+
+  return <PublicLayout contentClassName="max-w-3xl">
+    <div className="space-y-5">
+      <h1 className="text-3xl font-bold">Put your business on Beezio</h1>
+      <p className="text-slate-600">Publish a free page, share what’s happening, and let local customers follow you.</p>
+      {error && <p role="alert" className="text-red-700">{error} <button className="underline" onClick={() => { setError(''); setRefresh(value => value + 1); }}>Reload page</button></p>}
+      {status && <p role="status" className="font-semibold">{status}</p>}
+      {!page && !error && <p role="status">Loading your business page…</p>}
+      {page && !page.slug && <p><Link className="underline" to="/business?tab=store-customization">Set your business page name</Link> to get started.</p>}
+      {page?.slug && <>
+        <section className={panel}>
+          <h2 className="text-xl font-bold">{page.name || 'Your business page'}</h2>
+          <form key={JSON.stringify(page.directory)} className="grid gap-3 sm:grid-cols-2" onSubmit={event => void submit(event, 'page')}>
+            <label>Business category<input className={field} name="category" list="community-business-categories" required maxLength={60} defaultValue={page.directory?.category} /></label>
+            <datalist id="community-business-categories">{directoryCategories.map(category => <option key={category} value={category} />)}</datalist>
+            <label>City<input className={field} name="city" required maxLength={80} defaultValue={page.directory?.city} /></label>
+            <label>State<select className={field} name="state" required defaultValue={page.directory?.state || ''}>
+              <option value="">Choose a state</option>{followingStates.map(state => <option key={state}>{state}</option>)}
+            </select></label>
+            <label>ZIP code<input className={field} name="zip" required pattern="[0-9]{5}" inputMode="numeric" maxLength={5} defaultValue={page.directory?.zip} /></label>
+            <label>Public phone (optional)<input className={field} name="phone" type="tel" maxLength={24} defaultValue={page.directory?.phone} /></label>
+            <div className="flex items-end"><button type="submit" className="bz-button bz-button-gold" disabled={busy}>{page.directory ? 'Save page details' : 'Publish free business page'}</button></div>
+          </form>
+          {page.directory && <div className="flex flex-wrap items-center gap-4">
+            <Link className="underline" to={'/store/' + page.slug}>View public page</Link>
+            <ActivityShareButton path={'/store/' + page.slug} title={page.name} />
+          </div>}
+        </section>
+        {page.directory && <section className={panel}>
+          <h2 className="text-xl font-bold">Post an update</h2>
+          <p className="text-sm text-slate-600">Share a special, new hours, or what’s happening today. You can post one free update per day.</p>
+          <form className="space-y-3" onSubmit={event => void submit(event, 'publish')}>
+            <label className="block">Title<input className={field} name="title" required maxLength={150} /></label>
+            <label className="block">Details<textarea className={field} name="body" required maxLength={2000} rows={4} /></label>
+            <button type="submit" className="bz-button bz-button-gold" disabled={busy}>Publish and get a link</button>
+          </form>
+          {latest && !page.updates.some(update => update.id === latest.id) && <ActivityShareButton path={'/business-updates/' + latest.id} title={latest.title} />}
+          {page.updates.filter(update => update.status !== 'removed').map(update => <div key={update.id} className="flex flex-wrap items-center gap-3 border-t pt-3">
+            {update.status === 'approved' ? <>
+              <Link className="underline" to={'/business-updates/' + update.id}>{update.title}</Link>
+              <ActivityShareButton path={'/business-updates/' + update.id} title={update.title} />
+            </> : <span>{update.title} · Awaiting review</span>}
+            <button type="button" className="text-sm underline" disabled={busy} onClick={() => {
+              if (window.confirm('Remove this update from Beezio?')) void write('remove', { id: update.id });
+            }}>Remove update</button>
+          </div>)}
+        </section>}
+        <nav className="flex flex-wrap gap-4" aria-label="More business tools">
+          <Link className="underline" to="/business/events">Add an event</Link>
+          <Link className="underline" to="/business/listings">Add property or vehicles</Link>
+          <Link className="underline" to="/business/audience">Audience and sharing stats</Link>
+          <Link className="underline" to="/business">Business Center</Link>
+        </nav>
+      </>}
+    </div>
+  </PublicLayout>;
+}

@@ -39,7 +39,7 @@ export function followingVisitor() {
   }
 }
 
-export function trackFollowActivity(event: 'visit' | 'page' | 'share' | 'inquiry' | 'website' | 'listing', details: Record<string, string> = {}) {
+export function trackFollowActivity(event: 'visit' | 'page' | 'share' | 'inquiry' | 'website' | 'listing' | 'discovery', details: Record<string, string> = {}) {
   const visitor = followingVisitor();
   if (!visitor) return;
   try {

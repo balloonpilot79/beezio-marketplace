@@ -1,3 +1,4 @@
+import NearbyBusinessDiscovery from '../components/NearbyBusinessDiscovery';
 import FollowBusinessButton from '../components/FollowBusinessButton';
 import { trackFollowActivity } from '../lib/businessFollows';
 import { useEffect, useState } from 'react';
@@ -83,7 +84,10 @@ export default function BusinessActivityPage({ kind }: { kind: ActivityKind }) {
         {row.product_id && <Link className="bz-text-link" to={`/product/${row.product_id}`}>Shop this offer</Link>}
         {store?.storePath && <Link className="bz-text-link" to={store.storePath}>Visit {store.name}</Link>}
       </div>
-      <FollowBusinessButton city={row.city} state={row.state} />
+      {store?.slug ? <FollowBusinessButton slug={store.slug} name={store.name} />
+        : <FollowBusinessButton listing={row.id} source={isEvent ? 'event' : 'promotion'} name="This business" />}
+      <NearbyBusinessDiscovery city={row.city} state={row.state} stores={stores} owner={row.owner_user_id}
+        item={row.id} source={isEvent ? 'event' : 'promotion'} />
     </article> : !validId || (current && !current.failed) ? (
       <p className="mt-5">{label} unavailable. It may have ended or been removed.</p>
     ) : current?.failed ? (

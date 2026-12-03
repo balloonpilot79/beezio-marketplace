@@ -1,3 +1,4 @@
+import { readBusinessDirectoryListing } from '../../shared/businessDirectoryListing';
 import type { Handler, HandlerEvent } from '@netlify/functions';
 import { getAuthedUser, requireAdmin } from './_lib/auth';
 import { createSupabaseAdmin } from './_lib/supabase';
@@ -28,18 +29,22 @@ async function track(db: FollowingDb, event: HandlerEvent, body: Record<string, 
     return reply(200, {});
   }
   const action = String(body.event);
-  if (!['page', 'share', 'inquiry', 'website', 'listing'].includes(action)) return reply(400, { error: 'Invalid activity.' });
+  if (!['page', 'share', 'inquiry', 'website', 'listing', 'discovery'].includes(action)) return reply(400, { error: 'Invalid activity.' });
   let sellerId: string | null = null;
   let item = '';
   if (isFollowingSlug(body.store)) sellerId = (await businessBySlug(event, body.store))?.id || null;
-  if (action === 'listing' && typeof body.item === 'string' && isActivityId(body.item) && typeof body.source === 'string' &&
-    ['product', 'event', 'promotion'].includes(body.source)) {
+  if ((action === 'listing' || action === 'discovery') && typeof body.item === 'string' && isActivityId(body.item) && typeof body.source === 'string' &&
+    ['product', 'event', 'promotion', 'announcement'].includes(body.source)) {
     const [activity] = await unwrap(db.rpc('following_public_activity', { kind: body.source, item_id: body.item })) || [];
     if (activity?.path && Date.parse(activity.available_at) > Date.now()) return reply(404, {});
     if (activity?.path && Date.parse(activity.expires_at) < Date.now()) return reply(404, {});
+    if (action === 'discovery') {
+      if (!sellerId || !activity?.seller_id || sellerId === activity.seller_id) return reply(200, {});
+      item = body.item + ':' + sellerId;
+    } else item = body.item;
     sellerId = activity?.seller_id || null;
-    item = body.item;
   }
+  if (action === 'discovery' && !item) return reply(400, { error: 'Invalid discovery.' });
   if (sellerId) await unwrap(db.from('following_engagement').upsert({ seller_id: sellerId, event: action, visitor_key: key, item }, { ignoreDuplicates: true }));
   return reply(200, {});
 }
@@ -70,9 +75,17 @@ export const handler: Handler = async event => {
 
     if (action === 'announcement' && !write) {
       if (!params.id || !isActivityId(params.id)) return reply(404, { error: 'Announcement unavailable.' });
-      const row = await unwrap(db.from('following_announcements').select('id,title,body,page_slug,created_at')
+      const row = await unwrap(db.from('following_announcements').select('id,title,body,page_slug,created_at,seller_id')
         .eq('id', params.id).eq('status', 'approved').maybeSingle());
-      return row ? reply(200, { announcement: row }) : reply(404, { error: 'Announcement unavailable.' });
+      if (!row) return reply(404, { error: 'Announcement unavailable.' });
+      const store = await unwrap(db.from('store_settings').select('store_name,layout_config')
+        .eq('seller_id', row.seller_id).eq('subdomain', row.page_slug).maybeSingle());
+      const location = readBusinessDirectoryListing(store?.layout_config?.business_directory);
+      return reply(200, { announcement: {
+        id: row.id, title: row.title, body: row.body, page_slug: row.page_slug,
+        created_at: row.created_at, business_name: store?.store_name ?? null,
+        city: location?.city ?? '', state: location?.state ?? '',
+      } });
     }
 
     const header = event.headers.authorization || event.headers.Authorization;
@@ -86,7 +99,7 @@ export const handler: Handler = async event => {
       let business: { id: string; slug: string | null } | null = null;
       if (isFollowingSlug(params.store)) business = await businessBySlug(event, params.store);
       if (!business && params.listing && isActivityId(params.listing)) {
-        const kind = params.source === 'product' ? 'product' : 'classified';
+        const kind = ['product', 'event', 'promotion'].includes(params.source || '') ? params.source : 'classified';
         const [listing] = await unwrap(db.rpc('following_public_activity', { kind, item_id: params.listing })) || [];
         if (listing?.seller_id && listing.path && (listing.expires_at === 'infinity' || Date.parse(listing.expires_at) > Date.now())) {
           business = { id: listing.seller_id, slug: null };
