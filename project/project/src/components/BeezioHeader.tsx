@@ -49,6 +49,7 @@ export default function BeezioHeader({
   const href = (path: string) => resolveHref?.(path) ?? path;
   const area = readDirectoryLocation(new URLSearchParams(location.search));
   const directoryPath = withDirectoryLocation("/stores", area);
+  const businessStartPath = withDirectoryLocation("/join", area);
   const localNavigationPath = (path: string) =>
     path === "/stores" || path === "/deals" ? withDirectoryLocation(path, area) : path;
   const isHomepage = pathname === "/" || pathname === "/home";
@@ -127,10 +128,10 @@ export default function BeezioHeader({
               </Link>
             ) : pathname !== "/" && (
               <Link
-                to={href("/signup")}
+                to={href(businessStartPath)}
                 className="hidden rounded-lg bg-black px-3 py-2 text-xs font-semibold text-white hover:bg-neutral-800 sm:inline-flex"
               >
-                Start your free website
+                Business page or store
               </Link>
             )}
             {notification}
@@ -210,10 +211,10 @@ export default function BeezioHeader({
                     )}
                     {!hasBusinessAccess && (
                       <Link
-                        to={href("/signup")}
+                        to={href(businessStartPath)}
                         className="block rounded-lg px-3 py-3 text-slate-700 hover:bg-slate-50"
                       >
-                        Create your free website
+                        Business page or store
                       </Link>
                     )}
                     <Link
@@ -384,12 +385,12 @@ export default function BeezioHeader({
             </Link>
             {install}
             <Link
-              to={href(hasBusinessAccess ? "/business" : "/signup")}
+              to={href(hasBusinessAccess ? "/business" : businessStartPath)}
               className="bz-button bz-button-gold mt-2"
             >
               {hasBusinessAccess
                 ? "Business Center"
-                : "Start your free website"}
+                : "Business page or store"}
             </Link>
             {signedIn ? (
               <Link to={href("/account")} className="bz-button bz-button-outline">

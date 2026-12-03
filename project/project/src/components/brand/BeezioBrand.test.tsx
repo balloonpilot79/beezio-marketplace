@@ -18,7 +18,7 @@ const state = vi.hoisted(() => ({
   loading: false,
 }));
 vi.mock("../../contexts/AuthContextMultiRole", () => ({
-  useAuth: () => ({ ...state, signOut: vi.fn() }),
+  useAuth: () => ({ ...state, hasRole: (role: string) => state.userRoles.includes(role), signOut: vi.fn() }),
 }));
 vi.mock("../../contexts/CartContext", () => ({
   useCart: () => ({ getTotalItems: () => 2 }),
@@ -84,13 +84,32 @@ describe("Beezio public message and account boundaries", () => {
       expect(html).toContain("Shop the marketplace");
     },
   );
-  it("offers two signup paths and preserves referral credit for shoppers too", () => {
+  it("explains directory and store signup and preserves referral credit for shoppers too", () => {
     const html = render(<JoinPage />, "/join?recruit=example");
-    expect(html).toContain("I want to sell");
+    expect(html).toContain("List my business locally");
+    expect(html).toContain("Open a free online store");
+    expect(html).toContain("one account for a free business directory page, a free online store, or both");
+    expect(html).toContain('href="/signup?intent=community&amp;recruit=example"');
     expect(html).toContain("I want to earn");
     expect(html).toContain('href="/signup?intent=sell&amp;recruit=example"');
     expect(html).toContain('href="/signup?intent=earn&amp;recruit=example"');
     expect(html).toContain('href="/account/signup?recruit=example"');
+  });
+  it("keeps a town and referral in both business onboarding paths", () => {
+    const query = "?city=Ottumwa&state=IA&zip=52501&recruit=example";
+    for (const [page, path] of [[<HomePageBZO />, "/"], [<JoinPage />, "/join"]] as const) {
+      const html = render(page, path + query);
+      for (const intent of ["community", "sell"]) {
+        expect(html).toContain(`/signup?intent=${intent}&amp;recruit=example&amp;city=Ottumwa&amp;state=IA&amp;zip=52501`);
+      }
+    }
+  });
+  it("sends signed-in sellers to their directory and store tools", () => {
+    state.user = { id: "seller", email: "seller@example.invalid" };
+    state.userRoles = ["seller"];
+    const html = render(<BusinessLandingPage audience="seller" />, "/sellers");
+    expect(html).toContain('href="/business/community"');
+    expect(html).toContain('href="/store-builder"');
   });
   it("leaves the homepage search to the local shopping header", () => {
     expect(render(<GlobalHeaderBar />)).not.toContain('aria-label="Search Beezio products"');

@@ -80,7 +80,8 @@ export default function BusinessCommunityPage() {
   return <PublicLayout contentClassName="max-w-3xl">
     <div className="space-y-5">
       <h1 className="text-3xl font-bold">Put your business on Beezio</h1>
-      <p className="text-slate-600">Publish a free page, share what’s happening, and let local customers follow you.</p>
+      <p className="text-slate-600">Publish a free page in the business directory, share updates, and let local customers follow you.</p>
+      <p className="text-sm text-slate-600">Ready to sell products? <Link className="bz-text-link" to="/store-builder">Set up your online store</Link> with the same account.</p>
       {error && <p role="alert" className="text-red-700">{error} <button className="underline" onClick={() => { setError(''); setRefresh(value => value + 1); }}>Reload page</button></p>}
       {status && <p role="status" className="font-semibold">{status}</p>}
       {!page && !error && <p role="status">Loading your business page…</p>}
