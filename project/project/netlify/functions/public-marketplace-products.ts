@@ -317,7 +317,8 @@ const handler: Handler = async (event) => {
         ? readBusinessDirectoryListing(businessSettings?.layout_config?.business_directory)
         : null;
       const linkedBusiness = shoppingView && hasSellerRole && directory ? businessSettings : null;
-      const localSellerType = linkedBusiness ? 'business' : raw.local_listing_city ? 'individual' : null;
+      const localSellerType = (linkedBusiness || (homeView && hasSellerRole && directory)) ? 'business'
+        : raw.local_listing_city ? 'individual' : null;
       const publicSellerName = getPublicSellerName(sellerMeta.full_name, standalone ? null : linkedBusiness || settings[0], standalone ? null : houseStorefront);
       // Use only the seller's existing public city/state location, never a shopper's area.
       const locationParts = text(sellerMeta.location).split(',').map(part => part.trim());

@@ -4,13 +4,14 @@ import { trackFollowActivity } from '../lib/businessFollows';
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { listingPath } from '../../shared/classifiedListings';
-import { activityPath, isActivityId, type ActivityKind, type PublicActivity } from '../../shared/publicBusinessActivity';
+import { activityPath, eventCategories, isActivityId, type ActivityKind, type PublicActivity } from '../../shared/publicBusinessActivity';
 import { plainText, SEARCH_ORIGIN } from '../../shared/searchMetadata';
 import ActivityShareButton from '../components/ActivityShareButton';
 import PublicLayout from '../components/layout/PublicLayout';
 import { usePublicStores } from '../hooks/usePublicStores';
 import { useSearchHead } from '../hooks/useSearchHead';
 import { readDirectoryLocation, withDirectoryLocation } from '../utils/directoryLocation';
+import { publicWebUrl } from '../../shared/publicWebUrl';
 import { publicActivityPhoto } from '../utils/localActivity';
 
 type Result = { id: string; kind: ActivityKind; row?: PublicActivity; failed?: boolean };
@@ -30,6 +31,8 @@ export default function BusinessActivityPage({ kind }: { kind: ActivityKind }) {
   const isEvent = kind === 'events';
   const label = isEvent ? 'Event' : 'Deal';
   const path = activityPath(kind, id);
+  const eventUrl = isEvent ? publicWebUrl(row?.event_url) : undefined;
+  const eventCategory = row?.event_category && eventCategories[row.event_category];
   const image = publicActivityPhoto(row?.image_url) || store?.cover || store?.image;
   const publicId = row?.id;
   useEffect(() => {
@@ -67,7 +70,7 @@ export default function BusinessActivityPage({ kind }: { kind: ActivityKind }) {
     <Link className="bz-text-link" to={backPath}>{isEvent ? 'Browse events' : 'Browse deals'}</Link>
     {row ? <article className="mt-5 space-y-5">
       <div>
-        <p className="text-sm font-semibold text-slate-600">{community ? 'Community event' : row.classified_listing_id ? 'Open house' : isEvent ? 'Upcoming event' : 'Local deal'}</p>
+        <p className="text-sm font-semibold text-slate-600">{community ? 'Community event' : row.classified_listing_id ? 'Open house' : isEvent ? eventCategory || 'Upcoming event' : 'Local deal'}</p>
         <h1 className="mt-1 break-words text-3xl font-bold sm:text-5xl">{row.title}</h1>
         {store && <p className="mt-2 text-slate-600">{store.name}</p>}
         {row.beezio_exclusive && <p className="mt-2 inline-block rounded-full bg-amber-100 px-3 py-1 text-sm font-bold text-amber-950">Only on Beezio</p>}
@@ -80,6 +83,7 @@ export default function BusinessActivityPage({ kind }: { kind: ActivityKind }) {
       </div>
       {row.description && <p className="whitespace-pre-line break-words">{row.description}</p>}
       <div className="flex flex-wrap items-center gap-4">
+        {eventUrl && <a className="bz-text-link" href={eventUrl}>Official tickets or event information</a>}
         <ActivityShareButton key={id} path={path} title={row.title} />
         {row.classified_listing_id && <Link className="bz-text-link" to={listingPath('property', row.classified_listing_id)}>View property</Link>}
         {row.product_id && <Link className="bz-text-link" to={`/product/${row.product_id}`}>Shop this offer</Link>}

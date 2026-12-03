@@ -57,10 +57,14 @@ export const handler: Handler = async event => {
       if (!directory || !/^[0-9]{5}$/.test(String(body.zip || '').trim())) {
         return reply(400, { error: 'Enter a category, city, state and five-digit ZIP. Check the public phone number if provided.' });
       }
+      if (String(body.website || '').trim() && !directory.website) {
+        return reply(400, { error: 'Enter a public HTTPS website or booking link.' });
+      }
       const changed = await unwrap(db.rpc('publish_community_business', { owner_id: owner, directory: {
-        // Preserve optional fields managed by the full page editor.
         enabled: true, category: directory.category, city: directory.city, state: directory.state,
         zip: directory.zip, phone: directory.phone,
+        ...Object.fromEntries((['hours', 'publicAddress', 'serviceZips', 'website'] as const)
+          .filter(key => Object.hasOwn(body, key)).map(key => [key, directory[key] || ''])),
       } }));
       return changed ? reply(200, { slug: changed }) : reply(409, { error: 'Your business needs a page name before it can publish.' });
     }

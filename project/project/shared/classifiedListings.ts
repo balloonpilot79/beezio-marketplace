@@ -15,7 +15,10 @@ export const categories = {
 export type ListingKind = keyof typeof categories;
 export const LISTING_PHOTO_LIMITS: Record<ListingKind, number> = { property: 24, vehicle: 8 };
 export const directoryCategories = [
-  'Lawn mowing and landscaping', 'Snow removal', 'Tree care and trimming',
+  'Lawn mowing and landscaping', 'Snow and sidewalk clearing', 'Tree trimming and removal',
+  'Cleaning services', 'Handyman and home repair', 'Local services',
+  'Automotive repair', 'Oil changes', 'Tire shops', 'Auto body shops', 'Auto detailing', 'Towing services',
+  'Dealership and automotive services', 'Attractions', 'Adventure recreation', 'Ziplining', 'Parasailing',
   'Go-karts', 'Mini golf', 'Golf courses', 'Bowling and arcades', 'Parks and trails', 'Museums and attractions', 'Swimming and waterparks',
   'Real estate agents', 'Real estate brokerages', 'Land specialists', 'Real estate auction companies',
   'Car dealerships', 'Truck dealerships', 'Motorcycle dealerships', 'RV dealerships',

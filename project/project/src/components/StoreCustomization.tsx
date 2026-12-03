@@ -883,6 +883,10 @@ const StoreCustomization: React.FC<{ userId: string; role: 'seller' | 'affiliate
                           <input className="block w-full rounded border p-2" value={directoryListing.publicAddress || ''} maxLength={200}
                             onChange={event => updateDirectoryListing({ publicAddress: event.target.value })} />
                         </label>
+                        <label className="block text-sm font-semibold">Official website or booking link
+                          <input type="url" className="block w-full rounded border p-2" value={directoryListing.website || ''} maxLength={2048}
+                            onChange={event => updateDirectoryListing({ website: event.target.value })} />
+                        </label>
                         <label>Public business phone (optional)
                           <input type="tel" className="block w-full rounded border p-2" value={directoryListing.phone} maxLength={24}
                             onChange={event => updateDirectoryListing({ phone: event.target.value })} />

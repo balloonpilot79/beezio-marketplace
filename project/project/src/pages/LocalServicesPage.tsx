@@ -3,12 +3,14 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { formatMoneyDisplay } from '../utils/moneyDisplay';
+import { readDirectoryLocation, withDirectoryLocation } from '../utils/directoryLocation';
 import { resolveProductImageFromList } from '../utils/imageHelpers';
 
 type Service = { id: string; title: string; price: number; images: string[]; zip_codes: string[]; starts_at?: string; ends_at?: string; remaining?: number };
 
 export default function LocalServicesPage({ restaurant = false }: { restaurant?: boolean }) {
   const [params, setParams] = useSearchParams();
+  const town = readDirectoryLocation(params);
   const initialZip = params.get('zip') || '';
   const zip = /^\d{5}$/.test(initialZip) ? initialZip : '';
   const [input, setInput] = useState(zip);
@@ -24,6 +26,7 @@ export default function LocalServicesPage({ restaurant = false }: { restaurant?:
     let active = true;
     setServices(null);
     setError(false);
+    if (!zip) { setServices([]); return; }
     void supabase.rpc(restaurant ? 'browse_restaurant_specials' : 'browse_local_services', { p_zip: zip }).then(result => {
       if (!active) return;
       setError(Boolean(result.error));
@@ -33,11 +36,14 @@ export default function LocalServicesPage({ restaurant = false }: { restaurant?:
   }, [zip, restaurant]);
   return (
     <main className="mx-auto max-w-6xl px-4 py-8">
-      <h1 className="text-3xl font-bold">{restaurant ? 'Restaurant specials' : 'Book local services'}</h1>
-      <Link className="mt-2 inline-block font-semibold underline" to={restaurant ? '/services' : '/restaurant-specials'}>{restaurant ? 'Book local services' : 'Browse restaurant specials'}</Link>
+      <h1 className="text-3xl font-bold">{restaurant ? 'Restaurant specials' : 'Book local services'}{town?.city ? ' in ' + town.city : ''}</h1>
+      <Link className="mt-2 inline-block font-semibold underline" to={withDirectoryLocation(restaurant ? '/stores?group=services' : '/restaurant-specials', town)}>{restaurant ? 'Browse local services' : 'Browse restaurant specials'}</Link>
       <form className="my-5 flex flex-wrap items-end gap-3" onSubmit={event => {
         event.preventDefault();
-        setParams(input ? { zip: input } : {});
+        const next = new URLSearchParams(params);
+        if (input) next.set('zip', input); else next.delete('zip');
+        if (input !== zip) { next.delete('city'); next.delete('state'); }
+        setParams(next);
       }}>
         <label className="grid gap-1 text-sm font-semibold">{restaurant ? 'Restaurant ZIP code' : 'Service ZIP code'}
           <input className="min-h-11 rounded-lg border px-3" inputMode="numeric" maxLength={5}
@@ -47,12 +53,12 @@ export default function LocalServicesPage({ restaurant = false }: { restaurant?:
       </form>
       {error ? <p role="alert">Services are temporarily unavailable.</p> :
         services === null ? <p role="status">Loading services…</p> :
-          !services.length ? <p>{restaurant ? 'No restaurant specials available here yet.' : zip ? 'No online bookings for this ZIP code yet.' : 'No online service bookings yet.'} <Link className="underline" to="/stores">Browse the business directory</Link>.</p> :
+          !services.length ? <p>{restaurant ? zip ? 'No restaurant specials available here yet.' : 'Enter a ZIP code to find restaurant specials.' : zip ? 'No online bookings for this ZIP code yet.' : 'No online service bookings yet.'} <Link className="underline" to={withDirectoryLocation("/stores", town)}>Browse the business directory</Link>.</p> :
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {services.map(service => {
                 const image = resolveProductImageFromList(service.images);
                 return <li key={service.id} className="overflow-hidden rounded-xl border bg-white">
-                  <Link className="block focus-visible:outline focus-visible:outline-2" to={'/product/' + service.id}>
+                  <Link className="block focus-visible:outline focus-visible:outline-2" to={withDirectoryLocation('/product/' + service.id, town)}>
                     {image && <img className="h-44 w-full object-cover" src={image} alt="" loading="lazy" />}
                     <div className="space-y-2 p-4">
                       <h2 className="font-semibold">{service.title}</h2>

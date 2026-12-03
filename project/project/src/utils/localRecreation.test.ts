@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PublicStore } from '../hooks/usePublicStores';
-import { getLocalRecreation } from './localRecreation';
+import { getLocalRecreation, getNearbyRecreation, matchesRecreation } from './localRecreation';
 
 const daytona = { city: 'Daytona Beach', state: 'FL', zip: '32114' };
 const bowling: PublicStore = {
@@ -13,6 +13,15 @@ describe('local recreation', () => {
     expect(getLocalRecreation(daytona, []).map(place => place.name)).toContain('Daytona Lagoon');
     expect(getLocalRecreation({ ...daytona, city: 'Cedar Key' }, [])).toEqual([]);
     expect(getLocalRecreation({ ...daytona, state: 'IA' }, [])).toEqual([]);
+  });
+
+  it('filters adventure venues and keeps the parasailing operator in its actual town', () => {
+    const adventure = getLocalRecreation(daytona, []).filter(place => matchesRecreation(place, 'adventure'));
+    expect(adventure.map(place => place.name)).toEqual(['Daytona Lagoon']);
+    expect(getNearbyRecreation(daytona, [])[0]).toMatchObject({ name: 'Daytona Beach Parasail', town: 'Ponce Inlet, FL' });
+    const [gatorland] = getLocalRecreation({ city: 'Orlando', state: 'FL', zip: '32837' }, []);
+    expect(matchesRecreation(gatorland, 'adventure')).toBe(true);
+    expect(matchesRecreation(gatorland, 'attractions')).toBe(true);
   });
 
   it('shows local Beezio venues first, keeps their hours and passes the browsing location', () => {
