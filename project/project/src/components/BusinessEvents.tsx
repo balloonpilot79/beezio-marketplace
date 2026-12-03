@@ -28,11 +28,11 @@ const eventSections = [
   { id: 'community-events', title: 'Community Events', community: true },
 ] as const;
 
-export function EventSections({ rows, stores, location, home = false, loading, failed, communityOnly = false }: {
+export function EventSections({ rows, stores, location, home = false, loading, failed, communityOnly = false, only }: {
   rows: PublicActivity[]; stores: PublicStore[]; location: DirectoryLocation | null;
-  home?: boolean; loading?: boolean; failed?: boolean; communityOnly?: boolean;
+  home?: boolean; loading?: boolean; failed?: boolean; communityOnly?: boolean; only?: 'upcoming-events' | 'community-events';
 }) {
-  return eventSections.filter(section => !communityOnly || section.community).map(section => {
+  return eventSections.filter(section => (!only || section.id === only) && (!communityOnly || section.community)).map(section => {
     const events = rows.filter(row => (row.event_type === 'community') === section.community).slice(0, home ? 4 : 100);
     if (!events.length && (home || rows.length)) return null;
     return <section key={section.id} className={home ? 'hm-shop hm-events-section' : 'hm-shop hm-events-section mb-8'} aria-labelledby={section.id}>
@@ -43,7 +43,7 @@ export function EventSections({ rows, stores, location, home = false, loading, f
         </Link>}
       </div>
       {events.length > 0
-        ? <BusinessActivityCards rows={events} stores={stores} location={location} home={home} events />
+        ? <BusinessActivityCards rows={events} stores={stores} location={location} home={home} horizontal={home && !section.community && events.length < 3} events />
         : loading ? <p role="status">Loading events…</p>
         : <p>{failed ? 'Events are temporarily unavailable.' : `No ${section.title.toLowerCase()}${location ? ' in this area' : ''} yet.`}</p>}
     </section>;

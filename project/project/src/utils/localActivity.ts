@@ -22,3 +22,8 @@ export function publicActivityPhoto(value?: string | null) {
     return undefined;
   }
 }
+
+export function activityDescription(description: string | null | undefined, event: boolean) {
+  if (!description) return '';
+  return event ? description : description.trimStart().replace(/^\p{Ll}/u, letter => letter.toUpperCase());
+}

@@ -32,7 +32,7 @@ export function useFeaturedBusinesses(
 }
 
 export function LocalPromotions({ featured }: { featured: ReturnType<typeof useFeaturedBusinesses> }) {
-  return <FeaturedBusinessCards entries={featured.map(({ store, path }) => ({
+  return <FeaturedBusinessCards compactSingle entries={featured.map(({ store, path }) => ({
     id: store.slug, name: store.name, path,
     image: store.cover || store.image ? <img src={store.cover || store.image || ''} alt="" loading="lazy" /> : undefined,
     caption: store.directory ? `${store.directory.category} · ${store.directory.city}, ${store.directory.state}` : undefined,
