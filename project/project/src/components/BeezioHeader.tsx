@@ -58,10 +58,10 @@ export default function BeezioHeader({
   const isBusiness = /^\/(business|dashboard|admin)(\/|$)/.test(pathname);
   const mobileLinks = [
     { label: "Shop", href: "/marketplace", icon: ShoppingBag },
-    hasBusinessAccess
-      ? { label: "Business", href: "/business", icon: LayoutDashboard }
-      : { label: "Start", href: "/signup", icon: Store },
-    ...(hasBusinessAccess ? [{ label: "My store", href: "/store-builder", icon: Store }] : []),
+    ...(hasBusinessAccess ? [
+      { label: "Business", href: "/business", icon: LayoutDashboard },
+      { label: "My store", href: "/store-builder", icon: Store },
+    ] : []),
     { label: "Account", href: signedIn ? "/account" : "/auth/login", icon: User },
     { label: "Cart", href: "/cart", icon: ShoppingCart },
   ];
@@ -410,7 +410,7 @@ export default function BeezioHeader({
       )}
       <nav
         aria-label="Quick navigation"
-        className={`fixed inset-x-0 bottom-0 z-[65] grid ${hasBusinessAccess ? 'grid-cols-5' : 'grid-cols-4'} border-t border-slate-200 bg-white px-2 pt-2 pb-[max(.5rem,env(safe-area-inset-bottom))] xl:hidden`}
+        className={`fixed inset-x-0 bottom-0 z-[65] grid ${hasBusinessAccess ? 'grid-cols-5' : 'grid-cols-3'} border-t border-slate-200 bg-white px-2 pt-2 pb-[max(.5rem,env(safe-area-inset-bottom))] xl:hidden`}
       >
         {mobileLinks.map(({ label, href: path, icon: Icon }) => (
           <Link
