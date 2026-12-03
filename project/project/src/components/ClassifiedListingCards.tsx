@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { categoryLabel, listingPath, listingPrice, listingRoot, type Listing, type ListingKind } from '../../shared/classifiedListings';
 
@@ -22,7 +22,7 @@ export function ClassifiedCard({ item, href, image }: { item: CardListing } & Ca
         <h3 className="line-clamp-2 break-words text-sm font-semibold">{item.title}</h3>
         <p className="truncate text-xs text-slate-600">{[item.city, item.state].filter(Boolean).join(', ')}</p>
         <p className="truncate text-xs text-slate-700">{[categoryLabel(item.kind, item.category), ...essentials].filter(Boolean).join(' · ')}</p>
-        {item.kind === 'property' && <p className="truncate text-xs text-slate-600">{item.business_name}</p>}
+        <p className="truncate text-xs text-slate-600">{item.business_name}</p>
         {item.availability === 'pending' && <p className="text-xs font-semibold text-amber-900">Pending</p>}
       </div>
     </Link>
@@ -33,8 +33,8 @@ export function ClassifiedRail({ listings, title, kind, owner, home = false, hre
   listings: CardListing[]; title: string; kind: ListingKind; owner?: string; home?: boolean; href?: string;
   cardOptions?: (item: CardListing) => CardOptions;
 }) {
+  const heading = useId();
   if (!listings.length) return null;
-  const heading = 'classified-' + kind;
   const destination = href ?? (listingRoot(kind) + (owner ? '?business=' + encodeURIComponent(owner) : ''));
   return <section className={home ? 'hm-shop mb-8' : 'my-8 space-y-3'} aria-labelledby={heading}>
     <div className={home ? 'hm-section-heading' : 'flex items-center justify-between gap-3'}>
