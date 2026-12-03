@@ -52,8 +52,8 @@ export function useLocalFulfillment(zip?: string) {
   };
 }
 
-function OfferCards({ offers, location = null, share = false }: { offers: LocalOffer[]; location?: DirectoryLocation | null; share?: boolean }) {
-  return <div className={share ? 'hm-local-card-grid grid gap-2 sm:gap-4' : 'hm-spotlight-grid'}>
+function OfferCards({ offers, location = null, share = false, horizontal = false }: { offers: LocalOffer[]; location?: DirectoryLocation | null; share?: boolean; horizontal?: boolean }) {
+  return <div className={share ? horizontal ? 'hm-activity-list grid gap-2' : 'hm-local-card-grid grid gap-2 sm:gap-4' : 'hm-spotlight-grid'}>
     {offers.map(offer => {
       const image = resolveProductImageFromList(offer.images);
       const path = withDirectoryLocation('/product/' + encodeURIComponent(offer.id), location);
@@ -63,15 +63,15 @@ function OfferCards({ offers, location = null, share = false }: { offers: LocalO
         <strong>{formatMoneyDisplay(offer.price)}</strong>
       </Link>;
       if (!share) return content;
-      return <article key={offer.id} className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-xl border bg-white p-2 sm:block sm:p-3">
-        <Link to={path} className="flex min-w-0 items-center gap-2 sm:block">
-          {image && <img src={image} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded object-cover sm:mb-2 sm:h-32 sm:w-full" />}
+      return <article key={offer.id} className={`relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-xl border bg-white p-2 sm:block sm:p-3 ${horizontal ? "hm-activity-horizontal" : ""}`}>
+        <Link to={path} className="hm-activity-link flex min-w-0 items-center gap-2 sm:block">
+          {image && <img src={image} alt="" loading="lazy" className={horizontal ? "hm-activity-flyer" : "h-14 w-14 shrink-0 rounded object-cover sm:mb-2 sm:h-32 sm:w-full"} />}
           <div className="min-w-0">
             <h3 className="line-clamp-2 text-sm font-bold">{offer.title}</h3>
             <strong className="text-sm">{formatMoneyDisplay(offer.price)}</strong>
           </div>
         </Link>
-        <div className="sm:mt-2"><ActivityShareButton path={path} title={offer.title} compact /></div>
+        <div className="hm-activity-actions sm:mt-2"><ActivityShareButton path={path} title={offer.title} compact /></div>
       </article>;
     })}
   </div>;
@@ -103,13 +103,14 @@ export default function HomeLocalOffers({ location, stores, offers }: {
 }) {
   const { deals, products } = offers;
   if (!deals.length && !products.length) return null;
+  const horizontal = deals.length + products.length < 3;
   return <section className="hm-shop" aria-labelledby="home-deals-heading">
     <div className="hm-section-heading">
       <h2 id="home-deals-heading">Today’s Deals</h2>
       <Link className="hm-all-link" to={withDirectoryLocation('/deals', location)}>See more deals</Link>
     </div>
-    {deals.length > 0 && <BusinessActivityCards rows={deals} stores={stores} location={location} home />}
-    {products.length > 0 && <OfferCards offers={products} location={location} share />}
+    {deals.length > 0 && <BusinessActivityCards rows={deals} stores={stores} location={location} home horizontal={horizontal} />}
+    {products.length > 0 && <OfferCards offers={products} location={location} share horizontal={horizontal} />}
   </section>;
 }
 

@@ -12,7 +12,7 @@ import { usePublicStores } from '../hooks/usePublicStores';
 import { useSearchHead } from '../hooks/useSearchHead';
 import { readDirectoryLocation, withDirectoryLocation } from '../utils/directoryLocation';
 import { publicWebUrl } from '../../shared/publicWebUrl';
-import { publicActivityPhoto } from '../utils/localActivity';
+import { activityDescription, publicActivityPhoto } from '../utils/localActivity';
 
 type Result = { id: string; kind: ActivityKind; row?: PublicActivity; failed?: boolean };
 const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'full', timeStyle: 'short' });
@@ -81,7 +81,7 @@ export default function BusinessActivityPage({ kind }: { kind: ActivityKind }) {
         <p><strong>{isEvent ? 'Ends ' : 'Available until '}</strong><time dateTime={row.ends_at}>{dateTime.format(new Date(row.ends_at))}</time></p>
         {(row.venue || area) && <p>{[row.venue, area].filter(Boolean).join(' · ')}</p>}
       </div>
-      {row.description && <p className="whitespace-pre-line break-words">{row.description}</p>}
+      {row.description && <p className="whitespace-pre-line break-words">{activityDescription(row.description, isEvent)}</p>}
       <div className="flex flex-wrap items-center gap-4">
         {eventUrl && <a className="bz-text-link" href={eventUrl}>Official tickets or event information</a>}
         <ActivityShareButton key={id} path={path} title={row.title} />

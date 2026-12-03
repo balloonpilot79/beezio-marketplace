@@ -3,7 +3,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
-  Globe,
   Package,
   Store,
   MapPin,
@@ -13,7 +12,7 @@ import { orderDiscoveryProducts, rotateCatalog } from "../utils/catalogRotation"
 import { useCatalogVisit } from "../hooks/useCatalogVisit";
 import { fetchMarketplaceCatalog } from "../utils/marketplaceCatalog";
 import { prepareHomeProducts, type HomeProduct } from "../utils/homeCatalog";
-import { usePublicStores } from "../hooks/usePublicStores";
+import { usePublicStores, type PublicStore } from "../hooks/usePublicStores";
 import { withRecruitCode } from "../utils/referralSharing";
 import { useShoppingArea, browseShoppingArea, saveShoppingArea } from "../hooks/useShoppingArea";
 import HomeLocalOffers, { HomeLocalFulfillment, useHomeLocalOffers, useLocalFulfillment } from "../components/HomeLocalOffers";
@@ -31,6 +30,7 @@ import { useDirectoryCoordinates } from "../hooks/useDirectoryCoordinates";
 import { withDirectoryLocation, directoryPriority, type DirectoryLocation } from "../utils/directoryLocation";
 import { TownCategoryNav, TownMarketIntro, type TownCategory } from "../components/TownMarketIntro";
 import HomeShoppingHeader from "../components/HomeShoppingHeader";
+import { publicActivityPhoto } from "../utils/localActivity";
 import HomeProductCard from "../components/HomeProductCard";
 import "../styles/beezio-home.css";
 
@@ -63,28 +63,16 @@ function ProductImage({
   );
 }
 
-const paths = [
-  {
-    title: "Put your business on Beezio.",
-    label: "For local businesses",
-    text: "Publish a free business page and share local updates and events. Add products or affiliates whenever you want.",
-    signup: "/signup?intent=community" as const,
-    href: "/sellers",
-    action: "Start Your Free Business Page",
-    icon: Store,
-    tone: "seller",
-  },
-  {
-    title: "Promote products as an affiliate.",
-    label: "For affiliates",
-    text: "Build your own free storefront with products from Beezio sellers. Earn commissions on qualifying sales you bring in, while the seller fulfills the order.",
-    signup: "/signup?intent=earn" as const,
-    href: "/affiliates",
-    action: "Become an affiliate",
-    icon: Globe,
-    tone: "affiliate",
-  },
-];
+function storeThumbnails(store: PublicStore) {
+  const sources = [store.cover, store.image, ...(store.gallery || []), ...(store.previews || []).map(product => product.image)];
+  return [...new Set(sources.flatMap(source => publicActivityPhoto(source) || []))];
+}
+
+function StoreThumbnail({ images }: { images: string[] }) {
+  const [index, setIndex] = useState(0);
+  return images[index] ? <img src={images[index]} alt="" loading="lazy" decoding="async"
+    onError={() => setIndex(value => value + 1)} /> : null;
+}
 
 export default function HomePageBZO() {
   const [params, setParams] = useSearchParams();
@@ -268,10 +256,13 @@ export default function HomePageBZO() {
     nearbyBusinesses.some(item => item.rank === 0) || regionalProducts.some(item => item.rank === 0);
   const localLoading = storesLoading || loading || offers.loading || eventResults.loading || updates.loading || localProperties.loading || localVehicles.loading;
   const localFailed = storesError || error || offers.failed || eventResults.failed || updates.failed || localProperties.failed || localVehicles.failed;
-  const pairHighlights = offers.deals.length + offers.products.length === 1 && events.length === 1;
+  const upcomingCount = events.filter(event => event.event_type !== 'community').length;
+  const pairHighlights = offers.deals.length + offers.products.length === 1 && upcomingCount === 1;
   // The public directory verifies that each returned store has eligible listings.
   const discoveryStores = useMemo(() => rotateCatalog(
-    stores.filter((store) => store.storePath && !store.directory && !store.directoryOnly && store.productCount !== 0).map((store) => ({ ...store, id: store.slug })),
+    stores.filter(store => store.storePath && !store.directory && !store.directoryOnly && store.productCount !== 0)
+      .map(store => ({ ...store, id: store.slug, thumbnails: storeThumbnails(store) }))
+      .filter(store => store.thumbnails.length > 0),
     visit.hour,
   ).slice(0, 2), [stores, visit]);
 
@@ -341,8 +332,9 @@ export default function HomePageBZO() {
         <TownCategoryNav live pathFor={category => townCategoryPaths[category]} />
         <div className={pairHighlights ? 'hm-paired-highlights' : undefined}>
           <HomeLocalOffers location={location} stores={stores} offers={offers} />
-          <EventSections location={location} stores={stores} rows={events} home />
+          <EventSections location={location} stores={stores} rows={events} only="upcoming-events" home />
         </div>
+        <EventSections location={location} stores={stores} rows={events} only="community-events" home />
         {recreation.length > 0 && <section className="hm-shop" aria-labelledby="hm-recreation-heading">
           <div className="hm-section-heading">
             <h2 id="hm-recreation-heading">Things to Do</h2>
@@ -363,25 +355,12 @@ export default function HomePageBZO() {
             </div>
           </section>
         )}
-        <nav className="hm-shop flex flex-wrap items-center gap-x-5 gap-y-2" aria-label="Business directory and signup">
-          {(!location?.city || hasLocalContent) && <Link to={directoryPath} className="bz-text-link">Business directory</Link>}
-          <Link to={communityPath} className="bz-text-link">Start Your Free Business Page</Link>
-          <Link to={withRecruitCode("/signup?intent=sell", recruit)} className="bz-text-link">Open an Online Store</Link>
-        </nav>
-        {Boolean(hasLocalContent) && <section className="hm-shop" aria-label="Shop local sellers">
+        {localCategories.length > 1 && <section className="hm-shop" aria-labelledby="local-business-categories-heading">
           <div className="hm-section-heading">
-            <h2>Shop local sellers</h2>
+            <h2 id="local-business-categories-heading">Browse local businesses by category</h2>
           </div>
           <nav className="hm-local-categories" aria-label="Local business categories">
             {localCategories.map(name => <Link key={name} to={directoryPath + (directoryPath.includes('?') ? '&' : '?') + new URLSearchParams({ category: String(name) })}>{name}</Link>)}
-            {import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true' && <Link to="/sell-local">Sell an item locally</Link>}
-            <Link to={withDirectoryLocation("/deals", location)}>Direct Deals</Link>
-            {import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true' && (
-              <Link to={`/restaurant-specials?zip=${location?.zip || ''}`}>Restaurant Specials</Link>
-            )}
-            {import.meta.env.VITE_BEEZIO_SERVICE_BOOKINGS === 'true' && (
-              <Link to={`/services?zip=${location?.zip || ''}`}>Book Local Services</Link>
-            )}
           </nav>
         </section>}
         {location && nearbyBusinessCards.length > 0 && (
@@ -450,6 +429,10 @@ export default function HomePageBZO() {
         <LocalPromotions featured={featuredBusinesses} />
         <HomeClassifiedRail kind="property" title="Featured Real Estate" location={location} listings={featuredHomes} />
         <HomeClassifiedRail kind="vehicle" title="Featured Vehicles" location={location} listings={featuredVehicles} />
+        <nav className="hm-shop flex flex-wrap items-center gap-x-5 gap-y-2" aria-label="Business directory and signup">
+          <Link to={directoryPath} className="bz-text-link">Business directory</Link>
+          <Link to={communityPath} className="text-sm font-semibold underline underline-offset-4">Start Your Free Business Page</Link>
+        </nav>
         <section id="shop" className="hm-shop">
           <div className="hm-section-heading">
             <div>
@@ -559,9 +542,7 @@ export default function HomePageBZO() {
             <div className="hm-store-grid">
               {discoveryStores.map((store) => (
                 <Link key={store.slug} to={store.storePath!} className="hm-store-card">
-                  {(store.cover || store.image)
-                    ? <img src={store.cover || store.image || ''} alt="" loading="lazy" />
-                    : <div className="hm-store-image-placeholder"><Store size={36} aria-hidden="true" /></div>}
+                  <StoreThumbnail images={store.thumbnails} />
                   <div>
                     <h3>{store.name}</h3>
                     {store.description && <p>{store.description}</p>}
@@ -572,30 +553,11 @@ export default function HomePageBZO() {
           </section>
         )}
         <p className="hm-build-note">Free storefronts. No listing fees or monthly subscriptions.</p>
-        <section
-          id="start"
-          aria-label="Start your business on Beezio"
-          className="hm-business-paths"
-        >
-          {paths.map(
-            ({ label, title, text, href, signup, action, icon: Icon, tone }) => (
-              <article className={`hm-path hm-path-${tone}`} key={label}>
-                <div className="hm-path-top">
-                  <Icon size={20} aria-hidden="true" />
-                  <p className="hm-kicker">{label}</p>
-                </div>
-                <h2>{title}</h2>
-                <p>{text}</p>
-                <div className="hm-path-actions">
-                  <Link to={tone === "seller" ? communityPath : withRecruitCode(signup, recruit)}>{action}<ArrowRight size={15} /></Link>
-                  {tone === "seller"
-                    ? <Link to={withRecruitCode("/signup?intent=sell", recruit)} className="hm-path-learn">Open an online store</Link>
-                    : <Link to={href} className="hm-path-learn">How it works</Link>}
-                </div>
-              </article>
-            ),
-          )}
-        </section>
+        <nav id="start" aria-label="Sell on Beezio" className="flex flex-wrap gap-x-5 gap-y-3 py-3 text-sm">
+          <Link to={withRecruitCode("/signup?intent=sell", recruit)} className="bz-text-link">Open an online store</Link>
+          {import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true' && <Link to="/sell-local" className="bz-text-link">Sell an item locally</Link>}
+          <Link to={withRecruitCode("/signup?intent=earn", recruit)} className="bz-text-link">Become an affiliate</Link>
+        </nav>
         <details className="hm-pricing">
           <summary>What does it cost to join Beezio?</summary>
           <p>{pricingExplanation}</p>

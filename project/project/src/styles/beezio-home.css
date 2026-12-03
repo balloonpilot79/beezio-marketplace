@@ -1077,10 +1077,6 @@
   }
 }
 
-.hm-paired-highlights > :nth-child(n + 3) {
-  grid-column: 1 / -1;
-}
-
 .tm-hero {
   display: grid;
   grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr);
@@ -1173,4 +1169,92 @@
   .tm-categories { gap: 5px; margin-block: 10px 16px; }
   .tm-categories a { min-height: 56px; font-size: .68rem; text-wrap: balance; }
   .tm-hero .bz-button { min-height: 44px; padding: .55rem .7rem; }
+}
+
+.hm-activity-list .hm-activity-horizontal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.hm-activity-horizontal .hm-activity-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px;
+}
+
+.hm-activity-horizontal .hm-activity-flyer {
+  flex: 0 0 auto;
+  width: clamp(64px, 13vw, 126px);
+  height: clamp(64px, 11vw, 102px);
+  object-fit: contain;
+  border-radius: 6px;
+  background: #faf9f5;
+}
+
+.hm-activity-horizontal .hm-activity-copy {
+  padding: 0;
+}
+
+.hm-activity-horizontal .hm-activity-actions {
+  margin: 0;
+  padding: 0 10px 0 0;
+}
+
+.hm-activity-horizontal .hm-activity-actions .hm-activity-store-link {
+  display: none;
+}
+
+.hm-activity-card .hm-activity-description {
+  overflow: hidden;
+}
+
+.hm-single-feature {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.hm-single-feature > .hm-store-card {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.hm-single-feature > .hm-store-card > :is(img, .hm-store-image-placeholder) {
+  width: clamp(88px, 22vw, 180px);
+  height: 104px;
+  min-height: 0;
+  flex: 0 0 auto;
+  object-fit: contain;
+}
+
+.hm-single-feature .hm-store-card h3 {
+  font-size: clamp(1rem, 2vw, 1.25rem);
+  margin: 0 0 4px;
+}
+
+@media (min-width: 640px) {
+  .hm-activity-card:not(.hm-activity-horizontal) {
+    display: flex;
+    flex-direction: column;
+  }
+  .hm-activity-card:not(.hm-activity-horizontal) .hm-activity-link {
+    flex: 1;
+  }
+  .hm-activity-card .hm-activity-description {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+}
+
+@media (max-width: 639px) {
+  .hm-activity-horizontal .hm-activity-actions a { display: none; }
+  .hm-activity-horizontal .hm-activity-actions button {
+    min-width: 44px;
+  }
+  .hm-single-feature > .hm-store-card > div:last-child {
+    padding: 10px 12px;
+  }
 }

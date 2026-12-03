@@ -3,13 +3,13 @@ import { Link } from 'react-router-dom';
 import { activityPath, type PublicActivity } from '../../shared/publicBusinessActivity';
 import type { PublicStore } from '../hooks/usePublicStores';
 import { withDirectoryLocation, type DirectoryLocation } from '../utils/directoryLocation';
-import { publicActivityPhoto } from '../utils/localActivity';
+import { publicActivityPhoto, activityDescription } from '../utils/localActivity';
 import ActivityShareButton from './ActivityShareButton';
 
 const eventTime = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
-export default function BusinessActivityCards({ rows, stores = [], onStore = false, events = false, home = false, location = null, pathFor, imageFor, canShare }: {
-  rows: PublicActivity[]; stores?: PublicStore[]; onStore?: boolean; events?: boolean; home?: boolean; location?: DirectoryLocation | null;
+export default function BusinessActivityCards({ rows, stores = [], onStore = false, events = false, home = false, horizontal = false, location = null, pathFor, imageFor, canShare }: {
+  rows: PublicActivity[]; stores?: PublicStore[]; onStore?: boolean; events?: boolean; home?: boolean; horizontal?: boolean; location?: DirectoryLocation | null;
   pathFor?: (row: PublicActivity) => string;
   imageFor?: (row: PublicActivity, className: string) => ReactNode;
   canShare?: (row: PublicActivity) => boolean;
@@ -17,32 +17,33 @@ export default function BusinessActivityCards({ rows, stores = [], onStore = fal
   const compact = events || home;
   const byOwner = new Map(stores.filter(store => store.businessOwnerId).map(store => [store.businessOwnerId, store]));
   return (
-    <div className={`grid ${home ? 'hm-local-card-grid' : 'sm:grid-cols-2 lg:grid-cols-4'} ${compact ? 'gap-2 sm:gap-4' : 'gap-4'}`}>
+    <div className={`grid ${home ? horizontal ? 'hm-activity-list' : 'hm-local-card-grid' : 'sm:grid-cols-2 lg:grid-cols-4'} ${compact ? 'gap-2 sm:gap-4' : 'gap-4'}`}>
       {rows.map(row => {
         const store = byOwner.get(row.owner_user_id);
         const image = publicActivityPhoto(row.image_url) || store?.cover || store?.image;
         const path = pathFor?.(row) ?? withDirectoryLocation(activityPath(events ? 'events' : 'deals', row.id), location);
-        const imageClass = compact
+        const description = activityDescription(row.description, events);
+        const imageClass = horizontal ? 'hm-activity-flyer' : compact
           ? `h-14 w-14 shrink-0 rounded-md bg-slate-50 object-cover sm:h-auto sm:w-full sm:rounded-none ${row.image_url ? 'sm:aspect-[4/3] sm:object-contain' : 'sm:aspect-video'}`
           : 'aspect-video w-full object-cover';
         return (
-          <article key={row.id} className={`overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900 ${compact ? 'relative grid grid-cols-[minmax(0,1fr)_auto] items-center sm:block' : ''}`}>
+          <article key={row.id} className={`overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900 ${home ? 'hm-activity-card' : ''} ${horizontal ? 'hm-activity-horizontal' : ''} ${compact ? 'relative grid grid-cols-[minmax(0,1fr)_auto] items-center sm:block' : ''}`}>
             <Link to={path} aria-label={store ? `${row.title} at ${store.name}` : row.title}
-              className={`hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-600 ${compact ? 'flex min-h-[84px] items-center gap-2.5 p-2.5 sm:block sm:min-h-0 sm:p-0' : 'block'}`}>
+              className={`hm-activity-link hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-600 ${compact ? 'flex min-h-[84px] items-center gap-2.5 p-2.5 sm:block sm:min-h-0 sm:p-0' : 'block'}`}>
               {imageFor ? imageFor(row, imageClass) : image && <img src={image} alt="" loading="lazy" decoding="async" className={imageClass} />}
-              <div className={compact ? 'min-w-0 space-y-0.5 sm:space-y-2 sm:p-4' : 'space-y-2 p-4'}>
+              <div className={compact ? 'hm-activity-copy min-w-0 space-y-0.5 sm:space-y-2 sm:p-4' : 'space-y-2 p-4'}>
                 {store && <p className={`text-sm font-semibold text-slate-600 ${compact ? 'hidden sm:block' : ''}`}>{store.name}</p>}
                 {row.beezio_exclusive && <p className="inline-block rounded-full bg-amber-100 px-2 py-1 text-xs font-bold text-amber-950">Only on Beezio</p>}
                 <h3 className={`break-words font-bold ${compact ? 'line-clamp-2 text-sm leading-tight sm:line-clamp-none sm:text-base sm:leading-normal' : ''}`}>{row.title}</h3>
                 {events && <p className="text-xs font-medium sm:text-sm"><time dateTime={row.starts_at}>{eventTime.format(new Date(row.starts_at))}</time></p>}
                 <p className={`text-slate-600 ${compact ? 'truncate text-xs sm:overflow-visible sm:whitespace-normal sm:text-sm' : 'text-sm'}`}>{[row.venue, [row.city, row.state].filter(Boolean).join(', ')].filter(Boolean).join(' · ')}</p>
-                {row.description && <p className={`whitespace-pre-line break-words text-sm ${compact ? 'hidden sm:block' : ''}`}>{row.description}</p>}
+                {description && <p className={`hm-activity-description whitespace-pre-line break-words text-sm ${compact ? 'hidden sm:block' : ''}`}>{description}</p>}
               </div>
             </Link>
-            <div className={`flex flex-wrap items-center gap-3 text-sm font-semibold ${compact ? 'pr-2 sm:px-4 sm:pb-4' : 'px-4 pb-4'}`}>
+            <div className={`hm-activity-actions flex flex-wrap items-center gap-3 text-sm font-semibold ${compact ? 'pr-2 sm:px-4 sm:pb-4' : 'px-4 pb-4'}`}>
               {(canShare?.(row) ?? true) && <ActivityShareButton path={path} title={row.title} compact={compact} />}
-              {row.product_id && <Link className="underline" to={`/product/${row.product_id}`}>Shop this offer</Link>}
-              {!onStore && store?.storePath && <Link className={compact ? "hidden underline sm:inline" : "underline"} to={withDirectoryLocation(store.storePath, location)}>Visit business</Link>}
+              {row.product_id && <Link className="underline" to={withDirectoryLocation(`/product/${row.product_id}`, location)}>Shop this offer</Link>}
+              {!onStore && store?.storePath && <Link className={compact ? "hm-activity-store-link hidden underline sm:inline" : "underline"} to={withDirectoryLocation(store.storePath, location)}>Visit business</Link>}
             </div>
           </article>
         );

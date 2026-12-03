@@ -1,6 +1,7 @@
 /** Buyer-facing categories shared by the homepage and marketplace. */
 export function shoppingCategory(title: string, explicitCategory = ""): string {
   const explicit = explicitCategory.trim();
+  if (/^digital[- ]products?$/i.test(explicit)) return "Digital Products";
   // Classify the item itself, rather than the animal or hobby printed on it.
   if (/\bmouse\s*pad\b/i.test(title)) return "Office & Desk Accessories";
   if (/\b(tote|canvas bag)\b/i.test(title)) return "Bags & Accessories";
