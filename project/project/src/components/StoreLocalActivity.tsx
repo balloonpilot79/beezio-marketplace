@@ -3,7 +3,7 @@ import { StoreClassifiedListings } from './ClassifiedListings';
 import BusinessActivityCards from './BusinessActivityCards';
 
 export default function StoreLocalActivity({ ownerId }: { ownerId: string }) {
-  const deals = useBusinessActivity('daily_deal', undefined, ownerId);
+  const deals = useBusinessActivity('deals', undefined, ownerId);
   const events = useBusinessActivity('events', undefined, ownerId);
 
   return <>

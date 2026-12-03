@@ -1095,7 +1095,7 @@ function BusinessSignupForm({ intent, recruit, area }: { intent: SignupIntent; r
             disabled={
               loading ||
               !acceptedTerms ||
-              !acceptedIndependentContractor ||
+              (!isCommunitySignup && !acceptedIndependentContractor) ||
               invite?.status === "checking" ||
               (!isLocalSignup && storeSlugBlockingState)
             }
