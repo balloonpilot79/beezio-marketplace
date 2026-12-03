@@ -3,10 +3,9 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 import { useShoppingArea } from '../hooks/useShoppingArea';
 import { usePublicStores } from '../hooks/usePublicStores';
-import { useDirectoryCoordinates } from '../hooks/useDirectoryCoordinates';
 import { useBusinessActivity } from '../hooks/useBusinessActivity';
-import { withDirectoryLocation } from '../utils/directoryLocation';
-import { getLocalActivity } from '../utils/localActivity';
+import { directoryPriority, withDirectoryLocation } from '../utils/directoryLocation';
+import { matchesOfferArea } from '../../shared/marketplaceOffers';
 import ActivityShareButton from '../components/ActivityShareButton';
 import BusinessActivityCards from '../components/BusinessActivityCards';
 import PublicLayout from '../components/layout/PublicLayout';
@@ -22,8 +21,8 @@ export default function DirectDealsPage() {
   const location = useShoppingArea(params, user ? profile : null);
   const activity = useBusinessActivity('deals', location?.state);
   const { stores } = usePublicStores();
-  const coordinates = useDirectoryCoordinates(Boolean(location?.zip));
-  const localDeals = location ? getLocalActivity(activity.rows, location, coordinates, 100) : activity.rows.slice(0, 100);
+  const localDeals = activity.rows.filter(row => !location?.city || directoryPriority(row, location, null).rank === 0).slice(0, 100);
+  const visibleOffers = offers?.filter(offer => !location?.city || matchesOfferArea(offer.fulfillment, location, 'local'));
   return (
     <PublicLayout>
       {location?.city && <p className="bz-eyebrow">{location.city}, {location.state}</p>}
@@ -33,7 +32,7 @@ export default function DirectDealsPage() {
         <Link className="bz-text-link" to={withDirectoryLocation("/stores", location)}>Business Directory</Link>
 
         {import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true' && (
-          <Link className="bz-text-link" to="/restaurant-specials">Restaurant Specials</Link>
+          <Link className="bz-text-link" to={withDirectoryLocation("/restaurant-specials", location)}>Restaurant Specials</Link>
         )}
       </nav>
       {location?.city && <div className="mt-4"><FollowBusinessButton city={location.city} state={location.state} /></div>}
@@ -42,12 +41,12 @@ export default function DirectDealsPage() {
         <BusinessActivityCards rows={localDeals} stores={stores} location={location} />
       </section>}
       {error ? <p role="alert" className="mt-8">Couldn’t load deals. <button className="underline" onClick={retry}>Try again</button></p> :
-        !offers ? <p role="status" className="mt-8">Loading deals…</p> :
-        !offers.length ? localDeals.length || activity.loading ? null : <p className="mt-8 text-slate-600">
-          {activity.failed ? 'Couldn’t load today’s deals.' : 'There are no active direct deals right now.'}
+        !visibleOffers ? <p role="status" className="mt-8">Loading deals…</p> :
+        !visibleOffers.length ? localDeals.length || activity.loading ? null : <p className="mt-8 text-slate-600">
+          {activity.failed ? 'Couldn’t load today’s deals.' : location?.city ? `No active direct deals in ${location.city} right now.` : 'There are no active direct deals right now.'}
         </p> :
         <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {offers.map(offer => {
+          {visibleOffers.map(offer => {
             const image = resolveProductImageFromList(offer.images);
             return (
               <li key={offer.id} className="bz-panel overflow-hidden">
@@ -58,7 +57,7 @@ export default function DirectDealsPage() {
                   <p className="mt-2 text-sm text-slate-600">{describeOfferFulfillment(offer.fulfillment)}</p>
                   <p className="mt-3 font-semibold">{formatMoneyDisplay(offer.price)}</p>
                   <div className="mt-3 flex flex-wrap items-center gap-3">
-                    <Link className="bz-text-link" to={`/product/${offer.id}`}>View deal <span className="sr-only">for {offer.title}</span></Link>
+                    <Link className="bz-text-link" to={withDirectoryLocation(`/product/${offer.id}`, location)}>View deal <span className="sr-only">for {offer.title}</span></Link>
                     <ActivityShareButton path={`/product/${offer.id}`} title={offer.title} />
                   </div>
                 </div>

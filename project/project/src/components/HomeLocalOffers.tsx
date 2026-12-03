@@ -16,6 +16,7 @@ type LocalOffer = {
   title: string;
   price: number;
   images: string[];
+  zip_codes?: string[];
   starts_at?: string;
   ends_at?: string;
 };

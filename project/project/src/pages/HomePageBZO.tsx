@@ -28,7 +28,7 @@ import { townHomepageBusinesses } from "../utils/townHomepageMedia";
 import { LocalPromotions, useFeaturedBusinesses } from '../components/BusinessPromotions';
 import { useBusinessActivity } from "../hooks/useBusinessActivity";
 import { useDirectoryCoordinates } from "../hooks/useDirectoryCoordinates";
-import { withDirectoryLocation, directoryLocationPath, directoryPriority, type DirectoryLocation } from "../utils/directoryLocation";
+import { withDirectoryLocation, directoryPriority, type DirectoryLocation } from "../utils/directoryLocation";
 import { TownCategoryNav, TownMarketIntro, type TownCategory } from "../components/TownMarketIntro";
 import HomeShoppingHeader from "../components/HomeShoppingHeader";
 import HomeProductCard from "../components/HomeProductCard";
@@ -231,7 +231,7 @@ export default function HomePageBZO() {
   [availableProducts, category, discovery, visit]);
   const localCategories = [...new Set(nearbyBusinesses.filter(item => item.rank === 0).slice(0, 12).map(({ store }) => store.directory?.category).filter(Boolean))];
   const areaName = location ? [location.city, location.state].filter(Boolean).join(', ') : '';
-  const directoryPath = directoryLocationPath(location, location?.zip);
+  const directoryPath = withDirectoryLocation(location ? '/stores?scope=local' : '/stores', location);
   const shoppingPath = (scope: 'local' | 'state' | 'nationwide', query = '') => {
     const area = new URLSearchParams({ area: scope });
     if (scope !== 'nationwide' && location) {
@@ -247,21 +247,20 @@ export default function HomePageBZO() {
     location,
   );
   const townCategoryPaths: Record<TownCategory, string> = {
-    restaurants: withDirectoryLocation('/stores?q=restaurant', location),
+    restaurants: withDirectoryLocation('/stores?scope=local&q=restaurant', location),
     stores: directoryPath,
-    products: shoppingPath(location ? 'local' : 'nationwide'),
+    products: withDirectoryLocation('/marketplace?area=local&town_shop=1', location),
     vehicles: withDirectoryLocation('/vehicles', location),
     homes: withDirectoryLocation('/real-estate', location),
-    services: import.meta.env.VITE_BEEZIO_SERVICE_BOOKINGS === 'true'
-      ? withDirectoryLocation('/services', location) : withDirectoryLocation('/stores?q=service', location),
+    services: withDirectoryLocation('/stores?group=services', location),
+    automotive: withDirectoryLocation('/stores?group=automotive', location),
+    recreation: withDirectoryLocation('/things-to-do', location),
+    specials: withDirectoryLocation(import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true'
+      ? '/restaurant-specials' : '/stores?scope=local&q=restaurant', location),
     deals: withDirectoryLocation('/deals', location),
     events: withDirectoryLocation('/events', location),
   };
   const nearbyPath = withDirectoryLocation('/stores?scope=local', location);
-  const servicePath = (query: string) => withDirectoryLocation(
-    '/stores?' + new URLSearchParams({ q: query, ...(location ? { scope: 'local' } : {}) }),
-    location,
-  );
   const recreationPath = withDirectoryLocation('/things-to-do', location);
   const recreation = getLocalRecreation(location, stores);
   const hasLocalContent = recreation.length || offers.deals.length || offers.products.length || events.length || updates.updates.length ||
@@ -339,13 +338,7 @@ export default function HomePageBZO() {
             image: heroBusiness.cover || heroBusiness.image || '',
             path: withDirectoryLocation(heroBusiness.storePath, location),
           } : undefined} />
-        <TownCategoryNav pathFor={category => townCategoryPaths[category]} />
-        <nav className="hm-shop hm-local-categories" aria-label="Local activities and services">
-          <Link to={servicePath('mowing')}>Lawn mowing</Link>
-          <Link to={servicePath('snow removal')}>Snow removal</Link>
-          <Link to={servicePath('tree')}>Tree care</Link>
-          <Link to={recreationPath}>Things to Do</Link>
-        </nav>
+        <TownCategoryNav live pathFor={category => townCategoryPaths[category]} />
         <div className={pairHighlights ? 'hm-paired-highlights' : undefined}>
           <HomeLocalOffers location={location} stores={stores} offers={offers} />
           <EventSections location={location} stores={stores} rows={events} home />

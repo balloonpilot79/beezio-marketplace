@@ -1159,6 +1159,7 @@
   font-size: .78rem;
   font-weight: 650;
 }
+.tm-live-categories { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .tm-categories a:hover { background: #fff7d6; border-color: #cfaf43; }
 @media (max-width: 800px) {
   .tm-categories { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -1170,6 +1171,6 @@
   .tm-hero-business img { height: 112px; }
   .tm-hero-business-copy { padding: 14px 17px; }
   .tm-categories { gap: 5px; margin-block: 10px 16px; }
-  .tm-categories a { min-height: 56px; font-size: .68rem; }
+  .tm-categories a { min-height: 56px; font-size: .68rem; text-wrap: balance; }
   .tm-hero .bz-button { min-height: 44px; padding: .55rem .7rem; }
 }

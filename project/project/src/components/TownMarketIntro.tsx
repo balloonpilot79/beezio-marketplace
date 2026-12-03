@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CalendarDays, CarFront, Coffee, Home, Leaf, MapPin, Package, Store, Tag } from 'lucide-react';
+import { ArrowRight, CalendarDays, CarFront, Coffee, Home, Leaf, MapPin, Package, Store, Tag, Wrench, Compass } from 'lucide-react';
 
 export const townCategories = {
   restaurants: { label: 'Restaurants', icon: Coffee },
@@ -12,7 +12,20 @@ export const townCategories = {
   deals: { label: 'Deals & specials', icon: Tag },
   events: { label: 'Events', icon: CalendarDays },
 };
-export type TownCategory = keyof typeof townCategories;
+const businessTownCategories = {
+  products: { ...townCategories.products, label: 'Shop Local' },
+  services: { ...townCategories.services, label: 'Local Services' },
+  automotive: { label: 'Automotive', icon: Wrench },
+  vehicles: townCategories.vehicles,
+  homes: townCategories.homes,
+  recreation: { label: 'Things to Do', icon: Compass },
+  events: townCategories.events,
+  deals: { ...townCategories.deals, label: 'Direct Deals' },
+  restaurants: townCategories.restaurants,
+  specials: { label: 'Restaurant Specials', icon: Coffee },
+  stores: { ...townCategories.stores, label: 'Business Directory' },
+};
+export type TownCategory = keyof typeof businessTownCategories;
 
 const defaultPhoto = '/demo-town-media/main-street.webp';
 
@@ -55,11 +68,18 @@ export function TownMarketIntro({ place, deals, directory, photo, featuredBusine
   </section>;
 }
 
-export function TownCategoryNav({ pathFor }: { pathFor: (category: TownCategory) => string }) {
-  return <nav className="tm-categories" id="town-categories" aria-label="Browse town">
-    {(Object.keys(townCategories) as TownCategory[]).map(category => {
-      const { label, icon: Icon } = townCategories[category];
-      return <Link key={category} to={pathFor(category)}><Icon size={21} aria-hidden="true" />{label}</Link>;
+export function TownCategoryNav({ pathFor, live = false }: {
+  pathFor: (category: keyof typeof townCategories) => string;
+  live?: false;
+} | {
+  pathFor: (category: TownCategory) => string;
+  live: true;
+}) {
+  const categories = live ? businessTownCategories : townCategories;
+  return <nav className={live ? "tm-categories tm-live-categories" : "tm-categories"} id="town-categories" aria-label="Browse town">
+    {Object.entries(categories).map(([category, { label, icon: Icon }]) => {
+      const path = live ? pathFor(category as TownCategory) : pathFor(category as keyof typeof townCategories);
+      return <Link key={category} to={path}><Icon size={21} aria-hidden="true" />{label}</Link>;
     })}
   </nav>;
 }

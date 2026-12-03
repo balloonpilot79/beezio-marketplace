@@ -1,6 +1,6 @@
 import LocalBusinessUpdates, { useLocalBusinessUpdates } from '../components/LocalBusinessUpdates';
 import FollowBusinessButton from '../components/FollowBusinessButton';
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, MapPin, Search, Store } from 'lucide-react';
 import PublicLayout from '../components/layout/PublicLayout';
@@ -11,6 +11,9 @@ import { useAuth } from '../contexts/AuthContextMultiRole';
 import { useDirectoryCoordinates } from '../hooks/useDirectoryCoordinates';
 import { directoryPriority, withDirectoryLocation } from '../utils/directoryLocation';
 import { useShoppingArea } from '../hooks/useShoppingArea';
+import { matchesTownDirectory, townDirectoryGroups, townServiceFilters, type TownDirectoryGroup } from '../utils/townDirectory';
+import { useLocalFulfillment } from '../components/HomeLocalOffers';
+import { formatMoneyDisplay } from '../utils/moneyDisplay';
 
 const serviceSearchTerms: Record<string, string[]> = {
   mowing: ['mowing', 'lawn care', 'landscaping'],
@@ -18,40 +21,56 @@ const serviceSearchTerms: Record<string, string[]> = {
   tree: ['tree care', 'tree trim', 'tree removal', 'tree service', 'arborist'],
 };
 
-const StoresPage: React.FC = () => {
+const DirectoryContent: React.FC = () => {
   const { stores, loading, error, retry } = usePublicStores();
   const [params] = useSearchParams();
+  const requestedGroup = params.get('group');
+  const group: TownDirectoryGroup | null = requestedGroup === 'services' || requestedGroup === 'automotive' ? requestedGroup : null;
+  const serviceFilter = params.get('service');
   const [query, setQuery] = useState(params.get('q') || '');
   const [category, setCategory] = useState(params.get('category') || '');
   const { profile, user, hasRole } = useAuth();
   const location = useShoppingArea(params, user ? profile : null);
-  const updates = useLocalBusinessUpdates(location);
+  const updates = useLocalBusinessUpdates(group ? null : location);
+  const fulfillment = useLocalFulfillment(group === 'services' ? location?.zip : undefined);
+  const bookable = fulfillment.services.filter(offer => !serviceFilter ||
+    matchesTownDirectory('services', offer.title, serviceFilter));
   const communitySetupPath = withDirectoryLocation(user && (hasRole('seller') || hasRole('admin'))
     ? '/business/community' : '/signup?intent=community', location);
-  const [scope, setScope] = useState<'all' | 'local' | 'state'>(() => params.get('scope') === 'local' ? 'local' : 'all');
+  const [scope, setScope] = useState<'all' | 'local' | 'state'>(() => group || params.get('scope') === 'local' ? 'local' : 'all');
   const coordinates = useDirectoryCoordinates(Boolean(location?.zip && stores.some(store => store.directory?.zip)));
   const areaName = location ? location.city ? `${location.city}, ${location.state}` : location.state : '';
-  const categories = [...new Set(stores.filter(store => scope === 'all' || directoryPriority(store.directory, location, coordinates).rank <= (scope === 'local' ? 1 : 2))
+  const matchingArea = (store: (typeof stores)[number]) => {
+    if ((group || scope === 'local') && !location?.city && !location?.zip) return false;
+    const directory = store.directory;
+    const area = group === 'services' && !location?.zip
+      ? directory && { ...directory, serviceZips: undefined }
+      : directory;
+    return scope === 'all' || directoryPriority(area, location, coordinates).rank <= (scope === 'local' ? 1 : 2);
+  };
+  const categories = [...new Set(stores.filter(matchingArea)
     .map(store => store.directory?.category).filter((name): name is string => Boolean(name)))].sort();
-  const visibleStores = useMemo(() => stores.filter(store => {
-    if (scope !== 'all' && directoryPriority(store.directory, location, coordinates).rank > (scope === 'local' ? 1 : 2)) return false;
+  const visibleStores = stores.filter(store => {
+    if (!matchingArea(store) || (group && (!store.directory || !store.storePath))) return false;
     if (category && store.directory?.category !== category) return false;
     const normalizedQuery = query.toLowerCase().trim();
     const directory = store.directory;
     const searchable = [store.name, store.description, directory?.category, directory?.city, directory?.state].join(' ').toLowerCase();
+    if (group && !matchesTownDirectory(group, [store.name, directory?.category, store.description].join(' '), serviceFilter)) return false;
     const serviceTerms = serviceSearchTerms[normalizedQuery];
     return Array.isArray(serviceTerms)
       ? serviceTerms.some(term => searchable.includes(term))
       : normalizedQuery.split(/[\s,]+/).every(term => searchable.includes(term));
   }).map(store => ({ store, ...directoryPriority(store.directory, location, coordinates) }))
     .sort((a, b) => a.rank - b.rank || a.distance - b.distance)
-    .map(item => item.store), [stores, query, category, scope, location?.city, location?.state, location?.zip, coordinates]);
+    .map(item => item.store);
+  const groupLink = (filter = '') => withDirectoryLocation('/stores?group=services' + (filter ? '&service=' + filter : ''), location);
   return (
     <PublicLayout>
       <header className="max-w-2xl">
         {areaName && <p className="bz-eyebrow flex items-center gap-2"><MapPin className="h-4 w-4" aria-hidden="true" /> {areaName}</p>}
-        <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-5xl">{location?.city ? `${location.city} Business Directory` : 'Business Directory'}</h1>
-        {import.meta.env.VITE_BEEZIO_SERVICE_BOOKINGS === 'true' && <Link to="/services"
+        <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-5xl">{group ? townDirectoryGroups[group] + (location?.city ? ' in ' + location.city : '') : location?.city ? `${location.city} Business Directory` : 'Business Directory'}</h1>
+        {!group && import.meta.env.VITE_BEEZIO_SERVICE_BOOKINGS === 'true' && <Link to={withDirectoryLocation("/services", location)}
           className="mt-4 inline-flex rounded-lg bg-slate-900 px-4 py-3 font-semibold text-white">Browse bookable services</Link>}
 
         <nav aria-label="Business offers" className="mt-4 flex flex-wrap gap-4">
@@ -61,13 +80,30 @@ const StoresPage: React.FC = () => {
           <Link to={withDirectoryLocation("/events", location)} className="bz-text-link">Events</Link>
           <Link to={withDirectoryLocation("/things-to-do", location)} className="bz-text-link">Things to Do</Link>
           {user && <Link to="/following" className="bz-text-link">My Feed</Link>}
-          {import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true' && <Link to="/restaurant-specials" className="bz-text-link">Restaurant Specials</Link>}
+          {import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true' && <Link to={withDirectoryLocation("/restaurant-specials", location)} className="bz-text-link">Restaurant Specials</Link>}
         </nav>
         {location?.city && <div className="mt-4"><FollowBusinessButton city={location.city} state={location.state} /></div>}
         {areaName && <Link to={withDirectoryLocation("/?changeLocation=1", location)} className="bz-text-link mt-3">Change Location</Link>}
         <p className="mt-5 leading-7 text-slate-600">Search by business name, category, city, or state. Visit business pages to shop or contact a local provider.</p>
       </header>
-      <LocalBusinessUpdates location={location} updates={updates.updates} />
+      {!group && <LocalBusinessUpdates location={location} updates={updates.updates} />}
+      {group === 'services' && <nav className="mt-5 flex flex-wrap gap-2" aria-label="Filter local services">
+        {[['', 'All services'], ...Object.entries(townServiceFilters)].map(([filter, label]) => (
+          <Link key={filter} className="min-h-11 rounded-lg border px-3 py-2 aria-[current=page]:bg-amber-100"
+            aria-current={(serviceFilter || '') === filter ? 'page' : undefined} to={groupLink(filter)}>{label}</Link>
+        ))}
+      </nav>}
+      {group === 'services' && bookable.length > 0 && <section className="mt-6" aria-labelledby="published-service-offers">
+        <h2 id="published-service-offers" className="text-xl font-bold">Bookable services for {location?.zip}</h2>
+        <ul className="mt-2 grid gap-3 sm:grid-cols-2">
+          {bookable.map(offer => <li className="bz-panel p-3" key={offer.id}>
+            <h3 className="font-semibold">{offer.title}</h3>
+            <p>{formatMoneyDisplay(offer.price)}</p>
+            {offer.zip_codes?.length ? <p className="text-sm">Service ZIP codes {offer.zip_codes.join(', ')}</p> : null}
+            <Link className="bz-text-link" to={withDirectoryLocation('/product/' + offer.id, location)}>View service and booking details</Link>
+          </li>)}
+        </ul>
+      </section>}
       <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <label className="flex w-full max-w-md items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
           <Search className="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" />
@@ -75,15 +111,15 @@ const StoresPage: React.FC = () => {
         </label>
         <Link to={communitySetupPath} className="bz-text-link">Start Your Free Business Page <ArrowRight className="h-4 w-4" /></Link>
       </div>
-      <label className="mt-4 flex flex-wrap items-center gap-3 text-sm font-semibold">
+      {!group && <label className="mt-4 flex flex-wrap items-center gap-3 text-sm font-semibold">
         Business area
         <select className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900" value={scope} onChange={event => { setScope(event.target.value as 'all' | 'local' | 'state'); setCategory(''); }}>
           <option value="all">All businesses</option>
           <option value="local" disabled={!location}>Nearby businesses</option>
           <option value="state" disabled={!location}>Statewide businesses</option>
         </select>
-      </label>
-      {categories.length > 0 && (
+      </label>}
+      {!group && categories.length > 0 && (
         <div aria-label="Business categories" className="mt-4 flex flex-wrap gap-2">
           {['', ...categories].map(name => (
             <button type="button" key={name} aria-pressed={category === name}
@@ -96,7 +132,7 @@ const StoresPage: React.FC = () => {
         <div className="bz-panel mt-8 p-6" role="alert"><p>We couldn’t load the stores right now.</p><button className="bz-button bz-button-gold mt-4" onClick={retry}>Try again</button></div>
       ) : (
         <>
-          {areaName && !query.trim() && !category && !visibleStores.some(store => directoryPriority(store.directory, location, coordinates).rank === 0) && (
+          {!group && areaName && !query.trim() && !category && !visibleStores.some(store => directoryPriority(store.directory, location, coordinates).rank === 0) && (
             <div className="bz-panel mt-6 p-5">
               <p>Listings for {areaName} are getting started. Browse other businesses below.</p>
               <Link to={communitySetupPath} className="bz-text-link mt-2">Add your local business</Link>
@@ -120,6 +156,10 @@ const StoresPage: React.FC = () => {
                     </p>
                   )}
                   {store.directory?.publicAddress && <p className="mt-2 text-sm text-slate-600">{store.directory.publicAddress}</p>}
+                  {group === 'services' && store.directory?.serviceZips && <p className="mt-2 text-sm text-slate-600">
+                    Service ZIP codes {store.directory.serviceZips.split(',').join(', ')}
+                  </p>}
+                  {group && store.directory && store.directory.city.toLowerCase() !== location?.city.toLowerCase() && <p className="mt-2 text-sm text-slate-600">Based in {store.directory?.city}, {store.directory?.state}</p>}
                   {store.directory?.hours && <p className="mt-2 whitespace-pre-line text-sm text-slate-600">{store.directory.hours}</p>}
                   {store.description && <p className="mt-2 line-clamp-3 text-sm text-slate-600">{store.description}</p>}
                   <div className="mt-5 flex flex-wrap gap-4">
@@ -127,6 +167,7 @@ const StoresPage: React.FC = () => {
                       onClick={() => trackBusinessDirectoryEvent('directory_listing_open', store.slug)}>
                       Visit business <ArrowRight className="h-4 w-4" />
                     </Link>}
+                    {group && store.directory?.website && <a className="text-sm underline" href={store.directory.website}>Website or booking</a>}
                     {store.directory?.phone && (
                       <a href={`tel:${store.directory.phone}`} className="text-sm underline">
                         {store.directory.phone.slice(-10).replace(/^(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3')}
@@ -137,10 +178,15 @@ const StoresPage: React.FC = () => {
               </article>
             ))}
           </div>
-          {!visibleStores.length && <p className="mt-8 text-slate-600">{query.trim() ? 'No businesses match your search.' : 'New stores are coming. Browse the marketplace to see available products.'}</p>}
+          {!visibleStores.length && !bookable.length && !fulfillment.loading && <p className="mt-8 text-slate-600">{group
+            ? location?.city ? `No matching ${group === 'services' ? 'service providers' : 'automotive businesses'} in or near ${location.city} yet.` : 'Choose a town to see local listings.'
+            : query.trim() ? 'No businesses match your search.' : 'New stores are coming. Browse the marketplace to see available products.'}</p>}
         </>
       )}
     </PublicLayout>
   );
 };
-export default StoresPage;
+export default function StoresPage() {
+  const [params] = useSearchParams();
+  return <DirectoryContent key={params.toString()} />;
+}

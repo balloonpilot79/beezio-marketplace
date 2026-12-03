@@ -5,7 +5,8 @@ import { useOwnedBusinessList } from '../hooks/useOwnedBusinessList';
 import ConfirmBusinessDeletion from './ConfirmBusinessDeletion';
 import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { activityPath, type PublicActivity } from '../../shared/publicBusinessActivity';
+import { activityPath, eventCategories, type EventCategory, type PublicActivity } from '../../shared/publicBusinessActivity';
+import { publicWebUrl } from '../../shared/publicWebUrl';
 import ActivityShareButton from './ActivityShareButton';
 import PublicLayout from './layout/PublicLayout';
 import { supabase } from '../lib/supabase';
@@ -17,10 +18,10 @@ import { useBusinessActivity } from '../hooks/useBusinessActivity';
 import { usePublicStores, type PublicStore } from '../hooks/usePublicStores';
 import { useDirectoryCoordinates } from '../hooks/useDirectoryCoordinates';
 import { getLocalActivity } from '../utils/localActivity';
-import { withDirectoryLocation, type DirectoryLocation, type ZipCoordinates } from '../utils/directoryLocation';
+import { directoryPriority, withDirectoryLocation, type DirectoryLocation, type ZipCoordinates } from '../utils/directoryLocation';
 
-type EventRow = { id: string; title: string; description: string; venue: string; city: string; state: string; zip: string; starts_at: string; ends_at: string; image_url: string | null; status: string; event_type: 'business' | 'community' };
-const fields = 'id,title,description,venue,city,state,zip,starts_at,ends_at,image_url,status,event_type';
+type EventRow = { id: string; title: string; description: string; venue: string; city: string; state: string; zip: string; starts_at: string; ends_at: string; image_url: string | null; status: string; event_type: 'business' | 'community'; event_category: EventCategory | null; event_url: string | null };
+const fields = 'id,title,description,venue,city,state,zip,starts_at,ends_at,image_url,status,event_type,event_category,event_url';
 const inputClass = 'w-full rounded-lg border border-slate-300 bg-white p-2 text-slate-900';
 const eventSections = [
   { id: 'upcoming-events', title: 'Upcoming Events', community: false },
@@ -33,7 +34,7 @@ export function EventSections({ rows, stores, location, home = false, loading, f
 }) {
   return eventSections.filter(section => !communityOnly || section.community).map(section => {
     const events = rows.filter(row => (row.event_type === 'community') === section.community).slice(0, home ? 4 : 100);
-    if (home && !events.length) return null;
+    if (!events.length && (home || rows.length)) return null;
     return <section key={section.id} className={home ? 'hm-shop hm-events-section' : 'hm-shop hm-events-section mb-8'} aria-labelledby={section.id}>
       <div className="hm-section-heading">
         <h2 id={section.id}>{section.title}</h2>
@@ -52,12 +53,15 @@ export function EventSections({ rows, stores, location, home = false, loading, f
 function EventDiscovery({ location, stores, coordinates, communityOnly }: {
   location: DirectoryLocation | null; stores: PublicStore[]; coordinates: ZipCoordinates | null; communityOnly: boolean;
 }) {
-  const [statewide, setStatewide] = useState(false);
+  const [scope, setScope] = useState<'local' | 'nearby' | 'state'>('local');
   const { rows, loading, failed } = useBusinessActivity('events', location?.state);
-  const events = location ? getLocalActivity(rows, location, coordinates, rows.length, statewide) : rows;
+  const relevant = communityOnly ? rows.filter(row => row.event_type === 'community') : rows;
+  const events = !location || !location.city || scope === 'state' ? relevant :
+    getLocalActivity(relevant, location, coordinates, relevant.length)
+      .filter(event => directoryPriority(event, location, coordinates).rank <= (scope === 'nearby' ? 1 : 0));
   return <>
     <div className="mb-6 space-y-4">
-      <h1 className="text-3xl font-bold sm:text-5xl">Events</h1>
+      <h1 className="text-3xl font-bold sm:text-5xl">{location?.city ? `Events in ${location.city}` : 'Events'}</h1>
       <nav className="flex flex-wrap gap-4" aria-label="Event categories">
         <Link className="bz-text-link" aria-current={!communityOnly ? 'page' : undefined} to={withDirectoryLocation('/events', location)}>All events</Link>
         <Link className="bz-text-link" aria-current={communityOnly ? 'page' : undefined} to={withDirectoryLocation('/events?category=community', location)}>Community Events</Link>
@@ -65,11 +69,15 @@ function EventDiscovery({ location, stores, coordinates, communityOnly }: {
       {location?.city && <FollowBusinessButton city={location.city} state={location.state} />}
       {location && <div className="flex flex-wrap items-center gap-2 text-sm">
         <span>{[location.city, location.state].filter(Boolean).join(', ')}</span>
-        <button type="button" className="min-h-11 rounded border px-3 aria-pressed:bg-amber-100" onClick={() => setStatewide(false)} aria-pressed={!statewide}>Nearby first</button>
-        <button type="button" className="min-h-11 rounded border px-3 aria-pressed:bg-amber-100" onClick={() => setStatewide(true)} aria-pressed={statewide}>Statewide</button>
+        {([['local', 'This town'], ['nearby', 'Include nearby towns'], ['state', 'Statewide']] as const).map(([value, label]) =>
+          <button key={value} type="button" className="min-h-11 rounded border px-3 aria-pressed:bg-amber-100"
+            onClick={() => setScope(value)} aria-pressed={scope === value}>{label}</button>)}
+        <Link className="bz-text-link" to={withDirectoryLocation('/things-to-do', location)}>Things to Do</Link>
       </div>}
     </div>
-    <EventSections rows={events} stores={stores} location={location} loading={loading} failed={failed} communityOnly={communityOnly} />
+    {events.length ? <EventSections rows={events} stores={stores} location={location} communityOnly={communityOnly} />
+      : <p className="mb-6" role="status">{loading ? 'Loading events…' : failed ? 'Events are temporarily unavailable.' :
+        `No matching events ${scope === 'local' && location?.city ? 'in ' + location.city : 'in this area'} yet.`}</p>}
     <Link className="bz-text-link" to="/business/events">Manage business events</Link>
   </>;
 }
@@ -87,7 +95,56 @@ export function ManageEventsPage(){
  const {user,hasRole}=useAuth();const allowed=hasRole('seller')||hasRole('admin');
  const {rows:events,loading,error:loadError,reload:load}=useOwnedBusinessList<EventRow>(allowed?user?.id:undefined,'business_events',fields,'starts_at');const [editing,setEditing]=useState<EventRow|null>(null);const [message,setMessage]=useState('');const [busy,setBusy]=useState(false);const [photo,setPhoto]=useState('');
  const localDate=(v:string)=>{const d=new Date(v);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);};
- async function save(e:FormEvent<HTMLFormElement>){e.preventDefault();if(!user||!allowed||busy)return;const f=new FormData(e.currentTarget);const val=(k:string)=>String(f.get(k)||'').trim();const start=new Date(val('starts_at')),end=new Date(val('ends_at'));if(!Number.isFinite(+start)||!Number.isFinite(+end)||end<=start){setMessage('End time must be after start time.');return;}const payload={title:val('title'),description:val('description'),venue:val('venue'),city:val('city'),state:val('state').toUpperCase(),zip:val('zip'),starts_at:start.toISOString(),ends_at:end.toISOString(),image_url:photo||null,status:val('status'),event_type:val('event_type')};setBusy(true);try{const q=editing?supabase.from('business_events').update(payload).eq('id',editing.id).eq('owner_user_id',user.id):supabase.from('business_events').insert({...payload,owner_user_id:user.id});const {error}=await q;if(error){setMessage(error.message);return;}setEditing(null);setPhoto('');setMessage('Event saved.');await load();}finally{setBusy(false);}}
+ async function save(event: FormEvent<HTMLFormElement>) {
+   event.preventDefault();
+   if (!user || !allowed || busy) return;
+   const form = new FormData(event.currentTarget);
+   const value = (key: string) => String(form.get(key) || '').trim();
+   const starts = new Date(value('starts_at'));
+   const ends = new Date(value('ends_at'));
+   if (!Number.isFinite(+starts) || !Number.isFinite(+ends) || ends <= starts) {
+     setMessage('End time must be after start time.');
+     return;
+   }
+   const link = value('event_url');
+   const eventUrl = publicWebUrl(link);
+   if (link && !eventUrl) {
+     setMessage('Enter a public HTTPS ticket or information link.');
+     return;
+   }
+   const payload = {
+     title: value('title'),
+     description: value('description'),
+     venue: value('venue'),
+     city: value('city'),
+     state: value('state').toUpperCase(),
+     zip: value('zip'),
+     starts_at: starts.toISOString(),
+     ends_at: ends.toISOString(),
+     image_url: photo || null,
+     status: value('status'),
+     event_type: value('event_type'),
+     event_category: value('event_category') || null,
+     event_url: eventUrl || null,
+   };
+   setBusy(true);
+   try {
+     const request = editing
+       ? supabase.from('business_events').update(payload).eq('id', editing.id).eq('owner_user_id', user.id)
+       : supabase.from('business_events').insert({ ...payload, owner_user_id: user.id });
+     const { error } = await request;
+     if (error) {
+       setMessage(error.message);
+       return;
+     }
+     setEditing(null);
+     setPhoto('');
+     setMessage('Event saved.');
+     await load();
+   } finally {
+     setBusy(false);
+   }
+ }
  async function cancel(id:string){if(!user)return;const {error}=await supabase.from('business_events').update({status:'cancelled'}).eq('id',id).eq('owner_user_id',user.id);setMessage(error?error.message:'Event canceled.');await load();}
 
  async function remove(event: EventRow) {
@@ -115,6 +172,15 @@ export function ManageEventsPage(){
      <option value="business">Business event</option>
      <option value="community">Community event</option>
    </select>
+ </label>
+ <label className="block">Event category (optional)
+   <select className={inputClass} name="event_category" defaultValue={editing?.event_category || ''}>
+     <option value="">Choose a category</option>
+     {Object.entries(eventCategories).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+   </select>
+ </label>
+ <label className="block">Official tickets or information link (optional)
+   <input className={inputClass} name="event_url" type="url" maxLength={2048} defaultValue={editing?.event_url || ''} />
  </label>
  <ImageUploader label="Event photo" currentImageUrl={photo} onImageUpload={setPhoto} folderPath={`${user?.id}/events`} aspectRatio="banner" />
  <label className="block">Description<textarea className={inputClass} name="description" maxLength={4000} defaultValue={editing?.description||''}/></label>

@@ -70,7 +70,7 @@ export function prepareHomeProducts(rows: any[]): HomeProduct[] {
       return {
         sellerAmount,
         affiliateAmount,
-        businessLocation: row.business_location,
+        businessLocation: row.local_seller_type === 'business' ? row.business_location : undefined,
         id: String(row.id),
         title: String(row.title),
         price: getBuyerFacingProductPrice(row),

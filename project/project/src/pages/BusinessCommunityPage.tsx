@@ -97,6 +97,10 @@ export default function BusinessCommunityPage() {
             </select></label>
             <label>ZIP code<input className={field} name="zip" required pattern="[0-9]{5}" inputMode="numeric" maxLength={5} defaultValue={page.directory?.zip || area?.zip} /></label>
             <label>Public phone (optional)<input className={field} name="phone" type="tel" maxLength={24} defaultValue={page.directory?.phone} /></label>
+            <label>Public address (optional)<input className={field} name="publicAddress" maxLength={200} defaultValue={page.directory?.publicAddress} /></label>
+            <label>Hours or season (optional)<input className={field} name="hours" maxLength={240} defaultValue={page.directory?.hours} /></label>
+            <label>Official website or booking link (optional)<input className={field} type="url" name="website" maxLength={2048} defaultValue={page.directory?.website} /></label>
+            <label>Service ZIP codes (optional)<input className={field} name="serviceZips" maxLength={1200} defaultValue={page.directory?.serviceZips} placeholder="52501, 52530" /></label>
             <div className="flex items-end"><button type="submit" className="bz-button bz-button-gold" disabled={busy}>{page.directory ? 'Save page details' : 'Publish free business page'}</button></div>
           </form>
           {page.directory && <div className="flex flex-wrap items-center gap-4">
