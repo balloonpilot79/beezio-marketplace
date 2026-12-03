@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { getOfferCommission, matchesOfferArea, offerFulfillment } from './marketplaceOffers';
 import { readBusinessDirectoryListing } from './businessDirectoryListing';
+import { US_STATE_CODES } from './usStates';
+import { getServiceAreaState, matchesServiceAddress, parseServiceAddress, parseServiceDetails } from './serviceBookings';
 
 describe('marketplace offers', () => {
   it('requires seller opt-in and honors a stored zero payout over legacy fields', () => {
@@ -34,4 +36,28 @@ describe('marketplace offers', () => {
     expect(matchesOfferArea(service, { state: 'IA', city: 'Ottumwa', zip: '52530' }, 'local')).toBe(false);
     expect(matchesOfferArea(service, { state: 'IA', zip: '52501' }, 'local')).toBe(true);
   });
+});
+
+it('keeps services local to the configured state and ZIP while allowing nationwide affiliate discovery', () => {
+  const service = offerFulfillment({ service_details: { state: 'FL', zipCodes: ['32114'] } }, null,
+    { city: 'Daytona Beach', state: 'FL', zip: '32114' });
+  expect(matchesOfferArea(service, { state: 'FL', zip: '32114' }, 'local')).toBe(true);
+  expect(matchesOfferArea(service, { state: 'FL', zip: '32115' }, 'local')).toBe(false);
+  expect(matchesOfferArea(service, { state: 'IA', zip: '32114' }, 'local')).toBe(false);
+  expect(matchesOfferArea(service, { state: 'FL' }, 'state')).toBe(true);
+  expect(matchesOfferArea(service, { state: 'IA' }, 'nationwide')).toBe(true);
+});
+
+it('validates each US state and preserves coverage and storage shape for legacy Iowa bookings', () => {
+  const details = { kind: 'lawn_care', amountCents: 5000, commissionCents: 500, funding: 'buyer_price', zipCodes: ['52501'], terms: 'Call before arriving.' };
+  expect(US_STATE_CODES.size).toBe(51);
+  for (const state of US_STATE_CODES) {
+    const offer = parseServiceDetails({ ...details, state });
+    expect(offer?.state).toBe(state);
+    expect(matchesServiceAddress(offer!, { state, zip: '52501' })).toBe(true);
+  }
+  expect(parseServiceDetails({ ...details, state: 'XX' })).toBeNull();
+  expect(parseServiceAddress({ line1: '1 Test St', city: 'Test', state: 'XX', zip: '52501' })).toBeNull();
+  expect(parseServiceDetails(details)).toEqual(details);
+  expect(getServiceAreaState(parseServiceDetails(details)!)).toBe('IA');
 });

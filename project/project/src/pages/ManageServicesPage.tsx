@@ -1,10 +1,11 @@
+import { getServiceAreaState } from '../../shared/serviceBookings';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { formatServiceSlot, type ServiceSlot } from '../../shared/serviceBookings';
 import { useProductRemoval } from '../hooks/useProductRemoval';
 import { serviceBookingApi } from '../lib/serviceBookingApi';
 
-type Offer = { service_details: { terms: string; zipCodes: string[] } | null; restaurant_special: boolean; description: string; pickup_state: string; pickup_zip: string; id: string; seller_id: string; title: string; status?: string; is_active: boolean };
+type Offer = { service_details: { terms: string; state?: string; zipCodes: string[] } | null; restaurant_special: boolean; description: string; pickup_state: string; pickup_zip: string; id: string; seller_id: string; title: string; status?: string; is_active: boolean };
 type Job = { order_id: string; status: string; offer_snapshot: { title: string }; service_slots: ServiceSlot };
 type Slot = ServiceSlot & { active: boolean; seller_id: string };
 type Dashboard = { offers: Offer[]; bookings: Job[]; slots: Slot[] };
@@ -83,7 +84,7 @@ export default function ManageServicesPage() {
                     {offer.restaurant_special ? <>
                       <p className="whitespace-pre-wrap">{offer.description}</p>
                       <p>Redemption area {offer.pickup_state} {offer.pickup_zip}</p>
-                    </> : <><p>{offer.service_details?.terms}</p><p>{offer.service_details?.zipCodes?.join(', ')}</p></>}
+                    </> : <><p>{offer.service_details?.terms}</p>{offer.service_details && <p>{getServiceAreaState(offer.service_details)} · {offer.service_details.zipCodes.join(', ')}</p>}</>}
                   </details>
                   {offer.is_active ? <button type="button" className={button} disabled={busy}
                     onClick={() => void act({ action: 'suspend', productId: offer.id }, 'Service suspended.')}>Suspend listing</button> :

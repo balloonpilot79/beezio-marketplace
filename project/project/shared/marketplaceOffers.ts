@@ -1,4 +1,5 @@
 import type { BusinessDirectoryListing } from './businessDirectoryListing';
+import { getServiceAreaState } from './serviceBookings';
 import { resolveStoredAffiliateCommission } from './productPricing';
 
 export const DIRECT_DEAL_TAG = 'beezio-direct-deal';
@@ -20,7 +21,7 @@ type ProductFulfillment = {
   local_listing_city?: string | null;
   pickup_state?: string;
   pickup_zip?: string;
-  service_details?: { zipCodes?: unknown };
+  service_details?: { state?: unknown; zipCodes?: unknown };
 };
 
 export function offerFulfillment(product: ProductFulfillment, directory: BusinessDirectoryListing | null, sellerRegion?: { city: string; state: string; zip?: string } | null) {
@@ -30,7 +31,10 @@ export function offerFulfillment(product: ProductFulfillment, directory: Busines
     const zipCodes = Array.isArray(product.service_details.zipCodes)
       ? product.service_details.zipCodes.filter((zip): zip is string => typeof zip === 'string' && /^\d{5}$/.test(zip))
       : [];
-    return { kind: 'service', state: 'IA', city: directory?.state === 'IA' ? directory.city : '', zipCodes } as const;
+    const state = getServiceAreaState(product.service_details);
+    const matchingDirectory = directory?.state === state && directory.zip && zipCodes.includes(directory.zip);
+    const matchingSeller = sellerRegion?.state === state && sellerRegion.zip && zipCodes.includes(sellerRegion.zip);
+    return { kind: 'service', state, city: matchingDirectory ? directory.city : matchingSeller ? sellerRegion.city : '', zipCodes } as const;
   }
   if (product.pickup_mode === 'pickup' || product.pickup_mode === 'both') {
     return {

@@ -1,3 +1,5 @@
+import type { ServiceKind } from '../../../shared/serviceBookings';
+
 const normalizeKey = (value: unknown) =>
   String(value || '').trim().toUpperCase().replace(/\s+/g, '');
 
@@ -55,8 +57,8 @@ export function resolveLocationTaxRate(params: {
 export function resolvePaidLocalOfferTax(params: {
   state?: string; zip?: string; city?: string; snowRemoval?: boolean; configuredRatesJson?: string; disabled?: boolean;
 }): { rate: number; source: string } | null {
-  if (params.snowRemoval && params.state === 'IA') return { rate: 0, source: 'iowa_snow_removal' };
   if (params.disabled || !params.state || !params.zip) return null;
+  if (params.snowRemoval && params.state === 'IA') return { rate: 0, source: 'iowa_snow_removal' };
   const tax = resolveLocationTaxRate({
     country: 'US', state: params.state, postalCode: params.zip, configuredRatesJson: params.configuredRatesJson,
   });
@@ -66,4 +68,27 @@ export function resolvePaidLocalOfferTax(params: {
     return { rate: 0.07, source: 'ottumwa_pilot' };
   }
   return null;
+}
+
+export function resolvePaidServiceTax(params: {
+  state: string; zip: string; kind: ServiceKind; productId: string;
+  city?: string; serviceRatesJson?: string; legacyRatesJson?: string; disabled?: boolean;
+}): { rate: number; source: string } | null {
+  if (params.disabled) return null;
+  // Configure reviewed rates by ZIP and service kind, with an optional per-listing override.
+  const prefix = `US-${params.state}-${params.zip}:`;
+  let rates: unknown;
+  try { rates = JSON.parse(params.serviceRatesJson ?? '{}'); } catch { return null; }
+  if (!rates || typeof rates !== 'object' || Array.isArray(rates)) return null;
+  for (const key of [prefix + params.productId, prefix + params.kind]) {
+    if (!Object.hasOwn(rates, key)) continue;
+    const value = (rates as Record<string, unknown>)[key];
+    const rate = typeof value === 'number' ? validRate(value) : null;
+    return rate === null ? null : { rate, source: `service:${key}` };
+  }
+  if (params.state !== 'IA') return null;
+  return resolvePaidLocalOfferTax({
+    state: params.state, zip: params.zip, city: params.city, snowRemoval: params.kind === 'snow_removal',
+    configuredRatesJson: params.legacyRatesJson,
+  });
 }

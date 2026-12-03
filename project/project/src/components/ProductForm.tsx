@@ -2,7 +2,8 @@ import { readBusinessDirectoryListing } from '../../shared/businessDirectoryList
 import { normalizeUsState } from '../utils/locationMatching';
 import { DIRECT_DEAL_TAG } from '../../shared/marketplaceOffers';
 import { parseRestaurantWindow, toLocalWindowInput } from '../../shared/restaurantWindow';
-import { parseServiceDetails, serviceKinds, servicePricing, type ServiceFunding, type ServiceKind } from '../../shared/serviceBookings';
+import { US_STATE_CODES } from '../../shared/usStates';
+import { getServiceAreaState, parseServiceDetails, serviceKinds, servicePricing, type ServiceFunding, type ServiceKind } from '../../shared/serviceBookings';
 import { uploadPrivateDigitalFile } from '../services/digitalUpload';
 import type { PickupMode } from '../../shared/vendorPickup';
 import { ITEM_CONDITIONS, MERCHANDISE_TYPES } from '../../shared/vendorListing';
@@ -259,6 +260,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
   const [isService, setIsService] = useState(serviceOffer);
   const [serviceKind, setServiceKind] = useState<ServiceKind>('other');
   const [serviceFunding, setServiceFunding] = useState<ServiceFunding>('buyer_price');
+  const [serviceState, setServiceState] = useState('');
   const [serviceZips, setServiceZips] = useState('');
   const [serviceTerms, setServiceTerms] = useState('');
   const [confirmedServicePrice, setConfirmedServicePrice] = useState('');
@@ -464,6 +466,11 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
     setPickupZip(previous => previous || (/^\d{5}$/.test(profile.zip_code || '') ? profile.zip_code : '') || '');
   }, [localListing, editProductId, profile]);
 
+  useEffect(() => {
+    if (!isService || editProductId || !profile) return;
+    setServiceState(previous => previous || normalizeUsState(profile.state));
+  }, [isService, editProductId, profile]);
+
   async function enableManagedStock() {
     if (!editProductId || adjustingStock) return;
     setAdjustingStock(true);
@@ -533,6 +540,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
           setIsService(Boolean(data.service_details));
           if (savedService) {
             setServiceKind(savedService.kind);
+            setServiceState(getServiceAreaState(savedService));
             setServiceFunding(savedService.funding);
             setServiceZips(savedService.zipCodes.join(', '));
             setServiceTerms(savedService.terms);
@@ -1288,10 +1296,10 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
     }
     const serviceDetails = isService ? parseServiceDetails({
       kind: serviceKind, amountCents: serviceAmountCents, commissionCents: serviceCommissionCents,
-      funding: serviceFunding, zipCodes: serviceZips.split(/[\s,]+/).filter(Boolean), terms: serviceTerms,
+      funding: serviceFunding, state: serviceState, zipCodes: serviceZips.split(/[\s,]+/).filter(Boolean), terms: serviceTerms,
     }) : null;
     if (isService && (!serviceDetails || confirmedServicePrice !== servicePriceKey)) {
-      abortSubmit('Enter valid service pricing, ZIP codes and terms, then confirm the commission and seller payout.');
+      abortSubmit('Enter valid service pricing, state, ZIP codes and terms, then confirm the commission and seller payout.');
       return;
     }
     const affiliateEnabled = formData.affiliate_enabled !== false && pricingBreakdown.affiliateAmount > 0;
@@ -2712,8 +2720,14 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
                   {Object.entries(serviceKinds).map(([kind, label]) => <option key={kind} value={kind}>{label}</option>)}
                 </select>
               </label>
-              <label className="grid gap-1">Iowa ZIP codes you serve
-                <input className="rounded-lg border p-2" required value={serviceZips} onChange={event => setServiceZips(event.target.value)} placeholder="52501, 52553" />
+              <label className="grid gap-1">Service state
+                <select className="rounded-lg border p-2" required value={serviceState} onChange={event => setServiceState(event.target.value)}>
+                  <option value="">Choose a state</option>
+                  {[...US_STATE_CODES].sort().map(state => <option key={state} value={state}>{state}</option>)}
+                </select>
+              </label>
+              <label className="grid gap-1">ZIP codes you serve
+                <input className="rounded-lg border p-2" required value={serviceZips} onChange={event => setServiceZips(event.target.value)} placeholder="Five digits per ZIP, separated by commas" />
               </label>
               <label className="grid gap-1">Cancellation, refund and rescheduling terms
                 <textarea className="rounded-lg border p-2" required maxLength={3000} value={serviceTerms}

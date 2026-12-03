@@ -1,5 +1,5 @@
 import { parseRestaurantWindow } from '../../shared/restaurantWindow';
-import { resolvePaidLocalOfferTax } from './_lib/salesTax';
+import { resolvePaidLocalOfferTax, resolvePaidServiceTax } from './_lib/salesTax';
 import { sendTransactionalEmail } from './_lib/email';
 import { dispatchOwnerAlerts } from './_lib/owner-alerts';
 import type { Handler } from '@netlify/functions';
@@ -7,7 +7,8 @@ import { extractAuthHeader, getAuthedUser, requireAdmin } from './_lib/auth';
 import { createSupabaseAdmin } from './_lib/supabase';
 import { resolveOwnedProfileIdsForUser } from './_lib/owned-profiles';
 import { json } from './_lib/http';
-import { parseServiceAddress, parseServiceDetails, parseServicePosition, serviceUuid } from '../../shared/serviceBookings';
+import { getServiceAreaState, matchesServiceAddress, parseServiceAddress, parseServiceDetails, parseServicePosition, serviceUuid } from '../../shared/serviceBookings';
+import { round2 } from './_lib/money';
 import { randomUUID } from 'node:crypto';
 
 const bucket = 'service-booking-photos';
@@ -17,6 +18,15 @@ const reply = (status: number, body: unknown) => json(status, body, { 'Cache-Con
 const verify = (error: { message: string } | null) => {
   if (error) throw new Error(error.message);
 };
+
+function taxForServiceArea(state: string, zip: string, kind: NonNullable<ReturnType<typeof parseServiceDetails>>['kind'], productId: string, city?: string) {
+  return resolvePaidServiceTax({
+    state, zip, kind, productId, city,
+    serviceRatesJson: process.env.PAYMENT_SERVICE_TAX_RATES_JSON,
+    legacyRatesJson: process.env.PAYMENT_TAX_RATES_JSON,
+    disabled: String(process.env.DISABLE_TAX_COLLECTION || '').trim().toLowerCase() === 'true',
+  });
+}
 
 function imageType(bytes: Buffer) {
   if (bytes.subarray(0, 3).equals(Buffer.from([255, 216, 255]))) return 'image/jpeg';
@@ -88,12 +98,12 @@ export const handler: Handler = async event => {
         if (product.restaurant_special && (!product.description?.trim() || !product.pickup_zip || !product.pickup_state)) {
           return reply(409, { error: 'Add the meal details, redemption terms, and restaurant location before approving.' });
         }
-        const taxForZip = (state: string, zip: string, snowRemoval = false) => resolvePaidLocalOfferTax({
-          state, zip, snowRemoval, configuredRatesJson: process.env.PAYMENT_TAX_RATES_JSON,
-        });
-        if (product.restaurant_special ? !taxForZip(product.pickup_state, product.pickup_zip) :
-          details?.zipCodes.some(zip => !taxForZip('IA', zip, details.kind === 'snow_removal'))) {
-          return reply(409, { error: 'Paid checkout is not configured for one of this offer’s ZIP codes.' });
+        const missingTaxZip = product.restaurant_special
+          ? (!resolvePaidLocalOfferTax({ state: product.pickup_state, zip: product.pickup_zip,
+            configuredRatesJson: process.env.PAYMENT_TAX_RATES_JSON }) ? product.pickup_zip : undefined)
+          : details?.zipCodes.find(zip => !taxForServiceArea(getServiceAreaState(details), zip, details.kind, product.id));
+        if (missingTaxZip) {
+          return reply(409, { error: `Set up the tax rate for ZIP ${missingTaxZip} before approving paid checkout.` });
         }
         const { data: sellerProfile, error } = await db.from('profiles').select('id,user_id')
           .or(`id.eq.${product.seller_id},user_id.eq.${product.seller_id}`).limit(1).maybeSingle();
@@ -202,7 +212,20 @@ export const handler: Handler = async event => {
       if (serviceUuid(body.slotId)) details.slotId = body.slotId;
       if (body.address) {
         const address = parseServiceAddress(body.address);
-        if (!address || address.state !== 'IA' || !booking.offer_snapshot.zipCodes.includes(address.zip)) return reply(400, { error: 'Enter a complete address in the service area.' });
+        const offer = parseServiceDetails(booking.offer_snapshot);
+        if (!address || !offer || !matchesServiceAddress(offer, address)) {
+          return reply(400, { error: 'Enter a complete address in the service area.' });
+        }
+        if (address.zip !== booking.service_address.zip || address.city.toLowerCase() !== booking.service_address.city.toLowerCase()) {
+          const tax = taxForServiceArea(address.state, address.zip, offer.kind, booking.product_id, address.city);
+          const { data: order, error } = await db.from('orders').select('subtotal_listing,shipping_amount,tax_amount')
+            .eq('id', orderId).maybeSingle();
+          verify(error);
+          if (!tax || !order || order.subtotal_listing == null || order.tax_amount == null ||
+            round2((Number(order.subtotal_listing) + Number(order.shipping_amount || 0)) * tax.rate) !== Number(order.tax_amount)) {
+            return reply(409, { error: 'This address change requires a new booking because its tax cannot be confirmed at the original price.' });
+          }
+        }
         details.address = address;
       }
     } else if (action === 'report') {

@@ -1,5 +1,5 @@
 import { parseRestaurantWindow } from '../../shared/restaurantWindow';
-import { parseServiceAddress, parseServiceDetails, servicePricing, serviceUuid } from '../../shared/serviceBookings';
+import { matchesServiceAddress, parseServiceAddress, parseServiceDetails, servicePricing, serviceUuid } from '../../shared/serviceBookings';
 import { DIGITAL_POLICY_VERSION } from '../../shared/digitalPolicy';
 import { extractAuthHeader } from './_lib/auth';
 import { loadAmbassadorProfile } from './_lib/ambassador-eligibility';
@@ -39,7 +39,7 @@ import {
 } from '../../shared/testItemPricing';
 import { getLowPriceFlatFeeTotal, isLowPriceAmount } from '../../shared/lowPriceFeePolicy';
 import { computeFixedTierPricing, MARKETPLACE_PROCESSING_RATE, MARKETPLACE_PROCESSING_FIXED_USD } from '../../shared/customerPrice';
-import { resolveLocationTaxRate, resolvePaidLocalOfferTax } from './_lib/salesTax';
+import { resolveLocationTaxRate, resolvePaidLocalOfferTax, resolvePaidServiceTax } from './_lib/salesTax';
 import { reviewDeliveryWindows } from '../../shared/customerReviewDelivery';
 
 const LOCKED_PLATFORM_RATE = DEFAULT_BEEZIO_PLATFORM_RATE;
@@ -917,7 +917,7 @@ export const handler: Handler = async (event) => {
     if (serviceProduct) {
       if (!serviceDetails || checkoutProducts.length !== 1 || lineItems.length !== 1 ||
           Number(lineItems[0].qty) !== 1 || lineItems[0].variant_id || !serviceUuid(serviceRequest?.slotId) ||
-          !serviceAddress || serviceAddress.state !== 'IA' || !serviceDetails.zipCodes.includes(serviceAddress.zip) ||
+          !serviceAddress || !matchesServiceAddress(serviceDetails, serviceAddress) ||
           serviceProduct.is_digital === true || isCJProduct(serviceProduct)) {
         return json(400, { error: 'Book one service at a time and choose an appointment and address in the provider’s service area.' });
       }
@@ -946,13 +946,17 @@ export const handler: Handler = async (event) => {
     if (!localPickup && checkoutProducts.some(product => product.pickup_mode === 'pickup')) {
       return json(400, { error: 'An item in your cart is pickup only. Choose local pickup or check out separately.' });
     }
-    const taxResolution = serviceProduct || restaurantSpecial
-      ? resolvePaidLocalOfferTax({
-        state: pickupLocation?.state, zip: pickupLocation?.zip, city: serviceAddress?.city,
-        snowRemoval: serviceDetails?.kind === 'snow_removal',
-        configuredRatesJson: process.env.PAYMENT_TAX_RATES_JSON, disabled: taxCollectionDisabled,
+    const taxResolution = serviceProduct && serviceDetails && serviceAddress
+      ? resolvePaidServiceTax({
+        state: serviceAddress.state, zip: serviceAddress.zip, city: serviceAddress.city,
+        kind: serviceDetails.kind, productId: serviceProduct.id,
+        serviceRatesJson: process.env.PAYMENT_SERVICE_TAX_RATES_JSON,
+        legacyRatesJson: process.env.PAYMENT_TAX_RATES_JSON, disabled: taxCollectionDisabled,
       })
-      : taxFor(pickupLocation || shippingAddress);
+      : restaurantSpecial ? resolvePaidLocalOfferTax({
+        state: pickupLocation?.state, zip: pickupLocation?.zip,
+        configuredRatesJson: process.env.PAYMENT_TAX_RATES_JSON, disabled: taxCollectionDisabled,
+      }) : taxFor(pickupLocation || shippingAddress);
     if (!taxResolution) return json(409, { error: 'Online payment is not available in this service area yet.' });
 
     const placementAffiliateId = await resolvePlacedStorefrontAffiliate(supabaseAdmin, resolvedStorefrontId, Array.from(productMap.keys()), sellerId);

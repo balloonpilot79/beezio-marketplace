@@ -2,7 +2,7 @@ import FollowBusinessButton from '../components/FollowBusinessButton';
 import { trackFollowActivity } from '../lib/businessFollows';
 import ReportButton from '../components/ReportButton';
 import { formatRestaurantWindow, type RestaurantWindow } from '../../shared/restaurantWindow';
-import type { ServiceDetails } from '../../shared/serviceBookings';
+import { getServiceAreaState, type ServiceDetails } from '../../shared/serviceBookings';
 import { useProductRemoval } from '../hooks/useProductRemoval';
 import { useSearchHead } from '../hooks/useSearchHead';
 import { productSearchData } from '../../shared/searchMetadata';
@@ -98,7 +98,7 @@ interface Product {
   is_digital?: boolean;
   restaurant_special?: boolean;
   restaurant_window?: RestaurantWindow | null;
-  service_details?: Pick<ServiceDetails, 'terms' | 'zipCodes'>;
+  service_details?: Pick<ServiceDetails, 'terms' | 'state' | 'zipCodes'>;
   digital_download_instructions?: string;
   digital_return_policy_notice?: string;
   is_subscription?: boolean;
@@ -1961,7 +1961,7 @@ const ProductDetailPage: React.FC = () => {
           {product.service_details && <section className="rounded-xl border bg-white p-4 text-sm">
             <h2 className="font-semibold">Service terms</h2>
             <p className="my-2 whitespace-pre-wrap">{product.service_details.terms}</p>
-            <p>ZIP codes served {product.service_details.zipCodes?.join(', ')}</p>
+            <p>Service area {getServiceAreaState(product.service_details)} · {product.service_details.zipCodes?.join(', ')}</p>
           </section>}
           {product.restaurant_window && (
             <section className="rounded-xl border bg-white p-4 text-sm">
