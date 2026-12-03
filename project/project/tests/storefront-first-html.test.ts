@@ -22,3 +22,12 @@ it('keeps public storefront identity in initial HTML when the catalog is tempora
   expect(html).toContain('rel="canonical"');
   expect(html).not.toContain('preparing its collection');
 });
+
+it('serves the demo entry without a public storefront lookup', async () => {
+  const fetcher = vi.fn();
+  const next = vi.fn();
+  vi.stubGlobal('fetch', fetcher);
+  expect(await renderStore(new Request('https://beezio.co/demo-town/?listing=deal-0'), { next })).toBeUndefined();
+  expect(fetcher).not.toHaveBeenCalled();
+  expect(next).not.toHaveBeenCalled();
+});
