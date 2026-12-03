@@ -16,6 +16,7 @@ export type ListingKind = keyof typeof categories;
 export const LISTING_PHOTO_LIMITS: Record<ListingKind, number> = { property: 24, vehicle: 8 };
 export const directoryCategories = [
   'Lawn mowing and landscaping', 'Snow removal', 'Tree care and trimming',
+  'Go-karts', 'Mini golf', 'Golf courses', 'Bowling and arcades', 'Parks and trails', 'Museums and attractions', 'Swimming and waterparks',
   'Real estate agents', 'Real estate brokerages', 'Land specialists', 'Real estate auction companies',
   'Car dealerships', 'Truck dealerships', 'Motorcycle dealerships', 'RV dealerships',
 ];

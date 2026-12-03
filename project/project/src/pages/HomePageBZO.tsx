@@ -21,6 +21,8 @@ import { useAuth } from "../contexts/AuthContextMultiRole";
 import { getDeviceShoppingArea, loadApproximateShoppingArea, resolveShoppingArea } from "../utils/homeShoppingArea";
 import { HomeClassifiedRail, useHomeClassifiedListings, useLocalClassifiedListings } from '../components/ClassifiedListings';
 import { EventSections } from "../components/BusinessEvents";
+import RecreationPlaces from "../components/RecreationPlaces";
+import { getLocalRecreation } from "../utils/localRecreation";
 import { LocalPromotions, useFeaturedBusinesses } from '../components/BusinessPromotions';
 import { useBusinessActivity } from "../hooks/useBusinessActivity";
 import { useDirectoryCoordinates } from "../hooks/useDirectoryCoordinates";
@@ -253,7 +255,9 @@ export default function HomePageBZO() {
     '/stores?' + new URLSearchParams({ q: query, ...(location ? { scope: 'local' } : {}) }),
     location,
   );
-  const hasLocalContent = offers.deals.length || offers.products.length || events.length || updates.updates.length ||
+  const recreationPath = withDirectoryLocation('/things-to-do', location);
+  const recreation = getLocalRecreation(location, stores);
+  const hasLocalContent = recreation.length || offers.deals.length || offers.products.length || events.length || updates.updates.length ||
     localProperties.listings.length || localVehicles.listings.length || fulfillment.services.length || fulfillment.specials.length ||
     nearbyBusinesses.some(item => item.rank === 0) || regionalProducts.some(item => item.rank === 0);
   const localLoading = storesLoading || loading || offers.loading || eventResults.loading || updates.loading || localProperties.loading || localVehicles.loading;
@@ -323,15 +327,23 @@ export default function HomePageBZO() {
         <TownMarketIntro place={areaName || 'Beezio Marketplace and Directory'}
           deals={townCategoryPaths.deals} directory={directoryPath} />
         <TownCategoryNav pathFor={category => townCategoryPaths[category]} />
-        <nav className="hm-shop hm-local-categories" aria-label="Popular local services">
+        <nav className="hm-shop hm-local-categories" aria-label="Local activities and services">
           <Link to={servicePath('mowing')}>Lawn mowing</Link>
           <Link to={servicePath('snow removal')}>Snow removal</Link>
           <Link to={servicePath('tree')}>Tree care</Link>
+          <Link to={recreationPath}>Things to Do</Link>
         </nav>
         <div className={pairHighlights ? 'hm-paired-highlights' : undefined}>
           <HomeLocalOffers location={location} stores={stores} offers={offers} />
           <EventSections location={location} stores={stores} rows={events} home />
         </div>
+        {recreation.length > 0 && <section className="hm-shop" aria-labelledby="hm-recreation-heading">
+          <div className="hm-section-heading">
+            <h2 id="hm-recreation-heading">Things to Do</h2>
+            <Link className="hm-all-link" to={recreationPath}>See all local activities <ArrowRight size={17} aria-hidden="true" /></Link>
+          </div>
+          <RecreationPlaces places={recreation.slice(0, 3)} />
+        </section>}
         {location?.city && !hasLocalContent && !localLoading && (
           <section className="hm-shop hm-empty-town" aria-label="Local listings">
             <p>{localFailed ? `Some listings in ${areaName} couldn’t load.` : `No local listings in ${areaName} yet.`}</p>
