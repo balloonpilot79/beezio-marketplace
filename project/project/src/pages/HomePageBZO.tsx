@@ -515,7 +515,9 @@ export default function HomePageBZO() {
                 <p>{text}</p>
                 <div className="hm-path-actions">
                   <Link to={withRecruitCode(signup, recruit)}>{action}<ArrowRight size={15} /></Link>
-                  <Link to={href} className="hm-path-learn">How it works</Link>
+                  {tone === "seller"
+                    ? <Link to={withRecruitCode("/signup?intent=sell", recruit)} className="hm-path-learn">Open an online store</Link>
+                    : <Link to={href} className="hm-path-learn">How it works</Link>}
                 </div>
               </article>
             ),
