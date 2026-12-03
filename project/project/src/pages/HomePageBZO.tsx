@@ -1,4 +1,4 @@
-import LocalBusinessUpdates from '../components/LocalBusinessUpdates';
+import LocalBusinessUpdates, { useLocalBusinessUpdates } from '../components/LocalBusinessUpdates';
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -16,15 +16,16 @@ import { fetchMarketplaceCatalog } from "../utils/marketplaceCatalog";
 import { prepareHomeProducts, type HomeProduct } from "../utils/homeCatalog";
 import { usePublicStores } from "../hooks/usePublicStores";
 import { withRecruitCode } from "../utils/referralSharing";
-import { useShoppingArea, saveShoppingArea } from "../hooks/useShoppingArea";
-import HomeLocalOffers, { HomeLocalFulfillment, useLocalFulfillment } from "../components/HomeLocalOffers";
+import { useShoppingArea, browseShoppingArea, saveShoppingArea } from "../hooks/useShoppingArea";
+import HomeLocalOffers, { HomeLocalFulfillment, useHomeLocalOffers, useLocalFulfillment } from "../components/HomeLocalOffers";
 import { useAuth } from "../contexts/AuthContextMultiRole";
 import { getDeviceShoppingArea, loadApproximateShoppingArea, resolveShoppingArea } from "../utils/homeShoppingArea";
-import { HomeClassifiedListings } from '../components/ClassifiedListings';
-import { EventDiscovery } from "../components/BusinessEvents";
+import { HomeClassifiedListings, useHomeClassifiedListings } from '../components/ClassifiedListings';
+import { EventSections } from "../components/BusinessEvents";
 import { LocalPromotions, useFeaturedBusinesses } from '../components/BusinessPromotions';
+import { useBusinessActivity } from "../hooks/useBusinessActivity";
 import { useDirectoryCoordinates } from "../hooks/useDirectoryCoordinates";
-import { directoryLocationPath, directoryPriority, type DirectoryLocation } from "../utils/directoryLocation";
+import { withDirectoryLocation, directoryLocationPath, directoryPriority, type DirectoryLocation } from "../utils/directoryLocation";
 import "../styles/beezio-home.css";
 
 const money = (amount: number) =>
@@ -82,13 +83,14 @@ const paths = [
 export default function HomePageBZO() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
-  const { user, profile } = useAuth();
+  const { user, profile, hasRole } = useAuth();
   const savedArea = useShoppingArea(params, user ? profile : null);
   const [approximateArea, setApproximateArea] = useState<DirectoryLocation | null>(null);
   const location = savedArea || approximateArea;
-  const [showAreaEditor, setEditLocation] = useState(false);
+  const [showAreaEditor, setEditLocation] = useState(params.get("changeLocation") === "1");
   const [locationError, setLocationError] = useState('');
   const [locationPending, setLocationPending] = useState(false);
+  const [makeHome, setMakeHome] = useState(false);
   const locationButton = useRef<HTMLButtonElement>(null);
   const locationInput = useRef<HTMLInputElement>(null);
 
@@ -109,6 +111,7 @@ export default function HomePageBZO() {
   const closeAreaEditor = () => {
     setEditLocation(false);
     setLocationError('');
+    setMakeHome(false);
     if (locationInput.current) locationInput.current.value = '';
     locationButton.current?.focus();
   };
@@ -123,11 +126,13 @@ export default function HomePageBZO() {
         return;
       }
       const next = new URLSearchParams(params);
+      next.delete('changeLocation');
       next.set('city', chosenArea.city);
       next.set('state', chosenArea.state);
       if (chosenArea.zip) next.set('zip', chosenArea.zip);
       else next.delete('zip');
-      saveShoppingArea(chosenArea);
+      browseShoppingArea(chosenArea);
+      if (makeHome) saveShoppingArea(chosenArea);
       setParams(next, { replace: true });
       closeAreaEditor();
     } catch {
@@ -137,7 +142,7 @@ export default function HomePageBZO() {
     }
   };
   const recruit = params.get("recruit") || params.get("influencer") || params.get("ic");
-  const { stores, loading: storesLoading } = usePublicStores();
+  const { stores, loading: storesLoading, error: storesError } = usePublicStores();
   const [products, setProducts] = useState<HomeProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -183,11 +188,16 @@ export default function HomePageBZO() {
   const discovery = useMemo(() => orderDiscoveryProducts(availableProducts, visit), [availableProducts, visit]);
   const coordinates = useDirectoryCoordinates(Boolean(location?.zip));
   const fulfillment = useLocalFulfillment(location?.zip);
+  const offers = useHomeLocalOffers(location, fulfillment);
+  const eventResults = useBusinessActivity('events', location?.state);
+  const events = location ? eventResults.rows.filter(row => directoryPriority(row, location, null).rank === 0) : [];
+  const classified = useHomeClassifiedListings({ location, coordinates });
+  const updates = useLocalBusinessUpdates(location);
   const featuredBusinesses = useFeaturedBusinesses(location, stores, coordinates);
   const featuredStores = new Set(featuredBusinesses.map(({ store }) => store));
   const nearbyBusinesses = stores
     .map(store => ({ store, ...directoryPriority(store.directory, location, coordinates) }))
-    .filter(item => item.rank < 3)
+    .filter(item => item.rank < 2)
     .sort((a, b) => a.rank - b.rank || a.distance - b.distance);
   const nearbyBusinessCards = nearbyBusinesses.filter(({ store }) => !featuredStores.has(store)).slice(0, 12);
   const regionalProducts = discovery
@@ -202,7 +212,7 @@ export default function HomePageBZO() {
   const selected = useMemo(() => category === "All" ? discovery :
     orderDiscoveryProducts(availableProducts.filter(product => product.category === category), visit),
   [availableProducts, category, discovery, visit]);
-  const localCategories = [...new Set(nearbyBusinesses.slice(0, 12).map(({ store }) => store.directory?.category).filter(Boolean))];
+  const localCategories = [...new Set(nearbyBusinesses.filter(item => item.rank === 0).slice(0, 12).map(({ store }) => store.directory?.category).filter(Boolean))];
   const areaName = location ? [location.city, location.state].filter(Boolean).join(', ') : '';
   const directoryPath = directoryLocationPath(location, location?.zip);
   const shoppingPath = (scope: 'local' | 'state' | 'nationwide', query = '') => {
@@ -215,6 +225,19 @@ export default function HomePageBZO() {
     if (query) area.set('q', query);
     return '/marketplace?' + area;
   };
+  const communityPath = withDirectoryLocation(
+    user && (hasRole('seller') || hasRole('admin')) ? '/business/community' : withRecruitCode('/signup?intent=community', recruit),
+    location,
+  );
+  const nearbyPath = withDirectoryLocation('/stores?scope=local', location);
+  const hasLocalContent = offers.deals.length || offers.products.length || events.length || updates.updates.length ||
+    classified.listings.length || fulfillment.services.length || fulfillment.specials.length ||
+    nearbyBusinesses.some(item => item.rank === 0) || regionalProducts.some(item => item.rank === 0);
+  const localLoading = storesLoading || loading || offers.loading || eventResults.loading || updates.loading || classified.loading;
+  const localFailed = storesError || error || offers.failed || eventResults.failed || updates.failed || classified.failed;
+  const upcomingCount = events.filter(event => event.event_type !== 'community').length;
+  const pairHighlights = offers.deals.length + offers.products.length === 1 &&
+    (upcomingCount === 1 || (upcomingCount === 0 && events.length === 1));
   // The public directory verifies that each returned store has eligible listings.
   const discoveryStores = useMemo(() => rotateCatalog(
     stores.filter((store) => store.storePath && !store.directory && !store.directoryOnly && store.productCount !== 0).map((store) => ({ ...store, id: store.slug })),
@@ -235,7 +258,7 @@ export default function HomePageBZO() {
             }}>
             <MapPin size={18} aria-hidden="true" />
             <span>{areaName || 'Set your area'}</span>
-            {areaName && <span className="hm-location-change">{showAreaEditor ? 'Close' : 'Change'}</span>}
+            {areaName && <span className="hm-location-change">{showAreaEditor ? 'Close' : 'Change Location'}</span>}
           </button>
           <form id="hm-area-editor" hidden={!showAreaEditor} className="hm-area-editor"
             onKeyDown={event => { if (event.key === 'Escape' && !locationPending) closeAreaEditor(); }}
@@ -249,11 +272,15 @@ export default function HomePageBZO() {
               <input ref={locationInput} name="area" maxLength={110} required
                 placeholder="Ottumwa, IA or 52501" disabled={locationPending} />
             </label>
-            <button className="bz-button bz-button-gold" type="submit" disabled={locationPending}>Save</button>
+            <button className="bz-button bz-button-gold" type="submit" disabled={locationPending}>Browse</button>
             <button className="hm-device-location" type="button" disabled={locationPending}
               onClick={() => void changeLocation(getDeviceShoppingArea, 'Couldn’t find your location. Enter your city and state or ZIP code instead.')}>
               Use my location
             </button>
+            <label className="hm-home-area-choice">
+              <input type="checkbox" checked={makeHome} onChange={event => setMakeHome(event.target.checked)} disabled={locationPending} />
+              Save as my home location
+            </label>
             {locationPending && <p role="status">Finding your area…</p>}
             {locationError && <p role="alert">{locationError}</p>}
           </form>
@@ -281,19 +308,38 @@ export default function HomePageBZO() {
             <Link to={shoppingPath('nationwide')}>Nationwide</Link>
           </nav>
         </section>
-        <HomeLocalOffers location={location} stores={stores} coordinates={coordinates} fulfillment={fulfillment} />
-        <EventDiscovery location={location} stores={stores} coordinates={coordinates} />
-        <HomeClassifiedListings location={location} coordinates={coordinates} />
+        <div className={pairHighlights ? 'hm-paired-highlights' : undefined}>
+          <HomeLocalOffers location={location} stores={stores} offers={offers} />
+          <EventSections location={location} stores={stores} rows={events} home />
+        </div>
+        {location?.city && !hasLocalContent && !localLoading && (
+          <section className="hm-shop hm-empty-town" aria-label="Local listings">
+            <p>{localFailed ? `Some listings in ${areaName} couldn’t load.` : `No local listings in ${areaName} yet.`}</p>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+              <button type="button" className="bz-text-link" onClick={() => {
+                setEditLocation(true);
+                locationButton.current?.scrollIntoView({ block: 'nearest' });
+              }}>Change Location</button>
+              <Link className="bz-text-link" to={nearbyPath}>Browse nearby businesses</Link>
+              <Link className="bz-text-link" to={shoppingPath('nationwide')}>Shop nationwide</Link>
+            </div>
+          </section>
+        )}
+        <HomeClassifiedListings listings={classified.listings} />
         <LocalPromotions featured={featuredBusinesses} />
-        <section className="hm-shop" aria-label="Shop local sellers">
+        <nav className="hm-shop flex flex-wrap items-center gap-x-5 gap-y-2" aria-label="Business directory and signup">
+          {(!location?.city || hasLocalContent) && <Link to={directoryPath} className="bz-text-link">Business directory</Link>}
+          <Link to={communityPath} className="bz-text-link">Start Your Free Business Page</Link>
+          <Link to={withRecruitCode("/signup?intent=sell", recruit)} className="bz-text-link">Open an Online Store</Link>
+        </nav>
+        {Boolean(hasLocalContent) && <section className="hm-shop" aria-label="Shop local sellers">
           <div className="hm-section-heading">
             <h2>Shop local sellers</h2>
-            <Link to={directoryPath} className="hm-all-link">Business directory <ArrowRight size={17} /></Link>
           </div>
           <nav className="hm-local-categories" aria-label="Local business categories">
             {localCategories.map(name => <Link key={name} to={directoryPath + (directoryPath.includes('?') ? '&' : '?') + new URLSearchParams({ category: String(name) })}>{name}</Link>)}
             {import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true' && <Link to="/sell-local">Sell an item locally</Link>}
-            <Link to="/deals">Direct Deals</Link>
+            <Link to={withDirectoryLocation("/deals", location)}>Direct Deals</Link>
             {import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true' && (
               <Link to={`/restaurant-specials?zip=${location?.zip || ''}`}>Restaurant Specials</Link>
             )}
@@ -301,7 +347,7 @@ export default function HomePageBZO() {
               <Link to={`/services?zip=${location?.zip || ''}`}>Book Local Services</Link>
             )}
           </nav>
-        </section>
+        </section>}
         {location && nearbyBusinessCards.length > 0 && (
           <section className="hm-shop" aria-label="Local and statewide shopping">
             <div className="hm-section-heading">
@@ -309,7 +355,7 @@ export default function HomePageBZO() {
                 <h2>Shop near {location.city ? `${location.city}, ` : ""}{location.state}</h2>
                 <p>Explore businesses in your area and nearby towns.</p>
               </div>
-              <Link to={directoryLocationPath(location, params.get('zip'))} className="hm-all-link">
+              <Link to={nearbyPath} className="hm-all-link">
                 Browse nearby businesses <ArrowRight size={17} />
               </Link>
             </div>
@@ -328,7 +374,7 @@ export default function HomePageBZO() {
                       </div>
                     </>;
                     return store.storePath
-                      ? <Link key={store.slug} to={store.storePath} className="hm-store-card">{content}</Link>
+                      ? <Link key={store.slug} to={withDirectoryLocation(store.storePath, location)} className="hm-store-card">{content}</Link>
                       : <div key={store.listingId} className="hm-store-card">{content}</div>;
                   })}
                 </div>
@@ -359,7 +405,7 @@ export default function HomePageBZO() {
             })}
           </section>
         )}
-        <LocalBusinessUpdates city={location?.city} state={location?.state} />
+        <LocalBusinessUpdates location={location} updates={updates.updates} />
         <HomeLocalFulfillment zip={location?.zip} fulfillment={fulfillment} />
         <section id="shop" className="hm-shop">
           <div className="hm-section-heading">
@@ -514,7 +560,7 @@ export default function HomePageBZO() {
                 <h2>{title}</h2>
                 <p>{text}</p>
                 <div className="hm-path-actions">
-                  <Link to={withRecruitCode(signup, recruit)}>{action}<ArrowRight size={15} /></Link>
+                  <Link to={tone === "seller" ? communityPath : withRecruitCode(signup, recruit)}>{action}<ArrowRight size={15} /></Link>
                   {tone === "seller"
                     ? <Link to={withRecruitCode("/signup?intent=sell", recruit)} className="hm-path-learn">Open an online store</Link>
                     : <Link to={href} className="hm-path-learn">How it works</Link>}

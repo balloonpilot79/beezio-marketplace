@@ -1,4 +1,5 @@
 import JoinPage from "./JoinPage";
+import { readDirectoryLocation, withDirectoryLocation, type DirectoryLocation } from "../utils/directoryLocation";
 import SignupAddressFields from "../components/SignupAddressFields";
 import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate, useSearchParams, Link, Navigate } from "react-router-dom";
@@ -30,7 +31,7 @@ const legacySignupIntents = new Map<string, SignupIntent>([
   ["influencer", "ambassador"],
 ]);
 
-function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit: string }) {
+function BusinessSignupForm({ intent, recruit, area }: { intent: SignupIntent; recruit: string; area: DirectoryLocation | null }) {
   const [formData, setFormData] = useState({
     email: "",
     password: "",
@@ -38,9 +39,9 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
     storeName: "",
     phone: "",
     streetAddress: "",
-    city: "",
-    state: "",
-    zipCode: "",
+    city: area?.city || "",
+    state: area?.state || "",
+    zipCode: area?.zip || "",
   });
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [acceptedIndependentContractor, setAcceptedIndependentContractor] =
@@ -93,6 +94,8 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
 
   const isLocalSignup = intent === "local";
   const isCommunitySignup = intent === "community";
+  const communityPath = withDirectoryLocation("/business/community", area);
+  const communityLoginPath = "/auth/login?" + new URLSearchParams({ audience: "business", next: communityPath });
   const isInfluencerSignup = intent === "ambassador";
   const isAffiliateSignup = intent === "earn";
   const urlInfluencer = recruit.trim();
@@ -477,7 +480,7 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
             if (isLocalSignup) {
               navigate("/sell-local");
             } else if (isCommunitySignup) {
-              navigate("/business/community");
+              navigate(communityPath);
             } else if (skipPayoutSetup) {
               navigate("/onboarding");
             } else {
@@ -598,7 +601,7 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
             <div className="flex flex-col sm:flex-row gap-3">
               <button
                 onClick={() =>
-                  navigate(isCommunitySignup ? "/business/community" : shouldOnboard ? "/onboarding" : "/business")
+                  navigate(isCommunitySignup ? communityPath : shouldOnboard ? "/onboarding" : "/business")
                 }
                 className="inline-flex items-center justify-center px-5 py-3 rounded-lg bg-amber-500 text-black font-semibold hover:bg-amber-600 transition-colors"
               >
@@ -700,7 +703,7 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
           </Link>{" "}
           instead. Already registered?{" "}
           <Link
-            to={isCommunitySignup ? "/auth/login?audience=business&next=%2Fbusiness%2Fcommunity" : isLocalSignup ? "/auth/login?audience=business&next=%2Fsell-local" : "/auth/login?audience=business"}
+            to={isCommunitySignup ? communityLoginPath : isLocalSignup ? "/auth/login?audience=business&next=%2Fsell-local" : "/auth/login?audience=business"}
             className="font-semibold text-slate-700 underline underline-offset-4"
           >
             Sign in
@@ -1107,7 +1110,7 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
           <p className="text-sm sm:text-base text-gray-600">
             Already have an account?{" "}
             <Link
-              to={isCommunitySignup ? "/auth/login?audience=business&next=%2Fbusiness%2Fcommunity" : isLocalSignup ? "/auth/login?audience=business&next=%2Fsell-local" : "/auth/login?audience=business"}
+              to={isCommunitySignup ? communityLoginPath : isLocalSignup ? "/auth/login?audience=business&next=%2Fsell-local" : "/auth/login?audience=business"}
               className="font-semibold text-slate-900 underline underline-offset-4"
             >
               Sign in here
@@ -1132,5 +1135,6 @@ export default function SignUpPage({ defaultIntent }: { defaultIntent?: SignupIn
     ? requestedIntent
     : legacySignupIntents.get(role || "") ?? defaultIntent;
 
-  return intent ? <BusinessSignupForm intent={intent} recruit={recruit} /> : <JoinPage />;
+  const area = intent === "community" ? readDirectoryLocation(params) : null;
+  return intent ? <BusinessSignupForm key={JSON.stringify([intent, area])} intent={intent} recruit={recruit} area={area} /> : <JoinPage />;
 }

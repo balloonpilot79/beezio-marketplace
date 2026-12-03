@@ -1039,3 +1039,44 @@
   background: #fff;
   font-weight: 600;
 }
+
+.hm-empty-town {
+  padding: 1rem;
+  border: 1px solid #e4ded3;
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.hm-empty-town p {
+  margin-bottom: 0.5rem;
+}
+
+.hm-area-editor .hm-home-area-choice {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.hm-area-editor .hm-home-area-choice input {
+  width: auto;
+  min-height: auto;
+}
+
+@media (min-width: 640px) {
+  .hm-local-card-grid {
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .hm-paired-highlights {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+}
+
+.hm-paired-highlights > :nth-child(n + 3) {
+  grid-column: 1 / -1;
+}

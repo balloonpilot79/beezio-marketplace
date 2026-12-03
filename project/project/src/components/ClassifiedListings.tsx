@@ -47,7 +47,7 @@ export function ClassifiedRail({ listings, title, kind, owner, home = false }: {
 }
 
 type Area = { county: string; lat: number; lon: number };
-export function HomeClassifiedListings({ location, coordinates }: {
+export function useHomeClassifiedListings({ location, coordinates }: {
   location: DirectoryLocation | null; coordinates: ZipCoordinates | null;
 }) {
   const [area, setArea] = useState<{ key: string; details: Area }>();
@@ -69,10 +69,13 @@ export function HomeClassifiedListings({ location, coordinates }: {
     return () => controller.abort();
   }, [city, state, zip, lat, lon, coordinates, key]);
   const details = area?.key === key ? area.details : undefined;
-  const { listings } = useClassifiedQuery('classified_featured', {
+  return useClassifiedQuery('classified_featured', city && state ? {
     area_city: city, area_state: state, area_zip: zip, area_county: details?.county || '',
     area_lat: lat ?? details?.lat ?? null, area_lon: lon ?? details?.lon ?? null,
-  }, 60000);
+  } : null, 60000);
+}
+
+export function HomeClassifiedListings({ listings }: { listings: Listing[] }) {
   return <>
     <ClassifiedRail home kind="property" title="Featured Real Estate" listings={listings.filter(row => row.kind === 'property')} />
     <ClassifiedRail home kind="vehicle" title="Featured Vehicles" listings={listings.filter(row => row.kind === 'vehicle')} />

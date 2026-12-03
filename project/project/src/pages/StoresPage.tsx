@@ -1,4 +1,4 @@
-import LocalBusinessUpdates from '../components/LocalBusinessUpdates';
+import LocalBusinessUpdates, { useLocalBusinessUpdates } from '../components/LocalBusinessUpdates';
 import FollowBusinessButton from '../components/FollowBusinessButton';
 import React, { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -9,7 +9,7 @@ import { trackBusinessDirectoryEvent } from '../lib/businessDirectoryAnalytics';
 import { usePublicStores } from '../hooks/usePublicStores';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 import { useDirectoryCoordinates } from '../hooks/useDirectoryCoordinates';
-import { directoryPriority } from '../utils/directoryLocation';
+import { directoryPriority, withDirectoryLocation } from '../utils/directoryLocation';
 import { useShoppingArea } from '../hooks/useShoppingArea';
 
 const StoresPage: React.FC = () => {
@@ -18,8 +18,10 @@ const StoresPage: React.FC = () => {
   const [query, setQuery] = useState(params.get('q') || '');
   const [category, setCategory] = useState(params.get('category') || '');
   const { profile, user, hasRole } = useAuth();
-  const communitySetupPath = user && (hasRole('seller') || hasRole('admin')) ? '/business/community' : '/signup?intent=community';
   const location = useShoppingArea(params, user ? profile : null);
+  const updates = useLocalBusinessUpdates(location);
+  const communitySetupPath = withDirectoryLocation(user && (hasRole('seller') || hasRole('admin'))
+    ? '/business/community' : '/signup?intent=community', location);
   const [scope, setScope] = useState<'all' | 'local' | 'state'>(() => params.get('scope') === 'local' ? 'local' : 'all');
   const coordinates = useDirectoryCoordinates(Boolean(location?.zip && stores.some(store => store.directory?.zip)));
   const areaName = location ? location.city ? `${location.city}, ${location.state}` : location.state : '';
@@ -44,23 +46,23 @@ const StoresPage: React.FC = () => {
           className="mt-4 inline-flex rounded-lg bg-slate-900 px-4 py-3 font-semibold text-white">Browse bookable services</Link>}
 
         <nav aria-label="Business offers" className="mt-4 flex flex-wrap gap-4">
-          <Link to="/deals" className="bz-text-link">Direct Deals</Link>
+          <Link to={withDirectoryLocation("/deals", location)} className="bz-text-link">Direct Deals</Link>
           <Link to="/real-estate" className="bz-text-link">Real Estate</Link>
           <Link to="/vehicles" className="bz-text-link">Vehicles</Link>
           {user && <Link to="/following" className="bz-text-link">My Feed</Link>}
           {import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true' && <Link to="/restaurant-specials" className="bz-text-link">Restaurant Specials</Link>}
         </nav>
         {location?.city && <div className="mt-4"><FollowBusinessButton city={location.city} state={location.state} /></div>}
-        {areaName && <Link to="/" className="bz-text-link mt-3">Choose another area</Link>}
+        {areaName && <Link to={withDirectoryLocation("/?changeLocation=1", location)} className="bz-text-link mt-3">Change Location</Link>}
         <p className="mt-5 leading-7 text-slate-600">Search by business name, category, city, or state. Visit business pages to shop or contact a local provider.</p>
       </header>
-      <LocalBusinessUpdates city={location?.city} state={location?.state} />
+      <LocalBusinessUpdates location={location} updates={updates.updates} />
       <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <label className="flex w-full max-w-md items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
           <Search className="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" />
           <input aria-label="Search businesses" placeholder="Name, category, or city" value={query} onChange={event => setQuery(event.target.value)} className="min-w-0 w-full bg-transparent outline-none" />
         </label>
-        <Link to={communitySetupPath} className="bz-text-link">Start your free business page <ArrowRight className="h-4 w-4" /></Link>
+        <Link to={communitySetupPath} className="bz-text-link">Start Your Free Business Page <ArrowRight className="h-4 w-4" /></Link>
       </div>
       <label className="mt-4 flex flex-wrap items-center gap-3 text-sm font-semibold">
         Business area
@@ -110,7 +112,7 @@ const StoresPage: React.FC = () => {
                   {store.directory?.hours && <p className="mt-2 whitespace-pre-line text-sm text-slate-600">{store.directory.hours}</p>}
                   {store.description && <p className="mt-2 line-clamp-3 text-sm text-slate-600">{store.description}</p>}
                   <div className="mt-5 flex flex-wrap gap-4">
-                    {store.storePath && <Link to={store.storePath} className="bz-text-link"
+                    {store.storePath && <Link to={withDirectoryLocation(store.storePath, location)} className="bz-text-link"
                       onClick={() => trackBusinessDirectoryEvent('directory_listing_open', store.slug)}>
                       Visit business <ArrowRight className="h-4 w-4" />
                     </Link>}

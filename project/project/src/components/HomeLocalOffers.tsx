@@ -7,8 +7,7 @@ import { useMarketplaceOffers } from '../hooks/useMarketplaceOffers';
 import { useBusinessActivity } from '../hooks/useBusinessActivity';
 import type { PublicStore } from '../hooks/usePublicStores';
 import { matchesOfferArea } from '../../shared/marketplaceOffers';
-import { getLocalActivity } from '../utils/localActivity';
-import type { DirectoryLocation, ZipCoordinates } from '../utils/directoryLocation';
+import { directoryPriority, withDirectoryLocation, type DirectoryLocation } from '../utils/directoryLocation';
 import BusinessActivityCards from './BusinessActivityCards';
 import ActivityShareButton from './ActivityShareButton';
 
@@ -52,54 +51,64 @@ export function useLocalFulfillment(zip?: string) {
   };
 }
 
-function OfferCards({ offers, share = false }: { offers: LocalOffer[]; share?: boolean }) {
-  return <div className="hm-spotlight-grid">
+function OfferCards({ offers, location = null, share = false }: { offers: LocalOffer[]; location?: DirectoryLocation | null; share?: boolean }) {
+  return <div className={share ? 'hm-local-card-grid grid gap-2 sm:gap-4' : 'hm-spotlight-grid'}>
     {offers.map(offer => {
       const image = resolveProductImageFromList(offer.images);
-      const path = '/product/' + encodeURIComponent(offer.id);
+      const path = withDirectoryLocation('/product/' + encodeURIComponent(offer.id), location);
       const content = <Link key={offer.id} to={path} className="hm-spotlight-product">
         {image && <div className="hm-spotlight-image"><img src={image} alt="" loading="lazy" /></div>}
         <span className="hm-spotlight-title">{offer.title}</span>
         <strong>{formatMoneyDisplay(offer.price)}</strong>
       </Link>;
       if (!share) return content;
-      return <article key={offer.id} className="flex flex-col gap-2">
-        {content}
-        <ActivityShareButton path={path} title={offer.title} />
+      return <article key={offer.id} className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-xl border bg-white p-2 sm:block sm:p-3">
+        <Link to={path} className="flex min-w-0 items-center gap-2 sm:block">
+          {image && <img src={image} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded object-cover sm:mb-2 sm:h-32 sm:w-full" />}
+          <div className="min-w-0">
+            <h3 className="line-clamp-2 text-sm font-bold">{offer.title}</h3>
+            <strong className="text-sm">{formatMoneyDisplay(offer.price)}</strong>
+          </div>
+        </Link>
+        <div className="sm:mt-2"><ActivityShareButton path={path} title={offer.title} compact /></div>
       </article>;
     })}
   </div>;
 }
 
-export default function HomeLocalOffers({ location, stores, coordinates, fulfillment }: {
-  location: DirectoryLocation | null;
-  stores: PublicStore[];
-  coordinates: ZipCoordinates | null;
-  fulfillment: ReturnType<typeof useLocalFulfillment>;
-}) {
+export function useHomeLocalOffers(location: DirectoryLocation | null, fulfillment: ReturnType<typeof useLocalFulfillment>) {
   const business = useBusinessActivity('deals', location?.state);
   const marketplace = useMarketplaceOffers('direct-deals');
   const now = Date.now();
-  const deals = location ? getLocalActivity(business.rows, location, coordinates, 4) : business.rows.slice(0, 4);
+  const deals = location ? business.rows.filter(row => directoryPriority(row, location, null).rank === 0).slice(0, 4) : [];
   const restaurantDeals = fulfillment.specials.filter(offer =>
     (!offer.starts_at || Date.parse(offer.starts_at) <= now) && (!offer.ends_at || Date.parse(offer.ends_at) > now));
   const marketplaceDeals = (marketplace.offers || []).filter(offer =>
-    !location || matchesOfferArea(offer.fulfillment, location, 'state'));
-  const products = Array.from(new Map([...restaurantDeals, ...marketplaceDeals].map(offer => [offer.id, offer])).values());
-  const loading = business.loading || fulfillment.loading || (!marketplace.offers && !marketplace.error);
-  const failed = business.failed || fulfillment.failed || Boolean(marketplace.error);
-  const params = location ? new URLSearchParams(location).toString() : '';
+    location && matchesOfferArea(offer.fulfillment, location, 'local') && !('region' in offer.fulfillment));
+  const promotedProducts = new Set(deals.map(deal => deal.product_id));
+  const products = Array.from(new Map([...restaurantDeals, ...marketplaceDeals]
+    .filter(offer => !promotedProducts.has(offer.id)).map(offer => [offer.id, offer])).values()).slice(0, 4);
+  return {
+    deals, products,
+    loading: business.loading || fulfillment.loading || (!marketplace.offers && !marketplace.error),
+    failed: business.failed || fulfillment.failed || Boolean(marketplace.error),
+  };
+}
 
+export default function HomeLocalOffers({ location, stores, offers }: {
+  location: DirectoryLocation | null;
+  stores: PublicStore[];
+  offers: ReturnType<typeof useHomeLocalOffers>;
+}) {
+  const { deals, products } = offers;
+  if (!deals.length && !products.length) return null;
   return <section className="hm-shop" aria-labelledby="home-deals-heading">
     <div className="hm-section-heading">
       <h2 id="home-deals-heading">Today’s Deals</h2>
-      <Link className="hm-all-link" to={params ? '/deals?' + params : '/deals'}>See more deals</Link>
+      <Link className="hm-all-link" to={withDirectoryLocation('/deals', location)}>See more deals</Link>
     </div>
-    {deals.length > 0 && <BusinessActivityCards rows={deals} stores={stores} />}
-    {products.length > 0 && <OfferCards offers={products.slice(0, 4)} share />}
-    {!deals.length && !products.length && !loading && (
-      <p className="py-4 text-sm">{failed ? 'Some deals are temporarily unavailable.' : 'There are no active deals right now.'}</p>
-    )}
+    {deals.length > 0 && <BusinessActivityCards rows={deals} stores={stores} location={location} home />}
+    {products.length > 0 && <OfferCards offers={products} location={location} share />}
   </section>;
 }
 
