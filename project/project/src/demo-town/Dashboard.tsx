@@ -2,9 +2,10 @@ import { useState, type Dispatch, type FormEvent, type SetStateAction } from 're
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Bell, ClipboardList, Plus } from 'lucide-react';
 import { isBusiness, kindLabels, listing, money, type Kind, type Listing, type Section } from './catalog';
+import SampleListingPhotos from './SampleListingPhotos';
 import { CopyLink } from './CopyLink';
 import { dashboard, detail, home, type View } from './routes';
-import { initialState, publishDemoListing, transitions, type Activity, type DemoState, type Status } from './simulation';
+import { publishDemoListing, transitions, type Activity, type DemoState, type Status } from './simulation';
 
 type Props = {
   view: View;
@@ -67,7 +68,7 @@ function ActivityList({ records, role, setState, announce }: {
       update(order.id, 'Redeemed');
       setCode('');
     }}><label>Pickup code<input value={code} onChange={event => setCode(event.target.value)} required placeholder="Example: MAPLE-1002" /></label>
-      <button type="submit" className="dt-btn dt-outline">Verify and redeem</button></form>}
+      <button type="submit" className="bz-button bz-button-outline">Verify and redeem</button></form>}
     <ul className="dt-rows">{records.length ? records.map(record => <li key={record.id} className="dt-activity">
       <div><p className="dt-card-meta">{descriptions[record.kind]} · {record.id}</p>
         <h3>{record.listingId ? <Link to={detail(record.listingId)}>{record.title}</Link> : record.title}</h3>
@@ -80,10 +81,10 @@ function ActivityList({ records, role, setState, announce }: {
       <div className="dt-row-actions">
         <span className="dt-status">{record.status}</span>
         {transitions(record).filter(action => action.role === role && action.to !== 'Redeemed')
-          .map(action => <button className="dt-btn dt-outline" key={action.to} onClick={() => update(record.id, action.to)}>{action.label}</button>)}
+          .map(action => <button className="bz-button bz-button-outline" key={action.to} onClick={() => update(record.id, action.to)}>{action.label}</button>)}
         {role === 'shopper' && record.kind === 'order' && <>
-          <button className="dt-btn dt-outline" onClick={() => receipt(record)}>Download sample receipt</button>
-          {record.digital && <button className="dt-btn dt-outline" onClick={() => downloadSample(
+          <button className="bz-button bz-button-outline" onClick={() => receipt(record)}>Download sample receipt</button>
+          {record.digital && <button className="bz-button bz-button-outline" onClick={() => downloadSample(
             'maple-junction-sample-download.txt',
             record.title + '\n\nSample download from the Maple Junction demo.\nVisit the Saturday Market at Depot Square and browse the shops on Main Street.',
           )}>Download sample product</button>}
@@ -98,12 +99,16 @@ const kinds: Partial<Record<Kind, Section>> = {
   event: 'events', service: 'services', vehicle: 'vehicles', property: 'homes', update: 'events',
 };
 
-function ListingEditor({ business, item, close, setState, announce }: {
-  business: string; item?: Listing; close: () => void; setState: Props['setState']; announce: Props['announce'];
+function ListingEditor({ business, item, close, setState, announce, initialKind = 'deal' }: {
+  business: string; item?: Listing; close: () => void; setState: Props['setState']; announce: Props['announce']; initialKind?: Kind;
 }) {
-  const [kind, setKind] = useState<Kind>(item?.kind || 'deal');
+  const [kind, setKind] = useState<Kind>(item?.kind || initialKind);
+  const [photos, setPhotos] = useState(item?.photos || []);
+  const [loadingPhotos, setLoadingPhotos] = useState(false);
+  const displayOnly = kind === 'vehicle' || kind === 'property';
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (loadingPhotos) return;
     const fields = new FormData(event.currentTarget);
     const title = String(fields.get('title')).trim();
     if (!title) return;
@@ -113,6 +118,7 @@ function ListingEditor({ business, item, close, setState, announce }: {
         description: String(fields.get('description')).trim(),
       }),
       visible: item?.visible ?? true,
+      photos: displayOnly && photos.length ? photos : undefined,
     };
     setState(previous => item
       ? { ...previous, listings: previous.listings.map(current => current.id === item.id ? newItem : current) }
@@ -129,19 +135,22 @@ function ListingEditor({ business, item, close, setState, announce }: {
     <label>Title<input name="title" required maxLength={90} defaultValue={item?.title} /></label>
     <label>Summary<input name="summary" required maxLength={95} defaultValue={item?.descriptionLine} /></label>
     <label>Description<textarea name="description" required maxLength={450} defaultValue={item?.description} /></label>
-    {kinds[kind] && <div className="dt-split"><label>Sample price<input name="price" type="number" min="0" max="10000000" step="0.01" defaultValue={item?.price ?? 0} /></label>
+    {kinds[kind] && <div className="dt-split"><label>{displayOnly ? 'Asking price' : 'Sample price'}<input name="price" type="number" min="0" max="10000000" step="0.01" defaultValue={item?.price ?? 0} /></label>
       <label>Quantity<input name="stock" type="number" min="0" max="5000" defaultValue={item?.stock ?? 1} /></label></div>}
-    <div className="dt-actions"><button className="dt-btn dt-primary">{item ? 'Save listing' : 'Publish sample'}</button>
-      <button type="button" className="dt-btn dt-outline" onClick={close}>Cancel</button></div>
+    {displayOnly && <SampleListingPhotos photos={photos} setPhotos={setPhotos} busy={loadingPhotos} setBusy={setLoadingPhotos} announce={announce} />}
+    <div className="dt-actions"><button className="bz-button bz-button-gold" disabled={loadingPhotos}>{item ? 'Save listing' : 'Publish sample'}</button>
+      <button type="button" className="bz-button bz-button-outline" onClick={close}>Cancel</button></div>
   </form>;
 }
 
 function Business({ state, setState, selection, announce }: Omit<Props, 'view'>) {
   const names = [...new Set(state.listings.map(item => item.business))].sort();
   const [business, setBusiness] = useState(selection && names.includes(selection) ? selection : 'Mill & Maple Goods');
-  const [tab, setTab] = useState('Activity');
-  const [editor, setEditor] = useState<'new' | Listing | null>(null);
-  const [onboarding, setOnboarding] = useState(false);
+  const [params] = useSearchParams();
+  const initialTab = params.get('tab');
+  const [tab, setTab] = useState(initialTab === 'listings' ? 'Listings' : initialTab === 'page' ? 'Public page' : initialTab === 'earnings' ? 'Earnings' : 'Activity');
+  const [editor, setEditor] = useState<'new' | Listing | null>(params.has('add') ? 'new' : null);
+  const [onboarding, setOnboarding] = useState(params.has("start"));
   const items = state.listings.filter(item => item.business === business);
   const recordList = state.activity.filter(record => record.business === business);
   const orders = recordList.filter(record => record.kind === 'order');
@@ -149,10 +158,10 @@ function Business({ state, setState, selection, announce }: Omit<Props, 'view'>)
     <div className="dt-dash-title"><div><p className="dt-location">Sample Business Center</p><h1>Business dashboard</h1></div>
       <label>Sample business<select value={business} onChange={event => { setBusiness(event.target.value); setEditor(null); }}>
         {names.map(name => <option key={name}>{name}</option>)}</select></label></div>
-    <button className="dt-btn dt-outline" aria-expanded={onboarding} onClick={() => setOnboarding(!onboarding)}>
+    <button className="bz-button bz-button-outline" aria-expanded={onboarding} onClick={() => setOnboarding(!onboarding)}>
       <Plus size={17} /> Start a sample business
     </button>
-    {onboarding && <form className="dt-form dt-panel dt-narrow" onSubmit={event => {
+    {onboarding && <form className="dt-form bz-panel p-5 dt-narrow" onSubmit={event => {
       event.preventDefault();
       const fields = new FormData(event.currentTarget);
       const name = String(fields.get('name')).trim();
@@ -175,31 +184,36 @@ function Business({ state, setState, selection, announce }: Omit<Props, 'view'>)
       <label>Business type<select name="type"><option value="restaurant">Restaurant</option><option value="store">Retail or service business</option>
         <option value="dealer">Dealership</option><option value="brokerage">Real estate office</option></select></label>
       <label>Business description<textarea name="description" required maxLength={450} /></label>
-      <button className="dt-btn dt-primary">Publish sample business page</button>
+      <button className="bz-button bz-button-gold">Publish sample business page</button>
     </form>}
     <Metrics entries={[
       ['Orders', orders.length], ['New requests', recordList.filter(record => record.status === 'New').length],
       ['Visible listings', items.filter(item => item.visible).length], ['Sample order sales', money(orders.reduce((sum, order) => sum + order.amount, 0))],
     ]} />
-    <nav className="dt-tabs" aria-label="Business dashboard sections">{['Activity', 'Listings', 'Public page'].map(value =>
+    <nav className="dt-tabs" aria-label="Business dashboard sections">{['Activity', 'Listings', 'Public page', 'Earnings'].map(value =>
       <button key={value} aria-pressed={tab === value} onClick={() => { setTab(value); setEditor(null); }}>{value}</button>)}</nav>
-    {tab === 'Activity' && <section className="dt-panel"><h2>Orders and requests</h2><ActivityList records={recordList} role="business" setState={setState} announce={announce} /></section>}
-    {tab === 'Listings' && <section className="dt-panel">
-      <div className="dt-section-title"><h2>Manage listings</h2><button className="dt-btn dt-primary" onClick={() => setEditor('new')}><Plus size={17} /> New listing</button></div>
-      {editor && <ListingEditor key={editor === 'new' ? 'new' : editor.id} business={business} item={editor === 'new' ? undefined : editor} close={() => setEditor(null)} setState={setState} announce={announce} />}
+    {tab === 'Activity' && <section className="bz-panel p-5"><h2>Orders and requests</h2><ActivityList records={recordList} role="business" setState={setState} announce={announce} /></section>}
+    {tab === 'Listings' && <section className="bz-panel p-5">
+      <div className="dt-section-title"><h2>Manage listings</h2><button className="bz-button bz-button-gold" onClick={() => setEditor('new')}><Plus size={17} /> New listing</button></div>
+      {editor && <ListingEditor key={editor === 'new' ? 'new' : editor.id} business={business} item={editor === 'new' ? undefined : editor} initialKind={params.has('add') ? 'product' : 'deal'} close={() => setEditor(null)} setState={setState} announce={announce} />}
       <ul className="dt-rows">{items.filter(item => !isBusiness(item)).map(item => <li key={item.id}>
         <div><h3>{item.visible ? <Link to={detail(item.id)}>{item.title}</Link> : item.title}</h3><p>{kindLabels[item.kind]} · {item.visible ? 'Published' : 'Hidden'} · {item.stock} available</p></div>
-        <div className="dt-actions"><button className="dt-btn dt-outline" onClick={() => setEditor(item)}>Edit</button>
-          <button className="dt-btn dt-outline" onClick={() => setState(previous => ({
+        <div className="dt-actions"><button className="bz-button bz-button-outline" onClick={() => setEditor(item)}>Edit</button>
+          <button className="bz-button bz-button-outline" onClick={() => setState(previous => ({
             ...previous, listings: previous.listings.map(current => current.id === item.id ? { ...current, visible: !current.visible } : current),
           }))}>{item.visible ? 'Hide' : 'Show'}</button></div>
       </li>)}</ul>
     </section>}
-    {tab === 'Public page' && <section className="dt-panel">
+    {tab === 'Earnings' && <section className="bz-panel p-5">
+      <h2>Earnings &amp; payouts</h2>
+      <p>Sample earnings for {business}. This demo uses simulated payments.</p>
+      <ActivityList records={orders} role="business" setState={setState} announce={announce} />
+    </section>}
+    {tab === 'Public page' && <section className="bz-panel p-5">
       <h2>{business}</h2>
       {items.find(isBusiness) ? <div className="dt-actions">
-        <Link className="dt-btn dt-primary" to={detail(items.find(isBusiness)!.id)}>View public demo page</Link>
-        <button className="dt-btn dt-outline" onClick={() => setEditor(items.find(isBusiness)!)}>Edit page details</button>
+        <Link className="bz-button bz-button-gold" to={detail(items.find(isBusiness)!.id)}>View public demo page</Link>
+        <button className="bz-button bz-button-outline" onClick={() => setEditor(items.find(isBusiness)!)}>Edit page details</button>
       </div> : <p>Customers find this provider through its service listings.</p>}
       {editor && editor !== 'new' && <ListingEditor key={editor.id} business={business} item={editor} close={() => setEditor(null)} setState={setState} announce={announce} />}
     </section>}
@@ -221,13 +235,13 @@ function Shopper({ state, setState, announce }: Omit<Props, 'view' | 'selection'
       {['Activity', 'Saved & following', 'Alerts'].map(value => <Link key={value} to={dashboard('shopper') + (value === 'Alerts' ? '&tab=alerts' : '')}
         aria-current={current === value ? 'page' : undefined} onClick={() => setTab(value)}>{value}</Link>)}
     </nav>
-    <section className="dt-panel">
+    <section className="bz-panel p-5">
       <h2>{current === 'Activity' ? 'Orders, bookings and inquiries' : current}</h2>
       {current === 'Activity' && <ActivityList records={state.activity} role="shopper" setState={setState} announce={announce} />}
       {current === 'Saved & following' && <div className="dt-split"><div><h3>Saved listings</h3>
         <ul className="dt-simple">{saved.map(item => <li key={item.id}><Link to={detail(item.id)}>{item.title}</Link></li>)}</ul>
         {!saved.length && <p>Save a listing to find it here.</p>}</div><div><h3>Followed businesses</h3>
-        <ul className="dt-rows">{state.follows.map(name => <li key={name}>{name}<button className="dt-btn dt-outline" onClick={() => setState(previous => ({
+        <ul className="dt-rows">{state.follows.map(name => <li key={name}>{name}<button className="bz-button bz-button-outline" onClick={() => setState(previous => ({
           ...previous, follows: previous.follows.filter(value => value !== name),
         }))}>Unfollow</button></li>)}</ul>{!state.follows.length && <p>Follow a business to see its demo updates.</p>}</div></div>}
       {current === 'Alerts' && <>
@@ -237,7 +251,7 @@ function Shopper({ state, setState, announce }: Omit<Props, 'view' | 'selection'
         }} /> Website notifications</label>
         <ul className="dt-rows">{state.notifications && state.notices.map(notice => <li key={notice.id}>
           <Link to={detail(notice.listingId)}>{notice.title}</Link>
-          {notice.read ? <span>Read</span> : <button className="dt-btn dt-outline" onClick={() => setState(previous => ({
+          {notice.read ? <span>Read</span> : <button className="bz-button bz-button-outline" onClick={() => setState(previous => ({
             ...previous, notices: previous.notices.map(value => value.id === notice.id ? { ...value, read: true } : value),
           }))}><Bell size={16} /> Mark read</button>}</li>)}</ul>
         <p>{!state.notifications ? 'Website notifications are off.' : !state.notices.length ? 'Follow a business, then publish a sample from its dashboard to try alerts.' : ''}</p>
@@ -253,12 +267,12 @@ function Affiliate({ state, setState, announce }: Omit<Props, 'view' | 'selectio
   return <>
     <p className="dt-location">Sample affiliate and ambassador account</p><h1>Affiliate & referrals dashboard</h1>
     <Metrics entries={[['Attributed orders', credited.length], ['Sample commission', money(sample)], ['Shareable products', products.length]]} />
-    <section className="dt-panel">
+    <section className="bz-panel p-5">
       <h2>Try referral attribution</h2>
       <p>Open or copy a demo referral link, then place a test product order. The demo ledger credits $2 per item.</p>
       <div className="dt-actions">
         <CopyLink path={home + '?ref=maple-affiliate'} label="Copy town referral link" />
-        {state.referral && <button className="dt-btn dt-outline" onClick={() => {
+        {state.referral && <button className="bz-button bz-button-outline" onClick={() => {
           setState(previous => ({ ...previous, referral: false })); announce('Referral cleared for future demo orders.');
         }}>Clear active referral</button>}
       </div>
@@ -267,42 +281,9 @@ function Affiliate({ state, setState, announce }: Omit<Props, 'view' | 'selectio
         <CopyLink path={detail(item.id) + '&ref=maple-affiliate'} label="Copy affiliate link" />
       </li>)}</ul>
     </section>
-    <section className="dt-panel"><h2>Commission ledger</h2>
+    <section className="bz-panel p-5"><h2>Commission ledger</h2>
       {credited.length ? <ul className="dt-rows">{credited.map(order => <li key={order.id}><span>{order.title} · {order.id}</span><strong>{money(order.quantity * 2)}</strong></li>)}</ul> : <p>No sample commissions yet.</p>}
     </section>
-  </>;
-}
-
-function Admin({ state, setState, announce }: Omit<Props, 'view' | 'selection'>) {
-  const [reset, setReset] = useState(false);
-  const [tab, setTab] = useState('Payouts');
-  const businesses = state.listings.filter(isBusiness);
-  return <>
-    <p className="dt-location">Sample town operations</p><h1>Town admin dashboard</h1>
-    <Metrics entries={[
-      ['Business pages', businesses.length], ['Published listings', state.listings.filter(item => item.visible).length],
-      ['Activity records', state.activity.length], ['Demo payouts', state.activity.filter(record => record.status === 'Paid out').length],
-    ]} />
-    <nav className="dt-tabs" aria-label="Town admin sections">{['Payouts', 'Featured businesses', 'Reset demo'].map(value =>
-      <button key={value} aria-pressed={tab === value} onClick={() => { setTab(value); setReset(false); }}>{value}</button>)}</nav>
-    {tab === 'Payouts' && <section className="dt-panel"><h2>Simulated payouts and disputes</h2>
-      <p>Complete an order or service in the business dashboard first. This view lets you advance only the sample payout status.</p>
-      <ActivityList records={state.activity.filter(record => ['order', 'job'].includes(record.kind))} role="admin" setState={setState} announce={announce} /></section>}
-    {tab === 'Featured businesses' && <section className="dt-panel"><h2>Featured businesses</h2><p>Choose up to four businesses to display on the demo homepage.</p>
-      <ul className="dt-rows">{businesses.map(item => <li key={item.id}><Link to={detail(item.id)}>{item.title}</Link><label className="dt-checkbox">
-        <input type="checkbox" checked={state.featured.includes(item.id)} disabled={!state.featured.includes(item.id) && state.featured.length >= 4}
-          onChange={event => {
-            const enabled = event.target.checked;
-            setState(previous => ({ ...previous, featured: enabled ? [...previous.featured, item.id] : previous.featured.filter(id => id !== item.id) }));
-          }} /> Featured</label></li>)}</ul>
-    </section>}
-    {tab === 'Reset demo' && <section className="dt-panel"><h2>Reset Maple Junction</h2>
-      <p>Restore the original sample listings and clear activity you added in this browser.</p>
-      <button className="dt-btn dt-outline" onClick={() => setReset(true)}>Reset demo</button>
-      {reset && <div className="dt-actions"><button className="dt-btn dt-primary" onClick={() => {
-        setState(initialState); setReset(false); announce('Maple Junction restored to its original sample data.');
-      }}>Confirm reset</button><button className="dt-btn dt-outline" onClick={() => setReset(false)}>Cancel</button></div>}
-    </section>}
   </>;
 }
 
@@ -310,7 +291,7 @@ export function Dashboard({ view, ...props }: Props) {
   return <div className="dt-dashboard">
     <p className="dt-back"><Link to={home}>‹ Back to town</Link></p>
     {view === 'business' ? <Business {...props} /> : view === 'shopper' ? <Shopper {...props} /> :
-      view === 'affiliate' ? <Affiliate {...props} /> : <Admin {...props} />}
+      <Affiliate {...props} />}
     <Link className="dt-link dt-bottom" to={home}><ClipboardList size={16} /> Continue exploring the demo town <ArrowRight size={15} /></Link>
   </div>;
 }

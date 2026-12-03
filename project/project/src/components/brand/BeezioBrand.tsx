@@ -124,121 +124,74 @@ export function AudienceCards() {
               required.
             </p>
           </div>
-       …12161 tokens truncated…me="dt-rows">{totals.lines.map(({ item, quantity }) =>
-          <li key={item.id}><div><Link to={detail(item.id)}>{item.title}</Link><p>{money(item.price)} × {quantity}</p></div>
-            <div className="dt-qty">
-              <button aria-label={'Decrease ' + item.title} onClick={() => setState(previous => ({ ...previous, cart: { ...previous.cart, [item.id]: Math.max(0, quantity - 1) } }))}>−</button>
-              <span>{quantity}</span>
-              <button aria-label={'Increase ' + item.title} disabled={quantity >= item.stock} onClick={() => setState(previous => ({ ...previous, cart: { ...previous.cart, [item.id]: quantity + 1 } }))}>+</button>
-            </div>
-          </li>
-        )}</ul>
-        <dl className="dt-totals"><div><dt>Subtotal</dt><dd>{money(totals.subtotal)}</dd></div>
-          <div><dt>Sample shipping</dt><dd>{money(totals.shipping)}</dd></div>
-          <div><dt>Sample tax</dt><dd>{money(totals.tax)}</dd></div>
-          <div><dt>Demo total</dt><dd>{money(totals.total)}</dd></div>
-        </dl>
-        <button className="bz-button bz-button-gold" onClick={() => {
-          const id = newId();
-          setState(previous => placeDemoOrder(previous, id));
-          announce('Test order placed. No payment was collected.');
-        }}>Place demo order</button>
-      </>}
-    {state.activity.some(record => record.kind === 'order') && <p><Link className="dt-link" to={dashboard('shopper')}>View orders and pickup codes <ArrowRight size={16} /></Link></p>}
-  </section>;
+        </div>
+        <Link to="/marketplace" className="bz-text-link shrink-0">
+          Shop the marketplace
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
+      </aside>
+    </div>
+  );
 }
 
-export default function DemoTown() {
-  const [params] = useSearchParams();
-  const navigate = useNavigate();
-  const [state, setState] = useState(readDemo);
-  const [role, setRole] = useState(readDemoRole);
-  const [message, announce] = useState('');
-  const view = views.find(value => params.get('dashboard') === value);
-  const restricted = params.has('dashboard') && !view;
-  const needsLogin = params.has('login') || Boolean(view && role !== view);
-  function signIn(account: typeof views[number]) {
-    try { sessionStorage.setItem(demoSession, account); } catch { /* Browser may block storage. */ }
-    setRole(account);
-    if (view !== account) navigate(dashboard(account), { replace: true });
-  }
-  async function signOut() {
-    try { sessionStorage.removeItem(demoSession); } catch { /* Browser may block storage. */ }
-    setRole(undefined);
-  }
-  const resolveHref = (path: string) =>
-    path === '/account' && role ? dashboard(role) : demoHref(path);
-  const section = sections.find(value => params.get('browse') === value);
-  const selected = state.listings.find(item => item.id === params.get('listing') && item.visible)
-    || (params.get('listing') === initialBusinessUpdate.id ? initialBusinessUpdate : undefined);
-  const available = state.listings.filter(item => item.visible);
-  const unread = state.notifications ? state.notices.filter(notice => !notice.read).length : 0;
-  const cartCount = cartLines(state).reduce((total, line) => total + line.quantity, 0);
+export function WebsiteBenefits() {
+  return (
+    <ul className="space-y-3 text-sm text-slate-700">
+      {websiteBenefits.map((benefit) => (
+        <li key={benefit} className="flex items-start gap-3">
+          <Check aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{benefit}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
-  useEffect(() => {
-    try { localStorage.setItem(demoStorageKey, JSON.stringify(state)); } catch { /* Continue in memory. */ }
-  }, [state]);
-  const referred = params.get('ref') === 'maple-affiliate';
-  useEffect(() => {
-    if (referred) setState(previous => previous.referral ? previous : { ...previous, referral: true });
-  }, [referred]);
-  useEffect(() => {
-    announce('');
-    window.scrollTo(0, 0);
-  }, [params]);
-  useEffect(() => {
-    if (!message) return;
-    const timer = window.setTimeout(() => announce(''), 4500);
-    return () => window.clearTimeout(timer);
-  }, [message]);
+export function WebsiteInvitation() {
+  return (
+    <section className="bz-panel grid gap-7 bg-[#faf9f5] p-6 sm:p-10 lg:grid-cols-[1fr_auto] lg:items-center">
+      <div>
+        <p className="bz-eyebrow">Made for sellers and affiliates</p>
+        <h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">
+          Your website. Your way. Free.
+        </h2>
+        <p className="mt-3 max-w-2xl text-slate-600">
+          Choose a template, make it your own, and build a store around your
+          products or your recommendations.
+        </p>
+      </div>
+      <Link to="/signup" className="bz-button bz-button-gold">
+        <Palette className="h-4 w-4" aria-hidden="true" />
+        Start your free website
+        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+      </Link>
+    </section>
+  );
+}
 
-  const isTown = !view && !needsLogin && !restricted && !section && !selected && !params.has('cart') && !params.has('request') && !params.has('listing') && !params.has('info');
-  const activePath = isTown ? '/' : view === 'business' && role === view ? '/business' :
-    view ? '/account' : params.has('cart') ? '/cart' : section === 'stores' ? '/stores' : section === 'deals' ? '/deals' : '/marketplace';
-  let content: ReactNode = <DemoHome items={available} featured={state.featured} />;
-  if (restricted) content = <section className="bz-panel p-6">
-    <h1>This area isn’t available</h1><Link to={home} className="bz-text-link">Return to Maple Junction</Link>
-  </section>;
-  else if (needsLogin) content = <section className="bz-panel mx-auto max-w-xl space-y-4 p-6">
-    <h1>Sign in to the demo</h1>
-    <p>Choose a sample account. You don’t need to enter your Beezio password.</p>
-    <div className="flex flex-wrap gap-2">{(view ? [view] : views).map(account =>
-      <button className="bz-button bz-button-gold" key={account} onClick={() => signIn(account)}>
-        Sign in as {dashboardLabels[account].toLowerCase()}
-      </button>)}</div>
-    {view && <Link className="bz-text-link" to={home + '?login=1'}>Choose another sample account</Link>}
-  </section>;
-  else if (view) content = <Dashboard key={view + (params.get('business') || '') + (view === 'business' ? (params.get('tab') || '') + (params.get('start') || '') + (params.get('add') || '') : '')} view={view} selection={params.get('business')} state={state} setState={setState} announce={announce} />;
-  else if (params.has('cart')) content = <Cart state={state} setState={setState} announce={announce} />;
-  else if (params.has('request')) content = <JobRequest setState={setState} announce={announce} />;
-  else if (selected) content = <ListingDetail key={selected.id} item={selected} items={available} state={state} setState={setState} announce={announce} />;
-  else if (params.has('listing')) content = <section className="bz-panel p-5"><h1>Sample listing unavailable</h1><p>Listings added in a dashboard are saved to the browser where they were created.</p><Link className="dt-link" to={home}>Back to Maple Junction</Link></section>;
-  else if (section) content = <Catalog key={params.toString()} section={section} items={available} />;
-  else if (params.has('info')) content = <section className="bz-panel p-6 space-y-3">
-    <h1>Beezio help and policies</h1>
-    <p>Sample orders and payouts stay in Maple Junction. For official support, returns and policies, visit Beezio.</p>
-    <a href="/" className="bz-text-link">Visit live Beezio <ArrowRight size={16} /></a>
-  </section>;
-
-  return <div className="dt-app">
-    <a className="dt-skip" href="#demo-main">Skip to content</a>
-    <BeezioHeader count={cartCount} activePath={activePath} resolveHref={resolveHref} signOut={signOut}
-      signedIn={Boolean(role)} accountName="Maple Junction sample account"
-      hasBusinessAccess={role === 'business' || role === 'affiliate'}
-      notification={role === 'shopper' && <Link to={dashboard('shopper') + '&tab=alerts'}
-        className="relative rounded-lg p-2 text-slate-700" aria-label={unread ? unread + ' unread demo alerts' : 'Demo alerts'}>
-        <Bell size={19} />{unread > 0 && <span className="absolute right-0 top-0 rounded-full bg-white px-1 text-xs">{unread}</span>}
-      </Link>} />
-    <main id="demo-main" className="dt-main pt-[6.375rem]">
-      <aside className="dt-demo-strip">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 px-4">
-          <span><strong>Maple Junction demo</strong> · Sample data and payments</span>
-          {role && <Link to={home + '?login=1'} className="bz-text-link">Switch sample account</Link>}
+/** A quiet platform signature; never replaces a store owner's branding. */
+export function StorefrontSignature() {
+  return (
+    <div className="border-t border-slate-200 bg-[#faf9f5] px-4 py-5 text-[#101820]">
+      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 text-xs sm:flex-row">
+        <Link
+          to="/"
+          className="font-semibold text-slate-600 hover:text-slate-900"
+        >
+          Storefront & checkout powered by Beezio
+        </Link>
+        <div className="flex flex-wrap justify-center gap-x-5 gap-y-2">
+          <Link to="/account" className="text-slate-600 hover:text-slate-900">
+            Your orders & support
+          </Link>
+          <Link
+            to="/signup"
+            className="font-semibold text-slate-700 hover:text-slate-900"
+          >
+            Create your free website <span aria-hidden="true">↗</span>
+          </Link>
         </div>
-      </aside>
-      {isTown ? content : <PublicLayout>{content}</PublicLayout>}
-    </main>
-    {message && <div role="status" className="dt-toast"><Check size={18} aria-hidden="true" />{message}</div>}
-    <Footer resolveHref={demoHref} />
-  </div>;
+      </div>
+    </div>
+  );
 }
