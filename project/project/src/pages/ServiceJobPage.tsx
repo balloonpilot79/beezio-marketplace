@@ -162,7 +162,7 @@ export default function ServiceJobPage() {
               .then(setData, failure => setError(failure.message))}>Refresh photos</button>}
           {data.seller && booking.status === 'scheduled' && !booking.change_proposal && <div className="space-y-2">
             <PositionButton onPosition={setPosition} />
-            <label className="block font-semibold">{booking.before_photo ? 'Take the after photo' : 'Take the before photo'}
+            <label className="block font-semibold">{booking.before_photo ? 'Submit the after photo to mark your work complete' : 'Take the before photo'}
               <input type="file" className="mt-1 block text-sm" accept="image/*" capture="environment" disabled={busy}
                 onChange={event => {
                   const file = event.target.files?.[0];
@@ -172,7 +172,7 @@ export default function ServiceJobPage() {
             </label>
           </div>}
           {data.buyer && booking.status === 'awaiting_customer' && <button className={button} disabled={busy}
-            onClick={() => void perform({ action: 'confirm' }, 'Work confirmed. Thank you.')}>Confirm work complete</button>}
+            onClick={() => void perform({ action: 'confirm' }, 'Work confirmed. Thank you.')}>I’m satisfied with the completed work</button>}
         </section>
 
         {booking.change_proposal && <section className="space-y-2 rounded-xl border p-4">

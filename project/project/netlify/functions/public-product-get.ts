@@ -1,3 +1,4 @@
+import { getServiceAreaState } from '../../shared/serviceBookings';
 import { hidePublicProductEconomics } from '../../shared/publicProductEconomics';
 import { getCombinedShippingPolicy } from '../../shared/combinedShipping';
 import { getProductShipping, getProductShippingTiming } from '../../shared/productShipping';
@@ -381,6 +382,7 @@ const handler: Handler = async (event) => {
         ...hidePublicProductEconomics(normalizedProduct),
         ...(normalizedProduct?.service_details ? { service_details: {
           terms: normalizedProduct.service_details.terms, zipCodes: normalizedProduct.service_details.zipCodes,
+          state: getServiceAreaState(normalizedProduct.service_details),
         } } : {}),
         ...purchaseAttribution,
         profiles: sellerName ? { full_name: sellerName } : undefined,

@@ -1,7 +1,7 @@
 import { PGlite } from '@electric-sql/pglite';
 import { readdirSync, readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
-import { parseServiceAddress, servicePricing } from '../shared/serviceBookings';
+import { matchesServiceAddress, parseServiceAddress, parseServiceDetails, servicePricing } from '../shared/serviceBookings';
 
 const id = (n: number) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
 const product = id(1), seller = id(2), buyer = id(3), staff = id(4), stranger = id(5);
@@ -147,4 +147,28 @@ it('keeps archived service tiers unavailable to stale review actions and new boo
   expect(await approve()).toBe(false);
   expect(await approve(false)).toBe(false);
   expect(await reserve(firstOrder, slot)).toBe(false);
+});
+
+it('publishes an approved service for direct booking when the provider disables affiliates', async () => {
+  await db.query('update products set affiliate_enabled=false where id=$1', [product]);
+  expect(await approve()).toBe(true);
+  const result = await db.query('select is_promotable,direct_marketplace_listing from products where id=$1', [product]);
+  expect(result.rows).toEqual([{ is_promotable: false, direct_marketplace_listing: true }]);
+  expect(await reserve(firstOrder, slot)).toBe(true);
+});
+
+it('reserves an approved affiliate service outside Iowa with the state saved in the offer snapshot', async () => {
+  const florida = parseServiceDetails({ ...details, state: 'FL', zipCodes: ['32114'] })!;
+  const floridaAddress = parseServiceAddress({ line1: '1 Test Ave', city: 'Daytona Beach', state: 'FL', zip: '32114' })!;
+  expect(matchesServiceAddress(florida, floridaAddress)).toBe(true);
+  expect(matchesServiceAddress(florida, { ...floridaAddress, state: 'IA' })).toBe(false);
+  await db.query('update products set service_details=$1 where id=$2', [florida, product]);
+  const approval = await db.query<{ok: boolean}>('select review_service_offer($1,$2,$3,true) as ok', [product, staff, florida]);
+  expect(approval.rows[0].ok).toBe(true);
+  const snapshot = { ...florida, title: offer.title, sellerCents: offer.sellerCents };
+  const result = await db.query<{ok: boolean}>('select reserve_service_booking($1,$2,$3,$4,$5,$6) as ok',
+    [firstOrder, product, slot, buyer, floridaAddress, snapshot]);
+  expect(result.rows[0].ok).toBe(true);
+  const stored = await db.query<{state: string}>("select offer_snapshot->>'state' as state from service_bookings where order_id=$1", [firstOrder]);
+  expect(stored.rows).toEqual([{ state: 'FL' }]);
 });

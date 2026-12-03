@@ -32,30 +32,6 @@ const MINIMUM_PAYOUT = 5;
 const money = (value: unknown) =>
   Number(value || 0).toLocaleString(undefined, { style: 'currency', currency: 'USD' });
 
-const getNextBeezioPayoutDate = (from = new Date()) => {
-  const year = from.getFullYear();
-  const month = from.getMonth();
-  const day = from.getDate();
-  const lastDay = new Date(year, month + 1, 0).getDate();
-  const date = new Date(year, month, day <= 15 ? 15 : lastDay);
-  date.setHours(12, 0, 0, 0);
-  return date;
-};
-
-const getReferencePayoutDate = (readyAmount: number, nextReleaseAt: string | null | undefined) => {
-  if (readyAmount > 0) return getNextBeezioPayoutDate(new Date());
-  if (nextReleaseAt) {
-    const releaseDate = new Date(nextReleaseAt);
-    if (!Number.isNaN(releaseDate.getTime())) {
-      return getNextBeezioPayoutDate(releaseDate);
-    }
-  }
-  return getNextBeezioPayoutDate(new Date());
-};
-
-const formatPayoutDate = (date: Date) =>
-  date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
-
 export default function AccountPayoutDashboard({ ambassadorOnly = false }: { ambassadorOnly?: boolean }) {
   const { session, profile, user } = useAuth();
   const [loading, setLoading] = useState(true);
@@ -122,26 +98,6 @@ export default function AccountPayoutDashboard({ ambassadorOnly = false }: { amb
     };
   }, [summaries]);
 
-  const nextReleaseAt = useMemo(() => {
-    const candidates = Object.values(summaries)
-      .map((row) => String(row.next_release_at || '').trim())
-      .filter(Boolean)
-      .map((iso) => new Date(iso))
-      .filter((date) => !Number.isNaN(date.getTime()))
-      .sort((a, b) => a.getTime() - b.getTime());
-    return candidates.length ? candidates[0].toISOString() : null;
-  }, [summaries]);
-  const qualifyingReady = Object.values(summaries)
-    .map(row => Number(row.current_balance || 0))
-    .filter(balance => balance >= MINIMUM_PAYOUT)
-    .reduce((sum, balance) => sum + balance, 0);
-  const isPayoutEligible = qualifyingReady >= MINIMUM_PAYOUT;
-  const nextPayoutDate = useMemo(
-    () => (isPayoutEligible ? getReferencePayoutDate(qualifyingReady, nextReleaseAt) : null),
-    [isPayoutEligible, nextReleaseAt, qualifyingReady]
-  );
-  const nextExpectedPayment = qualifyingReady;
-  const amountToMinimum = Math.max(0, MINIMUM_PAYOUT - Math.max(0, ...Object.values(summaries).map(row => Number(row.current_balance || 0))));
   const roleCards = [
     {
       role: 'seller',
@@ -176,16 +132,9 @@ export default function AccountPayoutDashboard({ ambassadorOnly = false }: { amb
           <CreditCard className="h-6 w-6 text-amber-600" />
         </div>
 
-        <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-4">
-          <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4">
-            <div className="text-xs font-semibold uppercase text-emerald-700">Next expected payment</div>
-            <div className="mt-1 text-lg font-bold text-emerald-950">{loading ? '...' : loadError ? 'Unavailable' : money(nextExpectedPayment)}</div>
-            <div className="mt-1 text-xs text-emerald-800">
-              {nextPayoutDate ? formatPayoutDate(nextPayoutDate) : `Not scheduled — ${money(amountToMinimum)} more needed`}
-            </div>
-          </div>
+        <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-3">
           {[
-            ['Ready next payday', totals.ready],
+            ['Available for payout', totals.ready],
             ['Still on hold', totals.held],
             ['Paid out', totals.paid],
           ].map(([label, value]) => (
@@ -203,7 +152,7 @@ export default function AccountPayoutDashboard({ ambassadorOnly = false }: { amb
       ) : null}
 
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
-        Beezio pays eligible balances through PayPal on the 15th and the last calendar day of each month. Earnings must clear the 14-day hold and each role’s available balance must reach {money(MINIMUM_PAYOUT)}.
+        Eligible service provider payouts are attempted automatically starting the day after customer confirmation, Central Time, when PayPal can process them. Standard orders have a 14-day hold. Eligible standard payouts and service affiliate commissions run on the 15th and last day of the month. The minimum is {money(MINIMUM_PAYOUT)} per role.
       </div>
 
       <div className="rounded-xl border border-blue-200 bg-blue-50 p-5">

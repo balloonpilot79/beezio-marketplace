@@ -88,7 +88,7 @@ export default function AffiliateProductsPage() {
                   <p className="text-sm">{describeOfferFulfillment(offer.fulfillment)}</p>
                   <p>{formatMoneyDisplay(offer.price)}</p>
                   {commission && <p className="font-semibold text-emerald-800">{commission.type === 'flat'
-                    ? `Earn ${formatMoneyDisplay(commission.value)} per item sold`
+                    ? `Earn ${formatMoneyDisplay(commission.value)} per ${offer.fulfillment.kind === "service" ? "completed booking" : "item sold"}`
                     : `Earn ${commission.value}% commission`}</p>}
                   <div className="flex flex-wrap gap-2">
                     <button type="button" className="min-h-11 rounded bg-slate-900 px-3 font-semibold text-white"

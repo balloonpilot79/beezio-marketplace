@@ -57,9 +57,9 @@ function ProductImage({
 
 const paths = [
   {
-    title: "Sell your products.",
+    title: "Sell products and book services.",
     label: "For sellers",
-    text: "Build your own free online store, list your products, and fulfill your orders. Choose which products affiliates can promote.",
+    text: "Start a free business page and choose which products or bookable services affiliates can promote for a commission.",
     signup: "/signup?intent=sell" as const,
     href: "/sellers",
     action: "Start Your Free Business Page",
@@ -67,9 +67,9 @@ const paths = [
     tone: "seller",
   },
   {
-    title: "Promote products as an affiliate.",
+    title: "Earn as an affiliate.",
     label: "For affiliates",
-    text: "Build your own free storefront with products from Beezio sellers. Earn commissions on qualifying sales you bring in, while the seller fulfills the order.",
+    text: "Share eligible local products and services. Earn the listed commission on qualifying purchases and completed bookings you bring in.",
     signup: "/signup?intent=earn" as const,
     href: "/affiliates",
     action: "Become an affiliate",

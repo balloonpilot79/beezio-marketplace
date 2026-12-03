@@ -14,20 +14,22 @@ const setup = `
  CREATE ROLE anon;CREATE ROLE authenticated;CREATE ROLE service_role;
  CREATE TYPE public.payout_item_status AS ENUM('PREPARED','CREATED','SENT','FAILED');
  CREATE TYPE public.paypal_account_role AS ENUM('SELLER','PARTNER','INFLUENCER');
- CREATE TABLE public.orders(id uuid PRIMARY KEY,status text,payment_status text,provider_capture_id text,paid_at timestamptz,dispute_status text,updated_at timestamptz);
+ CREATE TABLE public.orders(id uuid PRIMARY KEY,status text,payment_status text,provider_capture_id text,paid_at timestamptz,dispute_status text,updated_at timestamptz,fulfillment_method text);
+ CREATE TABLE public.service_bookings(order_id uuid PRIMARY KEY,status text,completed_at timestamptz,before_photo jsonb,after_photo jsonb);
  CREATE TABLE public.payout_ledger(id uuid PRIMARY KEY,order_id uuid,status text,hold_release_at timestamptz,updated_at timestamptz);
- CREATE TABLE public.payout_snapshots(id uuid PRIMARY KEY,ledger_id uuid,order_id uuid,status text,updated_at timestamptz);
+ CREATE TABLE public.payout_snapshots(id uuid PRIMARY KEY,ledger_id uuid,order_id uuid,status text,updated_at timestamptz,hold_release_at timestamptz,payee_role public.paypal_account_role);
  CREATE TABLE public.payout_batches(id uuid PRIMARY KEY,status text,payout_date date,updated_at timestamptz,failure_reason text);
  CREATE TABLE public.payout_items(id uuid PRIMARY KEY,payout_batch_id uuid,ledger_id uuid,payee_user_id uuid,payee_role public.paypal_account_role,order_money_ledger_id uuid,amount numeric,recipient text,status public.payout_item_status,error_message text,updated_at timestamptz);
  CREATE TABLE public.order_money_ledger(id uuid PRIMARY KEY,order_id uuid,payee_id uuid,payee_type text,status text,net_amount numeric,currency text,hold_until timestamptz,payout_batch_id uuid,updated_at timestamptz);
  CREATE TABLE public.paypal_accounts(user_id uuid,role public.paypal_account_role,paypal_email text,is_verified boolean);
  CREATE TABLE public.disputes(id uuid PRIMARY KEY,order_id uuid,status text,description text,resolution text,resolution_type text,updated_at timestamptz DEFAULT now());
  CREATE TABLE public.dispute_messages(id uuid PRIMARY KEY,dispute_id uuid,message text);
- CREATE OR REPLACE FUNCTION pg_catalog.clock_timestamp() RETURNS timestamptz LANGUAGE sql AS $$SELECT '2026-11-15T18:00:00Z'::timestamptz$$;
+ CREATE OR REPLACE FUNCTION pg_catalog.clock_timestamp() RETURNS timestamptz LANGUAGE sql AS $$SELECT current_setting('beezio.test_clock')::timestamptz$$;
+ SET beezio.test_clock='2026-11-15T18:00:00Z';
 `;
 async function seed(amount = 5) {
   await db.query(
-    `INSERT INTO orders VALUES($1,'paid','paid','capture','2026-11-01T18:00:00Z','NONE',clock_timestamp())`,
+    `INSERT INTO orders VALUES($1,'paid','paid','capture','2026-11-01T18:00:00Z','NONE',clock_timestamp(),null)`,
     [order],
   );
   await db.query(
@@ -35,7 +37,7 @@ async function seed(amount = 5) {
     [ledger, order],
   );
   await db.query(
-    `INSERT INTO payout_batches VALUES($1,'PREPARED','2026-11-15',clock_timestamp(),null)`,
+    `INSERT INTO payout_batches(id,status,payout_date,updated_at,failure_reason) VALUES($1,'PREPARED','2026-11-15',clock_timestamp(),null)`,
     [batch],
   );
   await db.query(
@@ -66,13 +68,20 @@ beforeAll(async () => {
       "utf8",
     ),
   );
+  await db.exec(readFileSync("supabase/migrations/20261203020000_service_provider_payouts.sql", "utf8"));
+  await db.exec(`
+    CREATE TRIGGER service_aggregate_hold BEFORE INSERT OR UPDATE OF hold_release_at ON public.payout_ledger
+    FOR EACH ROW EXECUTE FUNCTION public.enforce_service_payout_hold();
+    CREATE TRIGGER service_money_hold BEFORE INSERT OR UPDATE OF hold_until ON public.order_money_ledger
+    FOR EACH ROW EXECUTE FUNCTION public.enforce_service_payout_hold();
+  `);
 }, 30000);
 afterAll(async () => {
   await db?.close();
 });
 beforeEach(async () => {
   await db.exec(
-    "TRUNCATE orders,payout_ledger,payout_snapshots,payout_batches,payout_items,order_money_ledger,paypal_accounts,disputes,dispute_messages,owner_alert_outbox",
+    "TRUNCATE orders,service_bookings,payout_ledger,payout_snapshots,payout_batches,payout_items,order_money_ledger,paypal_accounts,disputes,dispute_messages,owner_alert_outbox",
   );
 });
 describe("normal payout database guarantees", () => {
@@ -178,5 +187,64 @@ describe("normal payout database guarantees", () => {
       "select next_beezio_payday('2026-11-16')::text as date",
     );
     expect(r.rows[0].date).toBe("2026-11-30");
+  });
+});
+
+describe("booked service payouts", () => {
+  async function service(completedAt: string, options = { kind: "service_provider", role: "SELLER" }) {
+    await seed(25);
+    await db.query(`UPDATE orders SET fulfillment_method='service',paid_at='2026-11-13T12:00:00Z'`);
+    await db.query(`INSERT INTO service_bookings VALUES ($1,'completed',$2,'{}','{}')`, [order, completedAt]);
+    await db.query(`UPDATE payout_batches SET payout_kind=$1`, [options.kind]);
+    if (options.role === "PARTNER") {
+      await db.exec(`UPDATE payout_items SET payee_role='PARTNER';
+        UPDATE paypal_accounts SET role='PARTNER';
+        UPDATE order_money_ledger SET payee_type='affiliate';`);
+    }
+    await db.exec(`UPDATE payout_ledger SET hold_release_at=hold_release_at;
+      UPDATE order_money_ledger SET hold_until=hold_until;`);
+  }
+
+  it("pays the provider on a regular weekday after both sides confirm, within the standard hold", async () => {
+    try {
+      await db.exec(`SET beezio.test_clock='2026-11-16T06:05:00Z'`);
+      await service("2026-11-16T05:55:00Z");
+      await db.exec(`UPDATE payout_batches SET payout_date='2026-11-16'`);
+      await reserve();
+      await lock();
+    } finally {
+      await db.exec(`SET beezio.test_clock='2026-11-15T18:00:00Z'`);
+    }
+  });
+
+  it("keeps contractor funds on hold until the next Central Time calendar day", async () => {
+    await service("2026-11-15T16:00:00Z");
+    const result = await db.query(`SELECT hold_until='2026-11-16T06:00:00Z' AS expected FROM order_money_ledger`);
+    expect(result.rows).toEqual([{ expected: true }]);
+    await expect(reserve()).rejects.toThrow(/changed/);
+  });
+
+  it("blocks a service payout when the customer reports a problem after preparation", async () => {
+    await service("2026-11-14T20:00:00Z");
+    await reserve();
+    await db.exec(`UPDATE service_bookings SET status='review'`);
+    await expect(lock()).rejects.toThrow(/not eligible/);
+  });
+
+  it("keeps service affiliates on the scheduled payday", async () => {
+    await service("2026-11-15T16:00:00Z", { kind: "service_provider", role: "PARTNER" });
+    await expect(reserve()).rejects.toThrow(/changed/);
+    await db.exec(`UPDATE payout_batches SET payout_kind='scheduled'`);
+    await reserve();
+    await lock();
+  });
+
+  it("keeps shipped and unconfirmed service orders out of the provider payout run", async () => {
+    await seed(25);
+    await db.exec(`UPDATE payout_batches SET payout_kind='service_provider'`);
+    await expect(reserve()).rejects.toThrow(/changed/);
+    await db.exec(`UPDATE orders SET fulfillment_method='service';
+      INSERT INTO service_bookings VALUES ('${order}','awaiting_customer',null,'{}','{}');`);
+    await expect(reserve()).rejects.toThrow(/changed/);
   });
 });

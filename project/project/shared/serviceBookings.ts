@@ -1,3 +1,5 @@
+import { normalizeUsState } from './usStates';
+
 export const serviceKinds = {
   lawn_care: 'Lawn care and landscaping',
   snow_removal: 'Snow removal',
@@ -14,6 +16,7 @@ export type ServiceDetails = {
   amountCents: number;
   commissionCents: number;
   funding: ServiceFunding;
+  state?: string;
   zipCodes: string[];
   terms: string;
 };
@@ -39,10 +42,21 @@ export function parseServiceDetails(value: any): ServiceDetails | null {
   if (!value || !Object.prototype.hasOwnProperty.call(serviceKinds, value.kind) || !servicePricing(value.amountCents, value.commissionCents, value.funding)) return null;
   if (!Array.isArray(value.zipCodes) || !value.zipCodes.length || value.zipCodes.length > 100 ||
       value.zipCodes.some((zip: unknown) => typeof zip !== 'string' || !/^\d{5}$/.test(zip))) return null;
+  const state = value.state === undefined ? undefined : normalizeUsState(value.state);
+  if (state === '') return null;
   const terms = typeof value.terms === 'string' ? value.terms.trim() : '';
   if (!terms || terms.length > 3000) return null;
   return { kind: value.kind, amountCents: value.amountCents, commissionCents: value.commissionCents, funding: value.funding,
-    zipCodes: [...new Set<string>(value.zipCodes)], terms };
+    ...(state ? { state } : {}), zipCodes: [...new Set<string>(value.zipCodes)], terms };
+}
+
+// Listings and booking snapshots created before service states were supported were Iowa-only.
+export function getServiceAreaState(offer: { state?: unknown }): string {
+  return offer.state === undefined ? 'IA' : normalizeUsState(offer.state);
+}
+
+export function matchesServiceAddress(offer: Pick<ServiceDetails, 'state' | 'zipCodes'>, address: Pick<ServiceAddress, 'state' | 'zip'>) {
+  return getServiceAreaState(offer) === address.state && offer.zipCodes.includes(address.zip);
 }
 
 export function parseServicePosition(value: any): ServicePosition | undefined {
@@ -56,9 +70,9 @@ export function parseServiceAddress(value: any): ServiceAddress | null {
     typeof value?.[key] === 'string' ? value[key].trim().slice(0, limit) : '';
   const line1 = field('line1', 160);
   const city = field('city', 100);
-  const state = field('state', 40).toUpperCase();
+  const state = normalizeUsState(field('state', 40));
   const zip = field('zip', 40);
-  if (!line1 || !city || !/^[A-Z]{2}$/.test(state) || !/^\d{5}$/.test(zip)) return null;
+  if (!line1 || !city || !state || !/^\d{5}$/.test(zip)) return null;
   return { line1, line2: field('line2', 120), city, state, zip, access: field('access', 500),
     position: parseServicePosition(value?.position) };
 }
