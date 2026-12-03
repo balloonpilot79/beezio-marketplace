@@ -23,6 +23,8 @@ import { HomeClassifiedRail, useHomeClassifiedListings, useLocalClassifiedListin
 import { EventSections } from "../components/BusinessEvents";
 import RecreationPlaces from "../components/RecreationPlaces";
 import { getLocalRecreation } from "../utils/localRecreation";
+import { useTownHomepageMedia } from "../hooks/useTownHomepageMedia";
+import { townHomepageBusinesses } from "../utils/townHomepageMedia";
 import { LocalPromotions, useFeaturedBusinesses } from '../components/BusinessPromotions';
 import { useBusinessActivity } from "../hooks/useBusinessActivity";
 import { useDirectoryCoordinates } from "../hooks/useDirectoryCoordinates";
@@ -203,13 +205,18 @@ export default function HomePageBZO() {
   const featuredVehicles = featuredClassified.listings
     .filter(item => item.kind === 'vehicle' && Date.parse(item.featured_until || '') > Date.now()).slice(0, 1);
   const updates = useLocalBusinessUpdates(location);
-  const featuredBusinesses = useFeaturedBusinesses(location, stores, coordinates).slice(0, 2);
+  const townMedia = useTownHomepageMedia(location);
+  const heroBusiness = townMedia?.featured_business_owner_id
+    ? townHomepageBusinesses(stores, location).find(store => store.businessOwnerId === townMedia.featured_business_owner_id)
+    : undefined;
+  const featuredBusinesses = useFeaturedBusinesses(location, stores, coordinates)
+    .filter(({ store }) => store !== heroBusiness).slice(0, heroBusiness ? 1 : 2);
   const featuredStores = new Set(featuredBusinesses.map(({ store }) => store));
   const nearbyBusinesses = stores
     .map(store => ({ store, ...directoryPriority(store.directory, location, coordinates) }))
     .filter(item => item.rank < 2)
     .sort((a, b) => a.rank - b.rank || a.distance - b.distance);
-  const nearbyBusinessCards = nearbyBusinesses.filter(({ store }) => !featuredStores.has(store)).slice(0, 6);
+  const nearbyBusinessCards = nearbyBusinesses.filter(({ store }) => !featuredStores.has(store) && store !== heroBusiness).slice(0, 6);
   const regionalProducts = discovery
     .map(product => ({ product, ...directoryPriority(product.businessLocation, location, coordinates) }))
     .filter(item => item.rank < 3)
@@ -325,7 +332,13 @@ export default function HomePageBZO() {
           </>}
         />
         <TownMarketIntro place={areaName || 'Beezio Marketplace and Directory'}
-          deals={townCategoryPaths.deals} directory={directoryPath} />
+          deals={townCategoryPaths.deals} directory={directoryPath}
+          photo={townMedia?.photo_url ? { url: townMedia.photo_url, alt: townMedia.photo_alt } : undefined}
+          featuredBusiness={heroBusiness?.storePath ? {
+            name: heroBusiness.name, category: heroBusiness.directory?.category || '',
+            image: heroBusiness.cover || heroBusiness.image || '',
+            path: withDirectoryLocation(heroBusiness.storePath, location),
+          } : undefined} />
         <TownCategoryNav pathFor={category => townCategoryPaths[category]} />
         <nav className="hm-shop hm-local-categories" aria-label="Local activities and services">
           <Link to={servicePath('mowing')}>Lawn mowing</Link>

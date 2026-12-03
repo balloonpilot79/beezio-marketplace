@@ -69,6 +69,7 @@ export default function BusinessLaunchAdminPage() {
       <header>
         <Link className="bz-text-link" to="/admin/platform">Back to administration</Link>
         <h1 className="mt-3 text-3xl font-bold">Business launch controls</h1>
+        <Link className="bz-text-link mt-2" to="/admin/town-homepages">Town Homepage Images</Link>
       </header>
       <section id="premium-proposal" className="space-y-2 rounded-xl border bg-white p-4" aria-labelledby="premium-proposal-heading">
         <h2 id="premium-proposal-heading" className="text-xl font-semibold">$4.99 premium proposal</h2>

@@ -98,6 +98,7 @@ const SellerProductFormPage = lazy(() => import('./pages/SellerProductFormPage')
 const ProfileCompletion = lazy(() => import('./components/ProfileCompletion'));
 const AffiliateGuide = lazy(() => import('./pages/AffiliateGuide'));
 const BusinessLaunchAdminPage = lazy(() => import('./pages/BusinessLaunchAdminPage'));
+const TownHomepageAdminPage = lazy(() => import('./pages/TownHomepageAdminPage'));
 const FollowingDashboardPage = lazy(() => import('./pages/FollowingDashboardPage'));
 const BusinessCommunityPage = lazy(() => import('./pages/BusinessCommunityPage'));
 const BusinessAnnouncementPage = lazy(() => import('./pages/BusinessAnnouncementPage'));
@@ -940,6 +941,7 @@ const AppWorking: React.FC = () => {
                     <Route path="/admin/users" element={<AdminRoute><AdminUsersPage /></AdminRoute>} />
                     <Route path="/admin/recruiting" element={<AdminRoute><AdminRecruitingAgentsPage /></AdminRoute>} />
                     <Route path="/admin/business-launch" element={<AdminRoute><BusinessLaunchAdminPage /></AdminRoute>} />
+                    <Route path="/admin/town-homepages" element={<AdminRoute><TownHomepageAdminPage /></AdminRoute>} />
                     <Route path="/admin/promotions" element={<AdminRoute><AdminPromotionRates /></AdminRoute>} />
 <Route path="/admin/settings" element={<AdminRoute><PlatformSettings /></AdminRoute>} />
                     <Route path="/admin/messaging-smoke" element={<AdminRoute><MessagingSmokeTestPage /></AdminRoute>} />

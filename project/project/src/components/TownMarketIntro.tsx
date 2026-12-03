@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, CalendarDays, CarFront, Coffee, Home, Leaf, MapPin, Package, Store, Tag } from 'lucide-react';
 
@@ -13,7 +14,20 @@ export const townCategories = {
 };
 export type TownCategory = keyof typeof townCategories;
 
-export function TownMarketIntro({ place, deals, directory }: { place: string; deals: string; directory: string }) {
+const defaultPhoto = '/demo-town-media/main-street.webp';
+
+type HeroBusiness = { name: string; path: string; image: string; category: string };
+
+function HeroPhoto({ url, alt }: { url: string; alt: string }) {
+  const [failed, setFailed] = useState(false);
+  return <img className="tm-hero-photo" src={failed ? defaultPhoto : url} alt={failed ? '' : alt}
+    fetchPriority="high" width="1400" height="933" onError={() => setFailed(true)} />;
+}
+
+export function TownMarketIntro({ place, deals, directory, photo, featuredBusiness }: {
+  place: string; deals: string; directory: string; photo?: { url: string; alt: string }; featuredBusiness?: HeroBusiness;
+}) {
+  const photoUrl = photo?.url || defaultPhoto;
   return <section className="tm-hero" aria-labelledby="town-market-title">
     <div className="tm-hero-copy">
       <p className="tm-location"><MapPin size={17} aria-hidden="true" /> {place}</p>
@@ -24,7 +38,20 @@ export function TownMarketIntro({ place, deals, directory }: { place: string; de
         <Link className="bz-button bz-button-outline" to={directory}>Browse businesses</Link>
       </div>
     </div>
-    <img src="/demo-town-media/main-street.webp" alt="" fetchPriority="high" width="1400" height="933" />
+    {featuredBusiness
+      ? <Link to={featuredBusiness.path} className="tm-hero-business">
+          {featuredBusiness.image && <img src={featuredBusiness.image} alt="" fetchPriority="high"
+            onError={event => { event.currentTarget.style.display = 'none'; }} />}
+          <div className="tm-hero-business-copy">
+            <span className="text-sm font-semibold">Featured business</span>
+            <h3>{featuredBusiness.name}</h3>
+            <span className="text-sm">{featuredBusiness.category}</span>
+            <span className="inline-flex items-center gap-2 font-semibold underline">
+              Visit business <ArrowRight size={17} aria-hidden="true" />
+            </span>
+          </div>
+        </Link>
+      : <HeroPhoto key={photoUrl} url={photoUrl} alt={photo?.alt || ''} />}
   </section>;
 }
 
