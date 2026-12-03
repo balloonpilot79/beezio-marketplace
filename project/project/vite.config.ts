@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
@@ -5,6 +6,12 @@ export default defineConfig({
   plugins: [react()],
   build: {
     manifest: true,
+    rollupOptions: {
+      input: {
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        demoTown: fileURLToPath(new URL('./demo-town/index.html', import.meta.url)),
+      },
+    },
     // Preserve the Vite 5 browser support range when updating the build tool.
     target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],
   },
