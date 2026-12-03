@@ -2,14 +2,14 @@
   "/": {
     "title": "Beezio Marketplace and Directory",
     "heading": "Beezio Marketplace and Directory",
-    "description": "Find independent businesses and shop products from Beezio sellers.",
-    "links": [["Shop the Marketplace", "/marketplace"], ["Browse the Directory", "/stores"], ["Start Your Free Business Page", "/signup?intent=sell"], ["For Affiliates", "/affiliates"], ["Referral Program", "/referrals"], ["See MareBelle", "/store/marebelle"], ["See RedTail", "/store/redtail"]]
+    "description": "Find local businesses, see what’s happening nearby, and shop Beezio sellers.",
+    "links": [["Shop the Marketplace", "/marketplace"], ["Browse the Directory", "/stores"], ["Start Your Free Business Page", "/signup?intent=community"], ["For Affiliates", "/affiliates"], ["Referral Program", "/referrals"], ["See MareBelle", "/store/marebelle"], ["See RedTail", "/store/redtail"]]
   },
   "/sellers": {
     "title": "Open a Free Online Store for Sellers | Beezio",
     "heading": "Your products. Your website. More people selling for you.",
     "description": "Open a free Beezio store with no monthly or listing fees. Sell directly to shoppers and choose the products that affiliates can promote.",
-    "links": [["Start Your Free Store", "/signup?intent=sell"], ["See MareBelle", "/store/marebelle"], ["Storefront setup guide", "/faq/storefronts"]]
+    "links": [["Start Your Free Store", "/signup?intent=sell"], ["Start a Free Business Page", "/signup?intent=community"], ["See MareBelle", "/store/marebelle"], ["Storefront setup guide", "/faq/storefronts"]]
   },
   "/affiliates": {
     "title": "Build a Free Affiliate Storefront | Beezio",

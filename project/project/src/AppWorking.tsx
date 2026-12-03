@@ -99,6 +99,7 @@ const ProfileCompletion = lazy(() => import('./components/ProfileCompletion'));
 const AffiliateGuide = lazy(() => import('./pages/AffiliateGuide'));
 const BusinessLaunchAdminPage = lazy(() => import('./pages/BusinessLaunchAdminPage'));
 const FollowingDashboardPage = lazy(() => import('./pages/FollowingDashboardPage'));
+const BusinessCommunityPage = lazy(() => import('./pages/BusinessCommunityPage'));
 const BusinessAnnouncementPage = lazy(() => import('./pages/BusinessAnnouncementPage'));
 const FollowedBusinessesPage = lazy(() => import('./pages/FollowedBusinessesPage'));
 const LocalNewsletterPage = lazy(() => import('./pages/LocalNewsletterPage'));
@@ -808,6 +809,7 @@ const AppWorking: React.FC = () => {
                     <Route path="/deals" element={<DirectDealsPage />} />
                     <Route path="/deals/:id" element={<BusinessActivityPage kind="deals" />} />
                     <Route path="/following" element={<FollowedBusinessesPage />} />
+                    <Route path="/business/community" element={<BusinessRoute><BusinessCommunityPage /></BusinessRoute>} />
                     <Route path="/business/audience" element={<BusinessRoute><FollowingDashboardPage /></BusinessRoute>} />
                     <Route path="/admin/audience" element={<AdminRoute><FollowingDashboardPage admin /></AdminRoute>} />
                     <Route path="/business-updates/:id" element={<BusinessAnnouncementPage />} />

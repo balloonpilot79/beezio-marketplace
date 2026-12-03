@@ -22,7 +22,7 @@ import {
 
 const SIGNUP_DRAFT_KEY = "beezio_signup_draft_v1";
 
-type SignupIntent = "sell" | "earn" | "ambassador" | "local";
+type SignupIntent = "sell" | "earn" | "ambassador" | "local" | "community";
 
 const legacySignupIntents = new Map<string, SignupIntent>([
   ["seller", "sell"],
@@ -92,6 +92,7 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
   const passwordStrength = getPasswordStrength(formData.password);
 
   const isLocalSignup = intent === "local";
+  const isCommunitySignup = intent === "community";
   const isInfluencerSignup = intent === "ambassador";
   const isAffiliateSignup = intent === "earn";
   const urlInfluencer = recruit.trim();
@@ -294,7 +295,7 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
       return;
     }
 
-    if (!acceptedIndependentContractor) {
+    if (!isCommunitySignup && !acceptedIndependentContractor) {
       setError(
         "You must acknowledge that Beezio business users are independent contractors, not employees.",
       );
@@ -326,7 +327,7 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
       return;
     }
 
-    if (!skipPayoutSetup) {
+    if (!isCommunitySignup && !skipPayoutSetup) {
       const trimmed = paypalEmail.trim();
       if (!trimmed || !trimmed.includes("@")) {
         setError(
@@ -365,8 +366,9 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
         storeName: resolvedStoreName,
         storeSlug,
         localSeller: isLocalSignup,
-        paypalEmail: paypalEmail.trim(),
-        paypalConfirmed,
+        communityBusiness: isCommunitySignup,
+        paypalEmail: isCommunitySignup ? "" : paypalEmail.trim(),
+        paypalConfirmed: !isCommunitySignup && paypalConfirmed,
         referrerProfileId,
         independentContractorAcknowledged: acceptedIndependentContractor,
         taxDeliveryAcknowledged: acceptedTaxDelivery,
@@ -474,6 +476,8 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
             console.log("✅ Sign up complete! Navigating to dashboard...");
             if (isLocalSignup) {
               navigate("/sell-local");
+            } else if (isCommunitySignup) {
+              navigate("/business/community");
             } else if (skipPayoutSetup) {
               navigate("/onboarding");
             } else {
@@ -594,11 +598,11 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
             <div className="flex flex-col sm:flex-row gap-3">
               <button
                 onClick={() =>
-                  navigate(shouldOnboard ? "/onboarding" : "/business")
+                  navigate(isCommunitySignup ? "/business/community" : shouldOnboard ? "/onboarding" : "/business")
                 }
                 className="inline-flex items-center justify-center px-5 py-3 rounded-lg bg-amber-500 text-black font-semibold hover:bg-amber-600 transition-colors"
               >
-                {shouldOnboard ? "Continue onboarding" : "Go to dashboard"}
+                {isCommunitySignup ? "Set up your business page" : shouldOnboard ? "Continue onboarding" : "Go to dashboard"}
               </button>
               {shouldOnboard ? (
                 <button
@@ -667,13 +671,15 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
       </Link>
       <div className="bg-white rounded-2xl border border-slate-200 w-full max-w-2xl p-4 sm:p-6 md:p-8">
         <p className="bz-eyebrow mb-3 text-center">
-          {isLocalSignup ? "Beezio local seller signup" : isInfluencerSignup ? "Beezio referral program signup" : isAffiliateSignup ? "Beezio affiliate signup" : "Beezio seller signup"}
+          {isCommunitySignup ? "Beezio business directory" : isLocalSignup ? "Beezio local seller signup" : isInfluencerSignup ? "Beezio referral program signup" : isAffiliateSignup ? "Beezio affiliate signup" : "Beezio seller signup"}
         </p>
         <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-gray-900 mb-2 text-center">
-          {isLocalSignup ? "Start selling locally." : isInfluencerSignup ? "Your referral link starts here." : isAffiliateSignup ? "Your free affiliate store starts here." : "Open your free store."}
+          {isCommunitySignup ? "Put your business on Beezio." : isLocalSignup ? "Start selling locally." : isInfluencerSignup ? "Your referral link starts here." : isAffiliateSignup ? "Your free affiliate store starts here." : "Open your free store."}
         </h1>
         <p className="mb-4 text-center text-sm text-gray-600">
-          {isLocalSignup
+          {isCommunitySignup
+            ? "Create a free business page where locals can find your hours, updates, and events. People can follow your business and share your page."
+            : isLocalSignup
             ? "List your own items for local pickup and use the same account to promote eligible products as an affiliate. You can set up a store later."
             : isInfluencerSignup
             ? "Create your free account, open Referral Tools in your Business Center, and share your personal referral link with sellers and affiliates. Earn when they make qualifying product sales. No products or store required to start. Your account also includes seller and affiliate tools."
@@ -682,7 +688,7 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
               : "List your own products, customize your storefront, and choose which listings affiliates can promote. You can also promote products from other sellers with this account."}
         </p>
         <p className="mb-4 rounded-lg bg-amber-50 px-4 py-3 text-center text-sm text-amber-950">
-          Free to join. No credit card needed. Contact details and payout setup can wait.
+          {isCommunitySignup ? "A free business page works on its own. Selling and affiliate promotion are optional." : "Free to join. No credit card needed. Contact details and payout setup can wait."}
         </p>
         <p className="mb-6 text-center text-xs text-slate-500">
           Just shopping?{" "}
@@ -694,7 +700,7 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
           </Link>{" "}
           instead. Already registered?{" "}
           <Link
-            to={isLocalSignup ? "/auth/login?audience=business&next=%2Fsell-local" : "/auth/login?audience=business"}
+            to={isCommunitySignup ? "/auth/login?audience=business&next=%2Fbusiness%2Fcommunity" : isLocalSignup ? "/auth/login?audience=business&next=%2Fsell-local" : "/auth/login?audience=business"}
             className="font-semibold text-slate-700 underline underline-offset-4"
           >
             Sign in
@@ -917,7 +923,7 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
             />
           </div>
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
+          {!isCommunitySignup && <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-full bg-amber-100 text-amber-800 flex items-center justify-center font-semibold">
                 $
@@ -983,9 +989,9 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
                 </label>
               </div>
             </div>
-          </div>
+          </div>}
 
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+          {!isCommunitySignup && <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
             <p className="font-semibold">Business account acknowledgement</p>
             <p className="mt-2 text-amber-900">
               You operate your own business. Payout and tax details can be completed in your Business Center before funds are released.
@@ -1019,7 +1025,7 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
                 </span>
               </label>
             </div>
-          </div>
+          </div>}
           {/* Terms and Privacy Checkbox */}
           <div className="flex items-start gap-2">
             <input
@@ -1050,7 +1056,7 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
             </label>
           </div>
 
-          <p className="text-xs leading-relaxed text-slate-500">
+          {!isCommunitySignup && <p className="text-xs leading-relaxed text-slate-500">
             Business activity is also covered by our{" "}
             <Link
               to="/legal/seller-terms"
@@ -1079,7 +1085,7 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
               Referral program terms
             </Link>
             .
-          </p>
+          </p>}
 
           <button
             type="submit"
@@ -1101,7 +1107,7 @@ function BusinessSignupForm({ intent, recruit }: { intent: SignupIntent; recruit
           <p className="text-sm sm:text-base text-gray-600">
             Already have an account?{" "}
             <Link
-              to={isLocalSignup ? "/auth/login?audience=business&next=%2Fsell-local" : "/auth/login?audience=business"}
+              to={isCommunitySignup ? "/auth/login?audience=business&next=%2Fbusiness%2Fcommunity" : isLocalSignup ? "/auth/login?audience=business&next=%2Fsell-local" : "/auth/login?audience=business"}
               className="font-semibold text-slate-900 underline underline-offset-4"
             >
               Sign in here
@@ -1122,7 +1128,7 @@ export default function SignUpPage({ defaultIntent }: { defaultIntent?: SignupIn
   }
 
   const requestedIntent = params.get("intent");
-  const intent = requestedIntent === "sell" || requestedIntent === "earn" || (requestedIntent === "local" && import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === "true")
+  const intent = requestedIntent === "sell" || requestedIntent === "earn" || requestedIntent === "community" || (requestedIntent === "local" && import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === "true")
     ? requestedIntent
     : legacySignupIntents.get(role || "") ?? defaultIntent;
 

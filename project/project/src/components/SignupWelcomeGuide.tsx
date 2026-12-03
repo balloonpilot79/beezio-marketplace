@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 import { SIGNUP_GUIDE_LAUNCHED_AT, signupWelcomeGuides, WELCOME_SUPPORT } from '../content/signupWelcome';
 import type { SignupGuideAudience } from '../content/signupWelcome';
@@ -9,6 +9,7 @@ const welcomeEndpoint = '/.netlify/functions/signup-welcome';
 
 export default function SignupWelcomeGuide() {
   const { loading, user, session, userRoles } = useAuth();
+  const { pathname } = useLocation();
   const type = user?.user_metadata?.account_type;
   const eligible = !loading && user?.email_confirmed_at
     && Date.parse(user.created_at) >= SIGNUP_GUIDE_LAUNCHED_AT
@@ -16,7 +17,7 @@ export default function SignupWelcomeGuide() {
   const audience = type === 'buyer' && userRoles.includes('buyer') ? 'shopper'
     : type === 'business' && userRoles.some(role => ['seller', 'affiliate', 'influencer'].includes(role)) ? 'business'
     : null;
-  if (!eligible || !user || !session || !audience) return null;
+  if (pathname === '/business/community' || !eligible || !user || !session || !audience) return null;
 
   return <GuideDialog key={user.id} accessToken={session.access_token} audience={audience} />;
 }
