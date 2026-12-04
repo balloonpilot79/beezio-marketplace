@@ -58,7 +58,7 @@ export default function DirectoryClaimPage() {
       <p className="mt-4 text-slate-600">The request takes about a minute. We verify ownership before enabling your dashboard.</p>
       <p className="mt-2 text-sm text-slate-600">{billingAvailable
         ? 'Choose a plan now and upgrade after approval.'
-        : 'Free claims are open. You can indicate interest in a paid plan while Stripe billing is being set up.'}</p>
+        : 'Free claims are open. You can indicate interest in a paid plan while PayPal billing is being set up.'}</p>
       <form onSubmit={submit} className="mt-5 space-y-5">
         <fieldset>
           <legend className="mb-3 text-xl font-semibold">Compare plans</legend>
