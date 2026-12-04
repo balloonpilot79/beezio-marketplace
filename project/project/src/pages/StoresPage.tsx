@@ -58,11 +58,12 @@ const DirectoryContent: React.FC = () => {
     .map(store => store.directory?.category).filter((name): name is string => Boolean(name)), ...(market ? Object.values(directoryCategories) : [])])].sort();
   const visibleStores = stores.filter(store => {
     if (!matchingArea(store) || (group && (!store.directory || !store.storePath))) return false;
-    if (category && store.directory?.category !== category) return false;
-    if (mapCategory && !group) {
+    const selectedMapCategory = mapCategory || (Object.keys(directoryCategories) as (keyof typeof directoryCategories)[]).find(key => directoryCategories[key] === category);
+    if (category && !selectedMapCategory && store.directory?.category !== category) return false;
+    if (selectedMapCategory && !group) {
       const label = (store.directory?.category || '').toLowerCase();
       const patterns = { restaurants: /restaurant|cafe|coffee|food|dining|bakery|bar|pizza/i, retail: /retail|shop|store|boutique|grocery/i, services: /service|contractor|cleaning|lawn/i, automotive: /auto|repair|tire|mechanic/i, vehicles: /dealer|vehicle sales/i, 'real-estate': /real estate|realty|brokerage/i, 'things-to-do': /recreation|attraction|entertainment|adventure/i };
-      if (!patterns[mapCategory].test(label)) return false;
+      if (!patterns[selectedMapCategory].test(label)) return false;
     }
     const normalizedQuery = query.toLowerCase().trim();
     const directory = store.directory;
