@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initialCatalog, listing } from './catalog';
+import { catalogSections, initialCatalog, listing } from './catalog';
 import { cartTotals, demoJob, initialState, placeDemoOrder, publishDemoListing, transitions } from './simulation';
 
 describe('Maple Junction demo', () => {
@@ -7,6 +7,21 @@ describe('Maple Junction demo', () => {
     expect(initialCatalog.filter(item => item.kind === 'vehicle')).toHaveLength(20);
     expect(initialCatalog.filter(item => item.id.startsWith('property-'))).toHaveLength(20);
     expect(initialCatalog.filter(item => item.kind === 'property')).toHaveLength(22);
+    const homes = initialCatalog.filter(item => item.id.startsWith('property-'));
+    const offices = initialCatalog.filter(item => item.kind === 'brokerage');
+    for (const office of offices) {
+      expect(homes.filter(home => home.business === office.business)).toHaveLength(5);
+    }
+    for (const home of homes) expect(home.photos).toHaveLength(12);
+    expect(new Set(homes.flatMap(home => home.photos || [])).size).toBe(240);
+  });
+
+  it('gives each restaurant a distinct photo and populates every category', () => {
+    const restaurants = initialCatalog.filter(item => item.kind === 'restaurant');
+    expect(restaurants.every(item => item.image)).toBe(true);
+    expect(new Set(restaurants.map(item => item.image)).size).toBe(restaurants.length);
+    expect(new Set(initialCatalog.map(item => item.art))).toEqual(new Set(Object.keys(catalogSections)));
+    expect(initialCatalog.find(item => item.id === 'service-2')?.business).toBe('Northside Snow & Mow');
   });
 
   it('prices a demo cart, caps stock and preserves catalog fixture data', () => {

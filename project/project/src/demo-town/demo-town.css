@@ -17,7 +17,7 @@
 .dt-main .bz-public h2 { font-size: 1.3rem; font-weight: 700; line-height: 1.25; }
 .dt-main .bz-public h3 { font-size: 1rem; font-weight: 650; }
 .dt-store-photo { width: 100%; height: 126px; }
-.dt-location) { color: #3c5147; max-width: 28rem; }
+.dt-location { color: #3c5147; max-width: 28rem; }
 .dt-location { display: flex; align-items: center; gap: .4rem; color: #475569; font-size: .82rem; font-weight: 750; letter-spacing: .045em; }
 .dt-actions, .dt-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
 .dt-link { color: var(--ink); font-size: .9rem; font-weight: 700; display: inline-flex; gap: .4rem; align-items: center; text-underline-offset: 3px; }
@@ -100,3 +100,8 @@
   .dt-split { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .dt-card { transition: none; } }
+
+.dt-inventory-image { display: block; width: 100%; object-fit: cover; }
+.dt-detail .dt-inventory-image { aspect-ratio: 4/3; max-height: 420px; }
+.dt-art-automotive { background-position: 100% 0; }
+.dt-art-recreation { background-position: 100% 100%; }

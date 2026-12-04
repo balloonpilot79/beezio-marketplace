@@ -13,7 +13,7 @@ import { Art, DemoHome, classifiedSample } from './DemoHome';
 import { Dashboard } from './Dashboard';
 import { CopyLink } from './CopyLink';
 import { browse, dashboard, dashboardLabels, demoHref, detail, home, views } from './routes';
-import { canBuy, catalogSections, isBusiness, kindLabels, money, type Listing, type Section } from './catalog';
+import { canBuy, catalogSections, isBusiness, kindLabels, money, townName, type Listing, type Section } from './catalog';
 import {
   cartLines, cartTotals, demoJob, demoStorageKey, initialBusinessUpdate, initialState, placeDemoOrder,
   readDemo, type Activity, type ActivityKind, type DemoState,
@@ -29,12 +29,12 @@ function readDemoRole() {
 function ListingCard({ item }: { item: Listing }) {
   const isOpen = item.stock > 0 || isBusiness(item) || item.kind === 'update';
   if (item.kind === 'vehicle' || item.kind === 'property') return <ClassifiedCard item={classifiedSample(item)}
-    href={detail(item.id)} image={item.photos?.length ? undefined : <Art section={item.art} className="aspect-[16/10] w-full" />} />;
+    href={detail(item.id)} image={item.photos?.length ? undefined : <Art section={item.art} image={item.image} className="aspect-[16/10] w-full" />} />;
   if (item.kind === 'product' || item.kind === 'digital') return <HomeProductCard href={detail(item.id)} id={item.id}
-    image={<Art section={item.art} className="h-full w-full" />} title={item.title}
+    image={<Art section={item.art} image={item.image} className="h-full w-full" />} title={item.title}
     seller={item.business} price={money(item.price)} available={isOpen} />;
   return <Link className={isBusiness(item) ? 'hm-store-card' : 'dt-card bz-panel'} to={detail(item.id)}>
-    <Art section={item.art} />
+    <Art section={item.art} image={item.image} />
     <div className="dt-card-body">
       <p className="dt-card-meta">{kindLabels[item.kind]}{isBusiness(item) ? '' : ' · ' + item.business}</p>
       <h3>{item.title}</h3>
@@ -78,7 +78,7 @@ function Catalog({ section, items }: { section: Section; items: Listing[] }) {
   return <div className="hm-page">
     <section className="dt-section">
       <div className="dt-section-title">
-        <div><p className="bz-eyebrow">Maple Junction</p><h1>{title}</h1></div>
+        <div><p className="bz-eyebrow">{townName}</p><h1>{title}</h1></div>
         {section === 'services' && <Link className="bz-button bz-button-gold" to={home + '?request=service'}>Post a mowing or snow request</Link>}
       </div>
       <SectionNav selected={section} />
@@ -147,9 +147,9 @@ function ListingDetail({ item, items, state, setState, announce }: {
   return <>
     <p className="dt-back"><Link to={browse(item.art)}>‹ {catalogSections[item.art]}</Link></p>
     <section className="dt-detail bz-panel">
-      {displayOnly && item.photos?.length ? <ListingPhotoGallery photos={item.photos} title={item.title} /> : <Art section={item.art} />}
+      {displayOnly && item.photos?.length ? <ListingPhotoGallery photos={item.photos} title={item.title} /> : <Art section={item.art} image={item.image} />}
       <div className="dt-detail-body">
-        <p className="dt-location">{kindLabels[item.kind]} · Maple Junction</p>
+        <p className="dt-location">{kindLabels[item.kind]} · {townName}</p>
         <h1>{item.title}</h1><p className="dt-secondary">{item.business} · {item.descriptionLine}</p>
         <p>{item.description}</p>
         {item.price > 0 && <p className="dt-big-price">{displayOnly ? 'Asking price · ' : ''}{money(item.price)}</p>}
@@ -160,6 +160,7 @@ function ListingDetail({ item, items, state, setState, announce }: {
             announce('Added to the demo cart.');
           }}>{item.stock === 0 ? 'Sold out' : current >= item.stock ? 'All available units in cart' : 'Add to demo cart'}</button>}
           {!canBuy(item) && action && <button className="bz-button bz-button-gold" disabled={item.stock <= 0} onClick={() => setRequesting(!requesting)} aria-expanded={requesting}>{item.stock <= 0 ? "Unavailable" : action[1]}</button>}
+          {item.id === 'service-2' && <Link className="bz-button bz-button-outline" to={home + '?request=snow'}>Book with the Booking Agent</Link>}
           <button className="bz-button bz-button-outline" aria-pressed={following} onClick={() => setState(previous => ({
             ...previous, follows: following ? previous.follows.filter(name => name !== item.business) : [...previous.follows, item.business],
           }))}>{following ? 'Following' : 'Follow business'}</button>
@@ -170,8 +171,8 @@ function ListingDetail({ item, items, state, setState, announce }: {
         </div>
         {requesting && <form className="dt-form" onSubmit={request}>
           {item.kind !== 'event' && <label>Preferred date<input name="date" type="date" required /></label>}
-          <label>Sample request notes<textarea name="notes" maxLength={240} placeholder="Use fictional details" /></label>
-          <button className="bz-button bz-button-gold">Send demo request</button>
+          <label>Request notes<textarea name="notes" maxLength={240} placeholder="Use fictional details" /></label>
+          <button className="bz-button bz-button-gold">Send request</button>
         </form>}
         <Link className="dt-link" to={dashboard('business', item.business)}>Open {item.business} dashboard <ArrowRight size={16} /></Link>
       </div>
@@ -180,26 +181,48 @@ function ListingDetail({ item, items, state, setState, announce }: {
   </>;
 }
 
-function JobRequest({ setState, announce }: { setState: React.Dispatch<React.SetStateAction<DemoState>>; announce: (message: string) => void }) {
-  const [provider, setProvider] = useState('');
+function JobRequest({ snowOnly, setState, announce }: {
+  snowOnly: boolean; setState: React.Dispatch<React.SetStateAction<DemoState>>; announce: (message: string) => void;
+}) {
+  const [amount, setAmount] = useState(snowOnly ? '48' : '');
+  const [booking, setBooking] = useState<Activity>();
+  const offer = Number(amount);
+  const validOffer = offer >= 6 && offer <= 1000 && Number.isFinite(offer);
+  const tax = Math.round(offer * 7) / 100;
   return <section className="bz-panel p-5 dt-narrow">
-    <h1>Post a mowing or snow request</h1>
-    <p>Pick a job and your offer. The demo shows a $5 platform fee and 7% sample tax. Payment is simulated when a provider accepts.</p>
-    <form className="dt-form" onSubmit={event => {
+    <p className="bz-eyebrow">Beezio Booking Agent</p>
+    <h1>{snowOnly ? 'Book snow removal' : 'Post a mowing or snow request'}</h1>
+    {snowOnly && <p>Northside Snow &amp; Mow serves Maple Junction driveways, walks, and steps.</p>}
+    {!booking ? <form className="dt-form" onSubmit={event => {
       event.preventDefault();
+      if (!validOffer) return;
       const form = new FormData(event.currentTarget);
-      const record = demoJob(newId(), String(form.get('kind')), Number(form.get('offer')), String(form.get('address')).trim());
+      const location = String(form.get('address')).trim();
+      if (!location) return;
+      const scope = [location, form.get('scope'), form.get('date'), form.get('window')].filter(Boolean).join(' · ');
+      const record = demoJob(newId(), snowOnly ? 'Snow removal' : String(form.get('kind')), offer, scope);
       setState(previous => ({ ...previous, activity: [record, ...previous.activity] }));
-      setProvider(record.business);
-      announce('Request posted in the demo town.');
-      event.currentTarget.reset();
+      setBooking(record);
+      announce('Your request was sent to the provider dashboard.');
     }}>
-      <label>Job type<select name="kind"><option>Mowing</option><option>Snow removal</option></select></label>
-      <label>Sample job location<input name="address" required maxLength={100} placeholder="Example: 104 Maple Lane" /></label>
-      <label>Offer amount<input name="offer" type="number" min="6" max="1000" step="0.01" required /></label>
-      <button className="bz-button bz-button-gold">Post demo job</button>
-    </form>
-    {provider && <Link className="dt-link" to={dashboard('business', provider)}>Open provider dashboard <ArrowRight size={16} /></Link>}
+      {!snowOnly && <label>Job type<select name="kind"><option>Mowing</option><option>Snow removal</option></select></label>}
+      <label>Job address<input name="address" required maxLength={100} placeholder="104 Maple Lane" /></label>
+      {snowOnly && <label>Areas to clear<select name="scope"><option>Driveway and sidewalk</option><option>Driveway only</option><option>Sidewalk and steps</option></select></label>}
+      <label>Preferred date<input name="date" type="date" required /></label>
+      <label>Time window<select name="window"><option>Morning, 8 AM–noon</option><option>Afternoon, noon–4 PM</option></select></label>
+      <label>Your offer<input name="offer" type="number" min="6" max="1000" step="0.01" required value={amount} onChange={event => setAmount(event.target.value)} /></label>
+      {validOffer && <div className="rounded-lg bg-amber-50 p-3 text-sm">
+        <p>Provider receives {money(offer - 5)} · Beezio fee {money(5)} · Demo tax {money(tax)}</p>
+        <p className="font-semibold">Total if the provider accepts {money(offer + tax)}</p>
+      </div>}
+      <p className="text-sm text-slate-600">Use an example address. The request and payment simulation stay inside Maple Junction.</p>
+      <button className="bz-button bz-button-gold">Send booking request</button>
+    </form> : <div className="dt-form">
+      <h2>Waiting for provider acceptance</h2>
+      <p>{booking.business} received request {booking.id}.</p>
+      <Link className="dt-link" to={dashboard('business', booking.business)}>Open {booking.business} dashboard <ArrowRight size={16} /></Link>
+      <button type="button" className="bz-button bz-button-outline justify-self-start" onClick={() => setBooking(undefined)}>Start another request</button>
+    </div>}
   </section>;
 }
 
@@ -295,7 +318,7 @@ export default function DemoTown() {
   </section>;
   else if (view) content = <Dashboard key={view + (params.get('business') || '') + (view === 'business' ? (params.get('tab') || '') + (params.get('start') || '') + (params.get('add') || '') : '')} view={view} selection={params.get('business')} state={state} setState={setState} announce={announce} />;
   else if (params.has('cart')) content = <Cart state={state} setState={setState} announce={announce} />;
-  else if (params.has('request')) content = <JobRequest setState={setState} announce={announce} />;
+  else if (params.has('request')) content = <JobRequest key={params.get('request')} snowOnly={params.get('request') === 'snow'} setState={setState} announce={announce} />;
   else if (selected) content = <ListingDetail key={selected.id} item={selected} items={available} state={state} setState={setState} announce={announce} />;
   else if (params.has('listing')) content = <section className="bz-panel p-5"><h1>Sample listing unavailable</h1><p>Listings added in a dashboard are saved to the browser where they were created.</p><Link className="dt-link" to={home}>Back to Maple Junction</Link></section>;
   else if (section) content = <Catalog key={params.toString()} section={section} items={available} />;
