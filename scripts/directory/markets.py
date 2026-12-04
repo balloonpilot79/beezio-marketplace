@@ -43,7 +43,10 @@ def eligible_places(content):
         geoid = row["STATE"] + row["PLACE"]
         if not re.fullmatch(r"[0-9]{7}", geoid) or geoid in places:
             raise ValueError(f"Invalid or duplicate Census GEOID {geoid}")
-        places[geoid] = {"name": row["NAME"], "state_fips": row["STATE"], "population": population}
+        places[geoid] = {
+            "name": row["NAME"], "state_fips": row["STATE"], "population": population,
+            "state_name": row.get("STNAME", ""),
+        }
     return places
 
 
