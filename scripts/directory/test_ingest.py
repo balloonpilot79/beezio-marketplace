@@ -15,7 +15,7 @@ from ingest import (
 )
 from markets import FIRST_PULL, eligible_places
 
-MARKET = {"id": "place-1960465", "slug": "ottumwa-ia", "name": "Ottumwa", "state": "IA"}
+MARKET = {"id": "place-1960465", "geoid": "1960465", "slug": "ottumwa-ia", "name": "Ottumwa", "state": "IA"}
 NOW = "2026-12-04T15:00:00+00:00"
 
 
@@ -114,7 +114,7 @@ class DirectoryPilotTests(unittest.TestCase):
 
     @patch("ingest.DirectoryStorage")
     def test_large_count_drop_cannot_write_any_objects(self, storage):
-        storage.return_value.read.return_value = json.dumps({"listing_count": 100, "fetched_at": NOW})
+        storage.return_value.read.return_value = json.dumps({"listing_count": 100, "fetched_at": NOW, "market": MARKET})
         with self.assertRaisesRegex(ValueError, "30%"):
             publish(MARKET, {}, {"listing_count": 69, "fetched_at": NOW}, b"[]", b"{}")
         storage.return_value.write.assert_not_called()
