@@ -1,6 +1,7 @@
 """Census population registry and TIGER legal boundaries for the directory pilot."""
 
 import csv
+import unicodedata
 import io
 import re
 import zipfile
@@ -18,6 +19,11 @@ PILOT = {
     "fort-lauderdale-fl": ("1224000", "FL"),
     "oskaloosa-ia": ("1959925", "IA"),
 }
+STATE_ABBREVIATIONS = dict(zip(
+    "01 02 04 05 06 08 09 10 12 13 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 44 45 46 47 48 49 50 51 53 54 55 56".split(),
+    "AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split(),
+    strict=True,
+))
 EXCLUDED_STATES = {"11", "60", "66", "69", "72", "78"}
 
 
@@ -41,12 +47,23 @@ def eligible_places(content):
     return places
 
 
+def market_slug(name, state):
+    name = unicodedata.normalize("NFKD", name.lower())
+    name = "".join(char for char in name if not unicodedata.combining(char) and char not in "'’")
+    return re.sub(r"[^a-z0-9]+", "-", name).strip("-") + "-" + state.lower()
+
+
 def load_market(slug, request):
-    geoid, state_abbreviation = PILOT[slug]
+    geoid, _ = PILOT[slug]
+    places = eligible_places(request(f"{ESTIMATES}/sub-est{VINTAGE}_{int(geoid[:2])}.csv"))
+    return load_place(geoid, places, request, slug)
+
+
+def load_place(geoid, places, request, slug=None):
     state = geoid[:2]
-    places = eligible_places(request(f"{ESTIMATES}/sub-est{VINTAGE}_{int(state)}.csv"))
+    state_abbreviation = STATE_ABBREVIATIONS[state]
     if geoid not in places:
-        raise ValueError(f"Market {slug} is missing or ineligible in Census Vintage {VINTAGE}")
+        raise ValueError(f"Market {geoid} is missing or ineligible in Census Vintage {VINTAGE}")
 
     stem = f"tl_{VINTAGE}_{state}_place"
     archive = request(f"{CENSUS}/geo/tiger/TIGER{VINTAGE}/PLACE/{stem}.zip")
@@ -56,22 +73,25 @@ def load_market(slug, request):
             shx=io.BytesIO(files.read(f"{stem}.shx")),
             dbf=io.BytesIO(files.read(f"{stem}.dbf")),
         ) as reader:
-            for record in reader.iterShapeRecords(fields=["GEOID", "NAME", "MTFCC"]):
+            for record in reader.iterShapeRecords(fields=["GEOID", "NAME", "MTFCC", "FUNCSTAT"]):
                 if record.record.GEOID != geoid:
                     continue
                 boundary = shape(record.shape.__geo_interface__)
                 if record.record.MTFCC != "G4110" or not boundary.is_valid or boundary.is_empty:
-                    raise ValueError(f"Invalid incorporated-place boundary for {slug}")
+                    raise ValueError(f"Invalid incorporated-place boundary for {geoid}")
+                place_slug = slug or market_slug(record.record.NAME, state_abbreviation)
+                if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*-[a-z]{2}", place_slug) or len(place_slug) > 100:
+                    raise ValueError(f"Invalid market slug for {geoid}")
                 point = boundary.representative_point()
                 return {
                     **places[geoid],
                     "name": record.record.NAME,
                     "state": state_abbreviation,
-                    "slug": slug,
+                    "slug": place_slug,
                     "id": f"place-{geoid}",
                     "geoid": geoid,
                     "estimate_vintage": VINTAGE,
                     "boundary_vintage": VINTAGE,
                     "point": {"lat": point.y, "lon": point.x},
                 }, boundary
-    raise ValueError(f"No TIGER boundary for {slug}")
+    raise ValueError(f"No TIGER boundary for {geoid}")
