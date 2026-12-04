@@ -340,12 +340,12 @@ export default function BeezioHeader({
             aria-label="Close navigation backdrop"
             type="button"
             onClick={() => setMobileOpen(false)}
-            className="fixed inset-0 top-[6.375rem] z-[66] bg-black/20"
+            className="bz-header-menu-layer fixed inset-0 top-[6.375rem] z-[66] bg-black/20"
           />
           <nav
             id="beezio-mobile-menu"
             aria-label="Mobile navigation"
-            className="fixed inset-x-0 top-[6.375rem] z-[69] grid max-h-[calc(100dvh-10.375rem)] gap-1 overflow-y-auto border-b border-slate-200 bg-[#f3f0e8] p-4 shadow-lg sm:left-auto sm:right-4 sm:w-96 sm:rounded-b-xl"
+            className="bz-header-menu-layer fixed inset-x-0 top-[6.375rem] z-[69] grid max-h-[calc(100dvh-10.375rem)] gap-1 overflow-y-auto border-b border-slate-200 bg-[#f3f0e8] p-4 shadow-lg sm:left-auto sm:right-4 sm:w-96 sm:rounded-b-xl"
           >
             <MarketplaceSearch resolveHref={resolveHref} />
             {hasBusinessAccess && (

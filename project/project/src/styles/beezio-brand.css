@@ -157,3 +157,18 @@
   .bz-shopping-nav .bz-market-search { height:38px; }
   .bz-market-search input { font-size:16px; }
 }
+
+@media (max-width: 650px) {
+  .bz-town-shell {
+    --bz-town-top: 3.5625rem;
+  }
+  .bz-town-shell > .bz-shopping-nav {
+    display: none;
+  }
+  .bz-town-shell > .bz-town-main {
+    padding-top: var(--bz-town-top);
+  }
+  .bz-town-shell > .bz-header-menu-layer {
+    top: var(--bz-town-top);
+  }
+}

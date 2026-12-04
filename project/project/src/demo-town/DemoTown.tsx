@@ -328,7 +328,7 @@ export default function DemoTown() {
     <a href="/" className="bz-text-link">Visit live Beezio <ArrowRight size={16} /></a>
   </section>;
 
-  return <div className="dt-app">
+  return <div className={isTown ? "dt-app bz-town-shell" : "dt-app"}>
     <a className="dt-skip" href="#demo-main">Skip to content</a>
     <BeezioHeader count={cartCount} activePath={activePath} resolveHref={resolveHref} signOut={signOut}
       signedIn={Boolean(role)} accountName="Maple Junction sample account"
@@ -337,8 +337,8 @@ export default function DemoTown() {
         className="relative rounded-lg p-2 text-slate-700" aria-label={unread ? unread + ' unread demo alerts' : 'Demo alerts'}>
         <Bell size={19} />{unread > 0 && <span className="absolute right-0 top-0 rounded-full bg-white px-1 text-xs">{unread}</span>}
       </Link>} />
-    <main id="demo-main" className="dt-main pt-[6.375rem]">
-      <aside className="dt-demo-strip">
+    <main id="demo-main" className="dt-main bz-town-main">
+      <aside className={isTown && !role ? "dt-demo-strip dt-demo-strip-wide" : "dt-demo-strip"}>
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 px-4">
           <span><strong>Maple Junction demo</strong> · Sample data and payments</span>
           {role && <Link to={home + '?login=1'} className="bz-text-link">Switch sample account</Link>}

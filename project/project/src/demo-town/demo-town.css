@@ -8,7 +8,8 @@
   --ink: #101820;
   --gold: #ffcb05;
 }
-.dt-main { min-height: 65vh; }
+.dt-main { min-height: 65vh; padding-top: 6.375rem; }
+.dt-mobile-demo { display: none; }
 .dt-skip { position: absolute; left: 10px; top: -100px; z-index: 80; background: white; padding: .8rem; }
 .dt-skip:focus { top: 8px; }
 .dt-demo-strip { background: #faf9f5; border-bottom: 1px solid var(--border); color: var(--muted); font-size: .8rem; padding: .3rem 0; }
@@ -105,3 +106,14 @@
 .dt-detail .dt-inventory-image { aspect-ratio: 4/3; max-height: 420px; }
 .dt-art-automotive { background-position: 100% 0; }
 .dt-art-recreation { background-position: 100% 100%; }
+
+@media (max-width: 650px) {
+  .bz-town-shell .dt-demo-strip-wide { display: none; }
+  .dt-mobile-demo {
+    display: inline-block;
+    color: var(--muted);
+    font-size: .7rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+}
