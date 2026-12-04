@@ -72,11 +72,12 @@ export function DemoHome({ items, featured }: { items: Listing[]; featured: stri
   return <div className="hm-page"><div className="hm-wrap">
     <HomeShoppingHeader title="Maple Junction · Beezio Marketplace and Directory"
       onSearch={query => navigate(browse('products') + '&' + new URLSearchParams({ q: query }))}
+      locationNote={<span className="dt-mobile-demo">Demo town</span>}
       locationControl={<button className="hm-local-location" type="button" aria-expanded={showArea} aria-controls="demo-area"
-        onClick={() => setShowArea(value => !value)}>
-        <MapPin size={18} aria-hidden="true" /><span>{townName}</span>
-        <span className="hm-location-change">{showArea ? 'Close' : 'Change Location'}</span>
-      </button>}
+          onClick={() => setShowArea(value => !value)}>
+          <MapPin size={18} aria-hidden="true" /><span>{townName}</span>
+          <span className="hm-location-change">{showArea ? 'Close' : 'Change Location'}</span>
+        </button>}
       areaEditor={<div id="demo-area" className="bz-panel p-4 text-sm" hidden={!showArea}>
         Maple Junction is the area in this demo. <a className="bz-text-link" href="/?changeLocation=1">Change location on live Beezio</a>
       </div>}
