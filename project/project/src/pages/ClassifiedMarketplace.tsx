@@ -1,3 +1,6 @@
+import TownMapBusinesses from '../components/TownMapBusinesses';
+import { publishedDirectoryMarket } from '../../shared/directoryPilot';
+import { usePublicStores } from '../hooks/usePublicStores';
 import FollowBusinessButton from '../components/FollowBusinessButton';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
@@ -25,6 +28,8 @@ const marketTitle = (kind: ListingKind) => kind === 'property' ? 'Real Estate Ma
 export function ClassifiedMarketplace({ kind }: { kind: ListingKind }) {
   const [params, setParams] = useSearchParams();
   const location = readDirectoryLocation(params);
+  const market = publishedDirectoryMarket(location, import.meta.env.VITE_DIRECTORY_PILOT_MARKETS);
+  const { stores, loading: storesLoading, error: storesError } = usePublicStores();
   const business = params.get('business') || '';
   const page = Math.max(0, Math.min(4000, Math.floor(Number(params.get('page')) || 0)));
   const title = marketTitle(kind);
@@ -86,6 +91,7 @@ export function ClassifiedMarketplace({ kind }: { kind: ListingKind }) {
         <button className={button} onClick={() => changePage(page - 1)} disabled={!page}>Previous</button>
         <button className={button} onClick={() => changePage(page + 1)} disabled={listings.length <= pageSize || page >= 4000}>Next</button>
       </nav>}
+      {market && location && !business && !storesLoading && !storesError && <TownMapBusinesses key={market + kind} market={market} stores={stores} city={location.city} state={location.state} category={kind === 'property' ? 'real-estate' : 'vehicles'} />}
     </div>
   </PublicLayout>;
 }
