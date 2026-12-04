@@ -21,6 +21,7 @@ on:
         options:
           - overpass
           - geofabrik
+          - prepared
         required: true
       publish:
         description: Publish to Supabase Storage after snapshot validation
@@ -75,7 +76,7 @@ jobs:
               "$url" --output "osm-extracts/$state.osm.pbf"
           done
       - name: Build pilot snapshot
-        if: '!inputs.publish'
+        if: ${{ !inputs.publish && inputs.source != 'prepared' }}
         env:
           SOURCE: ${{ inputs.source }}
         run: |
@@ -83,7 +84,7 @@ jobs:
           if [[ "$SOURCE" == geofabrik ]]; then args+=(--extract-dir osm-extracts); fi
           python scripts/directory/ingest.py --market "$MARKET" --output directory-output "${args[@]}"
       - name: Build and publish pilot snapshot
-        if: inputs.publish
+        if: inputs.publish && inputs.source != 'prepared'
         env:
           SOURCE: ${{ inputs.source }}
           DIRECTORY_SUPABASE_URL: ${{ vars.DIRECTORY_SUPABASE_URL }}
@@ -94,7 +95,26 @@ jobs:
           args=()
           if [[ "$SOURCE" == geofabrik ]]; then args+=(--extract-dir osm-extracts); fi
           python scripts/directory/ingest.py --market "$MARKET" --output directory-output --publish "${args[@]}"
+      - name: Download verified prepared pilot snapshot
+        if: inputs.source == 'prepared'
+        run: |
+          test "$MARKET" = pilot
+          curl --fail --silent --show-error --retry 2 --max-time 60 --output pilot.json.gz \
+            'https://raw.githubusercontent.com/balloonpilot79/beezio-marketplace/fd8b688721f7d69df9ea71d74c41a62efd34f2a8/directory-pilot-seed/pilot.json.gz'
+          echo 'b4d66014b3020fba5c8a7e9be0187d76d1f263fa6eac1fd8dcec9c6d5cac3329  pilot.json.gz' | sha256sum --check
+      - name: Verify the prepared pilot snapshot
+        if: inputs.source == 'prepared' && !inputs.publish
+        run: python scripts/directory/publish_prepared.py pilot.json.gz
+      - name: Publish the prepared pilot snapshot
+        if: inputs.source == 'prepared' && inputs.publish
+        env:
+          DIRECTORY_SUPABASE_URL: ${{ vars.DIRECTORY_SUPABASE_URL }}
+          DIRECTORY_SUPABASE_ANON_KEY: ${{ secrets.DIRECTORY_SUPABASE_ANON_KEY }}
+          DIRECTORY_PUBLISHER_EMAIL: ${{ secrets.DIRECTORY_PUBLISHER_EMAIL }}
+          DIRECTORY_PUBLISHER_PASSWORD: ${{ secrets.DIRECTORY_PUBLISHER_PASSWORD }}
+        run: python scripts/directory/publish_prepared.py pilot.json.gz --publish
       - uses: actions/upload-artifact@v4
+        if: inputs.source != 'prepared'
         with:
           name: directory-${{ inputs.market }}
           path: directory-output/public/

@@ -329,7 +329,7 @@ def publish(market, artifacts, manifest, source, raw):
     try:
         previous = json.loads(storage.read("directory-public", manifest_path))
     except HTTPError as error:
-        if error.code != 404 and not (error.code == 400 and json.loads(error.read()).get("statusCode") == "404"):
+        if error.code != 404 and not (error.code == 400 and str(json.loads(error.read()).get("statusCode")) == "404"):
             raise
         previous = None
     if previous:
@@ -339,7 +339,8 @@ def publish(market, artifacts, manifest, source, raw):
             raise ValueError("Listing count fell by more than 30%; prior manifest kept")
     private_root = f"osm/{VINTAGE}/{market['slug']}/{manifest['version']}"
     storage.write("directory-source", f"{private_root}/normalized.json", source)
-    storage.write("directory-source", f"{private_root}/raw.json", raw)
+    if raw is not None:
+        storage.write("directory-source", f"{private_root}/raw.json", raw)
     for path, body in artifacts.items():
         storage.write("directory-public", f"{root}/{path}", body)
     # The external publisher workflow serializes all writes to this pointer.
