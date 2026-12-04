@@ -9,8 +9,9 @@ export type MapBusiness = {
   website?: string | null;
   phone?: string | null;
   category: DirectoryCategory;
+  page: number;
 };
-export type MapPage = { url: string; category: DirectoryCategory };
+export type MapPage = { url: string; category: DirectoryCategory; page: number };
 
 function normalizeName(value: string) {
   return value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
@@ -90,7 +91,7 @@ export async function readMapPages(base: string, market: DirectoryMarket, signal
     if (!Array.isArray(paths)) return [];
     return paths.map((path, index) => {
       if (path !== `${manifest.version}/${category}/${index + 1}.json`) throw new Error('Invalid directory page');
-      return { url: root + path, category };
+      return { url: root + path, category, page: index + 1 };
     });
   });
 }
@@ -100,7 +101,7 @@ export async function readMapBusinesses(page: MapPage, signal: AbortSignal): Pro
   if (!Array.isArray(data)) throw new Error('Invalid directory listings');
   return data.flatMap(row => typeof row?.name === 'string' && row.name.trim() &&
     typeof row.id === 'string' && /^(?:node|way|relation)-\d+$/.test(row.id)
-    ? [{ ...row, category: page.category } as MapBusiness] : []);
+    ? [{ ...row, category: page.category, page: page.page } as MapBusiness] : []);
 }
 
 export function listingWebsite(value?: string | null) {

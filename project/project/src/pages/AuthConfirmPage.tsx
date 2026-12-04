@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CheckCircle2, Loader2, Mail, XCircle } from 'lucide-react';
+import { readPostAuthPath } from '../utils/storefrontScope';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 import { sendWelcomeEmail } from '../services/transactionalEmailClient';
@@ -14,17 +15,26 @@ type ConfirmState = 'ready' | 'pending' | 'checking' | 'success' | 'error';
 const isBusinessSignupPayload = (payload: any) =>
   Boolean(payload?.bundleBusinessRoles) || String(payload?.role || '').trim().toLowerCase() !== 'buyer';
 
-const resolveDashboardTarget = (payload: any) =>
-  payload?.communityBusiness ? '/business/community' : payload?.localSeller ? '/sell-local' : isBusinessSignupPayload(payload) ? '/dashboard' : '/dashboard?section=buyer';
+const pendingClaimPath = () => {
+  if (typeof window === 'undefined' || !window.sessionStorage) return null;
+  const path = readPostAuthPath();
+  return path?.startsWith('/business/claim?') ? path : null;
+};
 
-const resolveSignInTarget = (payload: any) =>
-  payload?.communityBusiness
+const resolveDashboardTarget = (payload: any) =>
+  pendingClaimPath() || (payload?.communityBusiness ? '/business/community' : payload?.localSeller ? '/sell-local' : isBusinessSignupPayload(payload) ? '/dashboard' : '/dashboard?section=buyer');
+
+const resolveSignInTarget = (payload: any) => {
+  const claim = pendingClaimPath();
+  if (claim) return '/auth/login?' + new URLSearchParams({ audience: 'business', next: claim });
+  return payload?.communityBusiness
     ? '/auth/login?next=%2Fbusiness%2Fcommunity'
     : payload?.localSeller
     ? '/auth/login?next=%2Fsell-local'
     : isBusinessSignupPayload(payload)
     ? '/auth/login?next=%2Fdashboard'
     : '/account/login?next=%2Fdashboard%3Fsection%3Dbuyer';
+};
 
 const AuthConfirmPage: React.FC = () => {
   const navigate = useNavigate();

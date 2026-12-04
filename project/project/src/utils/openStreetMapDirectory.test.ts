@@ -3,7 +3,7 @@ import { publishedDirectoryMarket } from '../../shared/directoryPilot';
 import { removeKnownBusinesses, type MapBusiness } from './openStreetMapDirectory';
 
 const mapBusiness = (id: string, name: string, line1?: string, phone?: string): MapBusiness => ({
-  id, name, address: { line1 }, phone, category: 'restaurants',
+  id, name, address: { line1 }, phone, category: 'restaurants', page: 1,
 });
 
 describe('integrated town directory', () => {
