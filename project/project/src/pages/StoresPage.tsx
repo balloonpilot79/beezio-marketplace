@@ -44,6 +44,7 @@ const DirectoryContent: React.FC = () => {
   const market = scope === 'state' ? undefined : publishedDirectoryMarket(location, import.meta.env.VITE_DIRECTORY_PILOT_MARKETS);
   const requestedCategory = params.get('directoryCategory') || '';
   const mapCategory = group || (isDirectoryCategory(requestedCategory) ? requestedCategory : undefined);
+  const activeCategory = mapCategory || Object.keys(directoryCategories).find(key => directoryCategories[key as keyof typeof directoryCategories].toLowerCase() === category.toLowerCase());
   const coordinates = useDirectoryCoordinates(Boolean(location?.zip && stores.some(store => store.directory?.zip)));
   const areaName = location ? location.city ? `${location.city}, ${location.state}` : location.state : '';
   const matchingArea = (store: (typeof stores)[number]) => {
@@ -59,6 +60,7 @@ const DirectoryContent: React.FC = () => {
   const visibleStores = stores.filter(store => {
     if (!matchingArea(store) || (group && (!store.directory || !store.storePath))) return false;
     if (category && store.directory?.category?.toLowerCase() !== category.toLowerCase()) return false;
+    if (mapCategory === 'retail' && !/retail|shop|store|boutique|grocery|market/i.test([store.directory?.category, store.name].join(' '))) return false;
     if (mapCategory && !group && mapCategory === 'restaurants' && !/restaurant|cafe|café|food|diner|pizza|coffee|bakery|bar|grill/i.test([store.directory?.category, store.name].join(' '))) return false;
     const normalizedQuery = query.toLowerCase().trim();
     const directory = store.directory;
@@ -80,6 +82,7 @@ const DirectoryContent: React.FC = () => {
         {!group && import.meta.env.VITE_BEEZIO_SERVICE_BOOKINGS === 'true' && <Link to={withDirectoryLocation("/services", location)}
           className="mt-4 inline-flex rounded-lg bg-slate-900 px-4 py-3 font-semibold text-white">Browse bookable services</Link>}
 
+        {mapCategory === 'retail' && <Link className="bz-text-link" to={withDirectoryLocation('/marketplace?area=local&town_shop=1', location)}>Shop local products</Link>}
         <nav aria-label="Business offers" className="mt-4 flex flex-wrap gap-4">
           <Link to={withDirectoryLocation("/deals", location)} className="bz-text-link">Direct Deals</Link>
           <Link to={withDirectoryLocation("/real-estate", location)} className="bz-text-link">Real Estate</Link>
@@ -188,7 +191,7 @@ const DirectoryContent: React.FC = () => {
               </article>
             ))}
           </div>
-          {market && <TownMapBusinesses key={market} market={market} stores={stores} city={location?.city || ''} state={location?.state || ''} category={mapCategory}
+          {market && <TownMapBusinesses key={market} market={market} stores={stores} city={location?.city || ''} state={location?.state || ''} category={activeCategory && isDirectoryCategory(activeCategory) ? activeCategory : undefined}
             query={query} categoryFilter={category} serviceFilter={group === 'services' ? serviceFilter : null}
             announceEmpty={!visibleStores.length && !bookable.length} />}
           {!market && !visibleStores.length && !bookable.length && !fulfillment.loading && <p className="mt-8 text-slate-600">{group
