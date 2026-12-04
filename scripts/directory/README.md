@@ -23,7 +23,7 @@ The workflow signs in as the dedicated publisher and uses its user access token.
 
 ## Supabase setup
 
-1. Open the Beezio.co project and run [`20261204170000_directory_pilot_storage.sql`](../../project/project/supabase/migrations/20261204170000_directory_pilot_storage.sql) in **SQL Editor → New query**. It creates the two directory buckets and the scoped writer policies.
+1. Verify [`20261204160801_directory_pilot_storage.sql`](../../project/project/supabase/migrations/20261204160801_directory_pilot_storage.sql) is applied in the target Supabase project's migration history. It creates the two directory buckets and the scoped writer policies. This version was applied to Beezio.co through the Supabase migration API.
 2. In **Authentication → Users**, create a dedicated email/password user and confirm it. Copy its User UID. In SQL Editor, run the query below after replacing the placeholder with that User UID. Verify that it returns exactly one row with `directory_publisher` set to `true`. This preserves other server-managed metadata. A new sign-in picks up the flag.
 
 ```sql
