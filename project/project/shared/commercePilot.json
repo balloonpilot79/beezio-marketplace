@@ -1,0 +1,34 @@
+{
+  "towns": [
+    {
+      "slug": "ottumwa-ia",
+      "city": "Ottumwa",
+      "state": "IA",
+      "stateSlug": "iowa"
+    },
+    {
+      "slug": "oskaloosa-ia",
+      "city": "Oskaloosa",
+      "state": "IA",
+      "stateSlug": "iowa"
+    }
+  ],
+  "categories": [
+    {
+      "slug": "handmade",
+      "name": "Handmade products"
+    },
+    {
+      "slug": "boutiques",
+      "name": "Boutique products"
+    },
+    {
+      "slug": "home-goods",
+      "name": "Home goods"
+    },
+    {
+      "slug": "farm-products",
+      "name": "Eligible farm products"
+    }
+  ]
+}
