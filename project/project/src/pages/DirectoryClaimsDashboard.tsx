@@ -57,6 +57,10 @@ export default function DirectoryClaimsDashboard() {
             await refreshProfile();
             navigate('/business/community');
           }}>Open merchant dashboard</button>
+          <button type="button" className="bz-button bz-button-outline" onClick={async () => {
+            await refreshProfile();
+            navigate('/business/products/add');
+          }}>List your first shippable product</button>
           {data.billingAvailable ? (data.membership.plan !== 'free' || data.membership.paypal_status === 'SUSPENDED' ? (
             <a className="bz-button bz-button-outline" href="https://www.paypal.com/myaccount/autopay/">Manage PayPal billing</a>
           ) : (['growth', 'dominance'] as const).map(plan => (
