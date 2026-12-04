@@ -149,7 +149,7 @@ const handler: Handler = async (event) => {
       'source_platform',
       'source',
       'is_digital',
-      ...(offerView || shoppingView ? ['pickup_mode', 'pickup_state', 'pickup_zip', 'restaurant_special', 'restaurant_window', 'service_details'] : []),
+      'pickup_mode', 'pickup_state', 'pickup_zip', 'restaurant_special', 'restaurant_window', 'service_details',
       ...(homeView ? [] : ['item_condition', 'merchandise_types', 'description', 'average_rating', 'review_count', 'requires_shipping']),
     ].join(',');
 
@@ -166,7 +166,7 @@ const handler: Handler = async (event) => {
         : selectFields)
       .eq('is_active', true)
       .eq('status', 'active');
-    if (homeView) query = query.is('local_listing_city', null);
+    // Include shippable local products; pickup-only products are filtered on the home view.
     if (affiliateView) {
       query = query.eq('is_promotable', true).eq('affiliate_enabled', true);
     } else if (directDealsView) {
@@ -366,7 +366,7 @@ const handler: Handler = async (event) => {
           ...(commission.type === 'flat' ? { affiliate_payout_amount: commission.value } : {}),
         } : {}) };
       }
-      if (!preview) return publicRow;
+      if (!preview) return { ...publicRow, fulfillment: offerFulfillment(raw, directory, sellerRegion) };
 
       // MarketplacePageDual treats rows with no explicit visibility state as
       // legacy-visible products. Omit those state fields on previews so they can
