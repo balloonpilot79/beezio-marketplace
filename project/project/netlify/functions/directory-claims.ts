@@ -3,6 +3,7 @@ import { claimPlans, isClaimPlan } from '../../shared/directoryClaim';
 import { assertEmailVerified, getAuthedUser } from './_lib/auth';
 import { ClaimError, claimSelect, isUuid, resolveClaimListing } from './_lib/directoryClaims';
 import { approvalUrl, createDirectorySubscription, directoryPayPalApi, directoryPayPalConfig, isPayPalSubscription } from './_lib/directoryPayPal';
+import { membershipAgentProfile } from './_lib/directoryMembershipCommissions';
 import { reply } from './_lib/following';
 import { createSupabaseAdmin } from './_lib/supabase';
 
@@ -79,6 +80,12 @@ export const handler: Handler = async event => {
         snapshot: listing.snapshot, details, selected_plan: plan,
       });
       if (error) throw error;
+      const agent = await membershipAgentProfile(db, body.ref, user.id);
+      if (agent) {
+        const saved = await db.from('directory_business_claims').update({ referrer_profile_id: agent })
+          .eq('id', data).eq('claimant_id', user.id).is('referrer_profile_id', null);
+        if (saved.error) throw saved.error;
+      }
       return reply(201, { id: data });
     }
     if (!isUuid(body.claim)) throw new ClaimError(400, 'Invalid claim.');
@@ -98,13 +105,21 @@ export const handler: Handler = async event => {
       const plan = body.plan;
       if (!isClaimPlan(plan) || plan === 'free') throw new ClaimError(400, 'Choose Growth or Dominance.');
       const { data: result, error } = await db.from('directory_business_claims')
-        .select('business:directory_crm_businesses(owner_profile_id)').eq('id', body.claim)
+        .select('referrer_profile_id,business:directory_crm_businesses(owner_profile_id)').eq('id', body.claim)
         .eq('claimant_id', user.id).eq('status', 'approved').maybeSingle();
       if (error) throw error;
       const owner = (result?.business as unknown as { owner_profile_id?: string } | null)?.owner_profile_id;
       if (!isUuid(owner)) throw new ClaimError(409, 'Your business claim must be approved before you upgrade.');
       const { data: reservation, error: reservationError } = await db.rpc('reserve_directory_checkout', { owner, selected_plan: plan });
       if (reservationError) throw reservationError;
+      // Save attribution before PayPal can deliver the first sale, and preserve
+      // the original agent when the same checkout is retried.
+      const agent = result?.referrer_profile_id || await membershipAgentProfile(db, body.ref, user.id);
+      const referral = await db.from('directory_membership_referrals').upsert({
+        id: reservation.checkout_id, owner_user_id: user.id, agent_profile_id: agent,
+        paypal_plan_id: paypal.plans[plan], price_cents: claimPlans[plan].price * 100,
+      }, {onConflict:'id',ignoreDuplicates:true});
+      if (referral.error) throw referral.error;
       const request = await directoryPayPalApi(paypal);
       const existing = reservation.paypal_subscription_id;
       if (!existing && Date.now() - Date.parse(reservation.checkout_expires_at) > 0) {
