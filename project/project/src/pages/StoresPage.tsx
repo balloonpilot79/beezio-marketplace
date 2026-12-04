@@ -1,6 +1,6 @@
 import LocalBusinessUpdates, { useLocalBusinessUpdates } from '../components/LocalBusinessUpdates';
 import TownMapBusinesses from '../components/TownMapBusinesses';
-import { isDirectoryCategory, publishedDirectoryMarket } from '../../shared/directoryPilot';
+import { directoryCategories, isDirectoryCategory, publishedDirectoryMarket } from '../../shared/directoryPilot';
 import FollowBusinessButton from '../components/FollowBusinessButton';
 import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -54,11 +54,16 @@ const DirectoryContent: React.FC = () => {
       : directory;
     return scope === 'all' || directoryPriority(area, location, coordinates).rank <= (scope === 'local' ? 1 : 2);
   };
-  const categories = [...new Set(stores.filter(matchingArea)
-    .map(store => store.directory?.category).filter((name): name is string => Boolean(name)))].sort();
+  const categories = [...new Set([...stores.filter(matchingArea)
+    .map(store => store.directory?.category).filter((name): name is string => Boolean(name)), ...(market ? Object.values(directoryCategories) : [])])].sort();
   const visibleStores = stores.filter(store => {
     if (!matchingArea(store) || (group && (!store.directory || !store.storePath))) return false;
     if (category && store.directory?.category !== category) return false;
+    if (mapCategory && !group) {
+      const label = (store.directory?.category || '').toLowerCase();
+      const patterns = { restaurants: /restaurant|cafe|coffee|food|dining|bakery|bar|pizza/i, retail: /retail|shop|store|boutique|grocery/i, services: /service|contractor|cleaning|lawn/i, automotive: /auto|repair|tire|mechanic/i, vehicles: /dealer|vehicle sales/i, 'real-estate': /real estate|realty|brokerage/i, 'things-to-do': /recreation|attraction|entertainment|adventure/i };
+      if (!patterns[mapCategory].test(label)) return false;
+    }
     const normalizedQuery = query.toLowerCase().trim();
     const directory = store.directory;
     const searchable = [store.name, store.description, directory?.category, directory?.city, directory?.state].join(' ').toLowerCase();
@@ -75,7 +80,7 @@ const DirectoryContent: React.FC = () => {
     <PublicLayout>
       <header className="max-w-2xl">
         {areaName && <p className="bz-eyebrow flex items-center gap-2"><MapPin className="h-4 w-4" aria-hidden="true" /> {areaName}</p>}
-        <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-5xl">{group ? townDirectoryGroups[group] + (location?.city ? ' in ' + location.city : '') : location?.city ? `${location.city} Business Directory` : 'Business Directory'}</h1>
+        <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-5xl">{group ? townDirectoryGroups[group] + (location?.city ? ' in ' + location.city : '') : mapCategory ? directoryCategories[mapCategory] + (location?.city ? ' in ' + location.city : '') : location?.city ? `${location.city} Business Directory` : 'Business Directory'}</h1>
         {!group && import.meta.env.VITE_BEEZIO_SERVICE_BOOKINGS === 'true' && <Link to={withDirectoryLocation("/services", location)}
           className="mt-4 inline-flex rounded-lg bg-slate-900 px-4 py-3 font-semibold text-white">Browse bookable services</Link>}
 
@@ -128,7 +133,7 @@ const DirectoryContent: React.FC = () => {
           <option value="state" disabled={!location}>Statewide businesses</option>
         </select>
       </label>}
-      {!group && categories.length > 0 && (
+      {!group && !mapCategory && categories.length > 0 && (
         <div aria-label="Business categories" className="mt-4 flex flex-wrap gap-2">
           {['', ...categories].map(name => (
             <button type="button" key={name} aria-pressed={category === name}
@@ -187,7 +192,7 @@ const DirectoryContent: React.FC = () => {
               </article>
             ))}
           </div>
-          {market && <TownMapBusinesses key={market} market={market} stores={stores} city={location?.city || ''} state={location?.state || ''} category={mapCategory}
+          {market && <TownMapBusinesses key={market + ':' + (mapCategory || '') + ':' + category} market={market} stores={stores} city={location?.city || ''} state={location?.state || ''} category={mapCategory}
             query={query} categoryFilter={category} serviceFilter={group === 'services' ? serviceFilter : null}
             announceEmpty={!visibleStores.length && !bookable.length} />}
           {!market && !visibleStores.length && !bookable.length && !fulfillment.loading && <p className="mt-8 text-slate-600">{group
