@@ -187,7 +187,7 @@ const DirectoryContent: React.FC = () => {
               </article>
             ))}
           </div>
-          {market && <TownMapBusinesses key={market} market={market} stores={stores} category={mapCategory}
+          {market && <TownMapBusinesses key={market} market={market} stores={stores} city={location?.city || ''} state={location?.state || ''} category={mapCategory}
             query={query} categoryFilter={category} serviceFilter={group === 'services' ? serviceFilter : null}
             announceEmpty={!visibleStores.length && !bookable.length} />}
           {!market && !visibleStores.length && !bookable.length && !fulfillment.loading && <p className="mt-8 text-slate-600">{group
