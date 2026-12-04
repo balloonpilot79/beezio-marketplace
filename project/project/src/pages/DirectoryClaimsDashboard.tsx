@@ -5,7 +5,7 @@ import PublicLayout from '../components/layout/PublicLayout';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 import { directoryClaimRequest } from '../utils/directoryClaimsClient';
 
-type Claims = { claims: ClaimSummary[]; membership: { plan: ClaimPlan }; billingAvailable: boolean };
+type Claims = { claims: ClaimSummary[]; membership: { plan: ClaimPlan; paypal_status?: string }; billingAvailable: boolean };
 
 export default function DirectoryClaimsDashboard() {
   const { loading, user, refreshProfile } = useAuth();
@@ -31,10 +31,10 @@ export default function DirectoryClaimsDashboard() {
     setError('');
     try {
       const result = await directoryClaimRequest<{ url: string }>('checkout', { body: { claim, plan } });
-      if (!/^https:\/\/(checkout|billing)\.stripe\.com\//.test(result.url)) throw new Error('Stripe checkout could not be opened.');
+      if (new URL(result.url).origin !== 'https://www.paypal.com') throw new Error('PayPal checkout could not be opened.');
       window.location.assign(result.url);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Stripe checkout could not be opened.');
+      setError(reason instanceof Error ? reason.message : 'PayPal checkout could not be opened.');
       setBusy('');
     }
   }
@@ -57,12 +57,12 @@ export default function DirectoryClaimsDashboard() {
             await refreshProfile();
             navigate('/business/community');
           }}>Open merchant dashboard</button>
-          {data.billingAvailable ? (data.membership.plan !== 'free' ? (
-            <button type="button" disabled={Boolean(busy)} className="bz-button bz-button-outline" onClick={() => void checkout(claim.id, 'growth')}>Manage Stripe billing</button>
+          {data.billingAvailable ? (data.membership.plan !== 'free' || data.membership.paypal_status === 'SUSPENDED' ? (
+            <a className="bz-button bz-button-outline" href="https://www.paypal.com/myaccount/autopay/">Manage PayPal billing</a>
           ) : (['growth', 'dominance'] as const).map(plan => (
             <button type="button" key={plan} disabled={Boolean(busy)} className="bz-button bz-button-outline"
               onClick={() => void checkout(claim.id, plan)}>
-              {busy === claim.id ? 'Opening Stripe…' : `Choose ${claimPlans[plan].name} · $${claimPlans[plan].price}/mo`}
+              {busy === claim.id ? 'Opening PayPal…' : `Choose ${claimPlans[plan].name} · $${claimPlans[plan].price}/mo`}
             </button>
           ))) : <p className="w-full text-sm text-slate-600">Free is available. Paid upgrades will open when billing is enabled.</p>}
         </div>}
