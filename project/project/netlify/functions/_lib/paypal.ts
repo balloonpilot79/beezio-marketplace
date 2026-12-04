@@ -41,7 +41,7 @@ export async function getPayPalBaseUrl(): Promise<string> {
   return env === 'live' ? 'https://api-m.paypal.com' : 'https://api-m.sandbox.paypal.com';
 }
 
-function getPayPalCredentialsForEnv(env: PayPalEnv): { clientId: string; secret: string } {
+export function getPayPalCredentialsForEnv(env: PayPalEnv): { clientId: string; secret: string } {
   if (env === 'live') {
     const clientId = String(process.env.PAYPAL_LIVE_CLIENT_ID || process.env.PAYPAL_CLIENT_ID || '').trim();
     const secret = String(process.env.PAYPAL_LIVE_CLIENT_SECRET || process.env.PAYPAL_CLIENT_SECRET || '').trim();
