@@ -1,3 +1,4 @@
+import MonthlyFeaturedAdvertising from './MonthlyFeaturedAdvertising';
 import { activityPath } from '../../shared/publicBusinessActivity';
 import ActivityShareButton from './ActivityShareButton';
 import BusinessListStatus from './BusinessListStatus';
@@ -185,6 +186,7 @@ export default function BusinessPromotions() {
 
   return <main className="mx-auto max-w-3xl space-y-4 bg-white p-5 text-slate-900">
     <h1 className="text-2xl font-bold">Promote your business</h1>
+    {allowed && <MonthlyFeaturedAdvertising />}
     <p>Schedule a local deal or featured placement. Your directory listing and website remain free.</p>
     {paymentReturned && <section className="space-y-2 rounded border p-4">
       <h2 className="font-bold">Finish advertising checkout</h2>

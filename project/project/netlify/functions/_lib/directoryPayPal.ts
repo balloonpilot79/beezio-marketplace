@@ -23,7 +23,7 @@ export function isPayPalSubscription(value: unknown): value is string {
   return typeof value === 'string' && /^I-[A-Z0-9]+$/.test(value);
 }
 
-export async function directoryPayPalApi(config: Config) {
+export async function directoryPayPalApi(config: Pick<Config, 'credentials'>) {
   const base = 'https://api-m.paypal.com';
   const tokenResponse = await fetch(base + '/v1/oauth2/token', {
     method: 'POST',

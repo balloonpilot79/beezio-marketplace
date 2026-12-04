@@ -86,6 +86,7 @@ const DirectoryContent: React.FC = () => {
           className="mt-4 inline-flex rounded-lg bg-slate-900 px-4 py-3 font-semibold text-white">Browse bookable services</Link>}
 
         <nav aria-label="Business offers" className="mt-4 flex flex-wrap gap-4">
+          <Link to={withDirectoryLocation('/business/promotions', location)} className="bz-text-link">Advertise your business</Link>
           <Link to={withDirectoryLocation("/deals", location)} className="bz-text-link">Direct Deals</Link>
           <Link to={withDirectoryLocation("/real-estate", location)} className="bz-text-link">Real Estate</Link>
           <Link to={withDirectoryLocation("/vehicles", location)} className="bz-text-link">Vehicles</Link>
