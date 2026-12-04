@@ -346,12 +346,17 @@ def publish(market, artifacts, manifest, source, raw):
     storage.write("directory-public", manifest_path, encode(manifest), manifest=True)
 
 
-def build_snapshot(market_slug, output):
-    market, boundary = load_market(market_slug, request)
+def build_snapshot(market_slug, output, extracted=None):
     fetched_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    payload = fetch_overpass(boundary, market_slug)
+    if extracted is None:
+        market, boundary = load_market(market_slug, request)
+        payload = fetch_overpass(boundary, market_slug)
+    else:
+        market, boundary, payload = extracted
     records = normalize(payload, market, boundary, fetched_at)
     artifacts, manifest, source = make_artifacts(market, records, fetched_at)
+    if "source_extract" in payload:
+        manifest["source_extract"] = payload["source_extract"]
     public = output / "public" / "v1" / market_slug
     for path, data in artifacts.items():
         destination = public / path
@@ -366,11 +371,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--market", choices=("pilot", *PILOT))
     parser.add_argument("--registry", action="store_true", help="Generate the national incorporated-place eligibility file")
+    parser.add_argument("--extract-dir", type=Path, help="Read local Iowa or Florida OSM PBF files instead of Overpass")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--publish", action="store_true")
     args = parser.parse_args()
     if args.registry:
-        if args.market or args.publish:
+        if args.market or args.publish or args.extract_dir:
             parser.error("--registry is a local eligibility export")
         places = eligible_places(request(f"{ESTIMATES}/sub-est{VINTAGE}.csv"))
         if not places:
@@ -389,7 +395,18 @@ def main():
             parser.error("Missing Storage publishing settings: " + ", ".join(missing))
     # Validate every selected market before moving any live manifest.
     markets = FIRST_PULL if args.market == "pilot" else (args.market,)
-    snapshots = [build_snapshot(slug, args.output) for slug in markets]
+    if args.extract_dir:
+        if os.environ.get("NETLIFY") or os.environ.get("CONTEXT") in {"production", "deploy-preview", "branch-deploy"}:
+            parser.error("OSM extracts must run on an external ingestion runner")
+        from extract import extract_markets
+
+        entries = [load_market(slug, request) for slug in markets]
+        snapshots = [
+            build_snapshot(item[0]["slug"], args.output, item)
+            for item in extract_markets(entries, args.extract_dir, CATEGORIES)
+        ]
+    else:
+        snapshots = [build_snapshot(slug, args.output) for slug in markets]
     if args.publish:
         for snapshot in snapshots:
             publish(*snapshot)

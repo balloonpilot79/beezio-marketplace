@@ -14,6 +14,14 @@ on:
           - fort-lauderdale-fl
           - oskaloosa-ia
         required: true
+      source:
+        description: OpenStreetMap data source
+        type: choice
+        default: overpass
+        options:
+          - overpass
+          - geofabrik
+        required: true
       publish:
         description: Publish to Supabase Storage after snapshot validation
         type: boolean
@@ -30,7 +38,7 @@ jobs:
   snapshot:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 40
     env:
       MARKET: ${{ inputs.market }}
       DIRECTORY_OVERPASS_URL: ${{ secrets.DIRECTORY_OVERPASS_URL }}
@@ -43,17 +51,49 @@ jobs:
           cache-dependency-path: scripts/directory/requirements.txt
       - run: python -m pip install -r scripts/directory/requirements.txt
       - run: python -m unittest discover -s scripts/directory
+      - name: Download Geofabrik extracts
+        if: inputs.source == 'geofabrik'
+        run: |
+          python -m pip install 'osmium==4.2.0'
+          mkdir -p osm-extracts
+          case "$MARKET" in
+            pilot) states=(iowa florida) ;;
+            ottumwa-ia|oskaloosa-ia) states=(iowa) ;;
+            daytona-beach-fl|fort-lauderdale-fl) states=(florida) ;;
+            *) exit 1 ;;
+          esac
+          for state in "${states[@]}"; do
+            url="https://download.geofabrik.de/north-america/us/$state/$state-latest.osm.pbf"
+            for hop in 1 2 3; do
+              redirect=$(curl --fail --silent --show-error --head --connect-timeout 20 \
+                --output /dev/null --write-out '%{redirect_url}' "$url")
+              if [[ -z "$redirect" ]]; then break; fi
+              url="${redirect/#http:/https:}"
+              [[ "$url" == "https://download.geofabrik.de/north-america/us/$state/"* ]] || exit 1
+            done
+            curl --fail --silent --show-error --retry 2 --connect-timeout 20 --max-time 900 \
+              "$url" --output "osm-extracts/$state.osm.pbf"
+          done
       - name: Build pilot snapshot
         if: '!inputs.publish'
-        run: python scripts/directory/ingest.py --market "$MARKET" --output directory-output
+        env:
+          SOURCE: ${{ inputs.source }}
+        run: |
+          args=()
+          if [[ "$SOURCE" == geofabrik ]]; then args+=(--extract-dir osm-extracts); fi
+          python scripts/directory/ingest.py --market "$MARKET" --output directory-output "${args[@]}"
       - name: Build and publish pilot snapshot
         if: inputs.publish
         env:
+          SOURCE: ${{ inputs.source }}
           DIRECTORY_SUPABASE_URL: ${{ vars.DIRECTORY_SUPABASE_URL }}
           DIRECTORY_SUPABASE_ANON_KEY: ${{ secrets.DIRECTORY_SUPABASE_ANON_KEY }}
           DIRECTORY_PUBLISHER_EMAIL: ${{ secrets.DIRECTORY_PUBLISHER_EMAIL }}
           DIRECTORY_PUBLISHER_PASSWORD: ${{ secrets.DIRECTORY_PUBLISHER_PASSWORD }}
-        run: python scripts/directory/ingest.py --market "$MARKET" --output directory-output --publish
+        run: |
+          args=()
+          if [[ "$SOURCE" == geofabrik ]]; then args+=(--extract-dir osm-extracts); fi
+          python scripts/directory/ingest.py --market "$MARKET" --output directory-output --publish "${args[@]}"
       - uses: actions/upload-artifact@v4
         with:
           name: directory-${{ inputs.market }}
