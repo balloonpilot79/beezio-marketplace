@@ -1,3 +1,4 @@
+import StaticTownProducts from '../components/StaticTownProducts';
 import LocalBusinessUpdates, { useLocalBusinessUpdates } from '../components/LocalBusinessUpdates';
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -440,6 +441,7 @@ export default function HomePageBZO() {
             <TownMapBusinesses preview key={directoryMarket} market={directoryMarket} stores={stores} city={location?.city || ''} state={location?.state || ''} onMissing={setEmptyDirectoryMarket} />
           </div>
         )}
+        <StaticTownProducts area={location} />
         <BusinessStartOptions area={location} />
         <section id="shop" className="hm-shop">
           <div className="hm-section-heading">
