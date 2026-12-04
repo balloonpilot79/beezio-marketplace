@@ -31,6 +31,8 @@ export function prepareHomeProducts(rows: any[]): HomeProduct[] {
         isPublicTestProduct(row) ||
         seen.has(String(row.id)) ||
         !row.title ||
+        row.pickup_mode === 'pickup' || row.restaurant_special || row.service_details ||
+        (row.fulfillment && !['shipping', 'both', 'digital'].includes(row.fulfillment.kind)) ||
         row.catalog_preview ||
         row.is_active === false ||
         ["draft", "archived", "store_only"].includes(status)
