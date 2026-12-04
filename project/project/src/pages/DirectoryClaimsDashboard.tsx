@@ -30,7 +30,7 @@ export default function DirectoryClaimsDashboard() {
     setBusy(claim);
     setError('');
     try {
-      const result = await directoryClaimRequest<{ url: string }>('checkout', { body: { claim, plan } });
+      const result = await directoryClaimRequest<{ url: string }>('checkout', { body: { claim, plan, ref: new URLSearchParams(location.search).get('ref') || localStorage.getItem('bz_ref') } });
       if (new URL(result.url).origin !== 'https://www.paypal.com') throw new Error('PayPal checkout could not be opened.');
       window.location.assign(result.url);
     } catch (reason) {

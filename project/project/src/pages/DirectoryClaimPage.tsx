@@ -37,7 +37,7 @@ export default function DirectoryClaimPage() {
     setError('');
     try {
       await directoryClaimRequest('submit', {
-        body: { ...Object.fromEntries(params), plan, authorized: form.get('authorized') === 'on', details: form.get('details') },
+        body: { ...Object.fromEntries(params), ref: params.get('ref') || localStorage.getItem('bz_ref'), plan, authorized: form.get('authorized') === 'on', details: form.get('details') },
       });
       setStatus('Your claim was submitted. You can track it while Beezio verifies ownership.');
     } catch (reason) {
