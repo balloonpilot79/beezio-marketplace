@@ -8,7 +8,7 @@ import { matchesTownDirectory } from '../utils/townDirectory';
 
 const pageSize = 12;
 
-export default function TownMapBusinesses({ market, stores, city, state, category, query = '', categoryFilter = '', serviceFilter, announceEmpty = false, onMissing }: {
+export default function TownMapBusinesses({ market, stores, city, state, category, query = '', categoryFilter = '', serviceFilter, announceEmpty = false, preview = false, onMissing }: {
   market: DirectoryMarket;
   stores: readonly PublicStore[];
   city: string;
@@ -18,6 +18,7 @@ export default function TownMapBusinesses({ market, stores, city, state, categor
   categoryFilter?: string;
   serviceFilter?: string | null;
   announceEmpty?: boolean;
+  preview?: boolean;
   onMissing?: (market: DirectoryMarket) => void;
 }) {
   const [rows, setRows] = useState<{ key: string; businesses: MapBusiness[]; hasMore: boolean }>();
@@ -39,7 +40,7 @@ export default function TownMapBusinesses({ market, stores, city, state, categor
         const allPages = await readMapPages(base, market, controller.signal);
         if (!allPages && !controller.signal.aborted) onMissing?.(market);
         const pages = (allPages || []).filter(page => !category || category === page.category);
-        const requested = searching ? pages : pages.slice(0, pageCount);
+        const requested = preview ? pages.filter(page => page.page === 1).slice(0, 4) : searching ? pages : pages.slice(0, pageCount);
         const businesses: MapBusiness[] = [];
         // Bound concurrent static requests on mobile, including full-town searches.
         for (let index = 0; index < requested.length; index += 4) {
@@ -54,7 +55,7 @@ export default function TownMapBusinesses({ market, stores, city, state, categor
       })().catch(() => { if (!controller.signal.aborted) setFailedKey(key); });
     }, searching ? 250 : 0);
     return () => { window.clearTimeout(timer); controller.abort(); };
-  }, [attempt, category, key, market, onMissing, pageCount, searching]);
+  }, [attempt, category, key, market, onMissing, pageCount, searching, preview]);
 
   const identities = useMemo(() => identitiesInTown(stores, city, state), [stores, city, state]);
   const matching = useMemo(() => removeKnownBusinesses((rows?.key === key ? rows.businesses : []).filter(business => {
@@ -65,21 +66,25 @@ export default function TownMapBusinesses({ market, stores, city, state, categor
     return terms.split(/[\s,]+/).every(term => searchable.includes(term));
   }), identities), [rows, key, categoryTerm, serviceFilter, terms, city, state, identities]);
   const hasMore = rows?.key === key && rows.hasMore;
+  const shown = preview ? matching.filter((business, index, all) => all.findIndex(item => item.category === business.category) === index).slice(0, 4) : matching.slice(0, limit);
+  const heading = preview ? `Explore businesses in ${city}` : category ? `${directoryCategories[category]} in ${city}` : `Local business directory in ${city}`;
+  const directoryLink = (selected?: DirectoryCategory) => '/stores?' + new URLSearchParams({ city, state, scope: 'local', ...(selected ? { directoryCategory: selected } : {}) });
 
   if (!matching.length && !hasMore && failedKey !== key) {
     return announceEmpty && rows?.key === key
       ? <p className="mt-8 text-slate-600">No businesses match these filters in {city}.</p> : null;
   }
   return (
-    <section className="mt-6" aria-label={`More local businesses in ${city}`}>
-      <h3 className="text-lg font-semibold">More local businesses in {city}</h3>
+    <section className="mt-6" aria-label={heading}>
+      <h3 className="text-lg font-semibold">{heading}</h3>
+      {preview && <Link className="underline text-sm" to={directoryLink()}>Browse all local businesses</Link>}
       <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {matching.slice(0, limit).map(business => {
+        {shown.map(business => {
           const website = listingWebsite(business.website);
           const phone = listingPhone(business.phone);
-          return <li key={business.id} className="rounded-xl border border-slate-200 bg-white p-4">
+          return <li key={business.id} className="rounded-xl border border-slate-200 bg-white p-3">
             <h4 className="font-semibold">{business.name}</h4>
-            <p className="mt-1 text-sm text-slate-600">{directoryCategories[business.category]} · {city}, {state}</p>
+            <p className="mt-1 text-sm text-slate-600"><Link className="underline" to={directoryLink(business.category)}>{directoryCategories[business.category]}</Link> · {city}, {state}</p>
             {business.address?.line1 && <p className="mt-1 text-sm text-slate-600">{business.address.line1}</p>}
             <div className="mt-3 flex flex-wrap gap-4 text-sm">
               {website && <a className="underline" href={website}>Website</a>}
@@ -94,7 +99,7 @@ export default function TownMapBusinesses({ market, stores, city, state, categor
       </ul>
       {failedKey === key ? (
         <button type="button" className="bz-button bz-button-outline mt-3" onClick={() => setAttempt(value => value + 1)}>Retry local listings</button>
-      ) : (matching.length > limit || hasMore) && (
+      ) : !preview && (matching.length > limit || hasMore) && (
         <button type="button" className="bz-button bz-button-outline mt-3" onClick={() => {
           if (hasMore && matching.length < limit + pageSize) setPageCount(value => value + 1);
           setLimit(value => value + pageSize);
