@@ -1,4 +1,4 @@
-import { directoryCategories, directoryMarkets, isDirectoryCategory, isDirectoryMarket } from '../../../shared/directoryPilot';
+import { directoryCategories, isDirectoryCategory, isDirectoryMarket } from '../../../shared/directoryPilot';
 import { isMapListingId } from '../../../shared/directoryClaim';
 import { readBusinessDirectoryListing } from '../../../shared/businessDirectoryListing';
 import { requireEnv } from './env';
@@ -45,7 +45,11 @@ export async function resolveClaimListing(input: Record<string, unknown>) {
   const name = text(record?.name, 160);
   if (!name) throw new ClaimError(404, 'This listing has moved. Open it again from the current town directory.');
 
-  const { city, state } = directoryMarkets[market];
+  const city = text(manifest.market.name, 160);
+  const state = text(manifest.market.state, 2);
+  if (!city || !/^[A-Z]{2}$/.test(state) || !market.endsWith('-' + state.toLowerCase())) {
+    throw new ClaimError(404, 'This market is unavailable.');
+  }
   const address = text(record.address?.line1, 200);
   const phone = text(record.phone, 40).replace(/\D/g, '');
   const directory = readBusinessDirectoryListing({
