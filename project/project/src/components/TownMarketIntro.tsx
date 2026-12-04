@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { LOCAL_DIRECTORY_PAGE } from '../../shared/directoryPilot';
 import { ArrowRight, CalendarDays, CarFront, Coffee, Home, Leaf, MapPin, Package, Store, Tag, Wrench, Compass } from 'lucide-react';
 
 export const townCategories = {
@@ -37,8 +38,8 @@ function HeroPhoto({ url, alt }: { url: string; alt: string }) {
     fetchPriority="high" width="1400" height="933" onError={() => setFailed(true)} />;
 }
 
-export function TownMarketIntro({ place, deals, directory, directoryPilot, photo, featuredBusiness }: {
-  place: string; deals: string; directory: string; directoryPilot?: string; photo?: { url: string; alt: string }; featuredBusiness?: HeroBusiness;
+export function TownMarketIntro({ place, deals, directory, photo, featuredBusiness }: {
+  place: string; deals: string; directory: string; photo?: { url: string; alt: string }; featuredBusiness?: HeroBusiness;
 }) {
   const photoUrl = photo?.url || defaultPhoto;
   return <section className="tm-hero" aria-labelledby="town-market-title">
@@ -48,8 +49,9 @@ export function TownMarketIntro({ place, deals, directory, directoryPilot, photo
       <p>Find local businesses, shop today’s deals, and see what’s happening around town.</p>
       <div className="flex flex-wrap gap-2">
         <Link className="bz-button bz-button-gold" to={deals}>Explore today’s deals <ArrowRight size={17} aria-hidden="true" /></Link>
-        <Link className="bz-button bz-button-outline" to={directory}>Browse businesses</Link>
-        {directoryPilot && <a className="bz-button bz-button-outline" href={directoryPilot}>Explore local listings</a>}
+        <Link className="bz-button bz-button-outline" to={directory} reloadDocument={directory.startsWith(LOCAL_DIRECTORY_PAGE)}>
+          Browse businesses
+        </Link>
       </div>
     </div>
     {featuredBusiness
@@ -80,7 +82,7 @@ export function TownCategoryNav({ pathFor, live = false }: {
   return <nav className={live ? "tm-categories tm-live-categories" : "tm-categories"} id="town-categories" aria-label="Browse town">
     {Object.entries(categories).map(([category, { label, icon: Icon }]) => {
       const path = live ? pathFor(category as TownCategory) : pathFor(category as keyof typeof townCategories);
-      return <Link key={category} to={path}><Icon size={21} aria-hidden="true" />{label}</Link>;
+      return <Link key={category} to={path} reloadDocument={path.startsWith(LOCAL_DIRECTORY_PAGE)}><Icon size={21} aria-hidden="true" />{label}</Link>;
     })}
   </nav>;
 }

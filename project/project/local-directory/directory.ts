@@ -1,39 +1,21 @@
-const categories = {
-  restaurants: 'Restaurants',
-  retail: 'Retail stores',
-  services: 'Local services',
-  automotive: 'Automotive',
-  vehicles: 'Vehicle dealerships',
-  'real-estate': 'Real estate',
-  'things-to-do': 'Things to do',
-} as const;
+import {
+  directoryCategories, directoryMarkets, directorySnapshotRoot, isDirectoryManifest, isDirectoryMarket,
+  type DirectoryCategory,
+} from '../shared/directoryPilot';
 
-const markets = {
-  'ottumwa-ia': { city: 'Ottumwa', state: 'IA' },
-  'daytona-beach-fl': { city: 'Daytona Beach', state: 'FL' },
-  'fort-lauderdale-fl': { city: 'Fort Lauderdale', state: 'FL' },
-  'oskaloosa-ia': { city: 'Oskaloosa', state: 'IA' },
-} as const;
-type Category = keyof typeof categories;
 type Business = {
   name: string;
   address?: { line1?: string | null; postal_code?: string | null };
   website?: string | null;
   phone?: string | null;
 };
-type Manifest = {
-  schema_version: number;
-  market: { slug: string };
-  version: string;
-  categories: Partial<Record<Category, { count: number; pages: string[] }>>;
-};
-
 const status = document.querySelector<HTMLParagraphElement>('#directory-status')!;
 const list = document.querySelector<HTMLUListElement>('#businesses')!;
 const select = document.querySelector<HTMLSelectElement>('#category')!;
 const more = document.querySelector<HTMLButtonElement>('#more')!;
-const root = import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/, '');
-const market = new URLSearchParams(location.search).get('market') || '';
+const root = import.meta.env.VITE_SUPABASE_URL;
+const params = new URLSearchParams(location.search);
+const market = params.get('market') || '';
 let loadId = 0;
 
 async function fetchJson<T>(url: string): Promise<T> {
@@ -81,36 +63,51 @@ function businessCard(business: Business, place: string) {
 }
 
 async function start() {
-  if (!Object.prototype.hasOwnProperty.call(markets, market)) {
+  if (!isDirectoryMarket(market)) {
     status.textContent = 'This city is outside the pilot. Browse Beezio businesses to choose another location.';
     return;
   }
-  const { city, state } = markets[market as keyof typeof markets];
+  const { city, state } = directoryMarkets[market];
   const place = `${city}, ${state}`;
   document.querySelector('#market-heading')!.textContent = 'Local businesses in ' + place;
   document.title = `${place} Local Business Directory | Beezio`;
-  document.querySelector<HTMLAnchorElement>('#town-link')!.href = '/stores?' + new URLSearchParams({ city, state, scope: 'local' });
+  const homeLink = document.querySelector<HTMLAnchorElement>('#home-link')!;
+  homeLink.href = '/?' + new URLSearchParams({ city, state });
+  homeLink.textContent = 'Back to ' + city;
   if (!root) {
     status.textContent = 'The local business listings are unavailable right now.';
     return;
   }
-  const marketUrl = `${root}/storage/v1/object/public/directory-public/v1/${market}/`;
-  const manifest = await fetchJson<Manifest>(marketUrl + 'manifest.json');
-  if (manifest.schema_version !== 1 || manifest.market.slug !== market || !/^[a-f0-9]{24}$/.test(manifest.version)) {
+  const marketUrl = directorySnapshotRoot(root, market);
+  const manifest = await fetchJson<unknown>(marketUrl + 'manifest.json');
+  if (!isDirectoryManifest(manifest, market)) {
     throw new Error('Unexpected directory snapshot');
   }
-  for (const [key, label] of Object.entries(categories)) {
-    if (manifest.categories[key as Category]?.count) select.add(new Option(label, key));
+  for (const [key, label] of Object.entries(directoryCategories)) {
+    if (manifest.categories[key as DirectoryCategory]?.count) select.add(new Option(label, key));
   }
   if (!select.options.length) {
     status.textContent = 'There are no businesses listed in this directory yet.';
     return;
   }
 
+  const requestedCategory = params.get('category');
+  if (requestedCategory && Array.from(select.options).some(option => option.value === requestedCategory)) {
+    select.value = requestedCategory;
+  }
+  const townLink = document.querySelector<HTMLAnchorElement>('#town-link')!;
+  function updateNativeDirectoryLink() {
+    const filters = new URLSearchParams({ city, state, scope: 'local' });
+    if (select.value === 'restaurants') filters.set('q', 'restaurant');
+    if (select.value === 'services' || select.value === 'automotive') filters.set('group', select.value);
+    townLink.href = '/stores?' + filters;
+  }
+  updateNativeDirectoryLink();
+
   let nextPage = 0;
   async function loadPage() {
     const id = ++loadId;
-    const category = select.value as Category;
+    const category = select.value as DirectoryCategory;
     const pack = manifest.categories[category];
     const path = pack?.pages[nextPage];
     if (!pack || path !== `${manifest.version}/${category}/${nextPage + 1}.json`) {
@@ -139,6 +136,7 @@ async function start() {
 
   document.querySelector<HTMLElement>('#category-controls')!.hidden = false;
   select.addEventListener('change', () => {
+    updateNativeDirectoryLink();
     list.replaceChildren();
     more.hidden = true;
     nextPage = 0;

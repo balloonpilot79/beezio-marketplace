@@ -15,3 +15,5 @@ li { background: #fff; border: 1px solid #ebd9b7; border-radius: .65rem; padding
 li h2 { margin: 0; font-size: 1.05rem; }
 li p { margin: .35rem 0; }
 li div { display: flex; flex-wrap: wrap; gap: .7rem; }
+
+.directory-links { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; }
