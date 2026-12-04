@@ -323,7 +323,7 @@ export default function HomePageBZO() {
         />
         <TownMarketIntro place={areaName || 'Beezio Marketplace and Directory'}
           deals={townCategoryPaths.deals} directory={directoryPath}
-          directoryPilot={directoryPilotEnabled ? `/local-directory/?market=${encodeURIComponent(directoryMarket)}` : undefined}
+          directoryPilot={directoryPilotEnabled ? `/local-directory/index.html?market=${encodeURIComponent(directoryMarket)}` : undefined}
           photo={townMedia?.photo_url ? { url: townMedia.photo_url, alt: townMedia.photo_alt } : undefined}
           featuredBusiness={heroBusiness?.storePath ? {
             name: heroBusiness.name, category: heroBusiness.directory?.category || '',
