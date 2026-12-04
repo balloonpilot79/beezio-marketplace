@@ -1,6 +1,12 @@
 name: Beezio directory pilot
 
 on:
+  schedule:
+    - cron: '13 */2 * * *'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/beezio-directory-pilot.yml'
   workflow_dispatch:
     inputs:
       market:
@@ -8,6 +14,7 @@ on:
         type: choice
         default: pilot
         options:
+          - rollout
           - pilot
           - ottumwa-ia
           - daytona-beach-fl
@@ -37,7 +44,7 @@ concurrency:
 
 jobs:
   snapshot:
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && inputs.market != 'rollout' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -120,3 +127,29 @@ jobs:
           path: directory-output/public/
           retention-days: 7
           if-no-files-found: error
+
+  rollout:
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_dispatch' || inputs.market == 'rollout')
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: scripts/directory/requirements.txt
+      - run: python -m pip install -r scripts/directory/requirements.txt
+      - run: python -m unittest discover -s scripts/directory
+      - name: Refresh the next municipality batch
+        env:
+          DIRECTORY_OVERPASS_URL: ${{ secrets.DIRECTORY_OVERPASS_URL }}
+          DIRECTORY_SUPABASE_URL: ${{ vars.DIRECTORY_SUPABASE_URL }}
+          DIRECTORY_SUPABASE_ANON_KEY: ${{ secrets.DIRECTORY_SUPABASE_ANON_KEY }}
+          DIRECTORY_PUBLISHER_EMAIL: ${{ secrets.DIRECTORY_PUBLISHER_EMAIL }}
+          DIRECTORY_PUBLISHER_PASSWORD: ${{ secrets.DIRECTORY_PUBLISHER_PASSWORD }}
+          PUBLISH: ${{ github.event_name != 'workflow_dispatch' || inputs.publish }}
+        run: |
+          args=()
+          if [[ "$PUBLISH" == true ]]; then args+=(--publish); fi
+          python scripts/directory/rollout.py --size 3 "${args[@]}"
