@@ -1,10 +1,10 @@
-import { directoryMarkets, isDirectoryCategory, isDirectoryMarket } from '../shared/directoryPilot';
+import { directoryMarkets, isDirectoryCategory } from '../shared/directoryPilot';
 
 const params = new URLSearchParams(location.search);
 const market = params.get('market') || '';
 const category = params.get('category') || '';
-if (isDirectoryMarket(market)) {
-  const { city, state } = directoryMarkets[market];
+if (Object.prototype.hasOwnProperty.call(directoryMarkets, market)) {
+  const { city, state } = directoryMarkets[market as keyof typeof directoryMarkets];
   const query = new URLSearchParams({ city, state, scope: 'local' });
   if (category === 'services' || category === 'automotive') query.set('group', category);
   else if (category === 'restaurants') query.set('q', 'restaurant');

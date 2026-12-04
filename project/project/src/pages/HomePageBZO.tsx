@@ -84,6 +84,7 @@ export default function HomePageBZO() {
   const savedArea = useShoppingArea(params, user ? profile : null);
   const [approximateArea, setApproximateArea] = useState<DirectoryLocation | null>(null);
   const location = savedArea || approximateArea;
+  const [emptyDirectoryMarket, setEmptyDirectoryMarket] = useState<string>();
   const directoryMarket = publishedDirectoryMarket(location, import.meta.env.VITE_DIRECTORY_PILOT_MARKETS);
   const [showAreaEditor, setEditLocation] = useState(params.get("changeLocation") === "1");
   const [locationError, setLocationError] = useState('');
@@ -347,7 +348,7 @@ export default function HomePageBZO() {
           </div>
           <RecreationPlaces places={recreation.slice(0, 3)} />
         </section>}
-        {location?.city && !directoryMarket && !hasLocalContent && !localLoading && (
+        {location?.city && (!directoryMarket || emptyDirectoryMarket === directoryMarket) && !hasLocalContent && !localLoading && (
           <section className="hm-shop hm-empty-town" aria-label="Local listings">
             <p>{localFailed ? `Some listings in ${areaName} couldn’t load.` : `No local listings in ${areaName} yet.`}</p>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -436,7 +437,7 @@ export default function HomePageBZO() {
         <HomeClassifiedRail kind="vehicle" title="Featured Vehicles" location={location} listings={featuredVehicles} />
         {directoryMarket && !storesLoading && !storesError && (
           <div className="hm-shop">
-            <TownMapBusinesses key={directoryMarket} market={directoryMarket} stores={stores} />
+            <TownMapBusinesses key={directoryMarket} market={directoryMarket} stores={stores} city={location?.city || ''} state={location?.state || ''} onMissing={setEmptyDirectoryMarket} />
           </div>
         )}
         <BusinessStartOptions area={location} />

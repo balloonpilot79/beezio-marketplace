@@ -1,8 +1,8 @@
 import type { Handler } from '@netlify/functions';
 import { claimPlans, isClaimPlan } from '../../shared/directoryClaim';
 import { assertEmailVerified, getAuthedUser } from './_lib/auth';
-import { ClaimError, claimSelect, isUuid, resolveClaimListing, text } from './_lib/directoryClaims';
-import { directoryCheckout, stripeDirectoryConfig, stripeDirectoryRequest } from './_lib/directoryStripe';
+import { ClaimError, claimSelect, isUuid, resolveClaimListing } from './_lib/directoryClaims';
+import { approvalUrl, createDirectorySubscription, directoryPayPalApi, directoryPayPalConfig, isPayPalSubscription } from './_lib/directoryPayPal';
 import { reply } from './_lib/following';
 import { createSupabaseAdmin } from './_lib/supabase';
 
@@ -19,11 +19,11 @@ function safeError(error: unknown) {
 export const handler: Handler = async event => {
   const action = event.queryStringParameters?.action || 'mine';
   const method = event.httpMethod;
-  const stripe = stripeDirectoryConfig();
+  const paypal = directoryPayPalConfig();
   try {
     if (method === 'GET' && action === 'listing') {
       const listing = await resolveClaimListing(event.queryStringParameters || {});
-      return reply(200, { listing: listing.snapshot, billingAvailable: Boolean(stripe) });
+      return reply(200, { listing: listing.snapshot, billingAvailable: Boolean(paypal) });
     }
     const header = event.headers.authorization || event.headers.Authorization || '';
     if (!header.startsWith('Bearer ')) throw new ClaimError(401, 'Sign in to manage claims.');
@@ -37,10 +37,10 @@ export const handler: Handler = async event => {
       const { data: profileId, error: profileError } = await db.rpc('following_profile', { owner: user.id });
       if (profileError) throw profileError;
       const membership = profileId
-        ? await db.from('directory_memberships').select('plan,stripe_status').eq('owner_profile_id', profileId).maybeSingle()
+        ? await db.from('directory_memberships').select('plan,paypal_status').eq('owner_profile_id', profileId).maybeSingle()
         : null;
       if (membership?.error) throw membership.error;
-      return reply(200, { claims: claims.data, membership: membership?.data || { plan: 'free' }, billingAvailable: Boolean(stripe) });
+      return reply(200, { claims: claims.data, membership: membership?.data || { plan: 'free' }, billingAvailable: Boolean(paypal) });
     }
 
     if (action === 'review') {
@@ -94,7 +94,7 @@ export const handler: Handler = async event => {
       return reply(200, { status: data });
     }
     if (action === 'checkout') {
-      if (!stripe) throw new ClaimError(503, 'Paid upgrades are not enabled yet. Your free business listing is available.');
+      if (!paypal) throw new ClaimError(503, 'Paid upgrades are not enabled yet. Your free business listing is available.');
       const plan = body.plan;
       if (!isClaimPlan(plan) || plan === 'free') throw new ClaimError(400, 'Choose Growth or Dominance.');
       const { data: result, error } = await db.from('directory_business_claims')
@@ -105,19 +105,25 @@ export const handler: Handler = async event => {
       if (!isUuid(owner)) throw new ClaimError(409, 'Your business claim must be approved before you upgrade.');
       const { data: reservation, error: reservationError } = await db.rpc('reserve_directory_checkout', { owner, selected_plan: plan });
       if (reservationError) throw reservationError;
-      let session;
-      if (reservation.stripe_subscription_id) {
-        if (!reservation.stripe_customer_id) throw new ClaimError(409, 'Your billing account is still being confirmed.');
-        session = await stripeDirectoryRequest(stripe, 'billing_portal/sessions', {
-          customer: reservation.stripe_customer_id, return_url: 'https://beezio.co/business/claims',
-        });
-      } else {
-        session = await directoryCheckout(stripe, reservation, body.claim, plan, user.email!);
+      const request = await directoryPayPalApi(paypal);
+      const existing = reservation.paypal_subscription_id;
+      if (!existing && Date.now() - Date.parse(reservation.checkout_expires_at) > 0) {
+        throw new ClaimError(409, 'Your last PayPal checkout needs review. Contact Beezio support before trying again.');
       }
-      const url = text(session?.url, 2048);
-      if (!/^https:\/\/(?:checkout|billing)\.stripe\.com\//.test(url)) {
-        throw new ClaimError(409, 'Your last Stripe checkout is being confirmed. Refresh this page shortly.');
+      const subscription = isPayPalSubscription(existing)
+        ? await request('billing/subscriptions/' + existing)
+        : await createDirectorySubscription(request, paypal, reservation, body.claim);
+      if (!isPayPalSubscription(subscription.id) || (existing && subscription.id !== existing)) {
+        throw new ClaimError(502, 'PayPal did not return a subscription. Try again shortly.');
       }
+      const { data: saved, error: saveError } = await db.from('directory_memberships')
+        .update({ paypal_subscription_id: subscription.id }).eq('owner_profile_id', owner)
+        .eq('checkout_id', reservation.checkout_id)
+        .or(`paypal_subscription_id.is.null,paypal_subscription_id.eq.${subscription.id}`)
+        .select('owner_profile_id').maybeSingle();
+      if (saveError) throw saveError;
+      if (!saved) throw new ClaimError(409, 'Refresh your claim status before trying again.');
+      const url = approvalUrl(subscription);
       return reply(200, { url, plan: claimPlans[plan].name });
     }
     return reply(404, { error: 'Unknown action.' });

@@ -24,6 +24,10 @@ describe('integrated town directory', () => {
     ], [])).toEqual([first, otherLocation]);
   });
 
+  it('finds newly published markets when rollout is enabled', () => {
+    expect(publishedDirectoryMarket({ city: 'Coeur d’Alene', state: 'ID' }, 'ottumwa-ia,*')).toBe('coeur-dalene-id');
+  });
+
   it('enables imports only for configured, known cities', () => {
     const enabled = 'ottumwa-ia,daytona-beach-fl,fort-lauderdale-fl';
     expect(publishedDirectoryMarket({ city: 'Fort Lauderdale', state: 'FL' }, enabled)).toBe('fort-lauderdale-fl');

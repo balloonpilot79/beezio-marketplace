@@ -4,7 +4,7 @@ export const directoryMarkets = {
   'fort-lauderdale-fl': { city: 'Fort Lauderdale', state: 'FL' },
   'oskaloosa-ia': { city: 'Oskaloosa', state: 'IA' },
 } as const;
-export type DirectoryMarket = keyof typeof directoryMarkets;
+export type DirectoryMarket = string;
 
 export const directoryCategories = {
   restaurants: 'Restaurants',
@@ -18,7 +18,7 @@ export const directoryCategories = {
 export type DirectoryCategory = keyof typeof directoryCategories;
 
 export function isDirectoryMarket(value: string): value is DirectoryMarket {
-  return Object.prototype.hasOwnProperty.call(directoryMarkets, value);
+  return value.length <= 100 && /^[a-z0-9]+(?:-[a-z0-9]+)*-[a-z]{2}$/.test(value);
 }
 
 export function isDirectoryCategory(value: string): value is DirectoryCategory {
@@ -27,6 +27,8 @@ export function isDirectoryCategory(value: string): value is DirectoryCategory {
 
 export function publishedDirectoryMarket(location: { city: string; state: string } | null, enabled: string | undefined) {
   if (!location?.city || !location.state || !enabled) return;
-  const slug = location.city.trim().toLowerCase().replace(/\s+/g, '-') + '-' + location.state.toLowerCase();
-  return isDirectoryMarket(slug) && enabled.split(',').some(market => market.trim() === slug) ? slug : undefined;
+  const city = location.city.toLowerCase().normalize('NFKD').replace(/\p{M}|['’]/gu, '')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const slug = city + '-' + location.state.trim().toLowerCase();
+  return isDirectoryMarket(slug) && enabled.split(',').some(market => ['*', slug].includes(market.trim())) ? slug : undefined;
 }

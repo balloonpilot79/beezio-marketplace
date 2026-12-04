@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useEffect, useMemo, useState } from 'react';
-import { directoryCategories, directoryMarkets, type DirectoryCategory, type DirectoryMarket } from '../../shared/directoryPilot';
+import { directoryCategories, type DirectoryCategory, type DirectoryMarket } from '../../shared/directoryPilot';
 import type { PublicStore } from '../hooks/usePublicStores';
 import { listingPhone, listingWebsite, identitiesInTown, readMapBusinesses, readMapPages,
   removeKnownBusinesses, type MapBusiness } from '../utils/openStreetMapDirectory';
@@ -8,16 +8,18 @@ import { matchesTownDirectory } from '../utils/townDirectory';
 
 const pageSize = 12;
 
-export default function TownMapBusinesses({ market, stores, category, query = '', categoryFilter = '', serviceFilter, announceEmpty = false }: {
+export default function TownMapBusinesses({ market, stores, city, state, category, query = '', categoryFilter = '', serviceFilter, announceEmpty = false, onMissing }: {
   market: DirectoryMarket;
   stores: readonly PublicStore[];
+  city: string;
+  state: string;
   category?: DirectoryCategory;
   query?: string;
   categoryFilter?: string;
   serviceFilter?: string | null;
   announceEmpty?: boolean;
+  onMissing?: (market: DirectoryMarket) => void;
 }) {
-  const { city, state } = directoryMarkets[market];
   const [rows, setRows] = useState<{ key: string; businesses: MapBusiness[]; hasMore: boolean }>();
   const [limit, setLimit] = useState(pageSize);
   const [pageCount, setPageCount] = useState(1);
@@ -34,8 +36,9 @@ export default function TownMapBusinesses({ market, stores, category, query = ''
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       void (async () => {
-        const pages = (await readMapPages(base, market, controller.signal))
-          .filter(page => !category || category === page.category);
+        const allPages = await readMapPages(base, market, controller.signal);
+        if (!allPages && !controller.signal.aborted) onMissing?.(market);
+        const pages = (allPages || []).filter(page => !category || category === page.category);
         const requested = searching ? pages : pages.slice(0, pageCount);
         const businesses: MapBusiness[] = [];
         // Bound concurrent static requests on mobile, including full-town searches.
@@ -51,7 +54,7 @@ export default function TownMapBusinesses({ market, stores, category, query = ''
       })().catch(() => { if (!controller.signal.aborted) setFailedKey(key); });
     }, searching ? 250 : 0);
     return () => { window.clearTimeout(timer); controller.abort(); };
-  }, [attempt, category, key, market, pageCount, searching]);
+  }, [attempt, category, key, market, onMissing, pageCount, searching]);
 
   const identities = useMemo(() => identitiesInTown(stores, city, state), [stores, city, state]);
   const matching = useMemo(() => removeKnownBusinesses((rows?.key === key ? rows.businesses : []).filter(business => {
