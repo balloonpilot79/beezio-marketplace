@@ -1,9 +1,10 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { demoTownMedia } from './build-plugins/demoTownMedia';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), demoTownMedia()],
   build: {
     manifest: true,
     rollupOptions: {

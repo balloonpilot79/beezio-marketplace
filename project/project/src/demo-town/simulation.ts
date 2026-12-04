@@ -19,6 +19,7 @@ export type Activity = {
 };
 export type Notice = { id: string; title: string; listingId: string; read: boolean };
 export type DemoState = {
+  catalogRevision?: number;
   listings: Listing[];
   featured: string[];
   cart: Record<string, number>;
@@ -31,6 +32,7 @@ export type DemoState = {
 };
 export const demoStorageKey = 'beezio:maple-junction-demo:v1';
 export const initialState: DemoState = {
+  catalogRevision: 2,
   listings: initialCatalog,
   featured: featuredIds,
   cart: {},
@@ -51,7 +53,27 @@ export const initialState: DemoState = {
 export function readDemo(): DemoState {
   try {
     const value = JSON.parse(localStorage.getItem(demoStorageKey) || 'null') as DemoState | null;
-    if (value && Array.isArray(value.listings) && Array.isArray(value.activity) && Array.isArray(value.notices)) return { ...initialState, ...value };
+    if (value && Array.isArray(value.listings) && Array.isArray(value.activity) && Array.isArray(value.notices)) {
+      const saved = { ...initialState, ...value };
+      if (value.catalogRevision === initialState.catalogRevision) return saved;
+      const byId = new Map(value.listings.map(item => [item.id, item]));
+      const refreshed = initialCatalog.map(seed => {
+        const prior = byId.get(seed.id);
+        if (!prior) return seed;
+        byId.delete(seed.id);
+        const defaultDescription = /^(Explore (this sample listing|a fictional independent shop)|Stop by for local favorites|Sample vehicle with a fictional|Fictional residential listing|Pick a date and send a sample|Pick up two lunch plates\. Test checkout|Browse the fictional market)/;
+        const defaultMenuTitle = /^(House lunch plate|Seasonal bakery box|Weekend brunch special)$/;
+        return {
+          ...prior,
+          title: prior.kind === 'menu' && defaultMenuTitle.test(prior.title) ? seed.title : prior.title,
+          description: defaultDescription.test(prior.description) ? seed.description : prior.description,
+          descriptionLine: prior.descriptionLine.startsWith('Sample ') ? seed.descriptionLine : prior.descriptionLine,
+          image: prior.image || seed.image,
+          photos: prior.photos?.length ? prior.photos : seed.photos,
+        };
+      });
+      return { ...saved, catalogRevision: initialState.catalogRevision, listings: [...byId.values(), ...refreshed] };
+    }
   } catch { /* Demo can run in memory if storage is unavailable. */ }
   return initialState;
 }

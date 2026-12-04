@@ -19,6 +19,9 @@ export function demoHref(path: string) {
     '/real-estate': browse('homes'),
     '/vehicles': browse('vehicles'),
     '/events': browse('events'),
+    '/things-to-do': browse('recreation'),
+    '/services': browse('services'),
+    '/restaurant-specials': browse('deals') + '&type=special',
     '/cart': home + '?cart=1',
     '/signup': dashboard('business') + '&start=1',
     '/sellers': dashboard('business') + '&start=1',
@@ -34,6 +37,8 @@ export function demoHref(path: string) {
     '/account': dashboard('shopper'),
     '/profile': dashboard('shopper') + '&tab=alerts',
   };
+  if (url.pathname === '/stores' && url.searchParams.get('group') === 'services') return browse('services');
+  if (url.pathname === '/stores' && url.searchParams.get('group') === 'automotive') return browse('automotive');
   if (url.pathname === '/marketplace' && url.searchParams.get('category') === 'digital-products') {
     return browse('products') + '&type=digital';
   }

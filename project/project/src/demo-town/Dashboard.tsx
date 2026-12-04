@@ -118,6 +118,7 @@ function ListingEditor({ business, item, close, setState, announce, initialKind 
         description: String(fields.get('description')).trim(),
       }),
       visible: item?.visible ?? true,
+      image: item?.image,
       photos: displayOnly && photos.length ? photos : undefined,
     };
     setState(previous => item
