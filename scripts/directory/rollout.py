@@ -12,6 +12,7 @@ from ingest import DirectoryStorage, STORAGE_SETTINGS, build_snapshot, encode, p
 from markets import ESTIMATES, FIRST_PULL, PILOT, VINTAGE, eligible_places, load_place
 
 CHECKPOINT = "rollout/v1/checkpoint.json"
+CHECKPOINT_SCHEMA = 2
 RETRY_AFTER_SECONDS = 7 * 24 * 3600
 REFRESH_AFTER_SECONDS = 180 * 24 * 3600
 
@@ -41,16 +42,16 @@ def select_batch(places, checkpoint, size, now):
 def read_checkpoint(storage):
     if storage:
         try:
-            data = json.loads(storage.read("directory-source", CHECKPOINT))
+            data = json.loads(storage.read("directory-source", CHECKPOINT, fresh=True))
         except HTTPError as error:
             if not storage_missing(error):
                 raise
         else:
-            if data.get("schema") != 1 or not isinstance(data.get("markets"), dict) or type(data.get("runs")) is not int:
+            if data.get("schema") not in {1, CHECKPOINT_SCHEMA} or not isinstance(data.get("markets"), dict) or type(data.get("runs")) is not int:
                 raise ValueError("Invalid directory rollout checkpoint")
-            if data.get("vintage") == VINTAGE:
+            if data["schema"] == CHECKPOINT_SCHEMA and data.get("vintage") == VINTAGE:
                 return data
-    data = {"schema": 1, "vintage": VINTAGE, "runs": 0, "markets": {}}
+    data = {"schema": CHECKPOINT_SCHEMA, "vintage": VINTAGE, "runs": 0, "markets": {}}
     if storage:
         for slug in FIRST_PULL:
             geoid, _ = PILOT[slug]
