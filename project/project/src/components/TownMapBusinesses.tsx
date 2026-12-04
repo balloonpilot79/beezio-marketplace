@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useEffect, useMemo, useState } from 'react';
 import { directoryCategories, directoryMarkets, type DirectoryCategory, type DirectoryMarket } from '../../shared/directoryPilot';
 import type { PublicStore } from '../hooks/usePublicStores';
@@ -77,10 +78,14 @@ export default function TownMapBusinesses({ market, stores, category, query = ''
             <h4 className="font-semibold">{business.name}</h4>
             <p className="mt-1 text-sm text-slate-600">{directoryCategories[business.category]} · {city}, {state}</p>
             {business.address?.line1 && <p className="mt-1 text-sm text-slate-600">{business.address.line1}</p>}
-            {(website || phone) && <div className="mt-3 flex flex-wrap gap-4 text-sm">
+            <div className="mt-3 flex flex-wrap gap-4 text-sm">
               {website && <a className="underline" href={website}>Website</a>}
               {phone && <a className="underline" href={`tel:${phone}`}>Call</a>}
-            </div>}
+              <Link className="font-semibold underline" aria-label={`Claim this business: ${business.name}`}
+                to={'/business/claim?' + new URLSearchParams({
+                  market, listing: business.id, category: business.category, page: String(business.page),
+                })}>Claim This Business</Link>
+            </div>
           </li>;
         })}
       </ul>

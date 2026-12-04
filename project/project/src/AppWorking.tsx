@@ -101,6 +101,9 @@ const BusinessLaunchAdminPage = lazy(() => import('./pages/BusinessLaunchAdminPa
 const TownHomepageAdminPage = lazy(() => import('./pages/TownHomepageAdminPage'));
 const FollowingDashboardPage = lazy(() => import('./pages/FollowingDashboardPage'));
 const BusinessCommunityPage = lazy(() => import('./pages/BusinessCommunityPage'));
+const DirectoryClaimPage = lazy(() => import('./pages/DirectoryClaimPage'));
+const DirectoryClaimsDashboard = lazy(() => import('./pages/DirectoryClaimsDashboard'));
+const AdminDirectoryClaims = lazy(() => import('./pages/AdminDirectoryClaims'));
 const BusinessAnnouncementPage = lazy(() => import('./pages/BusinessAnnouncementPage'));
 const FollowedBusinessesPage = lazy(() => import('./pages/FollowedBusinessesPage'));
 const LocalNewsletterPage = lazy(() => import('./pages/LocalNewsletterPage'));
@@ -815,6 +818,9 @@ const AppWorking: React.FC = () => {
                     <Route path="/deals" element={<DirectDealsPage />} />
                     <Route path="/deals/:id" element={<BusinessActivityPage kind="deals" />} />
                     <Route path="/following" element={<FollowedBusinessesPage />} />
+                    <Route path="/business/claim" element={<DirectoryClaimPage />} />
+                    <Route path="/business/claims" element={<DirectoryClaimsDashboard />} />
+                    <Route path="/admin/directory-claims" element={<AdminRoute><AdminDirectoryClaims /></AdminRoute>} />
                     <Route path="/business/community" element={<BusinessRoute><BusinessCommunityPage /></BusinessRoute>} />
                     <Route path="/business/audience" element={<BusinessRoute><FollowingDashboardPage /></BusinessRoute>} />
                     <Route path="/admin/audience" element={<AdminRoute><FollowingDashboardPage admin /></AdminRoute>} />

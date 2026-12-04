@@ -41,3 +41,18 @@ returning id, raw_app_meta_data ->> 'directory_publisher' as directory_publisher
 - Re-run with the same source and **Publish** checked after verifying the public artifact. Check the three public manifests and URLs under `/local-directory/index.html?market=MARKET_SLUG`. Set Netlify's build-time `VITE_DIRECTORY_PILOT_MARKETS` to `ottumwa-ia,daytona-beach-fl,fort-lauderdale-fl` when the feeds are ready. Changing that variable requires one deploy. Later snapshot refreshes use Storage.
 - From an external dev workspace, install `scripts/directory/requirements.txt`, run `python -m unittest discover -s scripts/directory`, and run `python scripts/directory/ingest.py --market pilot --output directory-output` to test without publishing. The optional `--registry` export covers Census incorporated-place summaries at 10,000 people or above. Review minor civil divisions and consolidated-city footprints separately before expanding the registry.
 - Empty or incomplete pulls never replace existing manifests. A listing count decline over 30% requires review. The directory carries OpenStreetMap attribution and stays out of search indexes during this pilot. Keep refreshes manual until usage, retention and source capacity are verified.
+
+## Business claims
+
+Claim buttons appear on imported listings in the existing town views. Merchant requests use a confirmed Beezio email and attach only the chosen listing from the current public snapshot. The owner can track the request in **My business claims**. An active Beezio admin verifies ownership in **Admin → Directory claims** and records how it was verified. Approval links the listing to the claimant’s store and enables merchant access. Existing storefront data is preserved.
+
+Free claims require no billing configuration. To enable Growth and Dominance on the Stripe account used for directory subscriptions, configure these server-side Netlify variables.
+
+| Name | Value |
+| --- | --- |
+| `STRIPE_DIRECTORY_SECRET_KEY` | Stripe API secret for the directory billing account |
+| `STRIPE_DIRECTORY_GROWTH_PRICE_ID` | Active $29 USD monthly recurring price |
+| `STRIPE_DIRECTORY_DOMINANCE_PRICE_ID` | Active $99 USD monthly recurring price |
+| `STRIPE_DIRECTORY_WEBHOOK_SECRET` | Signing secret for the directory Stripe endpoint |
+
+Register the Stripe endpoint at `https://beezio.co/.netlify/functions/directory-stripe-webhook` for `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated` and `customer.subscription.deleted`. Enable the Stripe Customer Portal for subscription management. Use test mode to verify activation, cancellation, and retry before configuring live prices. Stripe handles directory subscriptions. Existing marketplace checkout and payouts use their current configuration.
