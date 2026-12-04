@@ -48,9 +48,12 @@ export function offerFulfillment(product: ProductFulfillment, directory: Busines
 export type OfferFulfillment = ReturnType<typeof offerFulfillment>;
 
 export function matchesOfferArea(fulfillment: OfferFulfillment, area: { city?: string; state?: string; zip?: string }, scope: 'local' | 'state' | 'nationwide') {
-  if (scope === 'nationwide') return true;
+  if (scope === 'nationwide') return ['shipping', 'digital', 'both'].includes(fulfillment.kind);
   const region = 'region' in fulfillment ? fulfillment.region : fulfillment;
   if (!region || !area.state || region.state !== area.state) return false;
+  if (fulfillment.kind === 'pickup' || fulfillment.kind === 'restaurant') {
+    return Boolean(area.city && region.city?.trim().toUpperCase() === area.city.trim().toUpperCase());
+  }
   if (scope === 'state') return true;
   if ('zipCodes' in region && region.zipCodes.length && area.zip) return region.zipCodes.includes(area.zip);
   if ('zip' in region && area.zip && region.zip === area.zip) return true;
