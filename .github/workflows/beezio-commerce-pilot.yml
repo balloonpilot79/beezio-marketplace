@@ -1,0 +1,29 @@
+name: Beezio commerce pilot
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'project/project/scripts/build-commerce-pages*'
+      - 'project/project/shared/commercePilot.json'
+      - '.github/workflows/beezio-commerce-pilot.yml'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Test static pages
+        working-directory: project/project
+        run: node --test scripts/build-commerce-pages.test.mjs
+      - name: Generate pilot artifact
+        working-directory: project/project
+        run: node scripts/build-commerce-pages.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: commerce-pilot
+          path: project/project/dist/
+          if-no-files-found: error
