@@ -16,4 +16,10 @@ for (const key of ['VITE_BEEZIO_LOCAL_PICKUP', 'VITE_BEEZIO_SERVICE_BOOKINGS']) 
  const value = (variable?.values.find(v => v.context === 'production') || variable?.values.find(v => v.context === 'all'))?.value;
  if (value === 'true' || value === 'false') appendFileSync(process.env.GITHUB_ENV, key + '=' + value + '\n');
 }
+const directoryMarkets = variables.find(v => v.key === 'VITE_DIRECTORY_PILOT_MARKETS');
+const marketList = (directoryMarkets?.values.find(v => v.context === 'production') ||
+ directoryMarkets?.values.find(v => v.context === 'all'))?.value;
+if (marketList && /^[a-z0-9-]+(?:[ \t]*,[ \t]*[a-z0-9-]+)*$/.test(marketList)) {
+ appendFileSync(process.env.GITHUB_ENV, 'VITE_DIRECTORY_PILOT_MARKETS=' + marketList + '\n');
+}
 console.log('Loaded approved public build settings.');

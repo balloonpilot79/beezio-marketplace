@@ -1,4 +1,6 @@
 import LocalBusinessUpdates, { useLocalBusinessUpdates } from '../components/LocalBusinessUpdates';
+import TownMapBusinesses from '../components/TownMapBusinesses';
+import { isDirectoryCategory, publishedDirectoryMarket } from '../../shared/directoryPilot';
 import FollowBusinessButton from '../components/FollowBusinessButton';
 import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -39,6 +41,9 @@ const DirectoryContent: React.FC = () => {
   const communitySetupPath = withDirectoryLocation(user && (hasRole('seller') || hasRole('admin'))
     ? '/business/community' : '/signup?intent=community', location);
   const [scope, setScope] = useState<'all' | 'local' | 'state'>(() => group || params.get('scope') === 'local' ? 'local' : 'all');
+  const market = scope === 'state' ? undefined : publishedDirectoryMarket(location, import.meta.env.VITE_DIRECTORY_PILOT_MARKETS);
+  const requestedCategory = params.get('directoryCategory') || '';
+  const mapCategory = group || (isDirectoryCategory(requestedCategory) ? requestedCategory : undefined);
   const coordinates = useDirectoryCoordinates(Boolean(location?.zip && stores.some(store => store.directory?.zip)));
   const areaName = location ? location.city ? `${location.city}, ${location.state}` : location.state : '';
   const matchingArea = (store: (typeof stores)[number]) => {
@@ -136,7 +141,7 @@ const DirectoryContent: React.FC = () => {
         <div className="bz-panel mt-8 p-6" role="alert"><p>We couldn’t load the stores right now.</p><button className="bz-button bz-button-gold mt-4" onClick={retry}>Try again</button></div>
       ) : (
         <>
-          {!group && areaName && !query.trim() && !category && !visibleStores.some(store => directoryPriority(store.directory, location, coordinates).rank === 0) && (
+          {!group && !market && areaName && !query.trim() && !category && !visibleStores.some(store => directoryPriority(store.directory, location, coordinates).rank === 0) && (
             <div className="bz-panel mt-6 p-5">
               <p>Listings for {areaName} are getting started. Browse other businesses below.</p>
               <Link to={communitySetupPath} className="bz-text-link mt-2">Add your local business</Link>
@@ -182,7 +187,10 @@ const DirectoryContent: React.FC = () => {
               </article>
             ))}
           </div>
-          {!visibleStores.length && !bookable.length && !fulfillment.loading && <p className="mt-8 text-slate-600">{group
+          {market && <TownMapBusinesses key={market} market={market} stores={stores} category={mapCategory}
+            query={query} categoryFilter={category} serviceFilter={group === 'services' ? serviceFilter : null}
+            announceEmpty={!visibleStores.length && !bookable.length} />}
+          {!market && !visibleStores.length && !bookable.length && !fulfillment.loading && <p className="mt-8 text-slate-600">{group
             ? location?.city ? `No matching ${group === 'services' ? 'service providers' : 'automotive businesses'} in or near ${location.city} yet.` : 'Choose a town to see local listings.'
             : query.trim() ? 'No businesses match your search.' : 'New stores are coming. Browse the marketplace to see available products.'}</p>}
         </>
