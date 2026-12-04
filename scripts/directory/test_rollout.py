@@ -1,14 +1,45 @@
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
 
+from extract import download_extract
 from markets import market_slug
-from rollout import select_batch
+from rollout import FLORIDA_PRIORITY, select_batch
 
 
 class DirectoryRolloutTests(unittest.TestCase):
-    def test_first_run_prioritizes_three_pilot_markets(self):
-        places = {geoid: {"population": 10_000} for geoid in ("1960465", "1216525", "1224000", "0100001")}
-        self.assertEqual(select_batch(places, {"markets": {}, "runs": 0}, 3, 100),
-                         ["1960465", "1216525", "1224000"])
+    def test_named_florida_cities_lead_the_rest_of_the_country(self):
+        other = ("1960465", "0100001", "1200010", "1216525")
+        places = {geoid: {"population": 10_000} for geoid in (*other, *FLORIDA_PRIORITY)}
+        checkpoint = {"markets": {}, "runs": 0}
+        self.assertEqual(select_batch(places, checkpoint, 3, 100), list(FLORIDA_PRIORITY[:3]))
+        for city in FLORIDA_PRIORITY:
+            checkpoint["markets"][city] = {"next_attempt": 200}
+        self.assertEqual(select_batch(places, checkpoint, 3, 100), ["1200010", "1216525"])
+        for city in ("1200010", "1216525"):
+            checkpoint["markets"][city] = {"next_attempt": 200}
+        self.assertEqual(select_batch(places, checkpoint, 3, 100), ["0100001", "1960465"])
+
+    @patch("extract.osmium.io.Reader")
+    @patch("extract.subprocess.run")
+    def test_florida_archive_download_falls_back_and_records_provenance(self, curl, reader):
+        with TemporaryDirectory() as directory:
+            target = Path(directory)
+            def transfer(args, **kwargs):
+                if "--head" in args:
+                    return SimpleNamespace(returncode=7, stdout="")
+                self.assertIn("--retry", args)
+                self.assertIn("download.openstreetmap.fr/", args[-1])
+                Path(args[args.index("--output") + 1]).write_bytes(b"fixture")
+                return SimpleNamespace(returncode=0)
+            curl.side_effect = transfer
+            reader.return_value = MagicMock()
+            source = download_extract({"state": "FL"}, target)
+            self.assertEqual(source["provider"], "OpenStreetMap France")
+            self.assertTrue(source["source_url"].endswith("/us-south/florida.osm.pbf"))
+            self.assertEqual((target / "florida.osm.pbf").read_bytes(), b"fixture")
 
     def test_deferred_markets_do_not_block_first_attempts(self):
         places = {f"010000{key}": {"population": 10_000 + key} for key in range(1, 6)}

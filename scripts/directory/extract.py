@@ -1,7 +1,9 @@
 """Convert named features from an OpenStreetMap extract to directory input."""
 
 from collections import defaultdict
+import os
 import re
+import subprocess
 
 import osmium
 from shapely.geometry import Point
@@ -9,6 +11,11 @@ from shapely.prepared import prep
 
 
 EXTRACT_NAMES = {"IA": "iowa", "FL": "florida"}
+# OpenStreetMap France publishes state-level downloads for a subset of US states.
+FRANCE_MIRROR_REGIONS = {
+    "CA": "west", "CO": "west", "FL": "south", "GA": "south",
+    "IL": "midwest", "MI": "midwest", "NY": "northeast",
+}
 
 
 def extract_name(market):
@@ -16,6 +23,61 @@ def extract_name(market):
     if not re.fullmatch(r"[a-z]+(?:-[a-z]+)*", name):
         raise ValueError("Missing a valid Geofabrik state name")
     return name
+
+
+def geofabrik_download(root, name):
+    url = root + name + "-latest.osm.pbf"
+    for _ in range(3):
+        result = subprocess.run([
+            "curl", "--head", "--fail", "--silent", "--show-error", "--connect-timeout", "12",
+            "--max-time", "25", "--retry", "2", "--retry-all-errors", "--retry-max-time", "60",
+            "--output", os.devnull, "--write-out", "%{redirect_url}", url,
+        ], capture_output=True, text=True, check=False)
+        if result.returncode:
+            raise ValueError(f"Geofabrik archive discovery failed (curl {result.returncode})")
+        redirect = result.stdout.strip()
+        if not redirect:
+            return url
+        # Some Geofabrik redirects still use HTTP. Request the same archive over HTTPS.
+        url = redirect.replace("http://", "https://", 1)
+        if not url.startswith(root):
+            raise ValueError("Geofabrik archive redirect left the expected state path")
+    raise ValueError("Too many Geofabrik archive redirects")
+
+
+def download_extract(market, extract_dir):
+    name = extract_name(market)
+    root = f"https://download.geofabrik.de/north-america/us/{name}/"
+    extract_dir.mkdir(parents=True, exist_ok=True)
+    archive = extract_dir / (name + ".osm.pbf")
+    staged = archive.with_suffix(".tmp")
+    last_error = None
+    region = FRANCE_MIRROR_REGIONS.get(market["state"])
+    providers = ["Geofabrik"] + (["OpenStreetMap France"] if region else [])
+    for provider in providers:
+        try:
+            if provider == "Geofabrik":
+                url = geofabrik_download(root, name)
+            else:
+                url = f"https://download.openstreetmap.fr/extracts/north-america/us-{region}/{name}.osm.pbf"
+            print(f"Downloading {name} OSM extract from {provider}", flush=True)
+            result = subprocess.run([
+                "curl", "--proto", "=https", "--fail", "--silent", "--show-error",
+                "--connect-timeout", "20", "--max-time", "600", "--speed-time", "60", "--speed-limit", "1024",
+                "--retry", "1", "--retry-all-errors", "--retry-max-time", "630", "--max-filesize", "3500000000",
+                "--output", str(staged), url,
+            ], check=False)
+            if result.returncode:
+                raise ValueError(f"{provider} download failed (curl {result.returncode})")
+            with osmium.io.Reader(osmium.io.File(str(staged), "pbf")) as reader:
+                reader.header()
+            staged.replace(archive)
+            return {"provider": provider, "source_url": url}
+        except (OSError, ValueError, RuntimeError) as error:
+            staged.unlink(missing_ok=True)
+            last_error = error
+            print(f"{provider}: {error}", flush=True)
+    raise ValueError(f"No usable state extract for {name}: {last_error}")
 
 
 class DirectoryExtractor(osmium.SimpleHandler):
@@ -67,7 +129,7 @@ class DirectoryExtractor(osmium.SimpleHandler):
             self.add(kind, entity, (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, osm_id)
 
 
-def extract_markets(entries, extract_dir, categories):
+def extract_markets(entries, extract_dir, categories, *, source=None):
     by_state = defaultdict(list)
     for market, boundary in entries:
         by_state[market["state"]].append((market, boundary))
@@ -86,8 +148,10 @@ def extract_markets(entries, extract_dir, categories):
             payload = {
                 "elements": list(records.values()),
                 "source_extract": {
-                    "provider": "Geofabrik",
-                    "source_url": f"https://download.geofabrik.de/north-america/us/{name}.html",
+                    **(source or {
+                        "provider": "Geofabrik",
+                        "source_url": f"https://download.geofabrik.de/north-america/us/{name}.html",
+                    }),
                     "replication_timestamp": timestamp,
                 },
             }
