@@ -1,6 +1,6 @@
 import LocalBusinessUpdates, { useLocalBusinessUpdates } from '../components/LocalBusinessUpdates';
 import TownMapBusinesses from '../components/TownMapBusinesses';
-import { isDirectoryCategory, publishedDirectoryMarket } from '../../shared/directoryPilot';
+import { directoryCategories, isDirectoryCategory, publishedDirectoryMarket } from '../../shared/directoryPilot';
 import FollowBusinessButton from '../components/FollowBusinessButton';
 import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -54,11 +54,12 @@ const DirectoryContent: React.FC = () => {
       : directory;
     return scope === 'all' || directoryPriority(area, location, coordinates).rank <= (scope === 'local' ? 1 : 2);
   };
-  const categories = [...new Set(stores.filter(matchingArea)
-    .map(store => store.directory?.category).filter((name): name is string => Boolean(name)))].sort();
+  const categories = [...new Set([...(market ? Object.values(directoryCategories) : []), ...stores.filter(matchingArea)
+    .map(store => store.directory?.category).filter((name): name is string => Boolean(name))])].sort();
   const visibleStores = stores.filter(store => {
     if (!matchingArea(store) || (group && (!store.directory || !store.storePath))) return false;
-    if (category && store.directory?.category !== category) return false;
+    if (category && store.directory?.category?.toLowerCase() !== category.toLowerCase()) return false;
+    if (mapCategory && !group && mapCategory === 'restaurants' && !/restaurant|cafe|café|food|diner|pizza|coffee|bakery|bar|grill/i.test([store.directory?.category, store.name].join(' '))) return false;
     const normalizedQuery = query.toLowerCase().trim();
     const directory = store.directory;
     const searchable = [store.name, store.description, directory?.category, directory?.city, directory?.state].join(' ').toLowerCase();
@@ -75,7 +76,7 @@ const DirectoryContent: React.FC = () => {
     <PublicLayout>
       <header className="max-w-2xl">
         {areaName && <p className="bz-eyebrow flex items-center gap-2"><MapPin className="h-4 w-4" aria-hidden="true" /> {areaName}</p>}
-        <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-5xl">{group ? townDirectoryGroups[group] + (location?.city ? ' in ' + location.city : '') : location?.city ? `${location.city} Business Directory` : 'Business Directory'}</h1>
+        <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-5xl">{mapCategory && !group ? directoryCategories[mapCategory] + (location?.city ? ' in ' + location.city : '') : group ? townDirectoryGroups[group] + (location?.city ? ' in ' + location.city : '') : location?.city ? `${location.city} Business Directory` : 'Business Directory'}</h1>
         {!group && import.meta.env.VITE_BEEZIO_SERVICE_BOOKINGS === 'true' && <Link to={withDirectoryLocation("/services", location)}
           className="mt-4 inline-flex rounded-lg bg-slate-900 px-4 py-3 font-semibold text-white">Browse bookable services</Link>}
 
