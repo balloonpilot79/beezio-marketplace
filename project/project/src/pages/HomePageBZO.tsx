@@ -243,7 +243,7 @@ export default function HomePageBZO() {
   const townCategoryPaths: Record<TownCategory, string> = {
     restaurants: withDirectoryLocation('/stores?scope=local&directoryCategory=restaurants', location),
     stores: directoryPath,
-    products: withDirectoryLocation('/marketplace?area=local&town_shop=1', location),
+    products: withDirectoryLocation('/stores?scope=local&directoryCategory=retail', location),
     vehicles: withDirectoryLocation('/vehicles', location),
     homes: withDirectoryLocation('/real-estate', location),
     services: withDirectoryLocation('/stores?group=services', location),
