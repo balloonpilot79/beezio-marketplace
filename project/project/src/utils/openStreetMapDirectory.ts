@@ -78,7 +78,14 @@ async function readJson(url: string, signal: AbortSignal): Promise<unknown> {
 
 export async function readMapPages(base: string, market: DirectoryMarket, signal: AbortSignal) {
   const root = `${base.replace(/\/$/, '')}/storage/v1/object/public/directory-public/v1/${market}/`;
-  const manifest = await readJson(root + 'manifest.json', signal) as {
+  const response = await fetch(root + 'manifest.json', { signal });
+  if (response.status === 404) return;
+  if (response.status === 400) {
+    const detail = await response.json().catch(() => null);
+    if (String(detail?.statusCode) === '404') return;
+  }
+  if (!response.ok) throw new Error('Directory listings unavailable');
+  const manifest = await response.json() as {
     schema_version?: number; market?: { slug: string }; version?: string;
     categories?: Partial<Record<DirectoryCategory, { pages?: string[] }>>;
   } | null;
