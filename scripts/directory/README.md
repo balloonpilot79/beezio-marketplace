@@ -46,13 +46,18 @@ returning id, raw_app_meta_data ->> 'directory_publisher' as directory_publisher
 
 Claim buttons appear on imported listings in the existing town views. Merchant requests use a confirmed Beezio email and attach only the chosen listing from the current public snapshot. The owner can track the request in **My business claims**. An active Beezio admin verifies ownership in **Admin → Directory claims** and records how it was verified. Approval links the listing to the claimant’s store and enables merchant access. Existing storefront data is preserved.
 
-Free claims require no billing configuration. To enable Growth and Dominance on the Stripe account used for directory subscriptions, configure these server-side Netlify variables.
+Free claims are available while billing is being configured. Directory subscriptions use the existing live PayPal REST app credentials. Configure these additional server-side Netlify variables.
 
-| Name | Value |
+| Setting | Value |
 | --- | --- |
-| `STRIPE_DIRECTORY_SECRET_KEY` | Stripe API secret for the directory billing account |
-| `STRIPE_DIRECTORY_GROWTH_PRICE_ID` | Active $29 USD monthly recurring price |
-| `STRIPE_DIRECTORY_DOMINANCE_PRICE_ID` | Active $99 USD monthly recurring price |
-| `STRIPE_DIRECTORY_WEBHOOK_SECRET` | Signing secret for the directory Stripe endpoint |
+| `PAYPAL_DIRECTORY_GROWTH_PLAN_ID` | Active PayPal subscription plan with one unlimited $29 USD monthly cycle |
+| `PAYPAL_DIRECTORY_DOMINANCE_PLAN_ID` | Active PayPal subscription plan with one unlimited $99 USD monthly cycle |
+| `PAYPAL_DIRECTORY_WEBHOOK_ID` | ID of the directory webhook registered on the same live PayPal REST app |
 
-Register the Stripe endpoint at `https://beezio.co/.netlify/functions/directory-stripe-webhook` for `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated` and `customer.subscription.deleted`. Enable the Stripe Customer Portal for subscription management. Use test mode to verify activation, cancellation, and retry before configuring live prices. Stripe handles directory subscriptions. Existing marketplace checkout and payouts use their current configuration.
+Create plans without setup fees or trial periods. Register `https://beezio.co/.netlify/functions/directory-paypal-webhook` on the live PayPal REST app for `BILLING.SUBSCRIPTION.ACTIVATED`, `BILLING.SUBSCRIPTION.UPDATED`, `BILLING.SUBSCRIPTION.SUSPENDED`, `BILLING.SUBSCRIPTION.CANCELLED` and `BILLING.SUBSCRIPTION.EXPIRED`. Merchants manage active subscriptions in their PayPal Automatic Payments.
+
+## Scheduled municipality rollout
+
+The directory workflow runs on the default branch every two hours at minute 13 UTC. It reads the Census registry of eligible incorporated places with at least 10,000 residents and builds up to three markets per run. A private checkpoint in `directory-source` advances after every attempt. It defers failures for one week and schedules successful markets for refresh after 180 days.
+
+Apply the directory PayPal and rollout migration before enabling publication. The rollout reuses the pilot publisher settings above. Set the production build variable `VITE_DIRECTORY_PILOT_MARKETS` to `*` to display imported businesses as their static town feeds are published. A manual run with market `rollout` and Publish enabled advances the same queue. With Publish off, it runs an initial-batch dry run.
