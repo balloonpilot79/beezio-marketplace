@@ -1,3 +1,5 @@
+import TownMapBusinesses from '../components/TownMapBusinesses';
+import { publishedDirectoryMarket } from '../../shared/directoryPilot';
 import { Link, useSearchParams } from 'react-router-dom';
 import RecreationPlaces from '../components/RecreationPlaces';
 import PublicLayout from '../components/layout/PublicLayout';
@@ -12,6 +14,7 @@ export default function ThingsToDoPage() {
   const { user, profile, hasRole } = useAuth();
   const area = useShoppingArea(params, user ? profile : null);
   const { stores, loading, error } = usePublicStores();
+  const market = publishedDirectoryMarket(area, import.meta.env.VITE_DIRECTORY_PILOT_MARKETS);
   const selected = params.get('type');
   const filter: RecreationFilter | null = selected === 'attractions' || selected === 'adventure' ? selected : null;
   const places = getLocalRecreation(area, stores).filter(place => matchesRecreation(place, filter));
@@ -39,7 +42,9 @@ export default function ThingsToDoPage() {
       : !area?.city ? <p>Choose a town to see places to visit.</p>
       : loading ? <p role="status">Loading local places…</p>
       : error ? <p role="status">Local places couldn’t load.</p>
-      : <p>No recreation listings in {area.city} yet.</p>}
+      : market ? null : <p>No recreation listings in {area.city} yet.</p>}
+    {market && area && !loading && !error && !filter && <TownMapBusinesses key={market} market={market} stores={stores} city={area.city} state={area.state} category="things-to-do" />}
+    {market && filter && <Link className="bz-text-link" to={withDirectoryLocation('/things-to-do', area)}>Browse all imported local activities</Link>}
     {nearby.length > 0 && <section className="mt-6" aria-labelledby="nearby-activities">
       <h2 id="nearby-activities" className="mb-2 text-xl font-bold">Nearby activities</h2>
       <RecreationPlaces places={nearby} />
