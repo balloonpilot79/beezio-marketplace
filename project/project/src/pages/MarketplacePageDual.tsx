@@ -325,6 +325,9 @@ const MarketplacePageDual: React.FC = () => {
   const scopedProducts = useMemo(() => productsWithCategory.filter(product => {
     if (sellerType && product.local_seller_type !== sellerType) return false;
     const offer = product.fulfillment;
+    if (offer?.kind === 'pickup' || offer?.kind === 'restaurant' || (product as any).pickup_mode === 'pickup') {
+      return scope === 'local' && Boolean(offer && area && matchesOfferArea(offer, area, 'local')) && (!townShop || offer?.kind === 'pickup');
+    }
     if (townShop) return isTownRetailProduct(product, area);
     if (scope === 'nationwide') {
       return !offer || ['shipping', 'digital', 'both'].includes(offer.kind);
