@@ -82,6 +82,11 @@ export default function HomePageBZO() {
   const savedArea = useShoppingArea(params, user ? profile : null);
   const [approximateArea, setApproximateArea] = useState<DirectoryLocation | null>(null);
   const location = savedArea || approximateArea;
+  const directoryMarket = location?.city && location.state
+    ? `${location.city.toLowerCase().replace(/\s+/g, '-')}-${location.state.toLowerCase()}`
+    : '';
+  const directoryPilotEnabled = directoryMarket !== '' &&
+    import.meta.env.VITE_DIRECTORY_PILOT_MARKETS?.split(',').some((market: string) => market.trim() === directoryMarket);
   const [showAreaEditor, setEditLocation] = useState(params.get("changeLocation") === "1");
   const [locationError, setLocationError] = useState('');
   const [locationPending, setLocationPending] = useState(false);
@@ -320,6 +325,7 @@ export default function HomePageBZO() {
         />
         <TownMarketIntro place={areaName || 'Beezio Marketplace and Directory'}
           deals={townCategoryPaths.deals} directory={directoryPath}
+          directoryPilot={directoryPilotEnabled ? `/local-directory/index.html?market=${encodeURIComponent(directoryMarket)}` : undefined}
           photo={townMedia?.photo_url ? { url: townMedia.photo_url, alt: townMedia.photo_alt } : undefined}
           featuredBusiness={heroBusiness?.storePath ? {
             name: heroBusiness.name, category: heroBusiness.directory?.category || '',
