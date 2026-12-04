@@ -1,6 +1,7 @@
 """Convert named features from an OpenStreetMap extract to directory input."""
 
 from collections import defaultdict
+import re
 
 import osmium
 from shapely.geometry import Point
@@ -8,6 +9,13 @@ from shapely.prepared import prep
 
 
 EXTRACT_NAMES = {"IA": "iowa", "FL": "florida"}
+
+
+def extract_name(market):
+    name = EXTRACT_NAMES.get(market["state"]) or market["state_name"].strip().lower().replace(" ", "-")
+    if not re.fullmatch(r"[a-z]+(?:-[a-z]+)*", name):
+        raise ValueError("Missing a valid Geofabrik state name")
+    return name
 
 
 class DirectoryExtractor(osmium.SimpleHandler):
@@ -64,7 +72,7 @@ def extract_markets(entries, extract_dir, categories):
     for market, boundary in entries:
         by_state[market["state"]].append((market, boundary))
     for state, markets in by_state.items():
-        name = EXTRACT_NAMES[state]
+        name = extract_name(markets[0][0])
         filename = extract_dir / f"{name}.osm.pbf"
         with osmium.io.Reader(str(filename)) as reader:
             timestamp = reader.header().get("osmosis_replication_timestamp")
