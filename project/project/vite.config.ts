@@ -10,6 +10,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        localDirectory: fileURLToPath(new URL('./local-directory/index.html', import.meta.url)),
         demoTown: fileURLToPath(new URL('./demo-town/index.html', import.meta.url)),
       },
     },

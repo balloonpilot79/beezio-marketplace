@@ -1,0 +1,58 @@
+name: Beezio directory pilot
+
+on:
+  workflow_dispatch:
+    inputs:
+      market:
+        description: Market to refresh
+        type: choice
+        options:
+          - ottumwa-ia
+          - oskaloosa-ia
+        required: true
+      publish:
+        description: Publish to Supabase Storage after snapshot validation
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: beezio-directory-publication
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      MARKET: ${{ inputs.market }}
+      DIRECTORY_OVERPASS_URL: ${{ secrets.DIRECTORY_OVERPASS_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: scripts/directory/requirements.txt
+      - run: python -m pip install -r scripts/directory/requirements.txt
+      - run: python -m unittest discover -s scripts/directory
+      - name: Build pilot snapshot
+        if: '!inputs.publish'
+        run: python scripts/directory/ingest.py --market "$MARKET" --output directory-output
+      - name: Build and publish pilot snapshot
+        if: inputs.publish
+        env:
+          DIRECTORY_SUPABASE_URL: ${{ vars.DIRECTORY_SUPABASE_URL }}
+          DIRECTORY_SUPABASE_ANON_KEY: ${{ secrets.DIRECTORY_SUPABASE_ANON_KEY }}
+          DIRECTORY_PUBLISHER_EMAIL: ${{ secrets.DIRECTORY_PUBLISHER_EMAIL }}
+          DIRECTORY_PUBLISHER_PASSWORD: ${{ secrets.DIRECTORY_PUBLISHER_PASSWORD }}
+        run: python scripts/directory/ingest.py --market "$MARKET" --output directory-output --publish
+      - uses: actions/upload-artifact@v4
+        with:
+          name: directory-${{ inputs.market }}
+          path: directory-output/public/
+          retention-days: 7
+          if-no-files-found: error

@@ -37,8 +37,8 @@ function HeroPhoto({ url, alt }: { url: string; alt: string }) {
     fetchPriority="high" width="1400" height="933" onError={() => setFailed(true)} />;
 }
 
-export function TownMarketIntro({ place, deals, directory, photo, featuredBusiness }: {
-  place: string; deals: string; directory: string; photo?: { url: string; alt: string }; featuredBusiness?: HeroBusiness;
+export function TownMarketIntro({ place, deals, directory, directoryPilot, photo, featuredBusiness }: {
+  place: string; deals: string; directory: string; directoryPilot?: string; photo?: { url: string; alt: string }; featuredBusiness?: HeroBusiness;
 }) {
   const photoUrl = photo?.url || defaultPhoto;
   return <section className="tm-hero" aria-labelledby="town-market-title">
@@ -49,6 +49,7 @@ export function TownMarketIntro({ place, deals, directory, photo, featuredBusine
       <div className="flex flex-wrap gap-2">
         <Link className="bz-button bz-button-gold" to={deals}>Explore today’s deals <ArrowRight size={17} aria-hidden="true" /></Link>
         <Link className="bz-button bz-button-outline" to={directory}>Browse businesses</Link>
+        {directoryPilot && <a className="bz-button bz-button-outline" href={directoryPilot}>Explore local listings</a>}
       </div>
     </div>
     {featuredBusiness
