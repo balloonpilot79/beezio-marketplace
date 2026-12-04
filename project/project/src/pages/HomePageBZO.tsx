@@ -241,7 +241,7 @@ export default function HomePageBZO() {
     return '/marketplace?' + area;
   };
   const townCategoryPaths: Record<TownCategory, string> = {
-    restaurants: withDirectoryLocation('/stores?scope=local&q=restaurant', location),
+    restaurants: withDirectoryLocation('/stores?scope=local&directoryCategory=restaurants', location),
     stores: directoryPath,
     products: withDirectoryLocation('/marketplace?area=local&town_shop=1', location),
     vehicles: withDirectoryLocation('/vehicles', location),
@@ -250,7 +250,7 @@ export default function HomePageBZO() {
     automotive: withDirectoryLocation('/stores?group=automotive', location),
     recreation: withDirectoryLocation('/things-to-do', location),
     specials: withDirectoryLocation(import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true'
-      ? '/restaurant-specials' : '/stores?scope=local&q=restaurant', location),
+      ? '/restaurant-specials' : '/stores?scope=local&directoryCategory=restaurants', location),
     deals: withDirectoryLocation('/deals', location),
     events: withDirectoryLocation('/events', location),
   };
@@ -437,7 +437,7 @@ export default function HomePageBZO() {
         <HomeClassifiedRail kind="vehicle" title="Featured Vehicles" location={location} listings={featuredVehicles} />
         {directoryMarket && !storesLoading && !storesError && (
           <div className="hm-shop">
-            <TownMapBusinesses key={directoryMarket} market={directoryMarket} stores={stores} city={location?.city || ''} state={location?.state || ''} onMissing={setEmptyDirectoryMarket} />
+            <TownMapBusinesses preview key={directoryMarket} market={directoryMarket} stores={stores} city={location?.city || ''} state={location?.state || ''} onMissing={setEmptyDirectoryMarket} />
           </div>
         )}
         <BusinessStartOptions area={location} />
