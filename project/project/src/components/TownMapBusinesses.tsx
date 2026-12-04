@@ -8,7 +8,7 @@ import { matchesTownDirectory } from '../utils/townDirectory';
 
 const pageSize = 12;
 
-export default function TownMapBusinesses({ market, stores, city, state, category, query = '', categoryFilter = '', serviceFilter, announceEmpty = false, onMissing }: {
+export default function TownMapBusinesses({ market, stores, city, state, category, query = '', categoryFilter = '', serviceFilter, announceEmpty = false, previewLimit, onMissing }: {
   market: DirectoryMarket;
   stores: readonly PublicStore[];
   city: string;
@@ -18,6 +18,7 @@ export default function TownMapBusinesses({ market, stores, city, state, categor
   categoryFilter?: string;
   serviceFilter?: string | null;
   announceEmpty?: boolean;
+  previewLimit?: number;
   onMissing?: (market: DirectoryMarket) => void;
 }) {
   const [rows, setRows] = useState<{ key: string; businesses: MapBusiness[]; hasMore: boolean }>();
@@ -72,9 +73,9 @@ export default function TownMapBusinesses({ market, stores, city, state, categor
   }
   return (
     <section className="mt-6" aria-label={`More local businesses in ${city}`}>
-      <h3 className="text-lg font-semibold">More local businesses in {city}</h3>
+      <h3 className="text-lg font-semibold">{category ? directoryCategories[category] : 'Local businesses'} in {city}</h3>
       <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {matching.slice(0, limit).map(business => {
+        {matching.slice(0, previewLimit ?? limit).map(business => {
           const website = listingWebsite(business.website);
           const phone = listingPhone(business.phone);
           return <li key={business.id} className="rounded-xl border border-slate-200 bg-white p-4">
@@ -94,6 +95,8 @@ export default function TownMapBusinesses({ market, stores, city, state, categor
       </ul>
       {failedKey === key ? (
         <button type="button" className="bz-button bz-button-outline mt-3" onClick={() => setAttempt(value => value + 1)}>Retry local listings</button>
+      ) : previewLimit !== undefined ? (
+        <Link className="bz-button bz-button-outline mt-3" to={'/stores?' + new URLSearchParams({ city, state, scope: 'local' })}>View All Local Businesses</Link>
       ) : (matching.length > limit || hasMore) && (
         <button type="button" className="bz-button bz-button-outline mt-3" onClick={() => {
           if (hasMore && matching.length < limit + pageSize) setPageCount(value => value + 1);

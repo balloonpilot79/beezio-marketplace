@@ -214,7 +214,7 @@ export default function HomePageBZO() {
     .filter(item => item.rank < 2 || item.inPilotTown)
     .sort((a, b) => Number(b.inPilotTown) - Number(a.inPilotTown) || a.rank - b.rank || a.distance - b.distance);
   const nearbyBusinessCards = nearbyBusinesses.filter(({ store }) => !featuredStores.has(store) && store !== heroBusiness)
-    .filter(({ inPilotTown }, index) => index < 6 || inPilotTown);
+    .filter(({ rank, inPilotTown }) => rank === 0 || inPilotTown).slice(0, 4);
   const regionalProducts = discovery
     .map(product => ({ product, ...directoryPriority(product.businessLocation, location, coordinates) }))
     .filter(item => item.rank < 3)
@@ -241,9 +241,9 @@ export default function HomePageBZO() {
     return '/marketplace?' + area;
   };
   const townCategoryPaths: Record<TownCategory, string> = {
-    restaurants: withDirectoryLocation('/stores?scope=local&q=restaurant', location),
+    restaurants: withDirectoryLocation('/stores?scope=local&directoryCategory=restaurants', location),
     stores: directoryPath,
-    products: withDirectoryLocation('/marketplace?area=local&town_shop=1', location),
+    products: withDirectoryLocation('/stores?scope=local&directoryCategory=retail', location),
     vehicles: withDirectoryLocation('/vehicles', location),
     homes: withDirectoryLocation('/real-estate', location),
     services: withDirectoryLocation('/stores?group=services', location),
@@ -435,9 +435,9 @@ export default function HomePageBZO() {
         <LocalPromotions featured={featuredBusinesses} />
         <HomeClassifiedRail kind="property" title="Featured Real Estate" location={location} listings={featuredHomes} />
         <HomeClassifiedRail kind="vehicle" title="Featured Vehicles" location={location} listings={featuredVehicles} />
-        {directoryMarket && !storesLoading && !storesError && (
+        {directoryMarket && !storesLoading && !storesError && nearbyBusinessCards.length < 4 && (
           <div className="hm-shop">
-            <TownMapBusinesses key={directoryMarket} market={directoryMarket} stores={stores} city={location?.city || ''} state={location?.state || ''} onMissing={setEmptyDirectoryMarket} />
+            <TownMapBusinesses previewLimit={4 - nearbyBusinessCards.length} key={directoryMarket} market={directoryMarket} stores={stores} city={location?.city || ''} state={location?.state || ''} onMissing={setEmptyDirectoryMarket} />
           </div>
         )}
         <BusinessStartOptions area={location} />
