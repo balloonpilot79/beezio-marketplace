@@ -1,3 +1,9 @@
+export const directoryMarkets = {
+  'ottumwa-ia': { city: 'Ottumwa', state: 'IA' },
+  'daytona-beach-fl': { city: 'Daytona Beach', state: 'FL' },
+  'fort-lauderdale-fl': { city: 'Fort Lauderdale', state: 'FL' },
+  'oskaloosa-ia': { city: 'Oskaloosa', state: 'IA' },
+} as const;
 export type DirectoryMarket = string;
 
 export const directoryCategories = {
