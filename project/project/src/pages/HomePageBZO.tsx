@@ -29,6 +29,8 @@ import { useBusinessActivity } from "../hooks/useBusinessActivity";
 import { useDirectoryCoordinates } from "../hooks/useDirectoryCoordinates";
 import { withDirectoryLocation, directoryPriority, type DirectoryLocation } from "../utils/directoryLocation";
 import { TownCategoryNav, TownMarketIntro, type TownCategory } from "../components/TownMarketIntro";
+import TownMapBusinesses from "../components/TownMapBusinesses";
+import { publishedDirectoryMarket } from "../../shared/directoryPilot";
 import HomeShoppingHeader from "../components/HomeShoppingHeader";
 import { publicActivityPhoto } from "../utils/localActivity";
 import BusinessStartOptions from "../components/BusinessStartOptions";
@@ -82,11 +84,7 @@ export default function HomePageBZO() {
   const savedArea = useShoppingArea(params, user ? profile : null);
   const [approximateArea, setApproximateArea] = useState<DirectoryLocation | null>(null);
   const location = savedArea || approximateArea;
-  const directoryMarket = location?.city && location.state
-    ? `${location.city.toLowerCase().replace(/\s+/g, '-')}-${location.state.toLowerCase()}`
-    : '';
-  const directoryPilotEnabled = directoryMarket !== '' &&
-    import.meta.env.VITE_DIRECTORY_PILOT_MARKETS?.split(',').some((market: string) => market.trim() === directoryMarket);
+  const directoryMarket = publishedDirectoryMarket(location, import.meta.env.VITE_DIRECTORY_PILOT_MARKETS);
   const [showAreaEditor, setEditLocation] = useState(params.get("changeLocation") === "1");
   const [locationError, setLocationError] = useState('');
   const [locationPending, setLocationPending] = useState(false);
@@ -207,10 +205,15 @@ export default function HomePageBZO() {
     .filter(({ store }) => store !== heroBusiness).slice(0, heroBusiness ? 1 : 2);
   const featuredStores = new Set(featuredBusinesses.map(({ store }) => store));
   const nearbyBusinesses = stores
-    .map(store => ({ store, ...directoryPriority(store.directory, location, coordinates) }))
-    .filter(item => item.rank < 2)
-    .sort((a, b) => a.rank - b.rank || a.distance - b.distance);
-  const nearbyBusinessCards = nearbyBusinesses.filter(({ store }) => !featuredStores.has(store) && store !== heroBusiness).slice(0, 6);
+    .map(store => ({
+      store, ...directoryPriority(store.directory, location, coordinates),
+      inPilotTown: Boolean(directoryMarket && store.directory?.city.trim().toLowerCase() === location?.city.trim().toLowerCase()
+        && store.directory?.state === location?.state),
+    }))
+    .filter(item => item.rank < 2 || item.inPilotTown)
+    .sort((a, b) => Number(b.inPilotTown) - Number(a.inPilotTown) || a.rank - b.rank || a.distance - b.distance);
+  const nearbyBusinessCards = nearbyBusinesses.filter(({ store }) => !featuredStores.has(store) && store !== heroBusiness)
+    .filter(({ inPilotTown }, index) => index < 6 || inPilotTown);
   const regionalProducts = discovery
     .map(product => ({ product, ...directoryPriority(product.businessLocation, location, coordinates) }))
     .filter(item => item.rank < 3)
@@ -325,7 +328,6 @@ export default function HomePageBZO() {
         />
         <TownMarketIntro place={areaName || 'Beezio Marketplace and Directory'}
           deals={townCategoryPaths.deals} directory={directoryPath}
-          directoryPilot={directoryPilotEnabled ? `/local-directory/index.html?market=${encodeURIComponent(directoryMarket)}` : undefined}
           photo={townMedia?.photo_url ? { url: townMedia.photo_url, alt: townMedia.photo_alt } : undefined}
           featuredBusiness={heroBusiness?.storePath ? {
             name: heroBusiness.name, category: heroBusiness.directory?.category || '',
@@ -345,7 +347,7 @@ export default function HomePageBZO() {
           </div>
           <RecreationPlaces places={recreation.slice(0, 3)} />
         </section>}
-        {location?.city && !hasLocalContent && !localLoading && (
+        {location?.city && !directoryMarket && !hasLocalContent && !localLoading && (
           <section className="hm-shop hm-empty-town" aria-label="Local listings">
             <p>{localFailed ? `Some listings in ${areaName} couldn’t load.` : `No local listings in ${areaName} yet.`}</p>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -432,6 +434,11 @@ export default function HomePageBZO() {
         <LocalPromotions featured={featuredBusinesses} />
         <HomeClassifiedRail kind="property" title="Featured Real Estate" location={location} listings={featuredHomes} />
         <HomeClassifiedRail kind="vehicle" title="Featured Vehicles" location={location} listings={featuredVehicles} />
+        {directoryMarket && !storesLoading && !storesError && (
+          <div className="hm-shop">
+            <TownMapBusinesses key={directoryMarket} market={directoryMarket} stores={stores} />
+          </div>
+        )}
         <BusinessStartOptions area={location} />
         <section id="shop" className="hm-shop">
           <div className="hm-section-heading">

@@ -1,0 +1,98 @@
+import { useEffect, useMemo, useState } from 'react';
+import { directoryCategories, directoryMarkets, type DirectoryCategory, type DirectoryMarket } from '../../shared/directoryPilot';
+import type { PublicStore } from '../hooks/usePublicStores';
+import { listingPhone, listingWebsite, identitiesInTown, readMapBusinesses, readMapPages,
+  removeKnownBusinesses, type MapBusiness } from '../utils/openStreetMapDirectory';
+import { matchesTownDirectory } from '../utils/townDirectory';
+
+const pageSize = 12;
+
+export default function TownMapBusinesses({ market, stores, category, query = '', categoryFilter = '', serviceFilter, announceEmpty = false }: {
+  market: DirectoryMarket;
+  stores: readonly PublicStore[];
+  category?: DirectoryCategory;
+  query?: string;
+  categoryFilter?: string;
+  serviceFilter?: string | null;
+  announceEmpty?: boolean;
+}) {
+  const { city, state } = directoryMarkets[market];
+  const [rows, setRows] = useState<{ key: string; businesses: MapBusiness[]; hasMore: boolean }>();
+  const [limit, setLimit] = useState(pageSize);
+  const [pageCount, setPageCount] = useState(1);
+  const [failedKey, setFailedKey] = useState<string>();
+  const [attempt, setAttempt] = useState(0);
+  const terms = query.trim().toLowerCase();
+  const categoryTerm = categoryFilter.trim().toLowerCase();
+  const searching = Boolean(terms || categoryTerm || serviceFilter);
+  const key = [market, category, terms, categoryTerm, serviceFilter].join('|');
+
+  useEffect(() => {
+    const base = import.meta.env.VITE_SUPABASE_URL;
+    if (!base) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        const pages = (await readMapPages(base, market, controller.signal))
+          .filter(page => !category || category === page.category);
+        const requested = searching ? pages : pages.slice(0, pageCount);
+        const businesses: MapBusiness[] = [];
+        // Bound concurrent static requests on mobile, including full-town searches.
+        for (let index = 0; index < requested.length; index += 4) {
+          const batch = await Promise.all(requested.slice(index, index + 4)
+            .map(page => readMapBusinesses(page, controller.signal)));
+          businesses.push(...batch.flat());
+        }
+        if (!controller.signal.aborted) {
+          setRows({ key, businesses, hasMore: requested.length < pages.length });
+          setFailedKey(undefined);
+        }
+      })().catch(() => { if (!controller.signal.aborted) setFailedKey(key); });
+    }, searching ? 250 : 0);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [attempt, category, key, market, pageCount, searching]);
+
+  const identities = useMemo(() => identitiesInTown(stores, city, state), [stores, city, state]);
+  const matching = useMemo(() => removeKnownBusinesses((rows?.key === key ? rows.businesses : []).filter(business => {
+    const label = directoryCategories[business.category].toLowerCase();
+    const searchable = `${business.name} ${label} ${city} ${state}`.toLowerCase();
+    if (categoryTerm && !label.includes(categoryTerm) && !categoryTerm.includes(label)) return false;
+    if (serviceFilter && !matchesTownDirectory('services', business.name, serviceFilter)) return false;
+    return terms.split(/[\s,]+/).every(term => searchable.includes(term));
+  }), identities), [rows, key, categoryTerm, serviceFilter, terms, city, state, identities]);
+  const hasMore = rows?.key === key && rows.hasMore;
+
+  if (!matching.length && !hasMore && failedKey !== key) {
+    return announceEmpty && rows?.key === key
+      ? <p className="mt-8 text-slate-600">No businesses match these filters in {city}.</p> : null;
+  }
+  return (
+    <section className="mt-6" aria-label={`More local businesses in ${city}`}>
+      <h3 className="text-lg font-semibold">More local businesses in {city}</h3>
+      <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {matching.slice(0, limit).map(business => {
+          const website = listingWebsite(business.website);
+          const phone = listingPhone(business.phone);
+          return <li key={business.id} className="rounded-xl border border-slate-200 bg-white p-4">
+            <h4 className="font-semibold">{business.name}</h4>
+            <p className="mt-1 text-sm text-slate-600">{directoryCategories[business.category]} · {city}, {state}</p>
+            {business.address?.line1 && <p className="mt-1 text-sm text-slate-600">{business.address.line1}</p>}
+            {(website || phone) && <div className="mt-3 flex flex-wrap gap-4 text-sm">
+              {website && <a className="underline" href={website}>Website</a>}
+              {phone && <a className="underline" href={`tel:${phone}`}>Call</a>}
+            </div>}
+          </li>;
+        })}
+      </ul>
+      {failedKey === key ? (
+        <button type="button" className="bz-button bz-button-outline mt-3" onClick={() => setAttempt(value => value + 1)}>Retry local listings</button>
+      ) : (matching.length > limit || hasMore) && (
+        <button type="button" className="bz-button bz-button-outline mt-3" onClick={() => {
+          if (hasMore && matching.length < limit + pageSize) setPageCount(value => value + 1);
+          setLimit(value => value + pageSize);
+        }}>Show more local businesses</button>
+      )}
+      <p className="mt-3 text-xs text-slate-600">Directory data © <a className="underline" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></p>
+    </section>
+  );
+}
