@@ -9,7 +9,7 @@ from unittest.mock import patch
 from shapely.geometry import box
 
 from ingest import (
-    CATEGORIES, OVERPASS_ATTEMPTS, OVERPASS_BATCH_SIZE, OVERPASS_HTTP_TIMEOUT,
+    CATEGORIES, DirectoryStorage, OVERPASS_ATTEMPTS, OVERPASS_BATCH_SIZE, OVERPASS_HTTP_TIMEOUT,
     OVERPASS_QUERY_TIMEOUT, STORAGE_SETTINGS, fetch_overpass, fetch_overpass_batch, main, make_artifacts,
     normalize, overpass_queries, publish,
 )
@@ -89,6 +89,22 @@ class DirectoryPilotTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "retail #1 failed after 3 attempts"):
             fetch_overpass_batch("https://example.test/api", "retail #1", "query")
         self.assertGreaterEqual(sleep.call_args_list[0].args[0], 12)
+
+    @patch("ingest.time.sleep")
+    @patch("ingest.request")
+    def test_backend_error_can_use_independent_fallback(self, request, sleep):
+        request.side_effect = [b"<html>runtime error</html>", b'{"elements":[]}']
+        result = fetch_overpass_batch("https://example.test/api", "retail #1", "query", "https://backup.test/api")
+        self.assertEqual(result, [])
+        self.assertEqual([call.args[0] for call in request.call_args_list],
+                         ["https://example.test/api", "https://backup.test/api"])
+
+    @patch("ingest.request")
+    def test_verification_bypasses_cache_for_overwritten_manifest(self, request):
+        request.side_effect = [b'{"access_token":"test"}', b'{"ok":true}', b'new']
+        with patch.dict(os.environ, dict.fromkeys(STORAGE_SETTINGS, "test")):
+            DirectoryStorage().write("directory-source", "rollout/v1/checkpoint.json", b"new", manifest=True)
+        self.assertIn("checkpoint.json?cacheNonce=", request.call_args.args[0])
 
     @patch("ingest.time.sleep")
     @patch("ingest.fetch_overpass_batch")
