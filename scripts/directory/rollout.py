@@ -82,9 +82,25 @@ def build_market(market, boundary, output, extract_dir):
     archive = extract_dir / (name + ".osm.pbf")
     if not archive.exists():
         download = archive.with_suffix(".tmp")
-        url = f"https://download.geofabrik.de/north-america/us/{name}-latest.osm.pbf"
+        root = f"https://download.geofabrik.de/north-america/us/{name}/"
+        url = root + name + "-latest.osm.pbf"
+        # Geofabrik returns an HTTP Location even when its archive is available over HTTPS.
+        for _ in range(3):
+            redirected = subprocess.run([
+                "curl", "--head", "--fail", "--silent", "--show-error", "--max-time", "25",
+                "--output", os.devnull, "--write-out", "%{redirect_url}", url,
+            ], capture_output=True, text=True, check=False)
+            if redirected.returncode:
+                raise ValueError(f"Geofabrik archive URL could not be resolved (curl {redirected.returncode})")
+            if not redirected.stdout:
+                break
+            url = "https://" + redirected.stdout.removeprefix("http://").removeprefix("https://")
+            if not url.startswith(root):
+                raise ValueError("Geofabrik archive redirect left the expected state path")
+        else:
+            raise ValueError("Too many Geofabrik archive redirects")
         result = subprocess.run([
-            "curl", "--location", "--proto", "=https", "--proto-redir", "=https",
+            "curl", "--proto", "=https",
             "--fail", "--silent", "--show-error", "--connect-timeout", "20", "--max-time", "480",
             "--speed-time", "60", "--speed-limit", "1024", "--max-filesize", "3500000000",
             "--output", str(download), url,
