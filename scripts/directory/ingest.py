@@ -322,17 +322,30 @@ class DirectoryStorage:
             raise ValueError(f"Storage verification failed: {path}")
 
 
-def publish(market, artifacts, manifest, source, raw):
-    storage = DirectoryStorage()
+def storage_missing(error):
+    if error.code == 404:
+        return True
+    if error.code == 400:
+        try:
+            return str(json.loads(error.read()).get("statusCode")) == "404"
+        except (ValueError, AttributeError):
+            pass
+    return False
+
+
+def publish(market, artifacts, manifest, source, raw, storage=None):
+    storage = storage or DirectoryStorage()
     root = f"v1/{market['slug']}"
     manifest_path = f"{root}/manifest.json"
     try:
         previous = json.loads(storage.read("directory-public", manifest_path))
     except HTTPError as error:
-        if error.code != 404 and not (error.code == 400 and str(json.loads(error.read()).get("statusCode")) == "404"):
+        if not storage_missing(error):
             raise
         previous = None
     if previous:
+        if previous.get("market", {}).get("geoid") != market["geoid"]:
+            raise ValueError("Market slug conflicts with an existing municipality")
         if previous["fetched_at"] > manifest["fetched_at"]:
             raise ValueError("A newer market manifest is already live")
         if manifest["listing_count"] < 0.7 * previous["listing_count"]:
@@ -347,10 +360,10 @@ def publish(market, artifacts, manifest, source, raw):
     storage.write("directory-public", manifest_path, encode(manifest), manifest=True)
 
 
-def build_snapshot(market_slug, output, extracted=None):
+def build_snapshot(market_slug, output, extracted=None, place=None):
     fetched_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
     if extracted is None:
-        market, boundary = load_market(market_slug, request)
+        market, boundary = place or load_market(market_slug, request)
         payload = fetch_overpass(boundary, market_slug)
     else:
         market, boundary, payload = extracted
