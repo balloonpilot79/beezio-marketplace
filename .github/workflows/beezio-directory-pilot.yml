@@ -4,10 +4,14 @@ on:
   workflow_dispatch:
     inputs:
       market:
-        description: Market to refresh
+        description: Markets to refresh
         type: choice
+        default: pilot
         options:
+          - pilot
           - ottumwa-ia
+          - daytona-beach-fl
+          - fort-lauderdale-fl
           - oskaloosa-ia
         required: true
       publish:
@@ -26,7 +30,7 @@ jobs:
   snapshot:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 35
     env:
       MARKET: ${{ inputs.market }}
       DIRECTORY_OVERPASS_URL: ${{ secrets.DIRECTORY_OVERPASS_URL }}

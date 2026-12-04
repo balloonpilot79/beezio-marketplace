@@ -1,14 +1,43 @@
 # Beezio static directory pilot
 
-The first two published markets are intended to be Ottumwa and Oskaloosa, Iowa. The standalone directory is built by Vite and reads only Supabase Storage public objects. Existing town pages can link to it after a feed is published.
+The default first run includes Ottumwa, Iowa, Daytona Beach, Florida, and Fort Lauderdale, Florida. Oskaloosa remains available as an individual run. The standalone directory reads static Supabase Storage files. Town-page links are enabled per published market.
+
+## GitHub Actions setup
+
+In [Actions variables](https://github.com/balloonpilot79/beezio-marketplace/settings/variables/actions), add this repository variable.
+
+| Name | Value |
+| --- | --- |
+| `DIRECTORY_SUPABASE_URL` | `https://jzciypbdqkuwrepbfipx.supabase.co` for the Beezio.co Supabase project |
+
+In [Actions secrets](https://github.com/balloonpilot79/beezio-marketplace/settings/secrets/actions), add these repository secrets.
+
+| Name | Value |
+| --- | --- |
+| `DIRECTORY_SUPABASE_ANON_KEY` | The project's publishable API key (`sb_publishable_…`) or legacy `anon` key |
+| `DIRECTORY_PUBLISHER_EMAIL` | Email of the dedicated Supabase Auth directory publisher |
+| `DIRECTORY_PUBLISHER_PASSWORD` | Password of that dedicated publisher |
+| `DIRECTORY_OVERPASS_URL` | Optional HTTPS interpreter URL for a permitted replacement endpoint |
+
+The workflow signs in as the dedicated publisher and uses its user access token. Supabase Storage grants depend on the publisher's server-managed role flag. Use the publishable/anon key for the API key field. A service-role key would bypass these policies.
+
+## Supabase setup
+
+1. Open the Beezio.co project and run [`20261204170000_directory_pilot_storage.sql`](../../project/project/supabase/migrations/20261204170000_directory_pilot_storage.sql) in **SQL Editor → New query**. It creates the two directory buckets and the scoped writer policies.
+2. In **Authentication → Users**, create a dedicated email/password user and confirm it. Copy its User UID. In SQL Editor, run the query below after replacing the placeholder with that User UID. Verify that it returns exactly one row with `directory_publisher` set to `true`. This preserves other server-managed metadata. A new sign-in picks up the flag.
+
+```sql
+update auth.users
+set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb)
+  || jsonb_build_object('directory_publisher', true)
+where id = '<PUBLISHER_USER_UID>'::uuid
+returning id, raw_app_meta_data ->> 'directory_publisher' as directory_publisher;
+```
 
 ## Run and verify
 
-- Run `python -m pip install -r scripts/directory/requirements.txt` and `python -m unittest discover -s scripts/directory` in the external runner.
-- Build the Census incorporated-place eligibility export with `python scripts/directory/ingest.py --registry --output directory-output`. It accepts Census summary level 162 and populations of at least 10,000. Reviewed minor civil divisions and consolidated-city footprints are a separate registry step before broader activation.
-- Use **Beezio directory pilot → Run workflow** on GitHub after merge. Choose one market and leave **Publish** unchecked to produce an inspectable public artifact. Inspect the category data and last refresh time. The workflow runs Overpass exclusively in GitHub Actions. A developer may also validate from an external workspace. Netlify builds and browsers never fetch Overpass. The pilot defaults to the [Private.coffee endpoint](https://overpass.private.coffee/), which allows commercial projects. Optionally set `DIRECTORY_OVERPASS_URL` as a GitHub secret for a permitted replacement endpoint.
-- Apply migration `20261204170000_directory_pilot_storage.sql` to the Beezio Supabase project. Provision an authenticated publisher account with server-managed `app_metadata.directory_publisher = true`. Configure the GitHub variable `DIRECTORY_SUPABASE_URL` and secrets `DIRECTORY_SUPABASE_ANON_KEY`, `DIRECTORY_PUBLISHER_EMAIL`, and `DIRECTORY_PUBLISHER_PASSWORD`. This user can only operate the new directory buckets through the new policies. Do not use a service-role credential in workflow config.
-- Enable **Publish**, check the public manifest and all configured market URLs under `/local-directory/index.html?market=ottumwa-ia` and `/local-directory/index.html?market=oskaloosa-ia`, then set Netlify's build-time `VITE_DIRECTORY_PILOT_MARKETS` to the comma-separated list of published market slugs when ready to expose links. Run one deploy after changing that variable. Subsequent dataset refreshes use Storage and require no Netlify deploy.
-- Treat a source row as imported only after future claim/pre-seed processing. The pilot stores a versioned private source, serves names and available public business contacts with attribution, and keeps directory URLs out of search indexes until the SEO and merchant correction workflow is ready. The code leaves the previous manifest live on source failure, empty results, or a count decline over 30%. Keep refreshes manual while verifying pilot usage. Set a retention schedule before enabling recurring refresh so old versions do not accumulate indefinitely.
-
-The same source snapshot is downloadable through its public category packs. The UI carries the OpenStreetMap attribution and license link. Publish additional markets after Census boundary review, suppression/merge handling, and an Overpass capacity check.
+- Use **Beezio directory pilot → Run workflow** after merge. Leave **Market** on `pilot` and **Publish** unchecked to validate all three markets in one run. Each category query has a 120-second Overpass timeout and 150-second HTTP timeout. The runner spaces requests and retries each failed batch up to twice. It stops publication if any market fails validation.
+- The pilot defaults to [Private.coffee's Overpass instance](https://overpass.private.coffee/), which allows commercial use. Use the optional Overpass secret for a permitted replacement if the operator's backend is unavailable. Netlify builds and browsers never fetch Overpass.
+- Re-run with **Publish** checked after verifying the public artifact. Check the three public manifests and URLs under `/local-directory/index.html?market=MARKET_SLUG`. Set Netlify's build-time `VITE_DIRECTORY_PILOT_MARKETS` to `ottumwa-ia,daytona-beach-fl,fort-lauderdale-fl` when the feeds are ready. Changing that variable requires one deploy. Later snapshot refreshes use Storage.
+- From an external dev workspace, install `scripts/directory/requirements.txt`, run `python -m unittest discover -s scripts/directory`, and run `python scripts/directory/ingest.py --market pilot --output directory-output` to test without publishing. The optional `--registry` export covers Census incorporated-place summaries at 10,000 people or above. Review minor civil divisions and consolidated-city footprints separately before expanding the registry.
+- Empty or incomplete pulls never replace existing manifests. A listing count decline over 30% requires review. The directory carries OpenStreetMap attribution and stays out of search indexes during this pilot. Keep refreshes manual until usage, retention and source capacity are verified.

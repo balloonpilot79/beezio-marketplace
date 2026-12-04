@@ -8,7 +8,12 @@ const categories = {
   'things-to-do': 'Things to do',
 } as const;
 
-const markets = { 'ottumwa-ia': 'Ottumwa', 'oskaloosa-ia': 'Oskaloosa' } as const;
+const markets = {
+  'ottumwa-ia': { city: 'Ottumwa', state: 'IA' },
+  'daytona-beach-fl': { city: 'Daytona Beach', state: 'FL' },
+  'fort-lauderdale-fl': { city: 'Fort Lauderdale', state: 'FL' },
+  'oskaloosa-ia': { city: 'Oskaloosa', state: 'IA' },
+} as const;
 type Category = keyof typeof categories;
 type Business = {
   name: string;
@@ -50,12 +55,12 @@ function link(label: string, href: string) {
   return anchor;
 }
 
-function businessCard(business: Business, city: string) {
+function businessCard(business: Business, place: string) {
   const row = document.createElement('li');
   const name = document.createElement('h2');
   name.textContent = business.name;
   const address = document.createElement('p');
-  address.textContent = [business.address?.line1, city + ', IA', business.address?.postal_code].filter(Boolean).join(' · ');
+  address.textContent = [business.address?.line1, place, business.address?.postal_code].filter(Boolean).join(' · ');
   row.append(name, address);
   const contact = document.createElement('div');
   if (business.website) {
@@ -80,10 +85,11 @@ async function start() {
     status.textContent = 'This city is outside the pilot. Browse Beezio businesses to choose another location.';
     return;
   }
-  const city = markets[market as keyof typeof markets];
-  document.querySelector('#market-heading')!.textContent = 'Local businesses in ' + city + ', IA';
-  document.title = `${city}, IA Local Business Directory | Beezio`;
-  document.querySelector<HTMLAnchorElement>('#town-link')!.href = '/stores?' + new URLSearchParams({ city, state: 'IA', scope: 'local' });
+  const { city, state } = markets[market as keyof typeof markets];
+  const place = `${city}, ${state}`;
+  document.querySelector('#market-heading')!.textContent = 'Local businesses in ' + place;
+  document.title = `${place} Local Business Directory | Beezio`;
+  document.querySelector<HTMLAnchorElement>('#town-link')!.href = '/stores?' + new URLSearchParams({ city, state, scope: 'local' });
   if (!root) {
     status.textContent = 'The local business listings are unavailable right now.';
     return;
@@ -116,7 +122,7 @@ async function start() {
     try {
       const businesses = await fetchJson<Business[]>(marketUrl + path);
       if (id !== loadId) return;
-      list.append(...businesses.map(business => businessCard(business, city)));
+      list.append(...businesses.map(business => businessCard(business, place)));
       nextPage += 1;
       status.textContent = `Showing ${list.childElementCount} of ${pack.count} businesses.`;
       more.hidden = nextPage >= pack.pages.length;

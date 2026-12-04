@@ -11,7 +11,13 @@ from shapely.geometry import shape
 VINTAGE = 2025
 CENSUS = "https://www2.census.gov"
 ESTIMATES = f"{CENSUS}/programs-surveys/popest/datasets/2020-{VINTAGE}/cities/totals"
-PILOT = {"ottumwa-ia": "1960465", "oskaloosa-ia": "1959925"}
+FIRST_PULL = ("ottumwa-ia", "daytona-beach-fl", "fort-lauderdale-fl")
+PILOT = {
+    "ottumwa-ia": ("1960465", "IA"),
+    "daytona-beach-fl": ("1216525", "FL"),
+    "fort-lauderdale-fl": ("1224000", "FL"),
+    "oskaloosa-ia": ("1959925", "IA"),
+}
 EXCLUDED_STATES = {"11", "60", "66", "69", "72", "78"}
 
 
@@ -36,7 +42,7 @@ def eligible_places(content):
 
 
 def load_market(slug, request):
-    geoid = PILOT[slug]
+    geoid, state_abbreviation = PILOT[slug]
     state = geoid[:2]
     places = eligible_places(request(f"{ESTIMATES}/sub-est{VINTAGE}_{int(state)}.csv"))
     if geoid not in places:
@@ -60,7 +66,7 @@ def load_market(slug, request):
                 return {
                     **places[geoid],
                     "name": record.record.NAME,
-                    "state": "IA",
+                    "state": state_abbreviation,
                     "slug": slug,
                     "id": f"place-{geoid}",
                     "geoid": geoid,

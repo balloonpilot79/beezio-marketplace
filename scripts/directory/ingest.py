@@ -8,6 +8,8 @@ import random
 import re
 import sys
 import time
+from email.utils import parsedate_to_datetime
+from http.client import IncompleteRead, RemoteDisconnected
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -18,7 +20,7 @@ from urllib.request import Request, urlopen
 from shapely.geometry import Point
 from shapely.prepared import prep
 
-from markets import ESTIMATES, PILOT, VINTAGE, eligible_places, load_market
+from markets import ESTIMATES, FIRST_PULL, PILOT, VINTAGE, eligible_places, load_market
 
 LICENSE = "https://www.openstreetmap.org/copyright"
 OVERPASS = "https://overpass.private.coffee/api/interpreter"
@@ -46,21 +48,30 @@ CATEGORIES = {
     "tourism": {"things-to-do": ("museum", "gallery", "zoo", "aquarium", "theme_park", "hotel", "motel")},
     "leisure": {"things-to-do": ("golf_course", "miniature_golf", "fitness_centre", "escape_game", "water_park")},
 }
+OVERPASS_QUERY_TIMEOUT = 120
+OVERPASS_HTTP_TIMEOUT = 150
+OVERPASS_BATCH_SIZE = 8
+OVERPASS_ATTEMPTS = 3
+TRANSIENT_HTTP_CODES = {408, 429, 500, 502, 503, 504}
+STORAGE_SETTINGS = (
+    "DIRECTORY_SUPABASE_URL", "DIRECTORY_SUPABASE_ANON_KEY",
+    "DIRECTORY_PUBLISHER_EMAIL", "DIRECTORY_PUBLISHER_PASSWORD",
+)
 PAGE_BYTES = 40_000
 PAGE_ROWS = 50
 
 
-def request(url, data=None, headers=None, method=None, *, attempts=3):
+def request(url, data=None, headers=None, method=None, *, attempts=3, timeout=85):
     request_headers = {"User-Agent": "BeezioDirectory/1.0 (+https://beezio.co)", **(headers or {})}
     for attempt in range(attempts):
         try:
-            with urlopen(Request(url, data, request_headers, method=method), timeout=85) as response:
+            with urlopen(Request(url, data, request_headers, method=method), timeout=timeout) as response:
                 payload = response.read(25_000_001)
                 if len(payload) > 25_000_000:
                     raise ValueError("External directory response is too large")
                 return payload
         except HTTPError as error:
-            if error.code not in {429, 502, 503, 504} or attempt == attempts - 1:
+            if error.code not in TRANSIENT_HTTP_CODES or attempt == attempts - 1:
                 raise
             retry_after = error.headers.get("Retry-After", "")
             if retry_after.isdigit() and int(retry_after) > 60:
@@ -73,24 +84,91 @@ def request(url, data=None, headers=None, method=None, *, attempts=3):
         time.sleep(wait + random.uniform(0, 2))
 
 
-def fetch_overpass(boundary):
-    if os.environ.get("NETLIFY") or os.environ.get("CONTEXT") in {"production", "deploy-preview", "branch-deploy"}:
-        raise RuntimeError("Overpass must run on an external ingestion runner")
+def overpass_queries(boundary):
     west, south, east, north = boundary.bounds
     bbox = f"{south:.6f},{west:.6f},{north:.6f},{east:.6f}"
-    clauses = []
-    for key, categories in CATEGORIES.items():
-        values = "|".join(value for options in categories.values() for value in options)
-        clauses.append(f'nwr["name"]["{key}"~"^({values})$"]({bbox});')
-    query = "[out:json][timeout:60];(" + "".join(clauses) + ");out meta center;"
+    categories = defaultdict(list)
+    for tag, groups in CATEGORIES.items():
+        for category, values in groups.items():
+            categories[category].extend((tag, value) for value in values)
+    for category, filters in categories.items():
+        for offset in range(0, len(filters), OVERPASS_BATCH_SIZE):
+            grouped = defaultdict(list)
+            for tag, value in filters[offset:offset + OVERPASS_BATCH_SIZE]:
+                grouped[tag].append(value)
+            clauses = [
+                f'nwr["name"]["{tag}"~"^({"|".join(values)})$"]({bbox});'
+                for tag, values in grouped.items()
+            ]
+            yield (
+                f"{category} #{1 + offset // OVERPASS_BATCH_SIZE}",
+                f"[out:json][timeout:{OVERPASS_QUERY_TIMEOUT}];(" + "".join(clauses) + ");out meta center;",
+            )
+
+
+def overpass_retry_after(value):
+    if value.isdigit():
+        return int(value)
+    if value:
+        try:
+            return max(0, (parsedate_to_datetime(value) - datetime.now(timezone.utc)).total_seconds())
+        except (TypeError, ValueError):
+            pass
+    return 0
+
+
+def fetch_overpass_batch(endpoint, label, query):
+    data = urlencode({"data": query}).encode()
+    for attempt in range(1, OVERPASS_ATTEMPTS + 1):
+        delay = 5 * 2**(attempt - 1)
+        body = b""
+        try:
+            body = request(endpoint, data, {"Accept": "application/json"}, attempts=1, timeout=OVERPASS_HTTP_TIMEOUT)
+            payload = json.loads(body)
+            if isinstance(payload, dict) and not payload.get("remark") and isinstance(payload.get("elements"), list):
+                if all(isinstance(element, dict) and element.get("type") in {"node", "way", "relation"}
+                       and type(element.get("id")) is int for element in payload["elements"]):
+                    return payload["elements"]
+            reason = "incomplete Overpass JSON"
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            reason = ("Overpass backend reported a runtime error" if b"runtime error" in body[:16384].lower()
+                      else "invalid or truncated Overpass response")
+        except IncompleteRead:
+            reason = "truncated Overpass response"
+        except HTTPError as error:
+            reason = f"HTTP {error.code}"
+            if error.code not in TRANSIENT_HTTP_CODES:
+                raise ValueError(f"Overpass batch {label} failed with {reason}") from None
+            delay = max(delay, overpass_retry_after(error.headers.get("Retry-After", "")))
+            if delay > 120:
+                raise ValueError(f"Overpass batch {label} deferred by the provider ({reason})") from None
+        except (TimeoutError, URLError, RemoteDisconnected):
+            reason = "Overpass network error or timeout"
+        if attempt == OVERPASS_ATTEMPTS:
+            raise ValueError(f"Overpass batch {label} failed after {attempt} attempts: {reason}")
+        print(f"Retrying Overpass batch {label} ({attempt}/{OVERPASS_ATTEMPTS}): {reason}", file=sys.stderr, flush=True)
+        time.sleep(delay + random.uniform(0, 2))
+
+
+def fetch_overpass(boundary, market_slug):
+    if os.environ.get("NETLIFY") or os.environ.get("CONTEXT") in {"production", "deploy-preview", "branch-deploy"}:
+        raise RuntimeError("Overpass must run on an external ingestion runner")
     endpoint = os.environ.get("DIRECTORY_OVERPASS_URL") or OVERPASS
     if urlsplit(endpoint).scheme != "https":
         raise ValueError("Overpass requires an HTTPS endpoint")
-    body = request(endpoint, urlencode({"data": query}).encode())
-    try:
-        return json.loads(body)
-    except json.JSONDecodeError as error:
-        raise ValueError("Overpass did not return a complete JSON response") from error
+    elements = {}
+    for index, (category, query) in enumerate(overpass_queries(boundary)):
+        if index:
+            time.sleep(1)
+        label = f"{market_slug} / {category}"
+        batch = fetch_overpass_batch(endpoint, label, query)
+        print(f"Overpass batch {label}: {len(batch)} results", flush=True)
+        for element in batch:
+            key = (element["type"], element["id"])
+            previous = elements.get(key)
+            if previous is None or element.get("version", 0) >= previous.get("version", 0):
+                elements[key] = element
+    return {"elements": list(elements.values())}
 
 
 def text_tag(tags, key, maximum=160):
@@ -268,9 +346,25 @@ def publish(market, artifacts, manifest, source, raw):
     storage.write("directory-public", manifest_path, encode(manifest), manifest=True)
 
 
+def build_snapshot(market_slug, output):
+    market, boundary = load_market(market_slug, request)
+    fetched_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    payload = fetch_overpass(boundary, market_slug)
+    records = normalize(payload, market, boundary, fetched_at)
+    artifacts, manifest, source = make_artifacts(market, records, fetched_at)
+    public = output / "public" / "v1" / market_slug
+    for path, data in artifacts.items():
+        destination = public / path
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(data)
+    (public / "manifest.json").write_bytes(encode(manifest))
+    print(f"{market_slug}: {len(records)} listings across {len(manifest['categories'])} categories", flush=True)
+    return market, artifacts, manifest, source, encode(payload)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--market", choices=PILOT)
+    parser.add_argument("--market", choices=("pilot", *PILOT))
     parser.add_argument("--registry", action="store_true", help="Generate the national incorporated-place eligibility file")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--publish", action="store_true")
@@ -289,20 +383,16 @@ def main():
         return
     if not args.market:
         parser.error("--market is required for ingestion")
-    market, boundary = load_market(args.market, request)
-    fetched_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    payload = fetch_overpass(boundary)
-    records = normalize(payload, market, boundary, fetched_at)
-    artifacts, manifest, source = make_artifacts(market, records, fetched_at)
-    public = args.output / "public" / "v1" / args.market
-    for path, data in artifacts.items():
-        destination = public / path
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        destination.write_bytes(data)
-    (public / "manifest.json").write_bytes(encode(manifest))
     if args.publish:
-        publish(market, artifacts, manifest, source, encode(payload))
-    print(f"{args.market}: {len(records)} listings across {len(manifest['categories'])} categories")
+        missing = [name for name in STORAGE_SETTINGS if not os.environ.get(name, "").strip()]
+        if missing:
+            parser.error("Missing Storage publishing settings: " + ", ".join(missing))
+    # Validate every selected market before moving any live manifest.
+    markets = FIRST_PULL if args.market == "pilot" else (args.market,)
+    snapshots = [build_snapshot(slug, args.output) for slug in markets]
+    if args.publish:
+        for snapshot in snapshots:
+            publish(*snapshot)
 
 
 if __name__ == "__main__":

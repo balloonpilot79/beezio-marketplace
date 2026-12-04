@@ -82,7 +82,9 @@ export default function HomePageBZO() {
   const savedArea = useShoppingArea(params, user ? profile : null);
   const [approximateArea, setApproximateArea] = useState<DirectoryLocation | null>(null);
   const location = savedArea || approximateArea;
-  const directoryMarket = location?.state === 'IA' ? location.city.toLowerCase() + '-ia' : '';
+  const directoryMarket = location?.city && location.state
+    ? `${location.city.toLowerCase().replace(/\s+/g, '-')}-${location.state.toLowerCase()}`
+    : '';
   const directoryPilotEnabled = directoryMarket !== '' &&
     import.meta.env.VITE_DIRECTORY_PILOT_MARKETS?.split(',').some((market: string) => market.trim() === directoryMarket);
   const [showAreaEditor, setEditLocation] = useState(params.get("changeLocation") === "1");
