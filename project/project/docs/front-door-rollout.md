@@ -8,10 +8,23 @@
 - `shared/searchMetadata.ts`: reserve the public paths so direct navigation does not enter storefront resolution.
 - No production SQL or PayPal configuration change for this slice.
 
-## Before paid entitlements go live
+## Phase 2: Free claim and paid permissions
 
-Enforce access on the server, not only by hiding buttons. Source of truth is `public.directory_memberships.plan` and `paypal_status = 'ACTIVE'`, assigned by the verified PayPal webhook. Explicitly cover featured placement, automatic deal placement, full catalog writes and bulk feeds; verify each affected mutation and publisher. Preserve current storefront/catalog rows and approved listings, and preserve ordinary real-estate and vehicle listings while gating bulk feeds. Do not change existing checkout fee splits. Test active, pending, suspended, canceled, duplicate delivery and legacy access paths. Do not advertise a paid feature until its gate and workflow exist. The current PR does not yet introduce those gates.
+Claims start free with no payment method. After ownership review, the existing publication path attaches a directory profile. The basic editor supports the business name (from the submitted/claimed listing), public address, phone, hours, category, and one website or booking URL. Owners initiate a paid upgrade separately from My Business Claims.
 
+An approved claim, linked owner profile, an actual PayPal subscription ID, a Growth or Dominance plan, and PayPal status ACTIVE are all required. The database source of truth is the existing `directory_business_claims.status` and `directory_memberships.plan` / `paypal_status`; the browser cannot grant access. Pending approval, suspension, cancellation and free status are not entitled.
+
+Phase 2 migrations, in order, for an isolated staging database or the approved release, never an unreviewed production application:
+
+1. `20261205195700_directory_powerhouse_entitlements.sql`: shared verifier and database catalog entry gate. Approved and pending directory claim accounts need an active qualifying subscription to add or reactivate catalog products. Existing marketplace products and independent sellers are preserved. Stock, deactivation, order fulfillment, and payout operations are not gated. No product-count plan cap.
+2. `20261205195820_powerhouse_classified_inventory.sql`: verified brokers and dealerships with Powerhouse can import and refresh owner-supplied JSON inventory by stable item ID. Existing manual listings continue. Inventory runs through existing listing moderation, not direct publication.
+3. `20261205195830_directory_powerhouse_placements.sql`: gates new featured and Top-of-Town placements, and allows active subscribers into automatic Daily Town Deal selection. Current placements and already initiated/captured legacy payments retain their original reconciliation path. Basic directory profiles, ordinary deals, towns and marketplace routes remain.
+
+### Netlify and PayPal preview
+
+Use an isolated Supabase project with the preceding Beezio migrations plus the three Phase 2 migrations. Do not point a sandbox approval or webhook at live Supabase. In the deploy preview's server context, use `DIRECTORY_PAYPAL_MODE=sandbox`, `DIRECTORY_PAYPAL_SANDBOX_RETURN_ORIGIN` for the exact preview origin, `DIRECTORY_PAYPAL_SANDBOX_DB_REF`, and matching isolated Supabase URL/credentials. The browser's Supabase URL must use the same isolated ref. Supply sandbox-only Client ID, Client Secret, Webhook ID, Growth plan ID and Dominance plan ID with the `DIRECTORY_PAYPAL_SANDBOX_` prefix. The sandbox plans should match the existing USD prices and monthly recurring rules. Register the sandbox webhook to this preview only. Use a sandbox buyer; never submit a live subscription. Live credentials are not used by the preview. Existing payouts are production-only and are not a preview test action.
+
+Check the real claim-to-upgrade flow on that preview and record the resulting claim/checkout, pending state, webhook activation, both tier permissions, replay/idempotency, cancellation/suspension, and regression checks for existing one-time purchases without any real charges. Isolated PostgreSQL and handler integration tests can verify code and migrations without credentials; they do not replace a provider-delivered sandbox webhook.
 ## SQL audited against production
 
 - Claim workflow: `public.directory_business_claims.status` already has pending/approved/rejected values. The owner relationship is `directory_crm_businesses.owner_profile_id`. No `claim_status` column is needed.

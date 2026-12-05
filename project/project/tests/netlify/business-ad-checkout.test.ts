@@ -117,3 +117,23 @@ it('reconciles a signed advertising webhook through advertising accounting only'
   expect(db.from).toHaveBeenCalledExactlyOnceWith('business_ad_checkouts');
   expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith('record_business_ad_capture', expect.objectContaining({ p_gross: 600 }));
 });
+
+it('does not charge for new standalone Featured placements but reconciles a legacy capture in flight', async () => {
+  mocks.rate.fees_waived = false;
+  const rejected = await call({ ...body, placement: 'featured' });
+  expect(rejected.status).toBe(403);
+  expect(rejected.body.error).toContain('cannot be purchased separately');
+  expect(mocks.paypal).not.toHaveBeenCalled();
+
+  mocks.rows[id] = {
+    id, owner_user_id: mocks.user.id, placement: 'featured', paypal_env: 'sandbox',
+    total_cents: 600, paypal_order_id: 'ORDER', capture_started_at: null,
+  };
+  expect((await call({ action: 'capture', id })).status).toBe(403);
+  expect(mocks.paypal).not.toHaveBeenCalled();
+  mocks.rows[id].capture_started_at = new Date().toISOString();
+  mocks.paypal.mockResolvedValueOnce(reply(completed));
+  mocks.rpc.mockResolvedValueOnce({ error: null });
+  expect(await call({ action: 'capture', id })).toEqual({ status: 200, body: { paid: true } });
+  expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith('record_business_ad_capture', expect.objectContaining({ p_checkout: id }));
+});

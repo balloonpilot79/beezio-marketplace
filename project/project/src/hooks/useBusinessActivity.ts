@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { isNetlifyDirectoryPreviewUrl, missingDirectoryPreviewView } from '../../shared/directoryPreviewFallback';
 import { eventFields, promotionFields, type PublicActivity } from '../../shared/publicBusinessActivity';
 
 export type Activity = PublicActivity;
@@ -20,16 +21,28 @@ export function useBusinessActivity(kind: Kind, state?: string, ownerId?: string
     if (!enabled) return;
     const controller = new AbortController();
     const now = new Date().toISOString();
-    const query = kind === 'events'
-      ? supabase.from('business_events').select(eventFields).eq('status', 'published')
-      : supabase.from('business_promotions').select(promotionFields)
-        .in('placement', kind === 'deals' ? ['daily_deal', 'featured'] : [kind])
-        .eq('cancelled', false).lte('starts_at', now);
-    const scoped = ownerId ? query.eq('owner_user_id', ownerId) : state ? query.eq('state', state) : query;
-    scoped.gt('ends_at', now).order('starts_at', { ascending: kind === 'events' }).limit(500)
-      .abortSignal(controller.signal).then(({ data, error }) => {
-        if (!controller.signal.aborted) setResult({ key, rows: (data || []) as unknown as Activity[], failed: Boolean(error) });
-      });
+    const query = (legacy = false) => {
+      const base = kind === 'events'
+        ? supabase.from('business_events').select(eventFields).eq('status', 'published')
+        : supabase.from(legacy ? 'business_promotions' : 'public_directory_promotions')
+          .select(legacy ? promotionFields : promotionFields + ',placement,directory_spotlight_eligible')
+          .in('placement', kind === 'deals' ? ['daily_deal', 'featured'] : [kind])
+          .eq('cancelled', false).lte('starts_at', now);
+      const scoped = ownerId ? base.eq('owner_user_id', ownerId) : state ? base.eq('state', state) : base;
+      return scoped.gt('ends_at', now).order('starts_at', { ascending: kind === 'events' }).limit(500)
+        .abortSignal(controller.signal);
+    };
+    void (async () => {
+      let result = await query();
+      if (!controller.signal.aborted && kind !== 'events' && missingDirectoryPreviewView(result.error)
+        && isNetlifyDirectoryPreviewUrl(window.location.href)) {
+        // No entitlement metadata comes from a legacy relation, so it cannot enter the spotlight.
+        result = await query(true);
+      }
+      if (!controller.signal.aborted) {
+        setResult({ key, rows: (result.data || []) as unknown as Activity[], failed: Boolean(result.error) });
+      }
+    })();
     return () => controller.abort();
   }, [kind, state, ownerId, key, minute, enabled]);
   if (!enabled) return { rows: [], loading: false, failed: false };

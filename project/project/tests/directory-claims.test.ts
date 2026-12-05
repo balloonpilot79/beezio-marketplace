@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { claimPlans } from '../shared/directoryClaim';
-import { approvalUrl, createDirectorySubscription, directoryPayPalConfig, verifyDirectoryPayPalEvent } from '../netlify/functions/_lib/directoryPayPal';
+import { approvalUrl, createDirectorySubscription, directoryPayPalConfig, directoryPayPalPayoutConfig, verifyDirectoryPayPalEvent } from '../netlify/functions/_lib/directoryPayPal';
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -10,7 +10,9 @@ function config() {
   vi.stubEnv('PAYPAL_DIRECTORY_WEBHOOK_ID', 'fixture');
   vi.stubEnv('PAYPAL_DIRECTORY_GROWTH_PLAN_ID', 'P-GROWTH');
   vi.stubEnv('PAYPAL_DIRECTORY_DOMINANCE_PLAN_ID', 'P-DOMINANCE');
-  return directoryPayPalConfig()!;
+  vi.stubEnv('DIRECTORY_PAYPAL_MODE', 'live');
+  vi.stubEnv('CONTEXT', 'production');
+  return directoryPayPalConfig('https://beezio.co/.netlify/functions/directory-claims')!;
 }
 const reservation = { checkout_id: '10000000-0000-4000-8000-000000000002', checkout_plan: 'growth' as const };
 const valid = {
@@ -25,11 +27,56 @@ describe('directory PayPal checkout', () => {
     const approve = 'https://www.paypal.com/webapps/billing/subscriptions?ba_token=test';
     const request = vi.fn().mockResolvedValueOnce(valid).mockResolvedValueOnce({ links: [{ rel: 'approve', href: approve }] });
     const result = await createDirectorySubscription(request, config(), reservation, reservation.checkout_id);
-    expect(approvalUrl(result)).toBe(approve);
+    expect(approvalUrl(result, config())).toBe(approve);
     expect(request).toHaveBeenNthCalledWith(2, 'billing/subscriptions', expect.objectContaining({
       plan_id: 'P-GROWTH', custom_id: reservation.checkout_id,
     }), reservation.checkout_id);
-    expect(() => approvalUrl({ links: [{ rel: 'approve', href: approve.replace('paypal.com', 'paypal.com.example.org') }] })).toThrow();
+    expect(() => approvalUrl({ links: [{ rel: 'approve', href: approve.replace('paypal.com', 'paypal.com.example.org') }] }, config())).toThrow();
+  });
+
+  it('does not use live configuration from a deploy preview or for a scheduled staging payout', () => {
+    config();
+    expect(directoryPayPalConfig('https://preview--beezio-marketplace.netlify.app')).toBeUndefined();
+    expect(directoryPayPalConfig('https://beezio.co.attacker.example')).toBeUndefined();
+    vi.stubEnv('URL', 'https://beezio.co');
+    expect(directoryPayPalPayoutConfig()?.apiOrigin).toBe('https://api-m.paypal.com');
+    for (const mode of ['sandbox', 'disabled']) {
+      vi.stubEnv('DIRECTORY_PAYPAL_MODE', mode);
+      expect(directoryPayPalPayoutConfig()).toBeUndefined();
+    }
+    vi.stubEnv('DIRECTORY_PAYPAL_MODE', 'live');
+    vi.stubEnv('URL', 'https://staging.beezio.co');
+    expect(directoryPayPalPayoutConfig()).toBeUndefined();
+  });
+
+  it('permits sandbox only with isolated configuration and never falls back to live credentials', () => {
+    config();
+    const preview = 'https://preview--beezio-marketplace.netlify.app';
+    const ref = 'abcdefghijklmnopqrst';
+    vi.stubEnv('DIRECTORY_PAYPAL_MODE', 'sandbox');
+    vi.stubEnv('CONTEXT', 'deploy-preview');
+    vi.stubEnv('DIRECTORY_PAYPAL_SANDBOX_RETURN_ORIGIN', preview);
+    vi.stubEnv('DIRECTORY_PAYPAL_SANDBOX_DB_REF', ref);
+    vi.stubEnv('SUPABASE_URL', 'https://' + ref + '.supabase.co');
+    vi.stubEnv('VITE_SUPABASE_URL', 'https://' + ref + '.supabase.co');
+    vi.stubEnv('DIRECTORY_PAYPAL_SANDBOX_WEBHOOK_ID', 'fixture');
+    vi.stubEnv('DIRECTORY_PAYPAL_SANDBOX_GROWTH_PLAN_ID', 'P-SANDBOXGROWTH');
+    vi.stubEnv('DIRECTORY_PAYPAL_SANDBOX_DOMINANCE_PLAN_ID', 'P-SANDBOXDOMINANCE');
+    vi.stubEnv('DIRECTORY_PAYPAL_SANDBOX_CLIENT_ID', '');
+    vi.stubEnv('DIRECTORY_PAYPAL_SANDBOX_CLIENT_SECRET', '');
+    expect(directoryPayPalConfig(preview)).toBeUndefined();
+    vi.stubEnv('DIRECTORY_PAYPAL_SANDBOX_CLIENT_ID', 'sandbox-fixture');
+    vi.stubEnv('DIRECTORY_PAYPAL_SANDBOX_CLIENT_SECRET', 'sandbox-fixture');
+    const sandbox = directoryPayPalConfig(preview)!;
+    expect(sandbox.apiOrigin).toEqual('https://api-m.sandbox.paypal.com');
+    expect(directoryPayPalConfig('https://beezio.co')).toBeUndefined();
+    expect(() => approvalUrl({ links: [{ rel: 'approve', href: 'https://www.paypal.com/webapps/billing/subscriptions' }] }, sandbox)).toThrow();
+    expect(() => approvalUrl({ links: [{ rel: 'approve', href: 'not a valid link' }] }, sandbox)).toThrow();
+    vi.stubEnv('VITE_SUPABASE_URL', 'https://jzciypbdqkuwrepbfipx.supabase.co');
+    expect(directoryPayPalConfig(preview)).toBeUndefined();
+    vi.stubEnv('VITE_SUPABASE_URL', 'https://' + ref + '.supabase.co');
+    vi.stubEnv('CONTEXT', 'production');
+    expect(directoryPayPalConfig(preview)).toBeUndefined();
   });
 
   it('refuses a setup fee even when the monthly amount matches', async () => {

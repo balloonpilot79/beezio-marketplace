@@ -20,7 +20,7 @@ function safeError(error: unknown) {
 export const handler: Handler = async event => {
   const action = event.queryStringParameters?.action || 'mine';
   const method = event.httpMethod;
-  const paypal = directoryPayPalConfig();
+  const paypal = directoryPayPalConfig(event.rawUrl);
   try {
     if (method === 'GET' && action === 'listing') {
       const listing = await resolveClaimListing(event.queryStringParameters || {});
@@ -41,7 +41,12 @@ export const handler: Handler = async event => {
         ? await db.from('directory_memberships').select('plan,paypal_status').eq('owner_profile_id', profileId).maybeSingle()
         : null;
       if (membership?.error) throw membership.error;
-      return reply(200, { claims: claims.data, membership: membership?.data || { plan: 'free' }, billingAvailable: Boolean(paypal) });
+      const entitlement = profileId ? await db.rpc('has_directory_powerhouse', { owner_user_id: user.id }) : null;
+      // The paid permissions never degrade to a claimed plan name if the
+      // entitlement migration is not present (for example a read-only preview).
+      if (entitlement?.error && entitlement.error.code !== 'PGRST202') throw entitlement.error;
+      return reply(200, { claims: claims.data, membership: membership?.data || { plan: 'free' },
+        powerhouse: entitlement?.data === true, billingAvailable: Boolean(paypal && entitlement && !entitlement.error) });
     }
 
     if (action === 'review') {
@@ -110,6 +115,9 @@ export const handler: Handler = async event => {
       if (error) throw error;
       const owner = (result?.business as unknown as { owner_profile_id?: string } | null)?.owner_profile_id;
       if (!isUuid(owner)) throw new ClaimError(409, 'Your business claim must be approved before you upgrade.');
+      const accessCheck = await db.rpc('has_directory_powerhouse', { owner_user_id: user.id });
+      if (accessCheck.error) throw new ClaimError(503, 'Paid tools are not ready. No payment was started.');
+      if (accessCheck.data === true) throw new ClaimError(409, 'Your directory subscription is already active.');
       const { data: reservation, error: reservationError } = await db.rpc('reserve_directory_checkout', { owner, selected_plan: plan });
       if (reservationError) throw reservationError;
       // Save attribution before PayPal can deliver the first sale, and preserve
@@ -138,7 +146,7 @@ export const handler: Handler = async event => {
         .select('owner_profile_id').maybeSingle();
       if (saveError) throw saveError;
       if (!saved) throw new ClaimError(409, 'Refresh your claim status before trying again.');
-      const url = approvalUrl(subscription);
+      const url = approvalUrl(subscription, paypal);
       return reply(200, { url, plan: claimPlans[plan].name });
     }
     return reply(404, { error: 'Unknown action.' });

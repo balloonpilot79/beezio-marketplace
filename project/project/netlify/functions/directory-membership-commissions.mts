@@ -1,9 +1,9 @@
 import type { Config } from '@netlify/functions';
-import { directoryPayPalApi, directoryPayPalConfig } from './_lib/directoryPayPal';
+import { directoryPayPalApi, directoryPayPalPayoutConfig } from './_lib/directoryPayPal';
 import { createSupabaseAdmin } from './_lib/supabase';
 
 export default async function directoryMembershipCommissions() {
-  const config = directoryPayPalConfig();
+  const config = directoryPayPalPayoutConfig();
   if (!config || process.env.PAYPAL_DIRECTORY_COMMISSION_PAYOUTS_ENABLED !== 'true' || process.env.PAYOUTS_PAUSED === 'true') return new Response(null,{status:204});
   const db = createSupabaseAdmin();
   const request = await directoryPayPalApi(config);

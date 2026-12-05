@@ -1,5 +1,6 @@
 import type { PublicStore } from '../hooks/usePublicStores';
 import { supabase } from '../lib/supabase';
+import { isNetlifyDirectoryPreviewUrl, missingDirectoryPreviewView } from '../../shared/directoryPreviewFallback';
 import type { DirectoryLocation } from './directoryLocation';
 
 export type TownHomepageMedia = {
@@ -10,14 +11,21 @@ export type TownHomepageMedia = {
 
 export const townCityKey = (city: string) => city.trim().replace(/\s+/g, ' ').toLowerCase();
 
-export async function readTownHomepageMedia(town: DirectoryLocation, signal?: AbortSignal) {
-  const request = supabase.from('town_homepage_media')
-    .select('photo_url,photo_alt,featured_business_owner_id')
-    .eq('state', town.state)
-    .eq('city_key', townCityKey(town.city));
-  const { data, error } = await (signal ? request.abortSignal(signal) : request).maybeSingle<TownHomepageMedia>();
-  if (error) throw error;
-  return data;
+export async function readTownHomepageMedia(town: DirectoryLocation, signal?: AbortSignal, editor = false) {
+  const load = (legacy: boolean) => {
+    const request = supabase.from(legacy ? 'town_homepage_media' : 'public_directory_town_homepage_media')
+      .select('photo_url,photo_alt,featured_business_owner_id')
+      .eq('state', town.state)
+      .eq('city_key', townCityKey(town.city));
+    return (signal ? request.abortSignal(signal) : request).maybeSingle<TownHomepageMedia>();
+  };
+  let result = await load(editor);
+  if (!editor && !signal?.aborted && missingDirectoryPreviewView(result.error)
+    && typeof window !== 'undefined' && isNetlifyDirectoryPreviewUrl(window.location.href)) {
+    result = await load(true);
+  }
+  if (result.error) throw result.error;
+  return result.data;
 }
 
 export function townHomepageBusinesses(stores: PublicStore[], town: DirectoryLocation | null) {

@@ -1,4 +1,5 @@
 import type { Handler } from '@netlify/functions';
+import { isNetlifyDirectoryPreviewUrl, missingDirectoryPreviewView } from '../../shared/directoryPreviewFallback';
 import { eventFields, isActivityId, promotionFields } from '../../shared/publicBusinessActivity';
 import { createClient } from '@supabase/supabase-js';
 import { requireEnv } from './_lib/env';
@@ -22,13 +23,20 @@ export const handler: Handler = async event => {
     );
     const now = new Date().toISOString();
     // The API serves public listings only, including when requested by their owner.
-    const query = kind === 'events'
-      ? db.from('business_events').select(eventFields).eq('status', 'published')
-      : db.from('business_promotions').select(promotionFields).in('placement', ['daily_deal', 'featured'])
-        .eq('cancelled', false).lte('starts_at', now);
-    const { data, error } = await query.eq('id', id).gt('ends_at', now).maybeSingle();
-    if (error) return reply(503, { error: 'Could not load this listing.' });
-    return data ? reply(200, { activity: data }) : reply(404, { error: 'Listing unavailable.' });
+    const read = (legacy = false) => {
+      const query = kind === 'events'
+        ? db.from('business_events').select(eventFields).eq('status', 'published')
+        : db.from(legacy ? 'business_promotions' : 'public_directory_promotions').select(promotionFields)
+          .in('placement', ['daily_deal', 'featured']).eq('cancelled', false).lte('starts_at', now);
+      return query.eq('id', id).gt('ends_at', now).maybeSingle();
+    };
+    let result = await read();
+    if (kind === 'deals' && missingDirectoryPreviewView(result.error) &&
+      process.env.CONTEXT === 'deploy-preview' && isNetlifyDirectoryPreviewUrl(event.rawUrl)) {
+      result = await read(true);
+    }
+    if (result.error) return reply(503, { error: 'Could not load this listing.' });
+    return result.data ? reply(200, { activity: result.data }) : reply(404, { error: 'Listing unavailable.' });
   } catch {
     return reply(503, { error: 'Could not load this listing.' });
   }

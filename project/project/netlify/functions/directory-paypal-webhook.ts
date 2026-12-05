@@ -12,7 +12,7 @@ const subscriptionEvents = new Set([
 
 export const handler: Handler = async event => {
   if (event.httpMethod !== 'POST') return reply(405, {});
-  const config = directoryPayPalConfig();
+  const config = directoryPayPalConfig(event.rawUrl);
   if (!config) return reply(503, {});
   const raw = event.isBase64Encoded ? Buffer.from(event.body || '', 'base64').toString('utf8') : event.body || '';
   if (raw.length > 65536) return reply(413, {});

@@ -5,7 +5,7 @@ import PublicLayout from '../components/layout/PublicLayout';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 import { directoryClaimRequest } from '../utils/directoryClaimsClient';
 
-type Claims = { claims: ClaimSummary[]; membership: { plan: ClaimPlan; paypal_status?: string }; billingAvailable: boolean };
+type Claims = { claims: ClaimSummary[]; membership: { plan: ClaimPlan; paypal_status?: string }; billingAvailable: boolean; powerhouse: boolean };
 
 export default function DirectoryClaimsDashboard() {
   const { loading, user, refreshProfile } = useAuth();
@@ -31,8 +31,12 @@ export default function DirectoryClaimsDashboard() {
     setError('');
     try {
       const result = await directoryClaimRequest<{ url: string }>('checkout', { body: { claim, plan, ref: new URLSearchParams(location.search).get('ref') || localStorage.getItem('bz_ref') } });
-      if (new URL(result.url).origin !== 'https://www.paypal.com') throw new Error('PayPal checkout could not be opened.');
-      window.location.assign(result.url);
+      const approval = new URL(result.url);
+      if (!['https://www.paypal.com', 'https://www.sandbox.paypal.com'].includes(approval.origin) ||
+          approval.pathname !== '/webapps/billing/subscriptions' || approval.username || approval.password) {
+        throw new Error('PayPal checkout could not be opened.');
+      }
+      window.location.assign(approval.href);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'PayPal checkout could not be opened.');
       setBusy('');
@@ -47,6 +51,7 @@ export default function DirectoryClaimsDashboard() {
     <button type="button" className="bz-text-link mt-3" onClick={() => setAttempt(value => value + 1)}>Refresh status</button>
     {data && <div className="mt-5 space-y-4">
       <p>Directory plan: <strong>{claimPlans[data.membership.plan].name}</strong></p>
+      {data.powerhouse ? <p role="status">Powerhouse tools are unlocked.</p> : <p>Your basic listing is free. Paid tools unlock only after PayPal confirms an active subscription.</p>}
       {!data.claims.length && <p>You have no business claims. <Link to="/stores" className="underline">Find your business</Link>.</p>}
       {data.claims.map(claim => <section key={claim.id} className="rounded-xl border p-4">
         <h2 className="text-xl font-semibold">{claim.business.listing.name}</h2>
@@ -57,6 +62,7 @@ export default function DirectoryClaimsDashboard() {
             await refreshProfile();
             navigate('/business/community');
           }}>Open merchant dashboard</button>
+          {data.powerhouse && <Link to="/business/products/add" className="bz-button bz-button-outline">Manage your catalog</Link>}
           {data.billingAvailable ? (data.membership.plan !== 'free' || data.membership.paypal_status === 'SUSPENDED' ? (
             <a className="bz-button bz-button-outline" href="https://www.paypal.com/myaccount/autopay/">Manage PayPal billing</a>
           ) : (['growth', 'dominance'] as const).map(plan => (

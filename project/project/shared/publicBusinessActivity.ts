@@ -22,6 +22,8 @@ export type PublicActivity = {
   event_category?: EventCategory | null;
   event_type?: 'business' | 'community';
   product_id?: string | null;
+  placement?: 'daily_deal' | 'featured';
+  directory_spotlight_eligible?: boolean;
   beezio_exclusive?: boolean;
 };
 

@@ -15,6 +15,7 @@ const emptyMedia: TownHomepageMedia = { photo_url: null, photo_alt: '', featured
 function TownMediaEditor({ town }: { town: DirectoryLocation }) {
   const { stores, loading: storesLoading, error: storesError, retry } = usePublicStores();
   const [initial, setInitial] = useState<TownHomepageMedia>();
+  const [exists, setExists] = useState(false);
   const [selectedBusiness, setSelectedBusiness] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -23,10 +24,11 @@ function TownMediaEditor({ town }: { town: DirectoryLocation }) {
   useEffect(() => {
     const controller = new AbortController();
     setError('');
-    readTownHomepageMedia(town, controller.signal)
+    readTownHomepageMedia(town, controller.signal, true)
       .then(media => {
         if (controller.signal.aborted) return;
         setInitial(media || emptyMedia);
+        setExists(Boolean(media));
         setSelectedBusiness(media?.featured_business_owner_id || '');
       })
       .catch(() => { if (!controller.signal.aborted) setError('Could not load homepage settings for this town.'); });
@@ -64,11 +66,17 @@ function TownMediaEditor({ town }: { town: DirectoryLocation }) {
         photo_alt: photoUrl ? String(values.get('photo_alt') || '').trim() : '',
         featured_business_owner_id: owner || null,
       };
-      const { error: saveError } = photoUrl || owner
-        ? await supabase.from('town_homepage_media').upsert({ ...payload, city: town.city, state: town.state }, { onConflict: 'state,city_key' })
-        : await supabase.from('town_homepage_media').delete().eq('state', town.state).eq('city_key', townCityKey(town.city));
+      const table = supabase.from('town_homepage_media');
+      const cityKey = townCityKey(town.city);
+      const showing = Boolean(photoUrl || owner);
+      const { error: saveError } = showing
+        ? exists
+          ? await table.update(payload).eq('state', town.state).eq('city_key', cityKey)
+          : await table.insert({ ...payload, city: town.city, state: town.state })
+        : await table.delete().eq('state', town.state).eq('city_key', cityKey);
       if (saveError) throw saveError;
       setInitial(payload);
+      setExists(showing);
       setRevision(value => value + 1);
       setNotice(`Homepage updated for ${town.city}, ${town.state}.`);
     } catch (failure) {
@@ -95,7 +103,7 @@ function TownMediaEditor({ town }: { town: DirectoryLocation }) {
             {businesses.map(store => <option key={store.businessOwnerId} value={store.businessOwnerId}>{store.name}</option>)}
           </select>
         </label>
-        <p className="text-sm text-slate-600">A featured business takes the photo’s place. Choose from this town’s published directory pages.</p>
+        <p className="text-sm text-slate-600">A featured business takes the photo’s place. A new Top of Town choice must have an approved claim and active Growth or Dominance. Existing placements are preserved.</p>
         {storesLoading && <p role="status" className="text-sm">Loading published local businesses…</p>}
         {storesError && <p className="text-sm">The directory couldn’t load. <button type="button" className="underline" onClick={retry}>Try again</button></p>}
         <label className="grid gap-1 font-semibold">Upload a town photo

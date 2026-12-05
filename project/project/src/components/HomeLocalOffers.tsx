@@ -5,6 +5,7 @@ import { formatMoneyDisplay } from '../utils/moneyDisplay';
 import { resolveProductImageFromList } from '../utils/imageHelpers';
 import { useMarketplaceOffers } from '../hooks/useMarketplaceOffers';
 import { useBusinessActivity } from '../hooks/useBusinessActivity';
+import { chooseDailySpotlight } from '../utils/townDealSpotlight';
 import type { PublicStore } from '../hooks/usePublicStores';
 import { matchesOfferArea } from '../../shared/marketplaceOffers';
 import { directoryPriority, withDirectoryLocation, type DirectoryLocation } from '../utils/directoryLocation';
@@ -81,7 +82,9 @@ export function useHomeLocalOffers(location: DirectoryLocation | null, fulfillme
   const business = useBusinessActivity('deals', location?.state);
   const marketplace = useMarketplaceOffers('direct-deals');
   const now = Date.now();
-  const deals = location ? business.rows.filter(row => directoryPriority(row, location, null).rank === 0).slice(0, 4) : [];
+  const matching = location ? business.rows.filter(row => directoryPriority(row, location, null).rank === 0) : [];
+  const spotlight = chooseDailySpotlight(matching, location, now);
+  const deals = (spotlight ? [spotlight, ...matching.filter(row => row.id !== spotlight.id)] : matching).slice(0, 4);
   const restaurantDeals = fulfillment.specials.filter(offer =>
     (!offer.starts_at || Date.parse(offer.starts_at) <= now) && (!offer.ends_at || Date.parse(offer.ends_at) > now));
   const marketplaceDeals = (marketplace.offers || []).filter(offer =>
@@ -90,7 +93,7 @@ export function useHomeLocalOffers(location: DirectoryLocation | null, fulfillme
   const products = Array.from(new Map([...restaurantDeals, ...marketplaceDeals]
     .filter(offer => !promotedProducts.has(offer.id)).map(offer => [offer.id, offer])).values()).slice(0, 4);
   return {
-    deals, products,
+    deals, products, spotlight,
     loading: business.loading || fulfillment.loading || (!marketplace.offers && !marketplace.error),
     failed: business.failed || fulfillment.failed || Boolean(marketplace.error),
   };
@@ -101,7 +104,8 @@ export default function HomeLocalOffers({ location, stores, offers }: {
   stores: PublicStore[];
   offers: ReturnType<typeof useHomeLocalOffers>;
 }) {
-  const { deals, products } = offers;
+  const { deals, products, spotlight } = offers;
+  const otherDeals = spotlight ? deals.filter(row => row.id !== spotlight.id) : deals;
   if (!deals.length && !products.length) return null;
   const horizontal = deals.length + products.length < 3;
   return <section className="hm-shop" aria-labelledby="home-deals-heading">
@@ -109,7 +113,11 @@ export default function HomeLocalOffers({ location, stores, offers }: {
       <h2 id="home-deals-heading">Today’s Deals</h2>
       <Link className="hm-all-link" to={withDirectoryLocation('/deals', location)}>See more deals</Link>
     </div>
-    {deals.length > 0 && <BusinessActivityCards rows={deals} stores={stores} location={location} home horizontal={horizontal} />}
+    {spotlight && <div className="hm-deal-spotlight mb-4 rounded-xl border border-amber-400 bg-amber-50 p-3">
+      <h3 className="mb-2 font-semibold">Daily Deal Spotlight</h3>
+      <BusinessActivityCards rows={[spotlight]} stores={stores} location={location} home horizontal />
+    </div>}
+    {otherDeals.length > 0 && <BusinessActivityCards rows={otherDeals} stores={stores} location={location} home horizontal={horizontal} />}
     {products.length > 0 && <OfferCards offers={products} location={location} share horizontal={horizontal} />}
   </section>;
 }

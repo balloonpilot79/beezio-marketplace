@@ -60,7 +60,7 @@ export default function DirectoryClaimPage() {
       <Link to="/business/claims" className="bz-button bz-button-gold">Track my claim</Link>
     </div> : <>
       <p className="mt-4 text-slate-600">The request takes about a minute. We verify ownership before enabling your dashboard.</p>
-      <p className="mt-2 text-sm text-slate-600">Your basic listing is free. No credit card or PayPal account is required.</p>
+      <p className="mt-2 text-sm text-slate-600">Your free profile includes your business name, address, phone, hours, category, and a contact or website link. No credit card or PayPal account is required.</p>
       <form onSubmit={submit} className="mt-5 space-y-5">
         {!loading && !user && <div className="flex flex-wrap gap-3">
           <Link to={login} className="bz-button bz-button-gold">Sign in to claim</Link>

@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import ClassifiedInventoryImport from './ClassifiedInventoryImport';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   LISTING_PHOTO_LIMITS, categories, categoryLabel, fieldLabels, generalHousingReach, isRadius, listingFields, listingPath,
@@ -367,6 +368,7 @@ export default function ManageClassifiedListings() {
       {!data && !error && <p role="status">Loading your listings…</p>}
       {data && verification?.status !== 'verified' && <VerificationRequest key={kind} kind={kind} verification={verification} onSaved={reload} />}
       {data && verification?.status === 'verified' && <p className="font-semibold">Verified for {verification.business_name}</p>}
+      {data && verification?.status === 'verified' && <ClassifiedInventoryImport key={owner + ':' + kind} kind={kind} onImported={() => { setPage(0); reload(); }} />}
       {data && verification?.status === 'verified' && (editor
         ? <ListingEditor key={editor === 'new' ? kind : editor.id} kind={kind} item={editor === 'new' ? undefined : editor}
           owner={owner!} config={data.config} onCancel={() => setEditor(undefined)}
