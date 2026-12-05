@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import PublicLayout from '../components/layout/PublicLayout';
 import { useAuth } from '../contexts/AuthContextMultiRole';
@@ -7,6 +8,18 @@ const doors = [
   ['List & Sell Free', '/sell', 'Start with a free local business listing. No card required.'],
   ['Earn 50% Referrals', '/earn', 'Earn 50% on qualifying Beezio directory subscription payments.'],
 ] as const;
+
+export function isBeezioFrontDoor(pathname: string, search: string) {
+  const params = new URLSearchParams(search);
+  return pathname === '/' && !['city', 'state', 'zip', 'town', 'town_slug', 'changeLocation'].some(key => params.has(key));
+}
+
+// This runs inside the router. Reading location in the outer App would
+// evaluate the root route element on every page before a router exists.
+export function BeezioHomeEntry({ townHome }: { townHome: ReactNode }) {
+  const { pathname, search } = useLocation();
+  return isBeezioFrontDoor(pathname, search) ? <FrontDoorPage /> : <>{townHome}</>;
+}
 
 export function EntryHeader() {
   const { user } = useAuth();

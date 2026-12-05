@@ -1,4 +1,4 @@
-import { EntryHeader } from './pages/FrontDoorPage';
+import { BeezioHomeEntry, EntryHeader, isBeezioFrontDoor } from './pages/FrontDoorPage';
 import SignupWelcomeGuide from './components/SignupWelcomeGuide';
 import StorefrontShoppingPage from './components/storefront/StorefrontShoppingPage';
 import { hasStoredStorefrontScope } from './utils/storefrontScope';
@@ -506,7 +506,7 @@ const AppWorking: React.FC = () => {
     const navigate = useNavigate();
     const [isMobileDashboardSubNavOpen, setIsMobileDashboardSubNavOpen] = useState(false);
     const isPrintView = location.pathname === '/business/invites' && new URLSearchParams(location.search).has('print');
-    const frontEntry = location.pathname === '/' && !['city','state','zip','town','town_slug','changeLocation'].some(key => new URLSearchParams(location.search).has(key));
+    const frontEntry = isBeezioFrontDoor(location.pathname, location.search);
     const compactHeader = frontEntry || /^\/(sell|earn)\/?$/.test(location.pathname);
     const isTownHome = !frontEntry && (location.pathname === '/' || /^\/home\/?$/.test(location.pathname));
     const hidePlatformChrome = isPrintView || isStorefrontPath(location.pathname) || (hasStoredStorefrontScope() && (location.pathname === '/cart' || location.pathname.startsWith('/checkout')));
@@ -787,7 +787,7 @@ const AppWorking: React.FC = () => {
               <StorefrontChromeGate>
                 <Suspense fallback={<RouteFallback />}>
                   <Routes>
-                    <Route path="/" element={frontEntry ? <FrontDoorPage /> : <HomePageBZO />} />
+                    <Route path="/" element={<BeezioHomeEntry townHome={<HomePageBZO />} />} />
                     <Route path="/home" element={<HomePageBZO />} />
 <Route path="/events" element={<EventsPage />} />
                     <Route path="/events/:id" element={<BusinessActivityPage kind="events" />} />

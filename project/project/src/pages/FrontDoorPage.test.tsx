@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { StaticRouter } from 'react-router-dom';
+import { Route, Routes, StaticRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import FrontDoorPage, { EntryHeader } from './FrontDoorPage';
+import FrontDoorPage, { BeezioHomeEntry, EntryHeader } from './FrontDoorPage';
 import { SEARCH_APP_ROUTES } from '../../shared/searchMetadata';
 
 vi.mock('../contexts/AuthContextMultiRole', () => ({ useAuth: () => ({ user: null }) }));
@@ -35,3 +35,16 @@ describe('Beezio public entry', () => {
     for (const path of ['sell', 'earn', 'directory']) expect(SEARCH_APP_ROUTES.has(path)).toBe(true);
   });
 });
+
+it.each(['/', '/?ref=Beezio_1', '/?city=Ottumwa&state=IA', '/?changeLocation=1', '/directory/ia/ottumwa'])(
+  'constructs the route tree safely and preserves the selected landing view at %s',
+  (location) => {
+    const html = renderToStaticMarkup(<StaticRouter location={location}><Routes>
+      <Route path="/" element={<BeezioHomeEntry townHome={<p>Town home</p>} />} />
+      <Route path="/directory/:state/:city" element={<p>Featured Town Offers</p>} />
+    </Routes></StaticRouter>);
+    const expected = location.startsWith('/directory/') ? 'Featured Town Offers'
+      : location.includes('city=') || location.includes('changeLocation=') ? 'Town home' : 'Shop Local &amp; National';
+    expect(html).toContain(expected);
+  },
+);
