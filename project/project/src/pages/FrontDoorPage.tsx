@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import PublicLayout from '../components/layout/PublicLayout';
 import { useAuth } from '../contexts/AuthContextMultiRole';
+import { useResolvedShoppingArea } from '../hooks/useResolvedShoppingArea';
+import { localFrontDoorCategoryPath, localFrontDoorLinks, localFrontDoorOptions } from '../utils/localFrontDoorRouting';
 
 const doors = [
   ['Shop Local & National', '/marketplace', 'Browse your town, your state, or sellers across the country.'],
@@ -36,7 +38,10 @@ export function EntryHeader() {
 
 export default function FrontDoorPage() {
   const { pathname } = useLocation();
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
+  const [searchParams] = useSearchParams();
+  const { area, approximate } = useResolvedShoppingArea(searchParams, user ? profile : null, pathname === '/');
+  const local = localFrontDoorLinks(area, searchParams.toString());
   if (pathname === '/earn' || pathname === '/earn/') {
     return <PublicLayout contentClassName="max-w-3xl">
       <h1 className="text-4xl font-bold">Earn 50% on qualifying subscriptions</h1>
@@ -63,10 +68,21 @@ export default function FrontDoorPage() {
   return <PublicLayout contentClassName="max-w-6xl">
     <section className="py-5 sm:py-12" aria-labelledby="beezio-front-door">
       <h1 id="beezio-front-door" className="text-4xl font-bold tracking-tight sm:text-6xl">Shop Local, Sell Everywhere.</h1>
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm" aria-label="Shopping area">
+        {area?.city ? <><span><strong>{area.city}, {area.state}</strong>{approximate ? ' · Approximate location' : ''}</span>
+          <Link className="bz-text-link" to={local.choose}>Change location</Link></>
+          : <Link className="bz-text-link" to={local.choose}>Choose your town or ZIP</Link>}
+      </div>
       <nav aria-label="Get started on Beezio" className="mt-7 grid gap-3 sm:grid-cols-3">
-        {doors.map(([label, path, description]) => <Link key={path} to={path} className="group rounded-2xl border border-slate-300 bg-white p-5 shadow-sm hover:border-amber-600 focus-visible:outline-amber-600"><span className="text-xl font-bold">{label} <span aria-hidden="true">→</span></span><span className="mt-2 block text-sm text-slate-700">{description}</span></Link>)}
+        {doors.map(([label, path, description]) => <Link key={path} to={path === '/marketplace' ? local.shop : path} className="group rounded-2xl border border-slate-300 bg-white p-5 shadow-sm hover:border-amber-600 focus-visible:outline-amber-600"><span className="text-xl font-bold">{label} <span aria-hidden="true">→</span></span><span className="mt-2 block text-sm text-slate-700">{description}</span></Link>)}
       </nav>
-      <Link to="/home" className="mt-6 inline-block bz-text-link">Explore what’s happening around town</Link>
+      <section className="mt-6 space-y-3" aria-label="Local options">
+        <Link to={local.town} className="bz-text-link">{area?.city ? `Explore ${area.city}` : 'Explore what’s happening around town'}</Link>
+        <nav aria-label="Local categories" className="flex flex-wrap gap-2">
+          {localFrontDoorOptions.map(([id, label]) => <Link key={id} to={localFrontDoorCategoryPath(id, area, searchParams.toString()) || local.choose}
+            className="inline-flex min-h-10 items-center rounded-full border border-slate-300 bg-white px-3 text-sm font-semibold hover:border-amber-600">{label}</Link>)}
+        </nav>
+      </section>
     </section>
   </PublicLayout>;
 }

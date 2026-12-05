@@ -1,10 +1,15 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Route, Routes, StaticRouter } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import FrontDoorPage, { BeezioHomeEntry, EntryHeader } from './FrontDoorPage';
+import { localFrontDoorCategoryPath } from '../utils/localFrontDoorRouting';
 import { SEARCH_APP_ROUTES } from '../../shared/searchMetadata';
 
 vi.mock('../contexts/AuthContextMultiRole', () => ({ useAuth: () => ({ user: null }) }));
+
+const local = vi.hoisted(() => ({ area: null as null | { city: string; state: string; zip: string }, approximate: false }));
+vi.mock('../hooks/useResolvedShoppingArea', () => ({ useResolvedShoppingArea: () => local }));
+afterEach(() => { local.area = null; local.approximate = false; });
 
 const render = (location: string) => renderToStaticMarkup(
   <StaticRouter location={location}><EntryHeader /><FrontDoorPage /></StaticRouter>
@@ -16,7 +21,25 @@ describe('Beezio public entry', () => {
     expect(html).toContain('Shop Local &amp; National');
     expect(html).toContain('List &amp; Sell Free');
     expect(html).toContain('Earn 50% Referrals');
-    for (const path of ['marketplace', 'sell', 'earn', 'home']) expect(html).toContain('href="/' + path + '"');
+    for (const path of ['marketplace', 'sell', 'earn']) expect(html).toContain('href="/' + path + '"');
+  });
+  it('keeps a local category visible even without location, then resumes the selection after choosing', () => {
+    const html = render('/');
+    expect(html).toContain('Choose your town or ZIP');
+    expect(html).toContain('href="/?changeLocation=1&amp;localNext=events"');
+    expect(localFrontDoorCategoryPath('events', { city: 'Ottumwa', state: 'IA', zip: '52501' }, 'ref=localAffiliate'))
+      .toBe('/events?ref=localAffiliate&city=Ottumwa&state=IA&zip=52501');
+    expect(localFrontDoorCategoryPath('https://example.com', { city: 'Ottumwa', state: 'IA', zip: '52501' })).toBeNull();
+  });
+  it('shows the detected city and scopes the local links without sending the visitor away', () => {
+    local.area = { city: 'Ottumwa', state: 'IA', zip: '52501' };
+    local.approximate = true;
+    const html = render('/');
+    expect(html).toContain('Ottumwa, IA');
+    expect(html).toContain('Approximate location');
+    expect(html).toContain('href="/home?city=Ottumwa&amp;state=IA&amp;zip=52501"');
+    expect(html).toContain('href="/marketplace?area=local&amp;town_shop=1&amp;city=Ottumwa&amp;state=IA&amp;zip=52501"');
+    expect(html).toContain('href="/?changeLocation=1&amp;city=Ottumwa&amp;state=IA&amp;zip=52501"');
   });
   it('routes new sellers to free directory onboarding and existing specialist workflows', () => {
     const html = render('/sell');

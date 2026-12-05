@@ -14,10 +14,12 @@ import { fetchMarketplaceCatalog } from "../utils/marketplaceCatalog";
 import { prepareHomeProducts, type HomeProduct } from "../utils/homeCatalog";
 import { usePublicStores, type PublicStore } from "../hooks/usePublicStores";
 import { withRecruitCode } from "../utils/referralSharing";
-import { useShoppingArea, browseShoppingArea, saveShoppingArea } from "../hooks/useShoppingArea";
+import { browseShoppingArea, saveShoppingArea } from "../hooks/useShoppingArea";
+import { useResolvedShoppingArea } from "../hooks/useResolvedShoppingArea";
+import { localFrontDoorCategoryPath } from "../utils/localFrontDoorRouting";
 import HomeLocalOffers, { HomeLocalFulfillment, useHomeLocalOffers, useLocalFulfillment } from "../components/HomeLocalOffers";
 import { useAuth } from "../contexts/AuthContextMultiRole";
-import { getDeviceShoppingArea, loadApproximateShoppingArea, resolveShoppingArea } from "../utils/homeShoppingArea";
+import { getDeviceShoppingArea, resolveShoppingArea } from "../utils/homeShoppingArea";
 import { HomeClassifiedRail, useHomeClassifiedListings, useLocalClassifiedListings } from '../components/ClassifiedListings';
 import { EventSections } from "../components/BusinessEvents";
 import RecreationPlaces from "../components/RecreationPlaces";
@@ -81,9 +83,7 @@ export default function HomePageBZO() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const { user, profile } = useAuth();
-  const savedArea = useShoppingArea(params, user ? profile : null);
-  const [approximateArea, setApproximateArea] = useState<DirectoryLocation | null>(null);
-  const location = savedArea || approximateArea;
+  const { area: location } = useResolvedShoppingArea(params, user ? profile : null);
   const [emptyDirectoryMarket, setEmptyDirectoryMarket] = useState<string>();
   const directoryMarket = publishedDirectoryMarket(location, import.meta.env.VITE_DIRECTORY_PILOT_MARKETS);
   const [showAreaEditor, setEditLocation] = useState(params.get("changeLocation") === "1");
@@ -92,16 +92,6 @@ export default function HomePageBZO() {
   const [makeHome, setMakeHome] = useState(false);
   const locationButton = useRef<HTMLButtonElement>(null);
   const locationInput = useRef<HTMLInputElement>(null);
-
-  const needsApproximateArea = !savedArea;
-  useEffect(() => {
-    if (!needsApproximateArea) return;
-    const controller = new AbortController();
-    loadApproximateShoppingArea(controller.signal)
-      .then(area => { if (!controller.signal.aborted) setApproximateArea(area); })
-      .catch(() => { /* Browsing remains available when location is unknown. */ });
-    return () => controller.abort();
-  }, [needsApproximateArea]);
 
   useEffect(() => {
     if (showAreaEditor) locationInput.current?.focus();
@@ -132,7 +122,14 @@ export default function HomePageBZO() {
       else next.delete('zip');
       browseShoppingArea(chosenArea);
       if (makeHome) saveShoppingArea(chosenArea);
-      setParams(next, { replace: true });
+      const localNext = params.get('localNext');
+      const destination = localNext ? localFrontDoorCategoryPath(localNext, chosenArea, params.toString()) : null;
+      if (destination) {
+        navigate(destination, { replace: true });
+      } else {
+        next.delete('localNext');
+        setParams(next, { replace: true });
+      }
       closeAreaEditor();
     } catch {
       setLocationError(errorMessage);

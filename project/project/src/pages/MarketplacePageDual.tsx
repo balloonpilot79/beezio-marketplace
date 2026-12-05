@@ -1,7 +1,7 @@
 import { useDirectoryCoordinates } from '../hooks/useDirectoryCoordinates';
 import { directoryPriority, withDirectoryLocation, type DirectoryLocation } from '../utils/directoryLocation';
 import { matchesOfferArea, offerFulfillment, type OfferFulfillment } from '../../shared/marketplaceOffers';
-import { useShoppingArea } from '../hooks/useShoppingArea';
+import { useResolvedShoppingArea } from '../hooks/useResolvedShoppingArea';
 import { matchesMarketplaceSearch } from '../utils/marketplaceSearch';
 import { shoppingCategory } from "../utils/shoppingCategory";
 import { matchesMerchandiseFilter, MERCHANDISE_TYPES } from '../../shared/vendorListing';
@@ -205,7 +205,7 @@ const MarketplacePageDual: React.FC = () => {
   const { user, profile, currentRole, userRoles } = useAuth();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const area = useShoppingArea(searchParams, user ? profile : null);
+  const { area } = useResolvedShoppingArea(searchParams, user ? profile : null);
   const requestedScope = searchParams.get('area');
   const scope = requestedScope === 'local' || requestedScope === 'state' ? requestedScope : 'nationwide';
   const townShop = scope === 'local' && searchParams.get('town_shop') === '1';
@@ -495,7 +495,7 @@ const MarketplacePageDual: React.FC = () => {
                 <option value="business">Local businesses</option>
               </select>
             </label>}
-            <Link to={withDirectoryLocation("/?changeLocation=1", area)} className="min-h-11 py-3 text-sm font-semibold underline">Change area</Link>
+            <Link to={withDirectoryLocation('/?changeLocation=1', area)} className="min-h-11 py-3 text-sm font-semibold underline">{area?.city ? `Change area · ${area.city}, ${area.state}` : 'Choose town or ZIP'}</Link>
             {import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true' &&
               <Link to="/sell-local" className="min-h-11 py-3 text-sm font-semibold underline">Sell an item locally</Link>}
           </div>
