@@ -6,6 +6,7 @@ import ShareAndEarn from '../components/ShareAndEarn';
 import TownMapBusinesses from '../components/TownMapBusinesses';
 import { readTownDirectorySnapshot } from '../utils/openStreetMapDirectory';
 import { readTownPowerhouseSpotlight, spotlightKinds, townDirectoryIdentity } from '../utils/townPowerhouseSpotlight';
+import { localDealLabels } from '../../shared/localDealTags';
 import { listingPrice } from '../../shared/classifiedListings';
 
 type TownSnapshot = NonNullable<Awaited<ReturnType<typeof readTownDirectorySnapshot>>>;
@@ -55,6 +56,12 @@ export default function TownDirectoryPage() {
       <p className="mt-3">Find nearby businesses and current listings from this town.</p>
       <div className="mt-4"><ShareAndEarn targetPath={town.path} title={`Beezio in ${townName}, ${town.state}`} /></div>
     </header>
+
+    <nav aria-label="Browse local deals by category" className="flex flex-wrap gap-2">
+      {Object.entries(localDealLabels).map(([tag, label]) =>
+        <Link className="inline-flex min-h-11 items-center rounded-lg border px-3 font-semibold underline"
+          key={tag} to={'/deals?' + new URLSearchParams({ tag, city: townName, state: town.state })}>{label}</Link>)}
+    </nav>
 
     <section aria-labelledby="spotlight-heading" className="space-y-4">
       <h2 id="spotlight-heading" className="text-2xl font-bold">Featured Town Offers</h2>

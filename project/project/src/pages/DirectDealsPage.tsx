@@ -1,3 +1,5 @@
+import { localDealLabels, readLocalDealTag } from '../../shared/localDealTags';
+import { categorizedTownDeals, forLocalDealTag } from '../utils/taggedLocalDeals';
 import FollowBusinessButton from '../components/FollowBusinessButton';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContextMultiRole';
@@ -21,8 +23,10 @@ export default function DirectDealsPage() {
   const location = useShoppingArea(params, user ? profile : null);
   const activity = useBusinessActivity('deals', location?.state);
   const { stores } = usePublicStores();
-  const localDeals = activity.rows.filter(row => !location?.city || directoryPriority(row, location, null).rank === 0).slice(0, 100);
-  const visibleOffers = offers?.filter(offer => !location?.city || matchesOfferArea(offer.fulfillment, location, 'local'));
+  const tag = location?.city ? readLocalDealTag(params.get('tag')) : undefined;
+  const tagged = location?.city && tag ? forLocalDealTag(categorizedTownDeals(location, activity.rows, offers ?? [], stores), tag) : null;
+  const localDeals = (tagged?.posts ?? activity.rows.filter(row => !location?.city || directoryPriority(row, location, null).rank === 0)).slice(0, 100);
+  const visibleOffers = offers ? tagged?.products ?? offers.filter(offer => !location?.city || matchesOfferArea(offer.fulfillment, location, 'local')) : undefined;
   return (
     <PublicLayout>
       {location?.city && <p className="bz-eyebrow">{location.city}, {location.state}</p>}
@@ -35,6 +39,12 @@ export default function DirectDealsPage() {
           <Link className="bz-text-link" to={withDirectoryLocation("/restaurant-specials", location)}>Restaurant Specials</Link>
         )}
       </nav>
+      {location?.city && <nav aria-label="Filter local deals" className="mt-4 flex flex-wrap gap-2">
+        {[['', 'All deals'], ...Object.entries(localDealLabels)].map(([key, label]) =>
+          <Link className="inline-flex min-h-11 items-center rounded-md border px-3 aria-[current=page]:bg-amber-100"
+            key={key} aria-current={(tag ?? '') === key ? 'page' : undefined}
+            to={withDirectoryLocation(key ? '/deals?tag=' + key : '/deals', location)}>{label}</Link>)}
+      </nav>}
       {location?.city && <div className="mt-4"><FollowBusinessButton city={location.city} state={location.state} /></div>}
       {localDeals.length > 0 && <section className="mt-8 space-y-4">
         <h2 className="text-2xl font-bold">Today’s deals</h2>
@@ -43,7 +53,7 @@ export default function DirectDealsPage() {
       {error ? <p role="alert" className="mt-8">Couldn’t load deals. <button className="underline" onClick={retry}>Try again</button></p> :
         !visibleOffers ? <p role="status" className="mt-8">Loading deals…</p> :
         !visibleOffers.length ? localDeals.length || activity.loading ? null : <p className="mt-8 text-slate-600">
-          {activity.failed ? 'Couldn’t load today’s deals.' : location?.city ? `No active direct deals in ${location.city} right now.` : 'There are no active direct deals right now.'}
+          {activity.failed ? 'Couldn’t load today’s deals.' : location?.city ? `No active deals${tag ? ' under ' + localDealLabels[tag] : ''} in ${location.city} right now.` : 'There are no active direct deals right now.'}
         </p> :
         <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {visibleOffers.map(offer => {

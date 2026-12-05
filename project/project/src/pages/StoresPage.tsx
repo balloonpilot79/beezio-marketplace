@@ -1,3 +1,4 @@
+import LocalTaggedDeals from '../components/LocalTaggedDeals';
 import ShareAndEarn from '../components/ShareAndEarn';
 import PoweredByBeezioBadge from '../components/PoweredByBeezioBadge';
 import LocalBusinessUpdates, { useLocalBusinessUpdates } from '../components/LocalBusinessUpdates';
@@ -100,6 +101,8 @@ const DirectoryContent: React.FC = () => {
         {areaName && <Link to={withDirectoryLocation("/?changeLocation=1", location)} className="bz-text-link mt-3">Change Location</Link>}
         <p className="mt-5 leading-7 text-slate-600">Search by business name, category, city, or state. Visit business pages to shop or contact a local provider.</p>
       </header>
+      {location?.city && scope === 'local' && !serviceFilter && !query.trim() && mapCategory &&
+        <LocalTaggedDeals location={location} tag={mapCategory} stores={stores} excludeProductIds={bookable.map(offer => offer.id)} />}
       {!group && <>
         <BusinessStartOptions area={location} />
         <LocalBusinessUpdates location={location} updates={updates.updates} />

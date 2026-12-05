@@ -1,3 +1,4 @@
+import LocalTaggedDeals from '../components/LocalTaggedDeals';
 import { formatRestaurantWindow } from '../../shared/restaurantWindow';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -51,6 +52,7 @@ export default function LocalServicesPage({ restaurant = false }: { restaurant?:
         </label>
         <button className="min-h-11 rounded-lg bg-slate-900 px-4 font-semibold text-white">{restaurant ? 'Find specials' : 'Find services'}</button>
       </form>
+      {town?.city && <LocalTaggedDeals location={town} tag={restaurant ? 'restaurants' : 'services'} excludeProductIds={services?.map(item => item.id)} />}
       {error ? <p role="alert">Services are temporarily unavailable.</p> :
         services === null ? <p role="status">Loading services…</p> :
           !services.length ? <p>{restaurant ? zip ? 'No restaurant specials available here yet.' : 'Enter a ZIP code to find restaurant specials.' : zip ? 'No online bookings for this ZIP code yet.' : 'No online service bookings yet.'} <Link className="underline" to={withDirectoryLocation("/stores", town)}>Browse the business directory</Link>.</p> :

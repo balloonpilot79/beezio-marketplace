@@ -354,6 +354,7 @@ const handler: Handler = async (event) => {
         category: publicRow.category,
         description: publicRow.description,
         seller: publicSellerName,
+        ...(directDealsView && directory?.category ? { businessType: directory.category } : {}),
         fulfillment: offerFulfillment(raw, directory, sellerRegion),
         ...(affiliateView ? { commission: getOfferCommission(raw), created_at: raw.created_at } : {}),
       };

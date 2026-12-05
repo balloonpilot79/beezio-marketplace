@@ -1,3 +1,4 @@
+import LocalTaggedDeals from '../components/LocalTaggedDeals';
 import TownMapBusinesses from '../components/TownMapBusinesses';
 import { publishedDirectoryMarket } from '../../shared/directoryPilot';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -38,6 +39,7 @@ export default function ThingsToDoPage() {
           to={withDirectoryLocation('/things-to-do' + (value ? '?type=' + value : ''), area)}>{label}</Link>
       ))}
     </nav>
+    {area?.city && !filter && <LocalTaggedDeals location={area} tag="things-to-do" stores={stores} />}
     {places.length ? <RecreationPlaces places={places} />
       : !area?.city ? <p>Choose a town to see places to visit.</p>
       : loading ? <p role="status">Loading local places…</p>

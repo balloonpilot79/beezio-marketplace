@@ -4,12 +4,13 @@ import type { BusinessDirectoryListing } from '../../shared/businessDirectoryLis
 
 export type PublicStore = { slug: string; storePath?: string; listingId?: string; name: string; description?: string; image: string | null; cover?: string; gallery?: string[]; productCount?: number; previews?: {id:string;title:string;image:string}[]; directory?: BusinessDirectoryListing; directoryOnly?: boolean; businessOwnerId?: string };
 
-export function usePublicStores() {
+export function usePublicStores(enabled = true) {
   const [stores, setStores] = useState<PublicStore[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
+    if (!enabled) return;
     let active = true;
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 15000);
@@ -30,6 +31,6 @@ export function usePublicStores() {
       }
     })();
     return () => { active = false; controller.abort(); window.clearTimeout(timeout); };
-  }, [attempt]);
+  }, [attempt, enabled]);
   return { stores, loading, error, retry: () => setAttempt(value => value + 1) };
 }

@@ -1,3 +1,4 @@
+import LocalTaggedDeals from '../components/LocalTaggedDeals';
 import { useDirectoryCoordinates } from '../hooks/useDirectoryCoordinates';
 import { directoryPriority, withDirectoryLocation, type DirectoryLocation } from '../utils/directoryLocation';
 import { matchesOfferArea, offerFulfillment, type OfferFulfillment } from '../../shared/marketplaceOffers';
@@ -707,6 +708,7 @@ const MarketplacePageDual: React.FC = () => {
           </span>
         </div>
 
+        {townShop && area?.city && !searchTerm.trim() && selectedCategory === 'All' && <LocalTaggedDeals location={area} tag="retail" />}
         {scope === 'nationwide' && viewerState && sortBy !== 'featured' && (
           <div className="mb-4 rounded-3xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 sm:mb-6 sm:px-5 sm:py-4">
             Local marketplace mode is active for <strong>{viewerState}</strong>. Sellers in your area are shown first when location data is available, so traffic stays more relevant.

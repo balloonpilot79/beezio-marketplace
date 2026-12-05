@@ -1,3 +1,4 @@
+import LocalTaggedDeals from '../components/LocalTaggedDeals';
 import ShareAndEarn from '../components/ShareAndEarn';
 import PoweredByBeezioBadge from '../components/PoweredByBeezioBadge';
 import TownMapBusinesses from '../components/TownMapBusinesses';
@@ -83,6 +84,8 @@ export function ClassifiedMarketplace({ kind }: { kind: ListingKind }) {
         <label>County<input className={input} name="county" defaultValue={params.get('county') || ''} maxLength={100} /></label>
         <button className={button + ' self-end bg-amber-400'}>Search listings</button>
       </form>
+      {location?.city && !business && !page && !params.get('q') && !params.get('category') && !params.get('county') &&
+        <LocalTaggedDeals location={location} tag={kind === 'property' ? 'real-estate' : 'vehicles'} stores={stores} />}
       {loading && <p role="status">Loading listings…</p>}
       {failed && <p role="alert">Listings couldn’t be loaded. Refresh to try again.</p>}
       {!loading && !failed && !listings.length && <p>No listings match these filters.</p>}
