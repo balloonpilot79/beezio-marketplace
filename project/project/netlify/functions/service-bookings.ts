@@ -8,11 +8,11 @@ import { createSupabaseAdmin } from './_lib/supabase';
 import { resolveOwnedProfileIdsForUser } from './_lib/owned-profiles';
 import { json } from './_lib/http';
 import { parseServiceAddress, parseServiceDetails, parseServicePosition, serviceUuid } from '../../shared/serviceBookings';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
 const bucket = 'service-booking-photos';
 const productFields = 'id,seller_id,title,description,is_active,status,affiliate_enabled,service_details,restaurant_special,restaurant_window,pickup_zip,pickup_state';
-const bookingFields = 'order_id,product_id,seller_id,buyer_user_id,slot_id,service_address,offer_snapshot,status,before_photo,after_photo,change_proposal,issue,completed_at,service_slots(id,starts_at,ends_at)';
+const bookingFields = 'order_id,product_id,seller_id,buyer_user_id,slot_id,service_address,offer_snapshot,status,before_photo,after_photo,scope_photos,completion_draft,address_verification,change_proposal,issue,completed_at,service_slots(id,starts_at,ends_at)';
 const reply = (status: number, body: unknown) => json(status, body, { 'Cache-Control': 'private, no-store' });
 const verify = (error: { message: string } | null) => {
   if (error) throw new Error(error.message);
@@ -156,13 +156,17 @@ export const handler: Handler = async event => {
         verify(error);
         return { url: data?.signedUrl, recordedAt: photo.recordedAt, location: photo.location };
       };
-      const [before, after, times] = await Promise.all([
-        signedPhoto(booking.before_photo), signedPhoto(booking.after_photo),
+      const signPhotos = (photos: unknown[]) => Promise.all(photos.map(signedPhoto));
+      const afterRecords = Array.isArray(booking.after_photo) ? booking.after_photo :
+        booking.after_photo ? [booking.after_photo] : [];
+      const [before, after, scope, draft, times] = await Promise.all([
+        signedPhoto(booking.before_photo), signPhotos(afterRecords), signPhotos(booking.scope_photos),
+        signPhotos(seller || staff ? booking.completion_draft : []),
         seller || buyer || staff ? db.rpc('available_service_provider_slots', { p_seller_id: booking.seller_id })
           : Promise.resolve({ data: [], error: null }),
       ]);
       verify(times.error);
-      const { seller_id, buyer_user_id, before_photo, after_photo, ...visible } = booking;
+      const { seller_id, buyer_user_id, before_photo, after_photo, scope_photos, completion_draft, ...visible } = booking;
       const { position, ...address } = visible.service_address;
       const proposedAddress = visible.change_proposal?.address;
       const { position: proposedPosition, ...displayProposedAddress } = proposedAddress || {};
@@ -174,7 +178,8 @@ export const handler: Handler = async event => {
         verify(error);
         proposedTime = data;
       }
-      return reply(200, { booking: { ...visible, service_address: address, before_photo: before, after_photo: after,
+      return reply(200, { booking: { ...visible, service_address: address, before_photo: before, after_photo: after[0] ?? null,
+        completion_photos: after, scope_photos: scope, completion_draft: draft,
         offer_snapshot: publicOffer, proposedTime, change_proposal: visible.change_proposal ?
           { slotId: proposedSlot, requestedBy: visible.change_proposal.requestedBy || 'provider', returnVisit: Boolean(visible.change_proposal.returnVisit), address: proposedAddress ? displayProposedAddress : undefined } : null }, buyer, seller, staff, slots: times.data });
     }
@@ -182,22 +187,35 @@ export const handler: Handler = async event => {
     const action = body.action;
     const staffAction = action === 'staff_resume' || action === 'staff_revisit';
     if (staffAction && !staff) return reply(403, { error: 'Staff access required.' });
-    if (!['before','after','propose','accept_change','decline_change','confirm','report','staff_resume','staff_revisit'].includes(action)) {
+    if (!['before','completion_photo','scope_photo','submit_proof','propose','accept_change','decline_change','confirm','report','staff_resume','staff_revisit'].includes(action)) {
       return reply(400, { error: 'Unknown booking action.' });
     }
     let details: Record<string, unknown> = {};
     let uploaded: string | null = null;
-    if (action === 'before' || action === 'after') {
-      if (!seller || booking.status !== 'scheduled') return reply(403, { error: 'Only the provider can submit work photos.' });
+    if (action === 'before' || action === 'completion_photo' || action === 'scope_photo') {
+      const scope = action === 'scope_photo';
+      if (!(scope ? buyer : seller) || booking.status !== 'scheduled') {
+        return reply(403, { error: 'Photo uploads are unavailable for this order.' });
+      }
       const file = typeof body.image === 'string' && body.image.length <= 4194304 &&
         /^[a-z0-9+/]+={0,2}$/i.test(body.image) ? Buffer.from(body.image, 'base64') : null;
       const mime = file && imageType(file);
       if (!file || !mime || file.length > 3145728) return reply(400, { error: 'Upload a JPEG, PNG, or WebP photo under 3 MB.' });
+      const digest = createHash('sha256').update(file).digest('hex');
+      if (action === 'completion_photo' && (booking.before_photo?.digest === digest ||
+        booking.completion_draft.some((photo: { digest: string }) => photo.digest === digest))) {
+        return reply(409, { error: 'Take a different completion photo to show another view of the finished work.' });
+      }
       const path = `${orderId}/${randomUUID()}`;
       const { error } = await db.storage.from(bucket).upload(path, file, { contentType: mime, upsert: false });
       verify(error);
       uploaded = path;
-      details = { path, position: parseServicePosition(body.position) };
+      details = { path, digest, position: scope ? undefined : parseServicePosition(body.position) };
+    } else if (action === 'submit_proof') {
+      if (!seller || body.addressConfirmed !== true) return reply(400, { error: 'Confirm the service address before submitting.' });
+      details = { addressConfirmed: true };
+    } else if (action === 'staff_resume') {
+      details = { addressVerified: body.addressVerified === true };
     } else if (action === 'propose' || action === 'staff_revisit') {
       if (serviceUuid(body.slotId)) details.slotId = body.slotId;
       if (body.address) {
@@ -206,7 +224,7 @@ export const handler: Handler = async event => {
         details.address = address;
       }
     } else if (action === 'report') {
-      if (!['No-show','Incomplete work','Wrong address','Other issue'].includes(body.issue)) return reply(400, { error: 'Select a service issue.' });
+      if (!['No-show','Job was never completed','Incomplete work','Wrong address','Other issue'].includes(body.issue)) return reply(400, { error: 'Select a service issue.' });
       details = { issue: body.issue, notes: typeof body.notes === 'string' ? body.notes.trim().slice(0, 800) : '' };
     }
     const { data: changed, error: actionError } = await db.rpc('service_booking_action', {
@@ -217,8 +235,8 @@ export const handler: Handler = async event => {
       verify(actionError);
       return reply(409, { error: 'This action is unavailable for the current booking. Refresh the order and confirm timing and status.' });
     }
-    if (action === 'after' || action === 'propose' || action === 'staff_revisit') {
-      const subject = action === 'after' ? 'Beezio service photos are ready' :
+    if (action === 'submit_proof' || action === 'propose' || action === 'staff_revisit') {
+      const subject = action === 'submit_proof' ? 'Beezio service photos are ready' :
         action === 'propose' ? 'Review a change to your Beezio appointment' : 'Review a proposed Beezio return visit';
       try {
         let recipient = booking.buyer_user_id;
@@ -234,7 +252,7 @@ export const handler: Handler = async event => {
         });
       } catch { /* The update remains available in the buyer's order. */ }
     }
-    if (action === 'report' || action === 'after') {
+    if (action === 'report' || action === 'submit_proof') {
       try { await dispatchOwnerAlerts(db); } catch { /* The stored alert can retry later. */ }
     }
     return reply(200, { ok: true });
