@@ -113,6 +113,7 @@ const StoresPage = lazy(() => import('./pages/StoresPage'));
 const ThingsToDoPage = lazy(() => import('./pages/ThingsToDoPage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
 const AmbassadorPage = lazy(() => import('./pages/AmbassadorPage'));
+const LocalPromoterPage = lazy(() => import('./pages/LocalPromoterPage'));
 const AuthPage = lazy(() => import('./pages/AuthPage'));
 const AuthConfirmPage = lazy(() => import('./pages/AuthConfirmPage'));
 const StorefrontAuthPage = lazy(() => import('./pages/StorefrontAuthPage'));
@@ -813,6 +814,7 @@ const AppWorking: React.FC = () => {
                     <Route path="/things-to-do" element={<ThingsToDoPage />} />
                     <Route path="/directory" element={<Navigate to="/stores" replace />} />
                     <Route path="/referrals" element={<AmbassadorPage />} />
+                    <Route path="/promote" element={<LocalPromoterPage />} />
                     <Route path="/sell" element={<Navigate to="/sellers" replace />} />
                     <Route path="/affiliates/dashboard" element={<Navigate to="/business?section=affiliate" replace />} />
                     <Route path="/deals" element={<DirectDealsPage />} />

@@ -359,6 +359,8 @@ def publish(market, artifacts, manifest, source, raw, storage=None):
             raise
         previous = None
     if previous:
+        if previous.get("town_page") and not manifest.get("town_page"):
+            raise ValueError("Keep the existing static town page until it can be rebuilt")
         if previous.get("market", {}).get("geoid") != market["geoid"]:
             raise ValueError("Market slug conflicts with an existing municipality")
         if previous["fetched_at"] > manifest["fetched_at"]:

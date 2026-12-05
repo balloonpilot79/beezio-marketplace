@@ -228,6 +228,13 @@
   status = 200
   force = true
 
+# Town guides are build-time HTML stored with their public snapshots.
+[[redirects]]
+  from = "/towns/:slug"
+  to = "/.netlify/functions/public-town?slug=:slug"
+  status = 200
+  force = true
+
 # SPA fallback must remain last so API requests are never swallowed by index.html.
 [[redirects]]
   from = "/ambassadors"
