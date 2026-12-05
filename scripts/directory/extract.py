@@ -61,12 +61,31 @@ def download_extract(market, extract_dir):
             else:
                 url = f"https://download.openstreetmap.fr/extracts/north-america/us-{region}/{name}.osm.pbf"
             print(f"Downloading {name} OSM extract from {provider}", flush=True)
-            result = subprocess.run([
+            transfer = [
                 "curl", "--proto", "=https", "--fail", "--silent", "--show-error",
-                "--connect-timeout", "20", "--max-time", "600", "--speed-time", "60", "--speed-limit", "1024",
-                "--retry", "1", "--retry-all-errors", "--retry-max-time", "630", "--max-filesize", "3500000000",
-                "--output", str(staged), url,
-            ], check=False)
+                "--connect-timeout", "20", "--speed-time", "60", "--speed-limit", "1024",
+                "--max-filesize", "3500000000", "--output", str(staged),
+            ]
+            if provider == "Geofabrik":
+                result = subprocess.run([*transfer, "--max-time", "900", url], check=False)
+                if result.returncode:
+                    # Only resume immutable, dated archives. A -latest URL may
+                    # point to different bytes after the failed transfer.
+                    dated = re.fullmatch(rf"{re.escape(name)}-[0-9]+\.osm\.pbf", url.rsplit("/", 1)[-1])
+                    partial = staged.stat().st_size if staged.exists() else 0
+                    if dated and partial and result.returncode in {18, 28, 56, 92}:
+                        print(f"Resuming {name} Geofabrik download at byte {partial}", flush=True)
+                        result = subprocess.run([
+                            *transfer, "--max-time", "420", "--continue-at", "-", url,
+                        ], check=False)
+                    else:
+                        staged.unlink(missing_ok=True)
+                        result = subprocess.run([*transfer, "--max-time", "900", url], check=False)
+            else:
+                result = subprocess.run([
+                    *transfer, "--max-time", "600", "--retry", "1", "--retry-all-errors",
+                    "--retry-max-time", "630", url,
+                ], check=False)
             if result.returncode:
                 raise ValueError(f"{provider} download failed (curl {result.returncode})")
             with osmium.io.Reader(osmium.io.File(str(staged), "pbf")) as reader:
