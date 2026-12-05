@@ -47,6 +47,24 @@ class DirectoryPilotTests(unittest.TestCase):
         self.assertNotIn(b"private@example.org", source)
         self.assertNotIn("osm_version", listing)
 
+    def test_lodging_tags_take_precedence_over_on_site_dining(self):
+        tags = [
+            {"name": "Motor Inn", "tourism": "motel", "amenity": "restaurant"},
+            {"name": "Guest House", "tourism": "guest_house", "amenity": "bar"},
+            {"name": "Town Lodge", "amenity": "lodging"},
+            {"name": "Alpine Inn", "amenity": "bar"},
+        ]
+        elements = [
+            {"type": "node", "id": index, "lat": 41, "lon": -92, "tags": values}
+            for index, values in enumerate(tags, start=1)
+        ]
+        rows = normalize({"elements": elements}, MARKET, box(-93, 40, -91, 42), NOW)
+        categories = {row["name"]: row["categories"] for row in rows}
+        self.assertEqual(categories, {
+            "Motor Inn": ["things-to-do"], "Guest House": ["things-to-do"],
+            "Town Lodge": ["things-to-do"], "Alpine Inn": ["restaurants"],
+        })
+
     def test_incomplete_overpass_and_empty_results_leave_prior_snapshot_alone(self):
         with self.assertRaisesRegex(ValueError, "incomplete"):
             normalize({"remark": "timeout", "elements": []}, MARKET, box(-93, 40, -91, 42), NOW)

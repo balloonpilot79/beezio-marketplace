@@ -263,7 +263,8 @@ export default function HomePageBZO() {
   const localLoading = storesLoading || loading || offers.loading || eventResults.loading || updates.loading || localProperties.loading || localVehicles.loading;
   const localFailed = storesError || error || offers.failed || eventResults.failed || updates.failed || localProperties.failed || localVehicles.failed;
   const upcomingCount = events.filter(event => event.event_type !== 'community').length;
-  const pairHighlights = offers.deals.length + offers.products.length === 1 && upcomingCount === 1;
+  const dealCount = offers.deals.length + offers.products.length;
+  const pairHighlights = dealCount === 1 && upcomingCount === 1;
   // The public directory verifies that each returned store has eligible listings.
   const discoveryStores = useMemo(() => rotateCatalog(
     stores.filter(store => store.storePath && !store.directory && !store.directoryOnly && store.productCount !== 0)
@@ -336,11 +337,13 @@ export default function HomePageBZO() {
             path: withDirectoryLocation(heroBusiness.storePath, location),
           } : undefined} />
         <TownCategoryNav live pathFor={category => townCategoryPaths[category]} />
-        <div className={pairHighlights ? 'hm-paired-highlights' : undefined}>
+        {(dealCount > 0 || upcomingCount > 0) && <div className={pairHighlights ? 'hm-paired-highlights' : undefined}>
           <HomeLocalOffers location={location} stores={stores} offers={offers} />
           <EventSections location={location} stores={stores} rows={events} only="upcoming-events" home />
-        </div>
-        <EventSections location={location} stores={stores} rows={events} only="community-events" home />
+        </div>}
+        {events.length > upcomingCount && (
+          <EventSections location={location} stores={stores} rows={events} only="community-events" home />
+        )}
         {recreation.length > 0 && <section className="hm-shop" aria-labelledby="hm-recreation-heading">
           <div className="hm-section-heading">
             <h2 id="hm-recreation-heading">Things to Do</h2>
