@@ -109,15 +109,18 @@ function TownFrontDoor() {
     <TownMarketIntro primary place={place} deals={categoryPath('deals')} directory={categoryPath('stores')}
       photo={media?.photo_url ? { url: media.photo_url, alt: media.photo_alt } : undefined} />
     <TownCategoryNav live pathFor={categoryPath} />
-    <nav aria-label="Get started on Beezio" className="fd-paths">
-      {doors.map(([label, path, description]) => <Link key={path} to={path === '/marketplace' ? local.shop : path}>
-        <strong>{label} <span aria-hidden="true">→</span></strong>
-        <span className="fd-path-description">{description}</span>
-      </Link>)}
-    </nav>
     <Link to={local.town} className="bz-text-link fd-explore">{area?.city ? `Explore ${area.city}` : 'Explore what’s happening around town'}</Link>
     {area?.city && <Suspense fallback={<p className="mt-6 text-sm" role="status">Loading local highlights…</p>}>
       <TownHomePreview key={`${area.state}:${area.city}`} location={area} />
     </Suspense>}
+    <section className="fd-get-started" aria-labelledby="fd-get-started-heading">
+      <h2 id="fd-get-started-heading">Get started on Beezio</h2>
+      <nav aria-labelledby="fd-get-started-heading" className="fd-paths">
+        {doors.map(([label, path, description]) => <Link key={path} to={path === '/marketplace' ? local.shop : path}>
+          <strong>{label} <span aria-hidden="true">→</span></strong>
+          <span className="fd-path-description">{description}</span>
+        </Link>)}
+      </nav>
+    </section>
   </div></div>;
 }

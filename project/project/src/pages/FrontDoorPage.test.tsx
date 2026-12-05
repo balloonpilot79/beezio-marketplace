@@ -106,6 +106,13 @@ describe('Beezio public entry', () => {
       'Local businesses in Ottumwa', "Christian&#x27;s Ice Cream", 'Browse all businesses']) {
       expect(html).toContain(text);
     }
+    const cards = html.indexOf('id="fd-get-started-heading"');
+    expect(cards).toBeGreaterThan(html.indexOf('Local businesses in Ottumwa'));
+    for (const description of ['Browse your town, your state, or sellers across the country.',
+      'Start with a free local business listing. No card required.',
+      'Earn 50% on qualifying Beezio directory subscription payments.']) {
+      expect(html.indexOf(description)).toBeGreaterThan(cards);
+    }
     expect(html).not.toContain('Out-of-town shop');
     expect(html).not.toContain('Not an Ottumwa event');
     expect(html).toContain('href="/stores?scope=local&amp;city=Ottumwa&amp;state=IA&amp;zip=52501"');
