@@ -2,13 +2,14 @@ name: Beezio directory pilot
 
 on:
   schedule:
-    - cron: '13 */2 * * *'
+    - cron: '13 * * * *'
   push:
     branches: [main]
     paths:
       - '.github/workflows/beezio-directory-pilot.yml'
       - 'scripts/directory/rollout.py'
       - 'scripts/directory/extract.py'
+      - 'scripts/directory/ingest.py'
   workflow_dispatch:
     inputs:
       market:
@@ -32,6 +33,10 @@ on:
           - geofabrik
           - prepared
         required: true
+      refresh_geoids:
+        description: Optional comma-separated Census GEOIDs to rebuild with rollout
+        type: string
+        required: false
       publish:
         description: Publish to Supabase Storage after snapshot validation
         type: boolean
@@ -71,18 +76,15 @@ jobs:
             daytona-beach-fl|fort-lauderdale-fl) states=(florida) ;;
             *) exit 1 ;;
           esac
-          for state in "${states[@]}"; do
-            url="https://download.geofabrik.de/north-america/us/$state/$state-latest.osm.pbf"
-            for hop in 1 2 3; do
-              redirect=$(curl --fail --silent --show-error --head --connect-timeout 20 \
-                --output /dev/null --write-out '%{redirect_url}' "$url")
-              if [[ -z "$redirect" ]]; then break; fi
-              url="${redirect/#http:/https:}"
-              [[ "$url" == "https://download.geofabrik.de/north-america/us/$state/"* ]] || exit 1
-            done
-            curl --fail --silent --show-error --retry 2 --connect-timeout 20 --max-time 900 \
-              "$url" --output "osm-extracts/$state.osm.pbf"
-          done
+          PYTHONPATH=scripts/directory python - "${states[@]}" <<'PYTHON'
+          from pathlib import Path
+          import sys
+
+          from extract import download_extract
+
+          for state in sys.argv[1:]:
+              download_extract({"state": {"iowa": "IA", "florida": "FL"}[state]}, Path("osm-extracts"))
+          PYTHON
       - name: Build pilot snapshot
         if: ${{ !inputs.publish && inputs.source != 'prepared' }}
         env:
@@ -149,7 +151,12 @@ jobs:
           DIRECTORY_PUBLISHER_EMAIL: ${{ secrets.DIRECTORY_PUBLISHER_EMAIL }}
           DIRECTORY_PUBLISHER_PASSWORD: ${{ secrets.DIRECTORY_PUBLISHER_PASSWORD }}
           PUBLISH: ${{ github.event_name != 'workflow_dispatch' || inputs.publish }}
+          REFRESH_GEOIDS: ${{ inputs.refresh_geoids }}
         run: |
           args=()
           if [[ "$PUBLISH" == true ]]; then args+=(--publish); fi
+          if [[ -n "$REFRESH_GEOIDS" ]]; then
+            IFS=, read -r -a geoids <<< "$REFRESH_GEOIDS"
+            for geoid in "${geoids[@]}"; do args+=("--refresh-geoid=$geoid"); done
+          fi
           python scripts/directory/rollout.py --size 3 "${args[@]}"
