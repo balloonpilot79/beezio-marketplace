@@ -19,7 +19,7 @@ import { useResolvedShoppingArea } from "../hooks/useResolvedShoppingArea";
 import { localFrontDoorCategoryPath } from "../utils/localFrontDoorRouting";
 import { HomeLocalFulfillment, useHomeLocalOffers, useLocalFulfillment } from "../components/HomeLocalOffers";
 import { useAuth } from "../contexts/AuthContextMultiRole";
-import { getDeviceShoppingArea, resolveShoppingArea } from "../utils/homeShoppingArea";
+import { findShoppingAreas, getDeviceShoppingArea } from "../utils/homeShoppingArea";
 import { HomeClassifiedRail, useHomeClassifiedListings, useLocalClassifiedListings } from '../components/ClassifiedListings';
 import { TownHomeHighlights } from "../components/TownHomePreview";
 import RecreationPlaces from "../components/RecreationPlaces";
@@ -88,51 +88,66 @@ export default function HomePageBZO() {
   const directoryMarket = publishedDirectoryMarket(location, import.meta.env.VITE_DIRECTORY_PILOT_MARKETS);
   const [showAreaEditor, setEditLocation] = useState(params.get("changeLocation") === "1");
   const [locationError, setLocationError] = useState('');
+  const [locationChoices, setLocationChoices] = useState<DirectoryLocation[]>([]);
   const [locationPending, setLocationPending] = useState(false);
   const [makeHome, setMakeHome] = useState(false);
   const locationButton = useRef<HTMLButtonElement>(null);
   const locationInput = useRef<HTMLInputElement>(null);
+  const choicesRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (showAreaEditor) locationInput.current?.focus();
   }, [showAreaEditor]);
 
+  useEffect(() => {
+    if (locationChoices.length > 1) choicesRef.current?.querySelector('button')?.focus();
+  }, [locationChoices]);
+
+  const resetLocationLookup = () => {
+    setLocationError('');
+    setLocationChoices([]);
+  };
+
   const closeAreaEditor = () => {
     setEditLocation(false);
-    setLocationError('');
+    resetLocationLookup();
     setMakeHome(false);
     if (locationInput.current) locationInput.current.value = '';
     locationButton.current?.focus();
   };
 
-  const changeLocation = async (resolveArea: () => Promise<DirectoryLocation | null>, errorMessage: string) => {
+  const applyLocation = (chosenArea: DirectoryLocation) => {
+    const next = new URLSearchParams(params);
+    next.delete('changeLocation');
+    next.set('city', chosenArea.city);
+    next.set('state', chosenArea.state);
+    if (chosenArea.zip) next.set('zip', chosenArea.zip);
+    else next.delete('zip');
+    browseShoppingArea(chosenArea);
+    if (makeHome) saveShoppingArea(chosenArea);
+    const localNext = params.get('localNext');
+    const destination = localNext ? localFrontDoorCategoryPath(localNext, chosenArea, params.toString()) : null;
+    if (destination) {
+      navigate(destination, { replace: true });
+    } else {
+      next.delete('localNext');
+      setParams(next, { replace: true });
+    }
+    closeAreaEditor();
+  };
+
+  const changeLocation = async (resolveAreas: () => Promise<DirectoryLocation[] | DirectoryLocation | null>, errorMessage: string) => {
+    if (locationPending) return;
     setLocationPending(true);
-    setLocationError('');
+    resetLocationLookup();
     try {
-      const chosenArea = await resolveArea();
-      if (!chosenArea) {
-        setLocationError(errorMessage);
-        return;
-      }
-      const next = new URLSearchParams(params);
-      next.delete('changeLocation');
-      next.set('city', chosenArea.city);
-      next.set('state', chosenArea.state);
-      if (chosenArea.zip) next.set('zip', chosenArea.zip);
-      else next.delete('zip');
-      browseShoppingArea(chosenArea);
-      if (makeHome) saveShoppingArea(chosenArea);
-      const localNext = params.get('localNext');
-      const destination = localNext ? localFrontDoorCategoryPath(localNext, chosenArea, params.toString()) : null;
-      if (destination) {
-        navigate(destination, { replace: true });
-      } else {
-        next.delete('localNext');
-        setParams(next, { replace: true });
-      }
-      closeAreaEditor();
+      const result = await resolveAreas();
+      const choices = Array.isArray(result) ? result : result ? [result] : [];
+      if (choices.length === 1) applyLocation(choices[0]);
+      else if (choices.length > 1) setLocationChoices(choices);
+      else setLocationError(errorMessage);
     } catch {
-      setLocationError(errorMessage);
+      setLocationError('Location lookup is temporarily unavailable. Try entering your city and state.');
     } finally {
       setLocationPending(false);
     }
@@ -288,16 +303,17 @@ export default function HomePageBZO() {
             onSubmit={event => {
               event.preventDefault();
               const value = String(new FormData(event.currentTarget).get('area') || '');
-              void changeLocation(() => resolveShoppingArea(value), 'Enter a valid ZIP code or a city and state, like Ottumwa, IA.');
+              void changeLocation(() => findShoppingAreas(value), 'No match. Try a city name, ZIP code, or city and state like Ottumwa, IA.');
             }}>
             <label>
-              City, state or ZIP code
+              City name, ZIP code, or city and state
               <input ref={locationInput} name="area" maxLength={110} required
-                placeholder="Ottumwa, IA or 52501" disabled={locationPending} />
+                placeholder="Ottumwa, 52501, or Ottumwa, IA" autoComplete="off"
+                onChange={resetLocationLookup} disabled={locationPending} />
             </label>
             <button className="bz-button bz-button-gold" type="submit" disabled={locationPending}>Browse</button>
             <button className="hm-device-location" type="button" disabled={locationPending}
-              onClick={() => void changeLocation(getDeviceShoppingArea, 'Couldn’t find your location. Enter your city and state or ZIP code instead.')}>
+              onClick={() => void changeLocation(getDeviceShoppingArea, 'Couldn’t find your location. Enter a city name, ZIP code, or city and state instead.')}>
               Use my location
             </button>
             <label className="hm-home-area-choice">
@@ -306,6 +322,17 @@ export default function HomePageBZO() {
             </label>
             {locationPending && <p role="status">Finding your area…</p>}
             {locationError && <p role="alert">{locationError}</p>}
+            {locationChoices.length > 1 && <div ref={choicesRef} className="w-full space-y-2" role="group" aria-labelledby="hm-city-matches">
+              <p id="hm-city-matches" role="status">More than one city matched. Choose yours:</p>
+              <ul className="grid max-h-56 gap-1 overflow-y-auto px-1 sm:grid-cols-2">
+                {locationChoices.map(choice => <li key={choice.state}>
+                  <button type="button" className="w-full rounded border border-slate-300 px-3 text-left hover:bg-amber-50"
+                    onClick={() => applyLocation(choice)}>{choice.city}, {choice.state}</button>
+                </li>)}
+              </ul>
+            </div>}
+            <a className="w-full text-xs text-slate-600 underline" href="https://www.geonames.org/export/zip/"
+              target="_blank" rel="noreferrer">City data: GeoNames</a>
           </form>}
           scopes={<>
             {location ? (

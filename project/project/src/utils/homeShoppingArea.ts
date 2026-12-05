@@ -1,4 +1,5 @@
-import { directoryDistanceMiles, loadDirectoryCoordinates, readDirectoryLocation } from './directoryLocation';
+import { directoryDistanceMiles, loadDirectoryCoordinates, readDirectoryLocation, type DirectoryLocation } from './directoryLocation';
+import { normalizeUsState } from './locationMatching';
 
 export function loadApproximateShoppingArea(signal: AbortSignal) {
   return fetch('/.netlify/functions/shopping-area', { signal }).then(async response => {
@@ -8,23 +9,97 @@ export function loadApproximateShoppingArea(signal: AbortSignal) {
   });
 }
 
-export async function resolveShoppingArea(value: string) {
-  const input = value.trim();
-  if (/^\d{5}(?:-\d{4})?$/.test(input)) {
-    const zip = input.slice(0, 5);
-    const response = await fetch('https://api.zippopotam.us/us/' + zip, { signal: AbortSignal.timeout(6000) });
-    if (response.status === 404) return null;
-    if (!response.ok) throw new Error('ZIP lookup unavailable');
-    const place = (await response.json()).places?.[0];
-    if (!place?.['place name'] || !place?.['state abbreviation']) return null;
-    return readDirectoryLocation(new URLSearchParams({
-      city: place['place name'], state: place['state abbreviation'], zip,
-    }));
+async function resolvePostalShoppingArea(input: string) {
+  const zip = input.slice(0, 5);
+  const response = await fetch('https://api.zippopotam.us/us/' + zip, { signal: AbortSignal.timeout(6000) });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error('ZIP lookup unavailable');
+  const place = (await response.json()).places?.[0];
+  if (!place?.['place name'] || !place?.['state abbreviation']) return null;
+  return readDirectoryLocation(new URLSearchParams({
+    city: place['place name'], state: place['state abbreviation'], zip,
+  }));
+}
+
+function cityKey(city: string) {
+  return city.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
+    .replace(/[.'’]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+
+type CityIndex = Map<string, DirectoryLocation[]>;
+let cityIndex: Promise<CityIndex> | undefined;
+
+function loadCityIndex() {
+  cityIndex ??= fetch('/data/us-postal-cities.tsv', { signal: AbortSignal.timeout(6000) })
+    .then(async response => {
+      if (!response.ok) throw new Error('City lookup unavailable');
+      const cities = new Map<string, Map<string, DirectoryLocation>>();
+      for (const row of (await response.text()).split(/\r?\n/)) {
+        const [city, rawState, zip = ''] = row.split('\t');
+        const state = normalizeUsState(rawState);
+        const key = cityKey(city);
+        if (!key || !state || (zip && !/^\d{5}$/.test(zip))) continue;
+        const sameName = cities.get(key) || new Map<string, DirectoryLocation>();
+        const existing = sameName.get(state);
+        sameName.set(state, { city: existing?.city || city, state, zip: !existing || existing.zip === zip ? zip : '' });
+        cities.set(key, sameName);
+      }
+      if (!cities.size) throw new Error('City lookup unavailable');
+      return new Map(Array.from(cities, ([key, matches]) => [key,
+        [...matches.values()].sort((a, b) => a.state.localeCompare(b.state))]));
+    }).catch(error => { cityIndex = undefined; throw error; });
+  return cityIndex;
+}
+
+function explicitLocation(city: string, stateName: string) {
+  const state = normalizeUsState(stateName);
+  return /\p{L}/u.test(city) && city.length <= 80 && state ? { city, state, zip: '' } : null;
+}
+
+async function withKnownCity(area: DirectoryLocation) {
+  try {
+    const match = (await loadCityIndex()).get(cityKey(area.city))?.find(choice => choice.state === area.state);
+    return match ?? area;
+  } catch {
+    // Explicit city + state remains usable even if the static index cannot load.
+    return area;
   }
-  const [city, state, extra] = input.split(',').map(part => part.trim());
-  return city && state && extra === undefined
-    ? readDirectoryLocation(new URLSearchParams({ city, state }))
-    : null;
+}
+
+export async function findShoppingAreas(value: string): Promise<DirectoryLocation[]> {
+  const input = value.trim().replace(/\s+/g, ' ');
+  if (!input || input.length > 110) return [];
+  if (/^\d{5}(?:-\d{4})?$/.test(input)) {
+    const result = await resolvePostalShoppingArea(input);
+    return result ? [result] : [];
+  }
+  if (input.includes(',')) {
+    const [city, state, extra] = input.split(',').map(part => part.trim());
+    const explicit = extra === undefined ? explicitLocation(city, state) : null;
+    return explicit ? [await withKnownCity(explicit)] : [];
+  }
+  if (!/\p{L}/u.test(input)) return [];
+  const words = input.split(' ');
+  let qualified: DirectoryLocation | null = null;
+  for (let count = Math.min(3, words.length - 1); count >= 1 && !qualified; count--) {
+    qualified = explicitLocation(words.slice(0, -count).join(' '), words.slice(-count).join(' '));
+  }
+  try {
+    const cities = await loadCityIndex();
+    // Check the full city first so names like New York are not split.
+    const exact = cities.get(cityKey(input));
+    if (exact?.length) return exact;
+    if (qualified) return [cities.get(cityKey(qualified.city))?.find(choice => choice.state === qualified?.state) ?? qualified];
+    return [];
+  } catch (error) {
+    if (qualified) return [qualified];
+    throw error;
+  }
+}
+
+export async function resolveShoppingArea(value: string) {
+  const matches = await findShoppingAreas(value);
+  return matches.length === 1 ? matches[0] : null;
 }
 
 export async function getDeviceShoppingArea() {
