@@ -213,8 +213,9 @@ export default function BusinessPromotions() {
         <option value="daily_deal">Daily deal</option><option value="featured" disabled={!canFeature}>Featured placement (Growth or Dominance)</option>
       </select></label>
       {rate && included && <p>Included with your membership, with no separate placement charge.</p>}
-      {rate && !included && <p>Regular rate {advertisingMoney(rate.price_cents)} per {rate.duration_days === 1 ? 'day' : 'week'}.
-        {rate.fees_waived ? ' Advertising fee waived.' : ' Pay with PayPal.'}</p>}
+      {rate && !included && (rate.fees_waived
+        ? <p>No charge to schedule this Daily Deal.</p>
+        : <p>{advertisingMoney(rate.price_cents)} per {rate.duration_days === 1 ? 'day' : 'week'}. Pay with PayPal.</p>)}
       {kind === 'daily_deal' && <label>Consecutive days (up to 30)
         <input className={inputClass} type="number" min="1" max="30" required value={days}
           onChange={event => setDays(Math.max(1, Math.min(30, Math.floor(Number(event.target.value) || 1))))} />
