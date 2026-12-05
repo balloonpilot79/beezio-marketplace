@@ -16,7 +16,7 @@ CATEGORY_LABELS = {
 BUSINESS_TYPES = {"restaurants": "FoodEstablishment", "retail": "Store", "automotive": "AutomotiveBusiness",
                   "vehicles": "AutoDealer", "real-estate": "RealEstateAgent", "lodging": "LodgingBusiness"}
 CSS = """*{box-sizing:border-box}body{margin:0;background:#faf9f5;color:#17202d;font:16px/1.55 system-ui,sans-serif}
-main,footer{max-width:72rem;margin:auto;padding:1rem}a{color:#694900}a:hover{text-decoration:none}a:focus-visible{outline:3px solid #8f5b00;outline-offset:3px}h1,h2,h3,p{margin:0 0 .55em}h1{line-height:1.12;font-size:clamp(2rem,6vw,3.6rem)}h2{font-size:1.55rem}h3{font-size:1.05rem;overflow-wrap:anywhere}header,section{margin-bottom:1.8rem}.brand{font-weight:800}.kicker,.credit{color:#495364;font-size:.9rem}.links{display:flex;flex-wrap:wrap;gap:.65rem 1rem;margin-top:.8rem}.links a{padding:.25rem 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:.8rem;padding:0;list-style:none}.card,.cta{border:1px solid #d8d6ce;border-radius:.75rem;background:white;padding:1rem;min-width:0}.card img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:.45rem;margin-bottom:.65rem}.cta{background:#ffefbb}.promoter{margin:1rem 0}.venues{margin:1.25rem 0}.action{display:inline-block;font-weight:700;padding:.45rem 0}.attribution{margin-top:1rem;color:#495364}"""
+main,footer{max-width:72rem;margin:auto;padding:1rem}a{color:#694900}a:hover{text-decoration:none}a:focus-visible{outline:3px solid #8f5b00;outline-offset:3px}h1,h2,h3,p{margin:0 0 .55em}h1{line-height:1.12;font-size:clamp(2rem,6vw,3.6rem)}h2{font-size:1.55rem}h3{font-size:1.05rem;overflow-wrap:anywhere}header,section{margin-bottom:1.8rem}.brand{font-weight:800}.kicker,.credit{color:#495364;font-size:.9rem}.links{display:flex;flex-wrap:wrap;gap:.65rem 1rem;margin-top:.8rem}.links a{padding:.25rem 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:.8rem;padding:0;list-style:none}.card,.cta{border:1px solid #d8d6ce;border-radius:.75rem;background:white;padding:1rem;min-width:0}.card img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:.45rem;margin-bottom:.65rem}.cta{background:#ffefbb}.promoter{margin:1rem 0;text-align:center;padding:1.25rem}.promoter p{max-width:38rem;margin:.65rem auto}.promoter .promoter-label{font-weight:700}.promoter .promoter-actions{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.4rem 1rem}.promoter .promoter-signup{background:#2d240c;color:#fff;border-radius:.45rem;padding:.7rem 1rem;text-decoration:none}.promoter .promoter-signup:hover,.promoter .promoter-signup:focus-visible{background:#111}.venues{margin:1.25rem 0}.action{display:inline-block;font-weight:700;padding:.45rem 0}.attribution{margin-top:1rem;color:#495364}"""
 
 
 def clean(value, default=""):
@@ -191,7 +191,9 @@ def render_town_page(market, records, event_data, *, artifacts, claimed=None, ve
     title = f"{town} Local Businesses & Events | Beezio"
     description = f"Discover local businesses and upcoming events in {town}. Shop local, sell everywhere with Beezio."
     canonical = f"{ORIGIN}/towns/{slug}"
-    promo = "/promote?" + urlencode({"town": slug})
+    town_query = urlencode({"town": slug})
+    promo = "/promote?" + town_query
+    promoter_signup = "/promoters?" + town_query
     area = {"city": city, "state": state}
     town_home = "/?" + urlencode(area)
     directory = "/stores?" + urlencode({"scope": "local", **area})
@@ -217,9 +219,11 @@ def render_town_page(market, records, event_data, *, artifacts, claimed=None, ve
 <header><a class="brand" href="/">Beezio</a><p class="kicker">Shop Local, Sell Everywhere</p><h1>Explore {escape(town)}</h1>
 <nav class="links" aria-label="Explore town"><a href="#events">Events</a><a href="#businesses">Businesses</a>
 <a href="{escape(town_home)}">Shop and see community updates</a></nav></header>
-<aside class="cta promoter" aria-labelledby="promoter-title"><h2 id="promoter-title">Become a {escape(city)} Promoter</h2>
-<p>Help local businesses and neighbors get discovered on Beezio.</p>
-<a class="action" href="{escape(promo)}#share">Get your promoter link and QR code</a></aside>
+<aside class="cta promoter" aria-labelledby="promoter-title">
+<p class="promoter-label">Become a {escape(city)} Promoter</p><h2 id="promoter-title">Monetize Your Community</h2>
+<p>Help local businesses get discovered on Beezio. It’s free to sign up, and you can earn referral commissions on qualifying marketplace sales.</p>
+<div class="promoter-actions"><a class="action promoter-signup" href="{escape(promoter_signup)}#local-referrals">Sign Up to Become a Promoter</a>
+<a class="action" href="{escape(promo)}#share">Get your promoter link and QR code</a></div></aside>
 <section id="events" aria-labelledby="events-title">{event_section}{venue_section}
 <div class="cta"><h3>Hosting a local event in {escape(city)}?</h3>
 <a class="action" href="{escape(promo)}">Post it free &amp; earn as a Local Promoter</a></div></section>

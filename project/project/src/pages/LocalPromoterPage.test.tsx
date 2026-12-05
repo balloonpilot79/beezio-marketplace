@@ -37,6 +37,14 @@ describe('Local Promoter town CTA', () => {
     expect(html).not.toContain('href="/business/events');
   });
 
+  it('keeps town, signup attribution and QR sharing on the promoters landing URL', () => {
+    const html = render('/promoters?town=ottumwa-ia&ref=Friend_1#local-referrals');
+    expect(html).toContain('id="local-referrals"');
+    expect(html).toContain('href="/signup?role=influencer&amp;recruit=Friend_1"');
+    expect(html).toContain('href="/towns/ottumwa-ia"');
+    expect(html).toContain('id="share"');
+  });
+
   it('sends authorized publishers directly into the town’s community event form', () => {
     auth.user = { id: 'seller' };
     auth.roles = ['seller'];
@@ -86,6 +94,7 @@ describe('Local Promoter town CTA', () => {
   it('rejects invalid referral codes and keeps town recruitment separate from product affiliate tracking', () => {
     const params = new URLSearchParams('town=ottumwa-ia&ref=Friend_1');
     expect(getAffiliateReferralToken('/promote', params)).toBeNull();
+    expect(getAffiliateReferralToken('/promoters', params)).toBeNull();
     expect(getAffiliateReferralToken('/towns/ottumwa-ia/', params)).toBeNull();
     expect(getAffiliateReferralToken('/product/ID', params)).toBe('Friend_1');
     expect(getAffiliateReferralToken('/promote', new URLSearchParams('ref=Friend_1&affiliate=Product_123'))).toBe('Product_123');

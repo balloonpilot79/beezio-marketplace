@@ -55,10 +55,10 @@ export const handler: Handler = async event => {
     const ref = event.queryStringParameters?.ref;
     const refIsSafe = typeof ref === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(ref);
     if (refIsSafe) {
-      // Only forward a syntactically valid recruitment code on our two static promote links.
-      const link = `href="/promote?town=${slug}`;
-      for (const suffix of ['"', '#share"']) {
-        page = page.replaceAll(link + suffix, link + `&amp;ref=${ref}` + suffix);
+      // Only forward recruitment codes on the town's known promoter links.
+      for (const [path, fragment] of [['/promote', ''], ['/promote', '#share'], ['/promoters', '#local-referrals']]) {
+        const link = `href="${path}?town=${slug}`;
+        page = page.replaceAll(`${link}${fragment}"`, `${link}&amp;ref=${ref}${fragment}"`);
       }
     }
     return {

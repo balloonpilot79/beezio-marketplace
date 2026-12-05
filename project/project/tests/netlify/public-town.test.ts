@@ -47,9 +47,9 @@ describe('static town guide hosting', () => {
     expect((await get(url, 'HEAD'))?.body).toBe('');
   });
 
-  it('forwards only safe referral codes to the two promote links without changing the canonical', async () => {
+  it('forwards only safe referral codes to promoter links without changing the canonical', async () => {
     vi.stubEnv('DIRECTORY_SUPABASE_URL', 'https://storage.example.test');
-    const html = '<!doctype html><link rel="canonical" href="https://beezio.co/towns/ottumwa-ia"><a href="/promote?town=ottumwa-ia">Post</a><a href="/promote?town=ottumwa-ia#share">Share</a><a href="/?city=Ottumwa">Home</a>';
+    const html = '<!doctype html><link rel="canonical" href="https://beezio.co/towns/ottumwa-ia"><a href="/promote?town=ottumwa-ia">Post</a><a href="/promote?town=ottumwa-ia#share">Share</a><a href="/promoters?town=ottumwa-ia#local-referrals">Sign Up</a><a href="/?city=Ottumwa">Home</a>';
     const data = { ...manifest('2099-12-05T12:00:00Z'), town_page: { html, expired_html: html } };
     const fetchSpy = vi.fn().mockImplementation(() => Promise.resolve(Response.json(data)));
     vi.stubGlobal('fetch', fetchSpy);
@@ -57,6 +57,7 @@ describe('static town guide hosting', () => {
     expect(first?.statusCode).toBe(200);
     expect(first?.body).toContain('/promote?town=ottumwa-ia&amp;ref=BEE_123"');
     expect(first?.body).toContain('/promote?town=ottumwa-ia&amp;ref=BEE_123#share"');
+    expect(first?.body).toContain('/promoters?town=ottumwa-ia&amp;ref=BEE_123#local-referrals"');
     expect(first?.body).toContain('rel="canonical" href="https://beezio.co/towns/ottumwa-ia"');
     expect(first?.body).toContain('href="/?city=Ottumwa"');
     expect(first?.headers?.['Cache-Control']).toBe('private, no-store');

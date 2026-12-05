@@ -224,7 +224,7 @@ async function resolveAffiliateIdFromToken(affiliateRef: string): Promise<string
 export function getAffiliateReferralToken(pathname: string, params: URLSearchParams): string | null {
   const path = pathname.replace(/\/$/, '');
   // Town guides and promoter pages share a recruitment ref, not an affiliate ref.
-  return (path === '/promote' || /^\/towns\/[a-z0-9-]+$/.test(path) ? null : params.get('ref')) || params.get('affiliate');
+  return (path === '/promote' || path === '/promoters' || /^\/towns\/[a-z0-9-]+$/.test(path) ? null : params.get('ref')) || params.get('affiliate');
 }
 
 export async function trackReferralFromURL() {

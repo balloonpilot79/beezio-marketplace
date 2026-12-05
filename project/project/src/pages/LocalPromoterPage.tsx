@@ -53,7 +53,9 @@ export default function LocalPromoterPage() {
   const { hash } = useLocation();
   const [shareStatus, setShareStatus] = useState('');
   useEffect(() => {
-    if (hash === '#share') document.getElementById('share')?.scrollIntoView?.();
+    if (hash === '#share' || hash === '#local-referrals') {
+      document.getElementById(hash.slice(1))?.scrollIntoView?.();
+    }
   }, [hash]);
   const { townSlug, location, login, editor, signup, referralSignup } = getLocalPromoterLinks(params);
   const canPublish = Boolean(user && (hasRole('seller') || hasRole('admin')));
@@ -100,8 +102,8 @@ export default function LocalPromoterPage() {
             {!user && <Link className="bz-button bz-button-outline" to={login}>Sign in to post</Link>}
           </div>}
       </section>
-      <section className="bz-panel space-y-3 p-5" aria-labelledby="local-referrals">
-        <h2 id="local-referrals" className="text-xl font-bold">Earn through local referrals</h2>
+      <section id="local-referrals" className="bz-panel scroll-mt-20 space-y-3 p-5" aria-labelledby="local-referrals-title">
+        <h2 id="local-referrals-title" className="text-xl font-bold">Earn through local referrals</h2>
         <p>Invite local sellers and promoters to Beezio. Eligible marketplace sales can earn referral commissions. Beezio doesn’t pay for submitting an event or clicking an outside ticket link. Earnings aren’t guaranteed.</p>
         <div className="flex flex-wrap gap-3">
           <Link className="bz-text-link" to="/referrals">How Beezio referrals work</Link>

@@ -815,6 +815,7 @@ const AppWorking: React.FC = () => {
                     <Route path="/directory" element={<Navigate to="/stores" replace />} />
                     <Route path="/referrals" element={<AmbassadorPage />} />
                     <Route path="/promote" element={<LocalPromoterPage />} />
+                    <Route path="/promoters" element={<LocalPromoterPage />} />
                     <Route path="/sell" element={<Navigate to="/sellers" replace />} />
                     <Route path="/affiliates/dashboard" element={<Navigate to="/business?section=affiliate" replace />} />
                     <Route path="/deals" element={<DirectDealsPage />} />
