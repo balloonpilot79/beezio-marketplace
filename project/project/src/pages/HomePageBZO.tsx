@@ -249,10 +249,12 @@ export default function HomePageBZO() {
     services: withDirectoryLocation('/stores?group=services', location),
     automotive: withDirectoryLocation('/stores?group=automotive', location),
     recreation: withDirectoryLocation('/things-to-do', location),
+    lodging: withDirectoryLocation('/stores?scope=local&directoryCategory=lodging', location),
     specials: withDirectoryLocation(import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true'
       ? '/restaurant-specials' : '/stores?scope=local&directoryCategory=restaurants', location),
     deals: withDirectoryLocation('/deals', location),
     events: withDirectoryLocation('/events', location),
+    classifieds: withDirectoryLocation('/local-classifieds', location),
   };
   const nearbyPath = withDirectoryLocation('/stores?scope=local', location);
   const recreationPath = withDirectoryLocation('/things-to-do', location);

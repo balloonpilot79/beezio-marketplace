@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { publishedDirectoryMarket } from '../../shared/directoryPilot';
-import { removeKnownBusinesses, type MapBusiness } from './openStreetMapDirectory';
+import { directoryPagesForCategory, mapBusinessesForCategory, removeKnownBusinesses, type MapBusiness, type MapPage } from './openStreetMapDirectory';
 
 const mapBusiness = (id: string, name: string, line1?: string, phone?: string): MapBusiness => ({
   id, name, address: { line1 }, phone, category: 'restaurants', page: 1,
@@ -22,6 +22,25 @@ describe('integrated town directory', () => {
     expect(removeKnownBusinesses([
       first, { ...first, category: 'retail' }, mapBusiness('way-1', 'Local Cafe LLC', '50 Main Street'), otherLocation,
     ], [])).toEqual([first, otherLocation]);
+  });
+
+  it('reads legacy accommodation cards without breaking their claim pointers', () => {
+    const legacy: MapPage = { category: 'things-to-do', page: 2, url: 'legacy' };
+    const townLodging: MapPage = { category: 'lodging', page: 1, url: 'native' };
+    expect(directoryPagesForCategory([legacy], 'lodging')).toEqual([legacy]);
+    expect(directoryPagesForCategory([legacy, townLodging], 'lodging')).toEqual([townLodging]);
+    expect(directoryPagesForCategory([legacy, townLodging], 'things-to-do')).toEqual([legacy]);
+
+    const motel: MapBusiness = { ...mapBusiness('node-1', 'Stardust Motel'), category: 'things-to-do', page: 2 };
+    const theatre: MapBusiness = { ...mapBusiness('node-2', 'Hotel Theater'), category: 'things-to-do' };
+    const hotel: MapBusiness = { ...mapBusiness('node-5', 'Hampton'), category: 'things-to-do' };
+    const bar = mapBusiness('node-3', 'Alpine Inn');
+    const exact: MapBusiness = { ...mapBusiness('node-4', 'The Pines'), category: 'lodging' };
+    expect(mapBusinessesForCategory([motel, theatre, bar, exact, hotel], 'lodging')).toEqual([
+      { ...motel, category: 'lodging', snapshotCategory: 'things-to-do' },
+      exact,
+      { ...hotel, category: 'lodging', snapshotCategory: 'things-to-do' },
+    ]);
   });
 
   it('finds newly published markets when rollout is enabled', () => {

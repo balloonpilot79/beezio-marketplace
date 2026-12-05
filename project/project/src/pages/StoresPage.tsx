@@ -17,6 +17,7 @@ import { useShoppingArea } from '../hooks/useShoppingArea';
 import { matchesTownDirectory, townDirectoryGroups, townServiceFilters, type TownDirectoryGroup } from '../utils/townDirectory';
 import { useLocalFulfillment } from '../components/HomeLocalOffers';
 import { formatMoneyDisplay } from '../utils/moneyDisplay';
+import { looksLikeLegacyLodging } from '../utils/openStreetMapDirectory';
 
 const serviceSearchTerms: Record<string, string[]> = {
   mowing: ['mowing', 'lawn care', 'landscaping'],
@@ -34,19 +35,24 @@ const DirectoryContent: React.FC = () => {
   const [category, setCategory] = useState(params.get('category') || '');
   const { profile, user, hasRole } = useAuth();
   const location = useShoppingArea(params, user ? profile : null);
-  const updates = useLocalBusinessUpdates(group ? null : location);
+  const lodging = params.get('directoryCategory') === 'lodging';
+  const updates = useLocalBusinessUpdates(group || lodging ? null : location);
   const fulfillment = useLocalFulfillment(group === 'services' ? location?.zip : undefined);
   const bookable = fulfillment.services.filter(offer => !serviceFilter ||
     matchesTownDirectory('services', offer.title, serviceFilter));
   const communitySetupPath = withDirectoryLocation(user && (hasRole('seller') || hasRole('admin'))
     ? '/business/community' : '/signup?intent=community', location);
   const [scope, setScope] = useState<'all' | 'local' | 'state'>(() => group || params.get('scope') === 'local' ? 'local' : 'all');
-  const market = scope === 'state' ? undefined : publishedDirectoryMarket(location, import.meta.env.VITE_DIRECTORY_PILOT_MARKETS);
+  const market = scope === 'state' && !lodging ? undefined : publishedDirectoryMarket(location, import.meta.env.VITE_DIRECTORY_PILOT_MARKETS);
   const requestedCategory = params.get('directoryCategory') || '';
   const mapCategory = group || (isDirectoryCategory(requestedCategory) ? requestedCategory : undefined);
   const coordinates = useDirectoryCoordinates(Boolean(location?.zip && stores.some(store => store.directory?.zip)));
   const areaName = location ? location.city ? `${location.city}, ${location.state}` : location.state : '';
   const matchingArea = (store: (typeof stores)[number]) => {
+    if (lodging) {
+      return Boolean(location?.city && store.directory?.city.trim().toLowerCase() === location.city.trim().toLowerCase()
+        && store.directory.state.toUpperCase() === location.state.toUpperCase());
+    }
     if ((group || scope === 'local') && !location?.city && !location?.zip) return false;
     const directory = store.directory;
     const area = group === 'services' && !location?.zip
@@ -61,9 +67,11 @@ const DirectoryContent: React.FC = () => {
     const selectedMapCategory = mapCategory || (Object.keys(directoryCategories) as (keyof typeof directoryCategories)[]).find(key => directoryCategories[key] === category);
     if (category && !selectedMapCategory && store.directory?.category !== category) return false;
     if (selectedMapCategory && !group) {
-      const label = (store.directory?.category || '').toLowerCase();
-      const patterns = { restaurants: /restaurant|cafe|coffee|food|dining|bakery|bar|pizza/i, retail: /retail|shop|store|boutique|grocery/i, services: /service|contractor|cleaning|lawn/i, automotive: /auto|repair|tire|mechanic/i, vehicles: /dealer|vehicle sales/i, 'real-estate': /real estate|realty|brokerage/i, 'things-to-do': /recreation|attraction|entertainment|adventure/i };
-      if (!patterns[selectedMapCategory].test(label)) return false;
+      const label = (store.directory?.category || '').trim().toLowerCase();
+      const patterns = { lodging: /\b(?:hotel|motel|inn|lodge|lodging|hospitality|guest house|hostel|resort|bed and breakfast|b&b)s?\b/i, restaurants: /restaurant|cafe|coffee|food|dining|bakery|bar|pizza/i, retail: /retail|shop|store|boutique|grocery/i, services: /service|contractor|cleaning|lawn/i, automotive: /auto|repair|tire|mechanic/i, vehicles: /dealer|vehicle sales/i, 'real-estate': /real estate|realty|brokerage/i, 'things-to-do': /recreation|attraction|entertainment|adventure/i };
+      const legacyClaimedLodging = selectedMapCategory === 'lodging'
+        && label === directoryCategories['things-to-do'].toLowerCase() && looksLikeLegacyLodging(store.name);
+      if (!legacyClaimedLodging && !patterns[selectedMapCategory].test(label)) return false;
     }
     const normalizedQuery = query.toLowerCase().trim();
     const directory = store.directory;
@@ -91,14 +99,15 @@ const DirectoryContent: React.FC = () => {
           <Link to={withDirectoryLocation("/vehicles", location)} className="bz-text-link">Vehicles</Link>
           <Link to={withDirectoryLocation("/events", location)} className="bz-text-link">Events</Link>
           <Link to={withDirectoryLocation("/things-to-do", location)} className="bz-text-link">Things to Do</Link>
+          {!lodging && <Link to={withDirectoryLocation("/stores?scope=local&directoryCategory=lodging", location)} className="bz-text-link">Lodging</Link>}
           {user && <Link to="/following" className="bz-text-link">My Feed</Link>}
           {import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true' && <Link to={withDirectoryLocation("/restaurant-specials", location)} className="bz-text-link">Restaurant Specials</Link>}
         </nav>
         {location?.city && <div className="mt-4"><FollowBusinessButton city={location.city} state={location.state} /></div>}
         {areaName && <Link to={withDirectoryLocation("/?changeLocation=1", location)} className="bz-text-link mt-3">Change Location</Link>}
-        <p className="mt-5 leading-7 text-slate-600">Search by business name, category, city, or state. Visit business pages to shop or contact a local provider.</p>
+        <p className="mt-5 leading-7 text-slate-600">{lodging ? "Find local motels, hotels, inns, and other places to stay. Check directly with the property for availability." : "Search by business name, category, city, or state. Visit business pages to shop or contact a local provider."}</p>
       </header>
-      {!group && <>
+      {!group && !lodging && <>
         <BusinessStartOptions area={location} />
         <LocalBusinessUpdates location={location} updates={updates.updates} />
       </>}
@@ -126,7 +135,7 @@ const DirectoryContent: React.FC = () => {
         </label>
         {group && <Link to={communitySetupPath} className="bz-text-link">Start Your Free Business Page <ArrowRight className="h-4 w-4" /></Link>}
       </div>
-      {!group && <label className="mt-4 flex flex-wrap items-center gap-3 text-sm font-semibold">
+      {!group && !lodging && <label className="mt-4 flex flex-wrap items-center gap-3 text-sm font-semibold">
         Business area
         <select className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900" value={scope} onChange={event => { setScope(event.target.value as 'all' | 'local' | 'state'); setCategory(''); }}>
           <option value="all">All businesses</option>
@@ -143,11 +152,11 @@ const DirectoryContent: React.FC = () => {
           ))}
         </div>
       )}
-      {loading ? <p className="mt-8 text-slate-600" role="status">Loading stores…</p> : error ? (
+      {loading && !lodging ? <p className="mt-8 text-slate-600" role="status">Loading stores…</p> : error && !lodging ? (
         <div className="bz-panel mt-8 p-6" role="alert"><p>We couldn’t load the stores right now.</p><button className="bz-button bz-button-gold mt-4" onClick={retry}>Try again</button></div>
       ) : (
         <>
-          {!group && !market && areaName && !query.trim() && !category && !visibleStores.some(store => directoryPriority(store.directory, location, coordinates).rank === 0) && (
+          {!group && !lodging && !market && areaName && !query.trim() && !category && !visibleStores.some(store => directoryPriority(store.directory, location, coordinates).rank === 0) && (
             <div className="bz-panel mt-6 p-5">
               <p>Listings for {areaName} are getting started. Browse other businesses below.</p>
               <Link to={communitySetupPath} className="bz-text-link mt-2">Add your local business</Link>
@@ -182,7 +191,7 @@ const DirectoryContent: React.FC = () => {
                       onClick={() => trackBusinessDirectoryEvent('directory_listing_open', store.slug)}>
                       Visit business <ArrowRight className="h-4 w-4" />
                     </Link>}
-                    {group && store.directory?.website && <a className="text-sm underline" href={store.directory.website}>Website or booking</a>}
+                    {(group || lodging) && store.directory?.website && <a className="text-sm underline" href={store.directory.website}>Website or booking</a>}
                     {store.directory?.phone && (
                       <a href={`tel:${store.directory.phone}`} className="text-sm underline">
                         {store.directory.phone.slice(-10).replace(/^(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3')}
@@ -195,8 +204,11 @@ const DirectoryContent: React.FC = () => {
           </div>
           {market && <TownMapBusinesses key={market + ':' + (mapCategory || '') + ':' + category} market={market} stores={stores} city={location?.city || ''} state={location?.state || ''} category={mapCategory}
             query={query} categoryFilter={category} serviceFilter={group === 'services' ? serviceFilter : null}
-            announceEmpty={!visibleStores.length && !bookable.length} />}
-          {!market && !visibleStores.length && !bookable.length && !fulfillment.loading && <p className="mt-8 text-slate-600">{group
+            announceEmpty={!visibleStores.length && !bookable.length && !loading} />}
+          {!market && !visibleStores.length && !bookable.length && !fulfillment.loading && <p className="mt-8 text-slate-600">{lodging
+            ? !location?.city ? 'Choose a town to see places to stay.' : loading ? 'Loading places to stay…'
+              : error ? 'Local lodging listings couldn’t load. Please try again.' : `No lodging listings match in ${location.city} yet.`
+            : group
             ? location?.city ? `No matching ${group === 'services' ? 'service providers' : 'automotive businesses'} in or near ${location.city} yet.` : 'Choose a town to see local listings.'
             : query.trim() ? 'No businesses match your search.' : 'New stores are coming. Browse the marketplace to see available products.'}</p>}
         </>

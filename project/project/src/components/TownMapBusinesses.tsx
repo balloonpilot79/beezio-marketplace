@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { directoryCategories, type DirectoryCategory, type DirectoryMarket } from '../../shared/directoryPilot';
 import type { PublicStore } from '../hooks/usePublicStores';
 import { listingPhone, listingWebsite, identitiesInTown, readMapBusinesses, readMapPages,
-  removeKnownBusinesses, type MapBusiness } from '../utils/openStreetMapDirectory';
+  directoryPagesForCategory, mapBusinessesForCategory, removeKnownBusinesses, type MapBusiness } from '../utils/openStreetMapDirectory';
 import { matchesTownDirectory } from '../utils/townDirectory';
 
 const pageSize = 12;
@@ -39,7 +39,7 @@ export default function TownMapBusinesses({ market, stores, city, state, categor
       void (async () => {
         const allPages = await readMapPages(base, market, controller.signal);
         if (!allPages && !controller.signal.aborted) onMissing?.(market);
-        const pages = (allPages || []).filter(page => !category || category === page.category);
+        const pages = directoryPagesForCategory(allPages || [], category);
         const requested = preview ? pages.filter(page => page.page === 1).slice(0, 4) : searching ? pages : pages.slice(0, pageCount);
         const businesses: MapBusiness[] = [];
         // Bound concurrent static requests on mobile, including full-town searches.
@@ -49,7 +49,7 @@ export default function TownMapBusinesses({ market, stores, city, state, categor
           businesses.push(...batch.flat());
         }
         if (!controller.signal.aborted) {
-          setRows({ key, businesses, hasMore: requested.length < pages.length });
+          setRows({ key, businesses: mapBusinessesForCategory(businesses, category), hasMore: requested.length < pages.length });
           setFailedKey(undefined);
         }
       })().catch(() => { if (!controller.signal.aborted) setFailedKey(key); });
@@ -60,7 +60,8 @@ export default function TownMapBusinesses({ market, stores, city, state, categor
   const identities = useMemo(() => identitiesInTown(stores, city, state), [stores, city, state]);
   const matching = useMemo(() => removeKnownBusinesses((rows?.key === key ? rows.businesses : []).filter(business => {
     const label = directoryCategories[business.category].toLowerCase();
-    const searchable = `${business.name} ${label} ${city} ${state}`.toLowerCase();
+    const lodgingTerms = business.category === 'lodging' ? 'motels hotels inns' : '';
+    const searchable = `${business.name} ${label} ${city} ${state} ${lodgingTerms}`.toLowerCase();
     if (categoryTerm && !label.includes(categoryTerm) && !categoryTerm.includes(label)) return false;
     if (serviceFilter && !matchesTownDirectory('services', business.name, serviceFilter)) return false;
     return terms.split(/[\s,]+/).every(term => searchable.includes(term));
@@ -72,7 +73,7 @@ export default function TownMapBusinesses({ market, stores, city, state, categor
 
   if (!matching.length && !hasMore && failedKey !== key) {
     return announceEmpty && rows?.key === key
-      ? <p className="mt-8 text-slate-600">No businesses match these filters in {city}.</p> : null;
+      ? <p className="mt-8 text-slate-600">{category === 'lodging' ? `No lodging listings match in ${city} yet.` : `No businesses match these filters in ${city}.`}</p> : null;
   }
   return (
     <section className="mt-6" aria-label={heading}>
@@ -91,7 +92,7 @@ export default function TownMapBusinesses({ market, stores, city, state, categor
               {phone && <a className="underline" href={`tel:${phone}`}>Call</a>}
               <Link className="font-semibold underline" aria-label={`Claim this business: ${business.name}`}
                 to={'/business/claim?' + new URLSearchParams({
-                  market, listing: business.id, category: business.category, page: String(business.page),
+                  market, listing: business.id, category: business.snapshotCategory || business.category, page: String(business.page),
                 })}>Claim This Business</Link>
             </div>
           </li>;

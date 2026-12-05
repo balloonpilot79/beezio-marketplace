@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import AdminLocalClassifieds from '../components/AdminLocalClassifieds';
 import { Link } from 'react-router-dom';
 import { categoryLabel, fieldLabels, listingPath, listingPrice, reachOptions, type Listing } from '../../shared/classifiedListings';
 import { supabase } from '../lib/supabase';
@@ -160,6 +161,7 @@ export default function AdminClassifiedListings() {
   return <main className="mx-auto max-w-6xl space-y-5 px-4 py-8">
     <Link to="/admin/platform" className="underline">Admin dashboard</Link>
     <h1 className="text-3xl font-bold">Real Estate and Vehicle Advertising</h1>
+    <AdminLocalClassifieds />
     {message && <p role="status" className="sticky top-0 z-10 rounded border bg-white p-3">{message}</p>}
     {failure && <p role="alert">Couldn’t load advertising controls. {failure}</p>}
     {!data && !failure && <p role="status">Loading advertising controls…</p>}

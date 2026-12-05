@@ -61,9 +61,14 @@ class DirectoryPilotTests(unittest.TestCase):
         rows = normalize({"elements": elements}, MARKET, box(-93, 40, -91, 42), NOW)
         categories = {row["name"]: row["categories"] for row in rows}
         self.assertEqual(categories, {
-            "Motor Inn": ["things-to-do"], "Guest House": ["things-to-do"],
-            "Town Lodge": ["things-to-do"], "Alpine Inn": ["restaurants"],
+            "Motor Inn": ["lodging"], "Guest House": ["lodging"],
+            "Town Lodge": ["lodging"], "Alpine Inn": ["restaurants"],
         })
+        artifacts, manifest, _ = make_artifacts(MARKET, rows, NOW)
+        self.assertEqual(manifest["categories"]["lodging"]["count"], 3)
+        self.assertNotIn("things-to-do", manifest["categories"])
+        cards = json.loads(artifacts[manifest["categories"]["lodging"]["pages"][0]])
+        self.assertEqual({card["name"] for card in cards}, {"Motor Inn", "Guest House", "Town Lodge"})
 
     def test_incomplete_overpass_and_empty_results_leave_prior_snapshot_alone(self):
         with self.assertRaisesRegex(ValueError, "incomplete"):

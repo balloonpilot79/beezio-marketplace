@@ -34,7 +34,8 @@ CATEGORIES = {
         "restaurants": ("restaurant", "cafe", "fast_food", "ice_cream", "pub", "bar", "biergarten", "food_court"),
         "automotive": ("fuel", "car_wash", "car_rental"),
         "services": ("bank", "veterinary", "dentist", "clinic", "pharmacy"),
-        "things-to-do": ("cinema", "theatre", "arts_centre", "bowling_alley", *LODGING_TAGS["amenity"]),
+        "things-to-do": ("cinema", "theatre", "arts_centre", "bowling_alley"),
+        "lodging": LODGING_TAGS["amenity"],
     },
     "shop": {
         "vehicles": ("car", "motorcycle"),
@@ -50,7 +51,10 @@ CATEGORIES = {
         "services": ("accountant", "insurance", "lawyer", "tax_advisor", "travel_agent", "architect"),
     },
     "craft": {"services": ("electrician", "plumber", "painter", "carpenter", "gardener", "roofer", "locksmith")},
-    "tourism": {"things-to-do": ("museum", "gallery", "zoo", "aquarium", "theme_park", *LODGING_TAGS["tourism"])},
+    "tourism": {
+        "things-to-do": ("museum", "gallery", "zoo", "aquarium", "theme_park"),
+        "lodging": LODGING_TAGS["tourism"],
+    },
     "leisure": {"things-to-do": ("golf_course", "miniature_golf", "fitness_centre", "escape_game", "water_park")},
 }
 OVERPASS_QUERY_TIMEOUT = 120
@@ -212,7 +216,7 @@ def normalize(payload, market, boundary, fetched_at):
         categories = list(dict.fromkeys(
             category for tag, groups in CATEGORIES.items()
             for category, values in groups.items()
-            if tags.get(tag) in values and not (lodging and category == "restaurants")
+            if tags.get(tag) in values and not (lodging and category in {"restaurants", "things-to-do"})
         ))
         center = element if kind == "node" else element.get("center", {})
         lat, lon = center.get("lat"), center.get("lon")

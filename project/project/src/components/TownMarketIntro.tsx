@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CalendarDays, CarFront, Coffee, Home, Leaf, MapPin, Package, Store, Tag, Wrench, Compass } from 'lucide-react';
+import { BedDouble, ArrowRight, CalendarDays, CarFront, Coffee, Home, Leaf, MapPin, Package, Store, Tag, Wrench, Compass, ClipboardList } from 'lucide-react';
 
 export const townCategories = {
   restaurants: { label: 'Restaurants', icon: Coffee },
@@ -19,7 +19,9 @@ const businessTownCategories = {
   vehicles: townCategories.vehicles,
   homes: townCategories.homes,
   recreation: { label: 'Things to Do', icon: Compass },
+  lodging: { label: 'Lodging', icon: BedDouble },
   events: townCategories.events,
+  classifieds: { label: 'Local Classifieds', icon: ClipboardList },
   deals: { ...townCategories.deals, label: 'Direct Deals' },
   restaurants: townCategories.restaurants,
   specials: { label: 'Restaurant Specials', icon: Coffee },
