@@ -1,3 +1,4 @@
+import { clearSignupShareReturn, pendingSignupShareReturn, publicSharePath } from '../utils/shareAndEarnLinks';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CheckCircle2, Loader2, Mail, XCircle } from 'lucide-react';
@@ -21,12 +22,12 @@ const pendingClaimPath = () => {
   return path?.startsWith('/business/claim?') ? path : null;
 };
 
-const resolveDashboardTarget = (payload: any) =>
-  pendingClaimPath() || (payload?.communityBusiness ? '/business/community' : payload?.localSeller ? '/sell-local' : isBusinessSignupPayload(payload) ? '/dashboard' : '/dashboard?section=buyer');
+const resolveDashboardTarget = (payload: any, shareReturn?: string | null) =>
+  pendingClaimPath() || shareReturn || (payload?.communityBusiness ? '/business/community' : payload?.localSeller ? '/sell-local' : isBusinessSignupPayload(payload) ? '/dashboard' : '/dashboard?section=buyer');
 
-const resolveSignInTarget = (payload: any) => {
+const resolveSignInTarget = (payload: any, shareReturn?: string | null) => {
   const claim = pendingClaimPath();
-  if (claim) return '/auth/login?' + new URLSearchParams({ audience: 'business', next: claim });
+  if (claim || shareReturn) return '/auth/login?' + new URLSearchParams({ audience: 'business', next: (claim || shareReturn)! });
   return payload?.communityBusiness
     ? '/auth/login?next=%2Fbusiness%2Fcommunity'
     : payload?.localSeller
@@ -70,6 +71,7 @@ const AuthConfirmPage: React.FC = () => {
   }, []);
 
   const pendingUserId = String(storedPayload?.userId || '').trim();
+  const shareReturn = authParams.get('flow') === 'signup' ? publicSharePath(authParams.get('share_next') || '') : null;
 
   const completePendingSignupWithoutSession = async () => {
     if (!pendingUserId || !storedPayload?.email) {
@@ -214,8 +216,10 @@ const AuthConfirmPage: React.FC = () => {
       };
       const { data: { session: confirmedSession } } = await supabase.auth.getSession();
       const signedIn = confirmedSession?.user.id === confirmedUser.id;
-      const path = signedIn ? resolveDashboardTarget(signup) : resolveSignInTarget(signup);
+      const next = pendingSignupShareReturn(confirmedUser.id) || shareReturn;
+      const path = signedIn ? resolveDashboardTarget(signup, next) : resolveSignInTarget(signup, next);
       if (!active) return;
+      if (next) clearSignupShareReturn(confirmedUser.id);
       setConfirmedDestination({ path, signedIn });
       finalizeSuccess();
       if (!signedIn && signup.communityBusiness) {
@@ -353,7 +357,7 @@ const AuthConfirmPage: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [authParams, confirmationRequested, pendingUserId, resendVerificationEmail, storedPayload, user?.email]);
+  }, [authParams, confirmationRequested, pendingUserId, resendVerificationEmail, shareReturn, storedPayload, user?.email]);
 
   useEffect(() => {
     if (state !== 'pending' || !pendingUserId || !pendingEmail) return;
@@ -405,11 +409,11 @@ const AuthConfirmPage: React.FC = () => {
           bundleBusinessRoles: Boolean((storedPayload as any)?.bundleBusinessRoles),
           localSeller: user?.user_metadata?.local_seller_signup === true || storedPayload?.localSeller === true,
           communityBusiness: user?.user_metadata?.community_business_signup === true || storedPayload?.communityBusiness === true,
-        })
-      : resolveSignInTarget(storedPayload));
+        }, shareReturn)
+      : resolveSignInTarget(storedPayload, shareReturn));
 
   const primaryLabel = (confirmedDestination?.signedIn ?? Boolean(user || profile))
-    ? primaryTarget === '/business/community' ? 'Set up your business page' : primaryTarget === '/sell-local' ? 'Continue to local listing' : 'Continue to dashboard'
+    ? (shareReturn || !/^\/(?:business|sell-local|dashboard)(?:[/?]|$)/.test(primaryTarget)) ? 'Return to the page' : primaryTarget === '/business/community' ? 'Set up your business page' : primaryTarget === '/sell-local' ? 'Continue to local listing' : 'Continue to dashboard'
     : 'Go to sign in';
 
   return (

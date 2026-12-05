@@ -20,6 +20,7 @@ import {
 } from '../utils/recruitAttribution';
 import { isBeezioEmailVerified } from '../utils/emailVerification';
 import { isBuyerOnlyAccount } from '../utils/accountRoles';
+import { lifetimeAffiliateSignupReceipt } from '../utils/lifetimeAffiliateAttribution';
 
 const PENDING_SIGNUP_KEY = 'beezio-pending-signup-bootstrap';
 const AUTH_RESTRICTION_KEY = 'beezio-auth-restriction';
@@ -861,6 +862,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // non-blocking
       }
       
+      const lifetimeAffiliateCapture = await lifetimeAffiliateSignupReceipt();
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
@@ -883,6 +885,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             paypal_email: payoutConfirmed ? payoutEmail : '',
             paypal_confirmed: payoutConfirmed,
             referrer_profile_id: referrerProfileId,
+            ...(lifetimeAffiliateCapture ? { lifetime_affiliate_capture: lifetimeAffiliateCapture } : {}),
             buyer_referrer_profile_id: userData?.buyerReferrerProfileId || referrerProfileId || undefined,
             bundle_business_roles: bundleBusinessRoles,
             independent_contractor_acknowledged: independentContractorAcknowledged,

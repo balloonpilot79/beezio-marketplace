@@ -1,0 +1,105 @@
+import { useEffect, useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import type { PublicStore } from '../hooks/usePublicStores';
+import PublicLayout from '../components/layout/PublicLayout';
+import ShareAndEarn from '../components/ShareAndEarn';
+import TownMapBusinesses from '../components/TownMapBusinesses';
+import { readTownDirectorySnapshot } from '../utils/openStreetMapDirectory';
+import { readTownPowerhouseSpotlight, spotlightKinds, townDirectoryIdentity } from '../utils/townPowerhouseSpotlight';
+import { listingPrice } from '../../shared/classifiedListings';
+
+type TownSnapshot = NonNullable<Awaited<ReturnType<typeof readTownDirectorySnapshot>>>;
+const noRuntimeStores: PublicStore[] = [];
+const sectionLabels = { deals: 'Local deals', products: 'Local products', vehicles: 'Vehicles', properties: 'Real estate' };
+
+export default function TownDirectoryPage() {
+  const { state, city } = useParams();
+  const [params] = useSearchParams();
+  const town = townDirectoryIdentity(state, city);
+  const market = town?.market || '';
+  const [now, setNow] = useState(Date.now);
+  const [search, setSearch] = useState('');
+  const [current, setCurrent] = useState<{ market: string; data?: TownSnapshot; failed?: boolean }>();
+  useEffect(() => {
+    if (!market || !import.meta.env.VITE_SUPABASE_URL) return;
+    const controller = new AbortController();
+    void readTownDirectorySnapshot(import.meta.env.VITE_SUPABASE_URL, market, controller.signal)
+      .then(data => { if (!controller.signal.aborted) setCurrent({ market, data }); })
+      .catch(() => { if (!controller.signal.aborted) setCurrent({ market, failed: true }); });
+    return () => controller.abort();
+  }, [market]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  if (!town) return <PublicLayout><h1 className="text-2xl font-bold">Town not found</h1>
+    <Link className="underline" to="/stores">Browse the business directory</Link></PublicLayout>;
+
+  const snapshot = current?.market === market ? current.data : undefined;
+  const validTown = snapshot?.market.state === town.state;
+  const townName = validTown && snapshot?.market.name?.trim() ? snapshot.market.name.trim() : town.city;
+  const data = readTownPowerhouseSpotlight(validTown ? snapshot?.spotlight : undefined, market, now);
+  const populated = spotlightKinds.some(kind => data.rows[kind].length);
+  const area = new URLSearchParams({ city: townName, state: town.state });
+  const browse = '/stores?' + new URLSearchParams({ city: townName, state: town.state, scope: 'local' });
+  const join = new URLSearchParams({ intent: 'community', city: townName, state: town.state });
+  const ref = params.get('ref');
+  if (ref && /^[A-Za-z0-9_-]{1,64}$/.test(ref)) join.set('ref', ref);
+
+  return <PublicLayout contentClassName="space-y-8">
+    <header className="rounded-2xl border border-amber-200 bg-amber-50 p-5 sm:p-8">
+      <p className="font-semibold">Beezio local business directory</p>
+      <h1 className="text-3xl font-bold sm:text-5xl">{townName}, {town.state}</h1>
+      <p className="mt-3">Find nearby businesses and current listings from this town.</p>
+      <div className="mt-4"><ShareAndEarn targetPath={town.path} title={`Beezio in ${townName}, ${town.state}`} /></div>
+    </header>
+
+    <section aria-labelledby="spotlight-heading" className="space-y-4">
+      <h2 id="spotlight-heading" className="text-2xl font-bold">Featured Town Offers</h2>
+      {populated ? <p className="text-sm text-slate-600">Spotlight listings from active Beezio Powerhouse businesses in this town. Check the listings for current availability.</p>
+        : <p>No current spotlight listings to show yet. The local business directory is below.</p>}
+      {spotlightKinds.filter(kind => data.rows[kind].length).map(kind => <div key={kind} className="space-y-2">
+        <h3 className="text-lg font-semibold">{sectionLabels[kind]}</h3>
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {data.rows[kind].map(card => <li key={card.id} className="min-w-0 overflow-hidden rounded-xl border bg-white">
+            <Link className="block px-3 pb-3 pt-2 underline" to={card.href + '?' + area}>
+              {card.image && <img src={card.image} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer"
+                className="mb-3 aspect-video w-full rounded-md object-cover" />}
+              <span className="block break-words font-semibold">{card.title}</span>
+              {card.price && <span className="block text-sm">{listingPrice(card.price)}</span>}
+            </Link>
+          </li>)}
+        </ul>
+      </div>)}
+    </section>
+
+    <section className="rounded-2xl border bg-white p-5" aria-labelledby="join-directory">
+      <h2 id="join-directory" className="text-xl font-bold">Missing a local spot? Add it or Claim Your Business Free</h2>
+      <p className="my-2">Already listed? Find your business below and choose its claim button. Not listed yet? Add your business free.</p>
+      <div className="flex flex-wrap gap-4"><Link className="font-semibold underline" to={'/signup?' + join}>Add a business free</Link>
+        <a className="font-semibold underline" href="#businesses">Find a business to claim</a></div>
+    </section>
+
+    <section id="businesses" aria-labelledby="businesses-heading" className="space-y-3">
+      <h2 id="businesses-heading" className="text-2xl font-bold">Browse the local business directory</h2>
+      {snapshot && validTown ? <>
+        <label className="block max-w-md">
+          <span className="block text-sm font-medium">Search this town</span>
+          <input className="block min-h-11 w-full rounded-lg border px-3" type="search" value={search}
+            onChange={event => setSearch(event.target.value)} />
+        </label>
+        <TownMapBusinesses key={market} market={market} city={townName} state={town.state}
+          query={search} stores={noRuntimeStores} preloadedPages={snapshot.pages} claimedStorePaths={data.claims} announceEmpty />
+      </> : current?.market === market && current.failed
+        ? <p>Could not load the town snapshot. Open the business directory to search.</p>
+        : current?.market === market || !import.meta.env.VITE_SUPABASE_URL
+          ? <p>This town does not have a published directory snapshot yet.</p>
+          : <p role="status">Loading local businesses…</p>}
+      <Link to={browse} className="underline">Open the full Beezio business directory</Link>
+    </section>
+
+
+  </PublicLayout>;
+}

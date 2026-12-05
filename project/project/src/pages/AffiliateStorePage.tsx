@@ -1,3 +1,4 @@
+import ShareAndEarn from '../components/ShareAndEarn';
 import FollowBusinessButton from '../components/FollowBusinessButton';
 import CompactStoreHeader from '../components/storefront/CompactStoreHeader';
 import { isPublicAffiliateProduct } from '../../shared/publicProductVisibility';
@@ -566,6 +567,8 @@ const AffiliateStorePage: React.FC<AffiliateStorePageProps> = ({ affiliateId: pr
     : normalizedSlug
       ? `/store/${normalizedSlug}`
       : `/store/${encodeURIComponent(String(storeRouteId))}`;
+  const publicStoreSharePath = isCustomDomain ? `/store/${encodeURIComponent(String(storeRouteId))}` : storeHomePath;
+  const publicStoreOwnerId = affiliate ? String(affiliate.id || canonicalAffiliateId || affiliate.user_id || '') : undefined;
   const productBasePath = isCustomDomain
     ? '/product'
     : normalizedSlug
@@ -975,11 +978,12 @@ const AffiliateStorePage: React.FC<AffiliateStorePageProps> = ({ affiliateId: pr
               <div className="mt-4">
                 <TrustBadges />
               </div>
+              {storeRouteId && <ShareAndEarn className="mt-5" targetPath={publicStoreSharePath} title={storeName} />}
             </div>
           </div>
         </div>
       </footer>
-      <StorefrontSignature />
+      <StorefrontSignature ownerId={publicStoreOwnerId} />
 
       <StoreContactModal
         isOpen={contactModal}

@@ -3,12 +3,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { directoryCategories, type DirectoryCategory, type DirectoryMarket } from '../../shared/directoryPilot';
 import type { PublicStore } from '../hooks/usePublicStores';
 import { listingPhone, listingWebsite, identitiesInTown, readMapBusinesses, readMapPages,
-  removeKnownBusinesses, type MapBusiness } from '../utils/openStreetMapDirectory';
+  removeKnownBusinesses, type MapBusiness, type MapPage } from '../utils/openStreetMapDirectory';
 import { matchesTownDirectory } from '../utils/townDirectory';
 
 const pageSize = 12;
 
-export default function TownMapBusinesses({ market, stores, city, state, category, query = '', categoryFilter = '', serviceFilter, announceEmpty = false, preview = false, onMissing }: {
+export default function TownMapBusinesses({ market, stores, city, state, category, query = '', categoryFilter = '', serviceFilter, announceEmpty = false, preview = false, onMissing, preloadedPages, claimedStorePaths }: {
   market: DirectoryMarket;
   stores: readonly PublicStore[];
   city: string;
@@ -20,6 +20,8 @@ export default function TownMapBusinesses({ market, stores, city, state, categor
   announceEmpty?: boolean;
   preview?: boolean;
   onMissing?: (market: DirectoryMarket) => void;
+  preloadedPages?: readonly MapPage[];
+  claimedStorePaths?: ReadonlyMap<string, string | null>;
 }) {
   const [rows, setRows] = useState<{ key: string; businesses: MapBusiness[]; hasMore: boolean }>();
   const [limit, setLimit] = useState(pageSize);
@@ -33,11 +35,11 @@ export default function TownMapBusinesses({ market, stores, city, state, categor
 
   useEffect(() => {
     const base = import.meta.env.VITE_SUPABASE_URL;
-    if (!base) return;
+    if (!base && !preloadedPages) return;
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       void (async () => {
-        const allPages = await readMapPages(base, market, controller.signal);
+        const allPages = preloadedPages ?? await readMapPages(base, market, controller.signal);
         if (!allPages && !controller.signal.aborted) onMissing?.(market);
         const pages = (allPages || []).filter(page => !category || category === page.category);
         const requested = preview ? pages.filter(page => page.page === 1).slice(0, 4) : searching ? pages : pages.slice(0, pageCount);
@@ -55,7 +57,7 @@ export default function TownMapBusinesses({ market, stores, city, state, categor
       })().catch(() => { if (!controller.signal.aborted) setFailedKey(key); });
     }, searching ? 250 : 0);
     return () => { window.clearTimeout(timer); controller.abort(); };
-  }, [attempt, category, key, market, onMissing, pageCount, searching, preview]);
+  }, [attempt, category, key, market, onMissing, pageCount, searching, preview, preloadedPages]);
 
   const identities = useMemo(() => identitiesInTown(stores, city, state), [stores, city, state]);
   const matching = useMemo(() => removeKnownBusinesses((rows?.key === key ? rows.businesses : []).filter(business => {
@@ -82,6 +84,7 @@ export default function TownMapBusinesses({ market, stores, city, state, categor
         {shown.map(business => {
           const website = listingWebsite(business.website);
           const phone = listingPhone(business.phone);
+          const claimedPath = claimedStorePaths?.get(business.id);
           return <li key={business.id} className="rounded-xl border border-slate-200 bg-white p-3">
             <h4 className="font-semibold">{business.name}</h4>
             <p className="mt-1 text-sm text-slate-600"><Link className="underline" to={directoryLink(business.category)}>{directoryCategories[business.category]}</Link> · {city}, {state}</p>
@@ -89,10 +92,13 @@ export default function TownMapBusinesses({ market, stores, city, state, categor
             <div className="mt-3 flex flex-wrap gap-4 text-sm">
               {website && <a className="underline" href={website}>Website</a>}
               {phone && <a className="underline" href={`tel:${phone}`}>Call</a>}
-              <Link className="font-semibold underline" aria-label={`Claim this business: ${business.name}`}
+              {claimedStorePaths?.has(business.id)
+                ? claimedPath ? <Link className="font-semibold underline" to={claimedPath}>Visit business</Link>
+                  : <span className="text-slate-600">Claimed on Beezio</span>
+                : <Link className="font-semibold underline" aria-label={`Claim this business: ${business.name}`}
                 to={`/directory/${market.slice(-2)}/${market.slice(0, -3)}/${business.id}?` + new URLSearchParams({
                   category: business.category, page: String(business.page),
-                })}>Claim This Business Free</Link>
+                })}>Claim This Business Free</Link>}
             </div>
           </li>;
         })}

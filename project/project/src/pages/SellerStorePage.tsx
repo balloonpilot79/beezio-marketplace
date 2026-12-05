@@ -1,3 +1,5 @@
+import ShareAndEarn from '../components/ShareAndEarn';
+import PoweredByBeezioBadge from '../components/PoweredByBeezioBadge';
 import { trackFollowActivity } from '../lib/businessFollows';
 import StorefrontLoading from '../components/storefront/StorefrontLoading';
 import { requestPublicStore } from '../lib/publicStoreRequest';
@@ -779,6 +781,8 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
     : normalizedSlug
       ? `/store/${normalizedSlug}`
       : `/store/${encodeURIComponent(String(storeRouteId))}`;
+  const publicStoreSharePath = isCustomDomain ? `/store/${encodeURIComponent(String(storeRouteId))}` : storeHomePath;
+  const publicStoreOwnerId = !preview && seller ? String(seller.id || canonicalSellerId || seller.user_id || '') : undefined;
   const productBasePath = isCustomDomain
     ? '/product'
     : normalizedSlug
@@ -1357,7 +1361,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
                   <Link to="/dashboard" className="border border-slate-300 bg-white px-6 py-3 text-sm font-bold text-slate-800">Open brand dashboard</Link>
                 </div>
               ) : null}
-              <div className="mt-8 text-xs font-bold uppercase tracking-[0.2em] text-slate-400">Powered by Beezio</div>
+              <PoweredByBeezioBadge ownerId={publicStoreOwnerId} className="mt-8 uppercase tracking-[0.2em]" />
             </div>
           </section>
         ) : filteredProducts.length === 0 && directoryInfo ? null : filteredProducts.length === 0 ? (
@@ -1539,6 +1543,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
               <div className="mt-4">
                 <TrustBadges />
               </div>
+              {!preview && storeRouteId && <ShareAndEarn className="mt-5" targetPath={publicStoreSharePath} title={displayStoreName} />}
               {isOwner && (
                 <div className="mt-6 border-t border-slate-100 pt-6">
                   <AffiliateShareWidget
@@ -1571,7 +1576,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
           )}
         </div>
       </footer>
-      <StorefrontSignature />
+      <StorefrontSignature ownerId={publicStoreOwnerId} />
 
       {/* Contact Modal */}
       <StoreContactModal

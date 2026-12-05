@@ -1,3 +1,5 @@
+import ShareAndEarn from '../components/ShareAndEarn';
+import PoweredByBeezioBadge from '../components/PoweredByBeezioBadge';
 import LocalBusinessUpdates, { useLocalBusinessUpdates } from '../components/LocalBusinessUpdates';
 import TownMapBusinesses from '../components/TownMapBusinesses';
 import { directoryCategories, isDirectoryCategory, publishedDirectoryMarket } from '../../shared/directoryPilot';
@@ -154,6 +156,8 @@ const DirectoryContent: React.FC = () => {
             </div>
           )}
           <p className="mt-6 text-sm text-slate-500">{visibleStores.length} {visibleStores.length === 1 ? 'store' : 'stores'}</p>
+          <ShareAndEarn className="mt-3" title={areaName ? `${areaName} Business Directory` : 'Beezio Business Directory'}
+            targetPath={`/stores${params.size ? '?' + params.toString() : ''}`} />
           <div className="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {visibleStores.map(store => (
               <article key={store.listingId || store.slug} className="bz-panel overflow-hidden">
@@ -189,6 +193,10 @@ const DirectoryContent: React.FC = () => {
                       </a>
                     )}
                   </div>
+                  {store.storePath && <div className="mt-3 flex flex-wrap items-center gap-3">
+                    <ShareAndEarn targetPath={withDirectoryLocation(store.storePath, location)} title={store.name} />
+                    <PoweredByBeezioBadge ownerId={store.businessOwnerId} />
+                  </div>}
                 </div>
               </article>
             ))}

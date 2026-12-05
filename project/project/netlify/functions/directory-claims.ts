@@ -1,3 +1,4 @@
+import { directoryMembershipAgent, resolveLifetimeAffiliate } from './_lib/lifetimeAffiliate';
 import type { Handler } from '@netlify/functions';
 import { claimPlans, isClaimPlan } from '../../shared/directoryClaim';
 import { assertEmailVerified, getAuthedUser } from './_lib/auth';
@@ -85,7 +86,7 @@ export const handler: Handler = async event => {
         snapshot: listing.snapshot, details, selected_plan: plan,
       });
       if (error) throw error;
-      const agent = await membershipAgentProfile(db, body.ref, user.id);
+      const agent = (await resolveLifetimeAffiliate(db, user.id)) || await membershipAgentProfile(db, body.ref, user.id);
       if (agent) {
         const saved = await db.from('directory_business_claims').update({ referrer_profile_id: agent })
           .eq('id', data).eq('claimant_id', user.id).is('referrer_profile_id', null);
@@ -122,7 +123,7 @@ export const handler: Handler = async event => {
       if (reservationError) throw reservationError;
       // Save attribution before PayPal can deliver the first sale, and preserve
       // the original agent when the same checkout is retried.
-      const agent = result?.referrer_profile_id || await membershipAgentProfile(db, body.ref, user.id);
+      const agent = directoryMembershipAgent(await resolveLifetimeAffiliate(db, owner), result?.referrer_profile_id);
       const referral = await db.from('directory_membership_referrals').upsert({
         id: reservation.checkout_id, owner_user_id: user.id, agent_profile_id: agent,
         paypal_plan_id: paypal.plans[plan], price_cents: claimPlans[plan].price * 100,

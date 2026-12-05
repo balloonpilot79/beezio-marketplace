@@ -1,3 +1,5 @@
+import PoweredByBeezioBadge from '../PoweredByBeezioBadge';
+import { poweredByBeezioUrl } from '../../utils/shareAndEarnLinks';
 import {
   ArrowRight,
   Check,
@@ -170,26 +172,21 @@ export function WebsiteInvitation() {
 }
 
 /** A quiet platform signature; never replaces a store owner's branding. */
-export function StorefrontSignature() {
+export function StorefrontSignature({ ownerId }: { ownerId?: string } = {}) {
   return (
     <div className="border-t border-slate-200 bg-[#faf9f5] px-4 py-5 text-[#101820]">
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 text-xs sm:flex-row">
-        <Link
-          to="/"
-          className="font-semibold text-slate-600 hover:text-slate-900"
-        >
-          Storefront & checkout powered by Beezio
-        </Link>
+        <PoweredByBeezioBadge ownerId={ownerId} />
         <div className="flex flex-wrap justify-center gap-x-5 gap-y-2">
           <Link to="/account" className="text-slate-600 hover:text-slate-900">
             Your orders & support
           </Link>
-          <Link
-            to="/signup"
+          <a
+            href={poweredByBeezioUrl(ownerId)}
             className="font-semibold text-slate-700 hover:text-slate-900"
           >
             Create your free website <span aria-hidden="true">↗</span>
-          </Link>
+          </a>
         </div>
       </div>
     </div>

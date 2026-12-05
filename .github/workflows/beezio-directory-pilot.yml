@@ -8,6 +8,7 @@ on:
     paths:
       - '.github/workflows/beezio-directory-pilot.yml'
       - 'scripts/directory/rollout.py'
+      - 'scripts/directory/powerhouse_spotlight.py'
       - 'scripts/directory/extract.py'
       - 'scripts/directory/ingest.py'
   workflow_dispatch:
@@ -152,6 +153,7 @@ jobs:
           DIRECTORY_PUBLISHER_PASSWORD: ${{ secrets.DIRECTORY_PUBLISHER_PASSWORD }}
           PUBLISH: ${{ github.event_name != 'workflow_dispatch' || inputs.publish }}
           REFRESH_GEOIDS: ${{ inputs.refresh_geoids }}
+          DIRECTORY_POWERHOUSE_SPOTLIGHT_ENABLED: ${{ vars.DIRECTORY_POWERHOUSE_SPOTLIGHT_ENABLED }}
         run: |
           args=()
           if [[ "$PUBLISH" == true ]]; then args+=(--publish); fi

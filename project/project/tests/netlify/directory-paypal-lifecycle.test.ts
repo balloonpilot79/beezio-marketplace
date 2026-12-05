@@ -104,6 +104,12 @@ async function initializeDatabase() {
     create table auth.users(id uuid primary key);
     create table public.profiles(id uuid primary key,user_id uuid);
     create table public.store_settings(id uuid primary key);
+    -- The dedicated attribution migration tests exercise receipt and trigger binding.
+    -- This integration fixture supplies a locked signup reference to the real
+    -- subscription checkout, webhook, and commission ledger.
+    create table public.permanent_affiliate_fixture(owner_id uuid primary key, agent uuid not null);
+    create function public.resolve_lifetime_affiliate_referrer(owner uuid) returns uuid
+      language sql as $$ select agent from public.permanent_affiliate_fixture where owner_id=owner $$;
     create table public.paypal_accounts(user_id uuid,role text,paypal_email text,is_verified boolean);
   `);
   for (const name of ['20261204174140_directory_claims', '20261204175333_directory_paypal_and_rollout', '20261204234258_directory_membership_commissions', '20261205195700_directory_powerhouse_entitlements']) {
@@ -115,6 +121,8 @@ async function initializeDatabase() {
     values($1,'node-1','ottumwa-ia','{}',$2)`, [BUSINESS, OWNER_PROFILE]);
   await db.query(`insert into directory_business_claims(id,business_id,claimant_id,contact_email,verification_details,requested_plan,status,referrer_profile_id)
     values($1,$2,$3,'owner@example.test','synthetic approved owner','free','approved',$4)`, [CLAIM,BUSINESS,OWNER_USER,AGENT]);
+  await db.query('insert into permanent_affiliate_fixture values($1,$2)', [OWNER_PROFILE, AGENT]);
+  await db.query('update directory_business_claims set referrer_profile_id=null where id=$1', [CLAIM]);
   await db.query("insert into paypal_accounts values($1,'PARTNER','agent@example.test',true)", [AGENT]);
   return db;
 }

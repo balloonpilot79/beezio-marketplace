@@ -1,3 +1,4 @@
+import { resolveLifetimeAffiliate } from './lifetimeAffiliate';
 import { loadAmbassadorProfile } from './ambassador-eligibility';
 import { getPayoutHoldDays } from './env';
 import { buildPayPalLedgerPlan } from '../../../server/payments/paypalPayoutLedger';
@@ -747,9 +748,12 @@ export async function finalizePayPalOrderPayment(params: {
       .lte('created_at', orderRow.created_at)
       .maybeSingle();
     if (error) throw new Error(`Unable to verify buyer referral: ${error.message}`);
-    const referrer = referral?.influencer_profile_id || null;
-    if (!sameProfileId(referrer, buyerId) && await loadAmbassadorProfile(supabaseAdmin, referrer)) {
-      buyerReferrerId = referrer;
+    const permanent = await resolveLifetimeAffiliate(supabaseAdmin, buyerId, orderRow.created_at);
+    const legacy = referral?.influencer_profile_id || null;
+    if (permanent && !sameProfileId(permanent, buyerId)) {
+      buyerReferrerId = permanent;
+    } else if (!sameProfileId(legacy, buyerId) && await loadAmbassadorProfile(supabaseAdmin, legacy)) {
+      buyerReferrerId = legacy;
     }
   }
   const sellerRecruiterInfluencerIdRaw = await resolveRecruiterInfluencerId(supabaseAdmin, sellerId, 'seller');

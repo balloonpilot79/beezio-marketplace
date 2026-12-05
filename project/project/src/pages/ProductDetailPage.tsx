@@ -24,7 +24,9 @@ import ShippingSelector from '../components/ShippingSelector';
 import StoreContactModal from '../components/StoreContactModal';
 import { useBehaviorTracker } from '../hooks/useBehaviorTracker';
 import { trackAffiliateClick } from '../utils/affiliateTracking';
-import { getReferralAttribution } from '../utils/referralTracking';
+import ShareAndEarn from '../components/ShareAndEarn';
+import PoweredByBeezioBadge from '../components/PoweredByBeezioBadge';
+import { getAffiliateClickToken, getReferralAttribution } from '../utils/referralTracking';
 import { resolveCheckoutAttribution } from '../utils/checkoutAttribution';
 import { deriveAskPriceFromFinalPrice } from '../utils/pricingEngine';
 import { DEFAULT_PAYOUT_SETTINGS, PLATFORM_FEE_PERCENT } from '../config/beezioConfig';
@@ -508,7 +510,7 @@ const ProductDetailPage: React.FC = () => {
     return path.startsWith('/store/') || path.startsWith('/partner/');
   }, [location.pathname, rawStoreSlug]);
   const isTrackedPromotion = Boolean(
-    searchParams.get('ref') ||
+    getAffiliateClickToken(searchParams) ||
     searchParams.get('uid') ||
     searchParams.get('code') ||
     searchParams.get('promo') === '1'
@@ -836,7 +838,7 @@ const ProductDetailPage: React.FC = () => {
     return isCustomDomainHost ? '/' : '';
   }, [isCustomDomainHost, location.pathname, rawStoreSlug]);
 
-  const rawReferralToken = String(searchParams.get('ref') || '').trim() || null;
+  const rawReferralToken = String(getAffiliateClickToken(searchParams) || '').trim() || null;
   const referralAttribution = getReferralAttribution();
   const storefrontAffiliateId = String(
     (product as any)?.affiliate_id || (initialPrefill as any)?.affiliate_id || ''
@@ -915,7 +917,7 @@ const ProductDetailPage: React.FC = () => {
     if (lookupStoreSlug || isCustomDomainHost) return;
 
     const hasReferralQuery =
-      Boolean(searchParams.get('ref')) ||
+      Boolean(getAffiliateClickToken(searchParams)) ||
       Boolean(searchParams.get('uid')) ||
       Boolean(searchParams.get('code'));
     if (hasReferralQuery) return;
@@ -1598,6 +1600,11 @@ const ProductDetailPage: React.FC = () => {
   const shareProductPath = productId
     ? `${storeBasePath ? storeBasePath : ''}/product/${productId}`.replace(/\/+/g, '/')
     : '/product';
+  const customProductStore = storeScope.match(/^store:(?:seller|affiliate):([A-Za-z0-9_-]+)$/)?.[1]
+    || storefrontAffiliateId || sellerStoreSettings?.subdomain || product?.seller_id;
+  const canonicalProductSharePath = isCustomDomainHost && !rawStoreSlug && customProductStore
+    ? `/store/${encodeURIComponent(String(customProductStore))}/product/${encodeURIComponent(String(productId))}`
+    : shareProductPath;
 
   if (loading) {
     return (
@@ -2510,6 +2517,11 @@ const ProductDetailPage: React.FC = () => {
           </div>
 
           {/* Share Tools */}
+          {isPublicStoreProduct(product) && <div className="mt-4 flex flex-wrap items-start gap-3">
+            <ShareAndEarn targetPath={canonicalProductSharePath} title={product.title}
+              productAffiliateEligible={isPublicAffiliateProduct(product) && !storefrontAffiliateId && !isCustomDomainHost && isMainMarketplaceProductView} />
+            <PoweredByBeezioBadge ownerId={product.seller_id} className="py-3" />
+          </div>}
           <div className="mt-4">
             <AffiliateShareWidget
               type="product"

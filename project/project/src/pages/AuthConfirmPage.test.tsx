@@ -80,3 +80,21 @@ it('sends a directory signup to the community page after confirmation', async ()
   await act(async () => { await vi.advanceTimersByTimeAsync(1400); });
   expect(mocks.navigate).toHaveBeenCalledWith('/business/community', { replace: true });
 });
+
+it('returns a Share & Earn signup to the original verified public page after email confirmation', async () => {
+  const user = { id: 'test', email: 'test@example.test', email_confirmed_at: '2026-12-05', user_metadata: { role: 'seller' } };
+  const path = '/real-estate/example?city=Ottumwa';
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => key === 'beezio-signup-share-return:test' ? JSON.stringify({ path, until: Date.now() + 60000 }) : null,
+    removeItem: vi.fn(),
+  });
+  mocks.verify.mockResolvedValue({ data: { user }, error: null });
+  mocks.session.mockResolvedValue({ data: { session: { user } } });
+  vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ createdProfile: true, role: 'seller' })));
+  await act(async () => { view = create(<Page />); });
+  await act(async () => view.root.findAllByType('button').find(x => x.children.includes('Confirm my email'))!.props.onClick());
+  expect(JSON.stringify(view.toJSON())).toContain('Return to the page');
+  await act(async () => { await vi.advanceTimersByTimeAsync(1400); });
+  expect(mocks.navigate).toHaveBeenCalledWith(path, { replace: true });
+  expect(localStorage.removeItem).toHaveBeenCalledWith('beezio-signup-share-return:test');
+});
