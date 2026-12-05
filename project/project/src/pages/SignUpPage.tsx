@@ -1,3 +1,4 @@
+import { setPostAuthPath } from '../utils/storefrontScope';
 import JoinPage from "./JoinPage";
 import { readDirectoryLocation, withDirectoryLocation, type DirectoryLocation } from "../utils/directoryLocation";
 import SignupAddressFields from "../components/SignupAddressFields";
@@ -31,7 +32,7 @@ const legacySignupIntents = new Map<string, SignupIntent>([
   ["influencer", "ambassador"],
 ]);
 
-function BusinessSignupForm({ intent, recruit, area }: { intent: SignupIntent; recruit: string; area: DirectoryLocation | null }) {
+function BusinessSignupForm({ intent, recruit, area, claimPath }: { intent: SignupIntent; recruit: string; area: DirectoryLocation | null; claimPath: string | null }) {
   const [formData, setFormData] = useState({
     email: "",
     password: "",
@@ -94,7 +95,7 @@ function BusinessSignupForm({ intent, recruit, area }: { intent: SignupIntent; r
 
   const isLocalSignup = intent === "local";
   const isCommunitySignup = intent === "community";
-  const communityPath = withDirectoryLocation("/business/community", area);
+  const communityPath = claimPath || withDirectoryLocation("/business/community", area);
   const communityLoginPath = "/auth/login?" + new URLSearchParams({ audience: "business", next: communityPath });
   const isInfluencerSignup = intent === "ambassador";
   const isAffiliateSignup = intent === "earn";
@@ -361,6 +362,7 @@ function BusinessSignupForm({ intent, recruit, area }: { intent: SignupIntent; r
         }
       }
 
+      if (claimPath) setPostAuthPath(claimPath);
       const referrerProfileId = await requireRecruitInviter(invite);
       const result = await signUp(formData.email, formData.password, {
         ...formData,
@@ -1136,5 +1138,7 @@ export default function SignUpPage({ defaultIntent }: { defaultIntent?: SignupIn
     : legacySignupIntents.get(role || "") ?? defaultIntent;
 
   const area = intent === "community" ? readDirectoryLocation(params) : null;
-  return intent ? <BusinessSignupForm key={JSON.stringify([intent, area])} intent={intent} recruit={recruit} area={area} /> : <JoinPage />;
+  const next = params.get("next") || "";
+  const claimPath = intent === "community" && next.startsWith("/business/claim?") && !/[\\\r\n]/.test(next) ? next : null;
+  return intent ? <BusinessSignupForm key={JSON.stringify([intent, area, claimPath])} intent={intent} recruit={recruit} area={area} claimPath={claimPath} /> : <JoinPage />;
 }

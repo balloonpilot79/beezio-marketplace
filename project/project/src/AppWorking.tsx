@@ -1,3 +1,4 @@
+import { EntryHeader } from './pages/FrontDoorPage';
 import SignupWelcomeGuide from './components/SignupWelcomeGuide';
 import StorefrontShoppingPage from './components/storefront/StorefrontShoppingPage';
 import { hasStoredStorefrontScope } from './utils/storefrontScope';
@@ -32,6 +33,7 @@ const AdminPromotionRates = lazy(() => import('./components/AdminPromotionRates'
 const ManageMenu = lazy(() => import('./components/BusinessMenu'));
 const EventsPage = lazy(() => import('./components/BusinessEvents').then(m => ({default:m.EventsPage})));
 const ManageEventsPage = lazy(() => import('./components/BusinessEvents').then(m => ({default:m.ManageEventsPage})));
+const FrontDoorPage = lazy(() => import('./pages/FrontDoorPage'));
 const HomePageBZO = lazy(() => import('./pages/HomePageBZO'));
 const Dashboard = lazy(() => import('./components/Dashboard'));
 const ProductForm = lazy(() => import('./components/ProductForm'));
@@ -497,6 +499,7 @@ const AppWorking: React.FC = () => {
       'store',
       'partner',
       'store-builder',
+      'sell', 'earn', 'directory', 'promote', 'promoters',
       'paypal',
       'insurance',
     ]);
@@ -510,7 +513,9 @@ const AppWorking: React.FC = () => {
     const navigate = useNavigate();
     const [isMobileDashboardSubNavOpen, setIsMobileDashboardSubNavOpen] = useState(false);
     const isPrintView = location.pathname === '/business/invites' && new URLSearchParams(location.search).has('print');
-    const isTownHome = location.pathname === '/' || /^\/home\/?$/.test(location.pathname);
+    const frontEntry = location.pathname === '/' && !['city','state','zip','town','town_slug','changeLocation'].some(key => new URLSearchParams(location.search).has(key));
+    const compactHeader = frontEntry || /^\/(sell|earn)\/?$/.test(location.pathname);
+    const isTownHome = !frontEntry && (location.pathname === '/' || /^\/home\/?$/.test(location.pathname));
     const hidePlatformChrome = isPrintView || isStorefrontPath(location.pathname) || (hasStoredStorefrontScope() && (location.pathname === '/cart' || location.pathname.startsWith('/checkout')));
     const hideGlobalAuthModal =
       location.pathname === '/auth/login' ||
@@ -633,7 +638,7 @@ const AppWorking: React.FC = () => {
     return (
       <div className={hidePlatformChrome ? 'min-h-screen' : 'min-h-screen bg-bzo-gradient' + (isTownHome ? ' bz-town-shell' : '')}>
         {!hidePlatformChrome && (
-          <GlobalHeaderBar />
+          compactHeader ? <EntryHeader /> : <GlobalHeaderBar />
         )}
 
         {showPersistentDashboardSubNav && (
@@ -718,7 +723,7 @@ const AppWorking: React.FC = () => {
           <Navigate to={customerAccountPath} replace />
         ) : null}
 
-        <main className={hidePlatformChrome ? '' : showPersistentDashboardSubNav ? 'pb-16 pt-0 xl:pb-0' : 'pb-20 pt-[6.375rem] xl:pb-0' + (isTownHome ? ' bz-town-main' : '')}>
+        <main className={hidePlatformChrome ? '' : showPersistentDashboardSubNav ? 'pb-16 pt-0 xl:pb-0' : (compactHeader ? '' : 'pb-20 pt-[6.375rem] xl:pb-0') + (isTownHome ? ' bz-town-main' : '')}>
           {children}
         </main>
 
@@ -789,7 +794,7 @@ const AppWorking: React.FC = () => {
               <StorefrontChromeGate>
                 <Suspense fallback={<RouteFallback />}>
                   <Routes>
-                    <Route path="/" element={<HomePageBZO />} />
+                    <Route path="/" element={frontEntry ? <FrontDoorPage /> : <HomePageBZO />} />
                     <Route path="/home" element={<HomePageBZO />} />
 <Route path="/events" element={<EventsPage />} />
                     <Route path="/events/:id" element={<BusinessActivityPage kind="events" />} />
@@ -813,12 +818,14 @@ const AppWorking: React.FC = () => {
                     <Route path="/things-to-do" element={<ThingsToDoPage />} />
                     <Route path="/directory" element={<Navigate to="/stores" replace />} />
                     <Route path="/referrals" element={<AmbassadorPage />} />
-                    <Route path="/sell" element={<Navigate to="/sellers" replace />} />
+                    <Route path="/sell" element={<FrontDoorPage />} />
+                    <Route path="/earn" element={<FrontDoorPage />} />
                     <Route path="/affiliates/dashboard" element={<Navigate to="/business?section=affiliate" replace />} />
                     <Route path="/deals" element={<DirectDealsPage />} />
                     <Route path="/deals/:id" element={<BusinessActivityPage kind="deals" />} />
                     <Route path="/following" element={<FollowedBusinessesPage />} />
                     <Route path="/business/claim" element={<DirectoryClaimPage />} />
+                    <Route path="/directory/:state/:city/:businessSlug" element={<DirectoryClaimPage />} />
                     <Route path="/business/claims" element={<DirectoryClaimsDashboard />} />
                     <Route path="/admin/directory-claims" element={<AdminRoute><AdminDirectoryClaims /></AdminRoute>} />
                     <Route path="/business/community" element={<BusinessRoute><BusinessCommunityPage /></BusinessRoute>} />

@@ -90,9 +90,9 @@ export default function TownMapBusinesses({ market, stores, city, state, categor
               {website && <a className="underline" href={website}>Website</a>}
               {phone && <a className="underline" href={`tel:${phone}`}>Call</a>}
               <Link className="font-semibold underline" aria-label={`Claim this business: ${business.name}`}
-                to={'/business/claim?' + new URLSearchParams({
-                  market, listing: business.id, category: business.category, page: String(business.page),
-                })}>Claim This Business</Link>
+                to={`/directory/${market.slice(-2)}/${market.slice(0, -3)}/${business.id}?` + new URLSearchParams({
+                  category: business.category, page: String(business.page),
+                })}>Claim This Business Free</Link>
             </div>
           </li>;
         })}

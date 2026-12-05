@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   LISTING_PHOTO_LIMITS, categories, categoryLabel, fieldLabels, generalHousingReach, isRadius, listingFields, listingPath,
   listingPrice, numericFields, reachOptions, type Listing, type ListingKind, type ListingReach,
@@ -301,7 +301,12 @@ function AdvertisingAuthorization({ item, config }: { item: Listing; config: Rea
 export default function ManageClassifiedListings() {
   const { user, hasRole } = useAuth();
   const allowed = hasRole('seller') || hasRole('admin');
-  const [kind, setKind] = useState<ListingKind>('property');
+  const [params] = useSearchParams();
+  const requestedKind = params.get('kind');
+  const [kind, setKind] = useState<ListingKind>(requestedKind === 'vehicle' ? 'vehicle' : 'property');
+  useEffect(() => {
+    if (requestedKind === 'vehicle' || requestedKind === 'property') setKind(requestedKind);
+  }, [requestedKind]);
   const [refresh, setRefresh] = useState(0);
   const [page, setPage] = useState(0);
   const [loaded, setLoaded] = useState<{ scope: string; verifications: Verification[]; items: Listing[]; config: ReachConfig; balance: number }>();
