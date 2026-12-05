@@ -32,7 +32,7 @@ export const handler: Handler = async (event) => {
       return json(200, { completed: true });
     }
     const result = await sendBusinessWelcome(supabaseAdmin, authUser);
-    const skipped = ['unconfirmed', 'before_tutorial_launch', 'already_sent', 'not_business'].includes(result.reason || '');
+    const skipped = ['unconfirmed', 'before_tutorial_launch', 'already_sent', 'queued'].includes(result.reason || '');
     return json(result.sent || skipped ? 200 : 502, result);
   } catch {
     return json(500, { error: 'Welcome tutorial delivery unavailable' });

@@ -1,7 +1,5 @@
 import { removeFollowingPushDevice } from '../lib/businessFollows';
-import { SIGNUP_GUIDE_LAUNCHED_AT } from '../content/signupWelcome';
 import { parseSignupAddress } from '../utils/signupAddress';
-import { requestBusinessWelcome } from '../services/businessWelcomeClient';
 import { deferredAuthListener } from '../utils/deferredAuthListener';
 import {
   TAX_COMPLIANCE_VERSION,
@@ -816,23 +814,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setCurrentRole(stored);
     setProfile((prev: any) => (prev ? { ...prev, primary_role: stored } : prev));
   }, [currentRole, getStoredRole, user, userRoles]);
-
-  const welcomeAttemptedRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (!session?.user) { welcomeAttemptedRef.current = null; return; }
-    const createdAt = Date.parse(session.user.created_at);
-    const newGuide = createdAt >= SIGNUP_GUIDE_LAUNCHED_AT
-      && ['buyer', 'business'].includes(session.user.user_metadata?.account_type);
-    if (!session.access_token || !isBeezioEmailVerified(session.user)
-      || session.user.app_metadata?.business_welcome_sent_at
-      || session.user.app_metadata?.shopper_welcome_sent_at
-      || createdAt < Date.parse('2026-11-13T00:00:00Z')
-      || (newGuide ? !session.user.app_metadata?.signup_welcome_completed_at
-        : !userRoles.some(role => ['seller', 'affiliate', 'influencer'].includes(role)))
-      || welcomeAttemptedRef.current === session.user.id) return;
-    welcomeAttemptedRef.current = session.user.id;
-    void requestBusinessWelcome(session.access_token);
-  }, [session, userRoles]);
 
   const signUp = async (email: string, password: string, userData: any) => {
     try {
