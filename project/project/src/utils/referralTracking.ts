@@ -221,13 +221,19 @@ async function resolveAffiliateIdFromToken(affiliateRef: string): Promise<string
  * Track referral from URL parameters
  * Supports: ?ref=affiliate-id
  */
+export function getAffiliateReferralToken(pathname: string, params: URLSearchParams): string | null {
+  const path = pathname.replace(/\/$/, '');
+  // Town guides and promoter pages share a recruitment ref, not an affiliate ref.
+  return (path === '/promote' || path === '/promoters' || /^\/towns\/[a-z0-9-]+$/.test(path) ? null : params.get('ref')) || params.get('affiliate');
+}
+
 export async function trackReferralFromURL() {
   const params = new URLSearchParams(window.location.search);
 
   hydrateRawReferralCode();
 
   // Check for referral from URL first, then persisted storage/cookie.
-  const urlReferralToken = params.get('ref') || params.get('affiliate');
+  const urlReferralToken = getAffiliateReferralToken(window.location.pathname, params);
   const persistedReferralToken = localStorage.getItem(REFERRAL_RAW_STORAGE_KEY) || getCookie(REFERRAL_RAW_COOKIE_NAME);
   const promoterUserId = String(params.get('uid') || '').trim();
   const affiliateRef = String(urlReferralToken || persistedReferralToken || '').trim();

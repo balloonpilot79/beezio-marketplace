@@ -20,6 +20,28 @@ NOW = "2026-12-04T15:00:00+00:00"
 
 
 class DirectoryPilotTests(unittest.TestCase):
+    def test_new_towns_capture_real_local_venues_without_changing_pilots(self):
+        rows = {"elements": [
+            {"type": "node", "id": 1, "lat": 41.0, "lon": -92.0,
+             "tags": {"name": "Central Park", "leisure": "park"}},
+            {"type": "node", "id": 2, "lat": 41.0, "lon": -92.0,
+             "tags": {"name": "Farmers Market", "amenity": "marketplace"}},
+            {"type": "node", "id": 3, "lat": 41.0, "lon": -92.0,
+             "tags": {"name": "Community Center", "amenity": "community_centre"}},
+            {"type": "node", "id": 4, "lat": 41.0, "lon": -92.0,
+             "tags": {"name": "Private Park", "leisure": "park", "access": "private"}},
+        ]}
+        boundary = box(-93.0, 40.0, -91.0, 42.0)
+        self.assertEqual(normalize(rows, MARKET, boundary, NOW, guide_venues=True), [])
+        result = normalize(rows, {**MARKET, "slug": "test-town-ia"}, boundary, NOW, guide_venues=True)
+        self.assertEqual({row["name"]: row["local_venue"] for row in result},
+                         {"Central Park": "Park", "Farmers Market": "Public market",
+                          "Community Center": "Community center"})
+        self.assertTrue(all(row["categories"] == ["things-to-do"] for row in result))
+        packs, manifest, _ = make_artifacts({**MARKET, "slug": "test-town-ia"}, result, NOW)
+        self.assertEqual(packs, {})
+        self.assertEqual(manifest["listing_count"], 0)
+
     def test_inclusive_population_and_only_whole_incorporated_places(self):
         census = b"""SUMLEV,STATE,PLACE,FUNCSTAT,NAME,POPESTIMATE2025
 162,19,10000,A,Included city,10000

@@ -31,3 +31,13 @@ it('serves the demo entry without a public storefront lookup', async () => {
   expect(fetcher).not.toHaveBeenCalled();
   expect(next).not.toHaveBeenCalled();
 });
+
+it.each(['promote', 'promoters'])('serves /%s as an app route without a storefront lookup', async path => {
+  const fetcher = vi.fn();
+  const next = vi.fn();
+  vi.stubGlobal('fetch', fetcher);
+  const request = new Request(`https://beezio.co/${path}?town=ottumwa-ia&ref=Bee_123`);
+  expect(await renderStore(request, { next })).toBeUndefined();
+  expect(fetcher).not.toHaveBeenCalled();
+  expect(next).not.toHaveBeenCalled();
+});

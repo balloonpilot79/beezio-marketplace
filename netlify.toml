@@ -58,6 +58,19 @@
   to = "/.netlify/functions/user-earnings"
   status = 200
 
+# Town guides are build-time HTML stored with their public snapshots.
+[[redirects]]
+  from = "/towns/:slug"
+  to = "/.netlify/functions/public-town?slug=:slug"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/sitemap.xml"
+  to = "/.netlify/functions/public-sitemap"
+  status = 200
+  force = true
+
 # SPA routing - redirect all routes to index.html
 [[redirects]]
   from = "/ambassadors"

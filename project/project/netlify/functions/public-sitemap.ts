@@ -3,16 +3,27 @@ import { isPublicMarketplaceProduct } from '../../shared/publicProductVisibility
 import publicLandingPages from "../../shared/publicLandingPages.json";
 import { SEARCH_ORIGIN, storeSearchUrl, escapeHtml } from '../../shared/searchMetadata';
 import type { Handler } from '@netlify/functions';
+import { loadStaticTownUrls } from './_lib/publicTownSitemap';
 import { createSupabaseAdmin } from './_lib/supabase';
 
-// Only list public, active physical products; never expose private drafts.
+const baseUrls = [...Object.keys(publicLandingPages).map(path => SEARCH_ORIGIN + path), SEARCH_ORIGIN + '/stores'];
+function respond(urls: string[]) {
+  const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    [...new Set(urls)].slice(0, 50_000).map(url => '  <url><loc>' + escapeHtml(url) + '</loc></url>').join('\n') +
+    '\n</urlset>\n';
+  return { statusCode: 200, headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=300' }, body: xml };
+}
+
+// Preserve commerce URLs; new towns are read from one static Storage index, never the database.
 const handler: Handler = async () => {
+  const townUrls = loadStaticTownUrls();
   try {
     const db = createSupabaseAdmin();
     const stores = await loadPublicSearchStores(db);
     const urls = [
-      ...Object.keys(publicLandingPages).map(path => SEARCH_ORIGIN + path),
-      SEARCH_ORIGIN + '/stores',
+      ...baseUrls,
+      ...await townUrls,
       ...stores.map(store => storeSearchUrl(store.slug)),
     ];
     const pageSize = 500;
@@ -31,13 +42,11 @@ const handler: Handler = async () => {
       }
       if (!data || data.length < pageSize) break;
     }
-    const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' +
-      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-      urls.map(url => '  <url><loc>' + escapeHtml(url) + '</loc></url>').join('\n') +
-      '\n</urlset>\n';
-    return { statusCode: 200, headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=300' }, body: xml };
+    return respond(urls);
   } catch (error) {
-    console.error('Sitemap generation failed', error);
+    console.error('Commerce sitemap generation failed', error);
+    const fallbackTowns = await townUrls;
+    if (fallbackTowns.length) return respond([...baseUrls, ...fallbackTowns]);
     return { statusCode: 503, headers: { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' }, body: 'Sitemap temporarily unavailable' };
   }
 };

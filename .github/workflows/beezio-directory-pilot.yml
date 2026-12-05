@@ -10,6 +10,10 @@ on:
       - 'scripts/directory/rollout.py'
       - 'scripts/directory/extract.py'
       - 'scripts/directory/ingest.py'
+      - 'scripts/directory/town_publication.py'
+      - 'scripts/directory/community_events.py'
+      - 'scripts/directory/town_feeds.json'
+      - 'scripts/directory/town_page.py'
   workflow_dispatch:
     inputs:
       market:
@@ -150,6 +154,7 @@ jobs:
           DIRECTORY_SUPABASE_ANON_KEY: ${{ secrets.DIRECTORY_SUPABASE_ANON_KEY }}
           DIRECTORY_PUBLISHER_EMAIL: ${{ secrets.DIRECTORY_PUBLISHER_EMAIL }}
           DIRECTORY_PUBLISHER_PASSWORD: ${{ secrets.DIRECTORY_PUBLISHER_PASSWORD }}
+          DIRECTORY_TOWN_PAGES_ENABLED: ${{ vars.DIRECTORY_TOWN_PAGES_ENABLED }}
           PUBLISH: ${{ github.event_name != 'workflow_dispatch' || inputs.publish }}
           REFRESH_GEOIDS: ${{ inputs.refresh_geoids }}
         run: |

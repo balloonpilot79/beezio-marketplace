@@ -6,7 +6,7 @@ import { followingStates } from '../../shared/following';
 import ActivityShareButton from '../components/ActivityShareButton';
 import PublicLayout from '../components/layout/PublicLayout';
 import { useAuth } from '../contexts/AuthContextMultiRole';
-import { readDirectoryLocation } from '../utils/directoryLocation';
+import { readDirectoryLocation, withDirectoryLocation } from '../utils/directoryLocation';
 import { supabase } from '../lib/supabase';
 
 type Update = { id: string; title: string; status: 'approved' | 'review' | 'removed' };
@@ -114,7 +114,7 @@ export default function BusinessCommunityPage() {
           <h2 className="text-xl font-bold">{page.updates.length ? 'Post an update' : 'Add something customers can use'}</h2>
           <p className="text-sm text-slate-600">Share a special, new hours, or what’s happening today. You can post one free update per day.</p>
           <nav className="flex flex-wrap gap-x-4 gap-y-2 text-sm" aria-label="First business post">
-            <Link className="underline" to="/business/events">Add an event</Link>
+            <Link className="underline" to={withDirectoryLocation('/business/events?type=community', area)}>Add an event</Link>
             <Link className="underline" to="/business/menu">Add a menu</Link>
             {import.meta.env.VITE_BEEZIO_SERVICE_BOOKINGS === 'true' && <Link className="underline" to="/business/services">Add a service</Link>}
             <Link className="underline" to="/business/products/add">Add a product</Link>

@@ -20,4 +20,6 @@
 /demo-town    /stores    301!
 /demo-town/*    /stores    301!
 /    /home-entry.html   200!
+/sitemap.xml /.netlify/functions/public-sitemap 200!
+/towns/:slug    /.netlify/functions/public-town?slug=:slug    200!
 /*    /index.html   200

@@ -95,6 +95,9 @@ function BusinessSignupForm({ intent, recruit, area }: { intent: SignupIntent; r
   const isLocalSignup = intent === "local";
   const isCommunitySignup = intent === "community";
   const communityPath = withDirectoryLocation("/business/community", area);
+  const restartSignupPath = isCommunitySignup
+    ? withDirectoryLocation(withRecruitCode("/signup?intent=community", recruit), area)
+    : withRecruitCode("/signup", recruit);
   const communityLoginPath = "/auth/login?" + new URLSearchParams({ audience: "business", next: communityPath });
   const isInfluencerSignup = intent === "ambassador";
   const isAffiliateSignup = intent === "earn";
@@ -590,7 +593,7 @@ function BusinessSignupForm({ intent, recruit, area }: { intent: SignupIntent; r
               <button
                 onClick={async () => {
                   await signOut();
-                  navigate(withRecruitCode("/signup", urlInfluencer), { replace: true });
+                  navigate(restartSignupPath, { replace: true });
                 }}
                 className="inline-flex items-center justify-center px-5 py-3 rounded-lg bg-amber-500 text-black font-semibold hover:bg-amber-600 disabled:opacity-60 transition-colors"
               >
@@ -623,7 +626,7 @@ function BusinessSignupForm({ intent, recruit, area }: { intent: SignupIntent; r
                   } catch {
                     // ignore
                   }
-                  navigate(withRecruitCode("/signup", urlInfluencer), { replace: true });
+                  navigate(restartSignupPath, { replace: true });
                 }}
                 className="inline-flex items-center justify-center px-5 py-3 rounded-lg border border-gray-300 bg-white text-gray-900 font-semibold hover:bg-gray-50 transition-colors"
               >

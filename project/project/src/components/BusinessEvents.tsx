@@ -3,13 +3,13 @@ import BusinessListStatus from './BusinessListStatus';
 import '../styles/business-events.css';
 import { useOwnedBusinessList } from '../hooks/useOwnedBusinessList';
 import ConfirmBusinessDeletion from './ConfirmBusinessDeletion';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { activityPath, eventCategories, type EventCategory, type PublicActivity } from '../../shared/publicBusinessActivity';
 import { publicWebUrl } from '../../shared/publicWebUrl';
 import ActivityShareButton from './ActivityShareButton';
 import PublicLayout from './layout/PublicLayout';
-import { supabase } from '../lib/supabase';
+import { supabase, supabaseUrl } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 import { useShoppingArea } from '../hooks/useShoppingArea';
 import BusinessActivityCards from './BusinessActivityCards';
@@ -18,7 +18,9 @@ import { useBusinessActivity } from '../hooks/useBusinessActivity';
 import { usePublicStores, type PublicStore } from '../hooks/usePublicStores';
 import { useDirectoryCoordinates } from '../hooks/useDirectoryCoordinates';
 import { getLocalActivity } from '../utils/localActivity';
-import { directoryPriority, withDirectoryLocation, type DirectoryLocation, type ZipCoordinates } from '../utils/directoryLocation';
+import { directoryPriority, readDirectoryLocation, withDirectoryLocation, type DirectoryLocation, type ZipCoordinates } from '../utils/directoryLocation';
+import { publishedDirectoryMarket } from '../../shared/directoryPilot';
+import { getStaticTownGuide } from '../utils/staticTownGuide';
 
 type EventRow = { id: string; title: string; description: string; venue: string; city: string; state: string; zip: string; starts_at: string; ends_at: string; image_url: string | null; status: string; event_type: 'business' | 'community'; event_category: EventCategory | null; event_url: string | null };
 const fields = 'id,title,description,venue,city,state,zip,starts_at,ends_at,image_url,status,event_type,event_category,event_url';
@@ -50,11 +52,24 @@ export function EventSections({ rows, stores, location, home = false, loading, f
   });
 }
 
+function StaticTownEventsLink({ market }: { market: string }) {
+  const [href, setHref] = useState<string>();
+  useEffect(() => {
+    const request = new AbortController();
+    void getStaticTownGuide(supabaseUrl, market, request.signal).then(path => {
+      if (!request.signal.aborted) setHref(path);
+    });
+    return () => request.abort();
+  }, [market]);
+  return href ? <a className="bz-text-link" href={href}>More events in the town guide</a> : null;
+}
+
 function EventDiscovery({ location, stores, coordinates, communityOnly }: {
   location: DirectoryLocation | null; stores: PublicStore[]; coordinates: ZipCoordinates | null; communityOnly: boolean;
 }) {
   const [scope, setScope] = useState<'local' | 'nearby' | 'state'>('local');
   const { rows, loading, failed } = useBusinessActivity('events', location?.state);
+  const guideMarket = !communityOnly ? publishedDirectoryMarket(location, import.meta.env.VITE_DIRECTORY_PILOT_MARKETS) : undefined;
   const relevant = communityOnly ? rows.filter(row => row.event_type === 'community') : rows;
   const events = !location || !location.city || scope === 'state' ? relevant :
     getLocalActivity(relevant, location, coordinates, relevant.length)
@@ -65,6 +80,7 @@ function EventDiscovery({ location, stores, coordinates, communityOnly }: {
       <nav className="flex flex-wrap gap-4" aria-label="Event categories">
         <Link className="bz-text-link" aria-current={!communityOnly ? 'page' : undefined} to={withDirectoryLocation('/events', location)}>All events</Link>
         <Link className="bz-text-link" aria-current={communityOnly ? 'page' : undefined} to={withDirectoryLocation('/events?category=community', location)}>Community Events</Link>
+        {guideMarket && <StaticTownEventsLink key={guideMarket} market={guideMarket} />}
       </nav>
       {location?.city && <FollowBusinessButton city={location.city} state={location.state} />}
       {location && <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -93,6 +109,10 @@ export function EventsPage() {
 
 export function ManageEventsPage(){
  const {user,hasRole}=useAuth();const allowed=hasRole('seller')||hasRole('admin');
+ const [params] = useSearchParams();
+ const area = readDirectoryLocation(params);
+ const eventType = params.get('type') === 'community' ? 'community' : 'business';
+ const townDefaults = { title: '', venue: '', city: area?.city || '', state: area?.state || '', zip: area?.zip || '' };
  const {rows:events,loading,error:loadError,reload:load}=useOwnedBusinessList<EventRow>(allowed?user?.id:undefined,'business_events',fields,'starts_at');const [editing,setEditing]=useState<EventRow|null>(null);const [message,setMessage]=useState('');const [busy,setBusy]=useState(false);const [photo,setPhoto]=useState('');
  const localDate=(v:string)=>{const d=new Date(v);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);};
  async function save(event: FormEvent<HTMLFormElement>) {
@@ -165,10 +185,10 @@ export function ManageEventsPage(){
   } finally { setBusy(false); }
  }
  if(!allowed)return <main className="p-6">An active seller account is required to publish events.</main>;
- return <main className="mx-auto max-w-3xl space-y-4 p-4 text-slate-900"><h1 className="text-2xl font-bold">Manage business events</h1><p>Publish events for free. Enter times in your device’s local time zone.</p><form key={editing?.id||'new'} onSubmit={save} className="space-y-3 rounded-xl bg-white p-4">
- {(['title','venue','city','state','zip'] as const).map(k=><label key={k} className="block">{({title:'Event name',venue:'Public venue / address',city:'City',state:'State (two letters)',zip:'ZIP code',})[k]}<input className={inputClass} name={k} defaultValue={editing?.[k]||''} required pattern={k==='state'?'[A-Za-z]{2}':k==='zip'?'[0-9]{5}':undefined}/></label>)}
+ return <main className="mx-auto max-w-3xl space-y-4 p-4 text-slate-900"><h1 className="text-2xl font-bold">Manage business events</h1><p>Publish events for free. Enter times in your device’s local time zone.</p><form key={editing?.id || JSON.stringify([area, eventType])} onSubmit={save} className="space-y-3 rounded-xl bg-white p-4">
+ {(['title','venue','city','state','zip'] as const).map(k=><label key={k} className="block">{({title:'Event name',venue:'Public venue / address',city:'City',state:'State (two letters)',zip:'ZIP code',})[k]}<input className={inputClass} name={k} defaultValue={editing ? editing[k] : townDefaults[k]} required pattern={k==='state'?'[A-Za-z]{2}':k==='zip'?'[0-9]{5}':undefined}/></label>)}
  <label className="block">Event type
-   <select className={inputClass} name="event_type" defaultValue={editing?.event_type || 'business'}>
+   <select className={inputClass} name="event_type" defaultValue={editing?.event_type || eventType}>
      <option value="business">Business event</option>
      <option value="community">Community event</option>
    </select>
