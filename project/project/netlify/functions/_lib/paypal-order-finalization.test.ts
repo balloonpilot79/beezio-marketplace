@@ -107,6 +107,11 @@ function createSupabaseMock(seed?: Partial<Record<string, any[]>>) {
       return new MockQuery(table, store);
     },
     async rpc(fn: string, payload: any) {
+      if (fn === 'resolve_lifetime_affiliate_referrer') {
+        const row = (store.lifetime_affiliate_fixture || []).find(candidate =>
+          candidate.owner === payload.owner && candidate.attributed_at <= payload.as_of);
+        return { data: row?.referrer ?? null, error: null };
+      }
       rpcCalls.push({ fn, payload });
       if (fn === 'record_paypal_order_finalization') {
         store.payout_ledger.push({
@@ -316,4 +321,29 @@ describe('buyer ambassadors use the existing payout system', () => {
     await finalizePayPalOrderPayment({ supabaseAdmin: db, orderId: 'order', providerOrderId: 'paypal', providerCaptureId: 'capture' });
     expect(db.store.order_money_ledger).toHaveLength(before);
   });
+});
+
+it('uses pre-order permanent buyer attribution without changing seller or product affiliate earnings', async () => {
+  const pricing = computeFixedTierPricing({ sellerPayout: 30, affiliatePayout: 5, shippingIncluded: 6 });
+  const db = createSupabaseMock({
+    orders: [{ id: 'order', buyer_id: 'shopper', seller_id: 'seller', partner_id: 'affiliate', currency: 'USD',
+      created_at: '2026-12-05T20:00:00Z', subtotal_listing: pricing.finalAdvertisedPrice, shipping_amount: 0, tax_amount: 0 }],
+    order_items: [{ id: 'item', order_id: 'order', product_id: 'product', quantity: 1, seller_ask_amount: 30,
+      computed_listing_price: pricing.finalAdvertisedPrice, affiliate_payout_amount: 5, shipping_reserve_amount: 6,
+      influencer_allocation_amount: pricing.influencerAllocation, platform_fee_amount: pricing.platformFee,
+      paypal_processing_allowance: pricing.paypalProcessingAllowance }],
+    lifetime_affiliate_fixture: [
+      { owner: 'shopper', referrer: 'later-click', attributed_at: '2026-12-05T20:10:00Z' },
+      { owner: 'shopper', referrer: 'signup-agent', attributed_at: '2026-12-01T13:00:00Z' },
+    ],
+    influencer_referrals: [{ recruited_profile_id: 'shopper', recruited_role: 'buyer', influencer_profile_id: 'legacy-agent', created_at: '2026-12-01T13:00:00Z' }],
+  });
+  await finalizePayPalOrderPayment({ supabaseAdmin: db, orderId: 'order', providerOrderId: 'paypal', providerCaptureId: 'capture', paidAt: '2026-12-05T20:00:00Z' });
+  const payload = db.rpcCalls.find(call => call.fn === 'record_paypal_order_finalization')!.payload;
+  expect(payload.p_snapshots.find((row: any) => row.payee_user_id === 'signup-agent')).toMatchObject({
+    payee_role: 'INFLUENCER', amount: 0.25, status: 'PENDING_HOLD',
+  });
+  expect(payload.p_snapshots.some((row: any) => ['later-click', 'legacy-agent'].includes(row.payee_user_id))).toBe(false);
+  expect(payload.p_ledger_totals.seller_earnings).toBe(36);
+  expect(payload.p_ledger_totals.partner_earnings).toBe(5);
 });

@@ -103,6 +103,7 @@ const BusinessLaunchAdminPage = lazy(() => import('./pages/BusinessLaunchAdminPa
 const TownHomepageAdminPage = lazy(() => import('./pages/TownHomepageAdminPage'));
 const FollowingDashboardPage = lazy(() => import('./pages/FollowingDashboardPage'));
 const BusinessCommunityPage = lazy(() => import('./pages/BusinessCommunityPage'));
+const TownDirectoryPage = lazy(() => import('./pages/TownDirectoryPage'));
 const DirectoryClaimPage = lazy(() => import('./pages/DirectoryClaimPage'));
 const DirectoryClaimsDashboard = lazy(() => import('./pages/DirectoryClaimsDashboard'));
 const AdminDirectoryClaims = lazy(() => import('./pages/AdminDirectoryClaims'));
@@ -360,14 +361,6 @@ const AppWorking: React.FC = () => {
   // Initialize referral tracking on app load
   useEffect(() => {
     initializeReferralTracking();
-  }, []);
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const ref = params.get('ref');
-    if (ref) {
-      localStorage.setItem('affiliate_ref', ref);
-    }
   }, []);
 
   useEffect(() => {
@@ -825,6 +818,7 @@ const AppWorking: React.FC = () => {
                     <Route path="/deals/:id" element={<BusinessActivityPage kind="deals" />} />
                     <Route path="/following" element={<FollowedBusinessesPage />} />
                     <Route path="/business/claim" element={<DirectoryClaimPage />} />
+                    <Route path="/directory/:state/:city" element={<TownDirectoryPage />} />
                     <Route path="/directory/:state/:city/:businessSlug" element={<DirectoryClaimPage />} />
                     <Route path="/business/claims" element={<DirectoryClaimsDashboard />} />
                     <Route path="/admin/directory-claims" element={<AdminRoute><AdminDirectoryClaims /></AdminRoute>} />

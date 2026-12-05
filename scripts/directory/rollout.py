@@ -11,6 +11,7 @@ from urllib.error import HTTPError
 
 from ingest import CATEGORIES, DirectoryStorage, STORAGE_SETTINGS, build_snapshot, encode, publish, request, storage_missing
 from markets import ESTIMATES, FIRST_PULL, PILOT, VINTAGE, eligible_places, load_place
+from powerhouse_spotlight import attach_spotlight, refresh_spotlights
 
 FLORIDA_PRIORITY = (
     "1235000",  # Jacksonville
@@ -98,6 +99,8 @@ def run(size, output, storage=None, delay=20, refresh_geoids=()):
     checkpoint["runs"] += 1
     failures = 0
     tiger_archives = {}
+    published_spotlights = set()
+    spotlight_enabled = storage is not None and os.environ.get("DIRECTORY_POWERHOUSE_SPOTLIGHT_ENABLED") == "true"
 
     def request_boundary(url):
         if url not in tiger_archives:
@@ -142,6 +145,13 @@ def run(size, output, storage=None, delay=20, refresh_geoids=()):
             try:
                 snapshot = build_snapshot(market["slug"], output, extracted=entry)
                 if storage:
+                    if spotlight_enabled:
+                        try:
+                            attach_spotlight(storage, market, snapshot[2])
+                        except (KeyError, OSError, ValueError, RuntimeError):
+                            print(f"::warning::{market['slug']}: paid spotlight deferred; publishing the directory", flush=True)
+                        else:
+                            published_spotlights.add(market["slug"])
                     publish(*snapshot, storage=storage)
                     print(f"Verified Storage publication: {market['slug']}", flush=True)
                 else:
@@ -150,6 +160,13 @@ def run(size, output, storage=None, delay=20, refresh_geoids=()):
                 record(market["geoid"], error)
             else:
                 record(market["geoid"])
+    if spotlight_enabled:
+        try:
+            cursor = checkpoint.get("powerhouse_spotlight_cursor", "")
+            checkpoint["powerhouse_spotlight_cursor"] = refresh_spotlights(storage, cursor, published_spotlights)
+            storage.write("directory-source", CHECKPOINT, encode(checkpoint), manifest=True)
+        except (KeyError, OSError, ValueError, RuntimeError):
+            print("::warning::Paid spotlight rotation deferred; directory rollout was not affected", flush=True)
     print(f"{len(selected) - failures}/{len(selected)} municipalities completed, "
           f"{len(places) - len(checkpoint['markets'].keys() & places.keys())} awaiting first attempt", flush=True)
     return failures

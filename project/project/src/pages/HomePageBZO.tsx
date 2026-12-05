@@ -337,6 +337,9 @@ export default function HomePageBZO() {
             path: withDirectoryLocation(heroBusiness.storePath, location),
           } : undefined} />
         <TownCategoryNav live pathFor={category => townCategoryPaths[category]} />
+        {directoryMarket && emptyDirectoryMarket !== directoryMarket && <div className="mx-auto max-w-7xl px-4 py-2 text-sm">
+          <Link className="bz-text-link" to={`/directory/${directoryMarket.slice(-2)}/${directoryMarket.slice(0, -3)}`}>Browse the {location?.city || 'town'} directory and featured offers</Link>
+        </div>}
         {(dealCount > 0 || upcomingCount > 0) && <div className={pairHighlights ? 'hm-paired-highlights' : undefined}>
           <HomeLocalOffers location={location} stores={stores} offers={offers} />
           <EventSections location={location} stores={stores} rows={events} only="upcoming-events" home />

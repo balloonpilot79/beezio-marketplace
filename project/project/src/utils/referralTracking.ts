@@ -4,6 +4,7 @@
  */
 
 import { supabase } from '../lib/supabase';
+import { captureLifetimeAffiliateFromUrl, isStaticTownReferralPath } from './lifetimeAffiliateAttribution';
 
 const REFERRAL_COOKIE_NAME = 'beezio_referral';
 const REFERRAL_RAW_COOKIE_NAME = 'bz_ref';
@@ -218,16 +219,31 @@ async function resolveAffiliateIdFromToken(affiliateRef: string): Promise<string
 }
 
 /**
- * Track referral from URL parameters
- * Supports: ?ref=affiliate-id
+ * Preserve native product affiliate links, but not a Share & Earn signup
+ * banner with a plain ref plus ambassador marker and no eligible product uid.
+ */
+export function getAffiliateClickToken(params: URLSearchParams, path = '/product/details'): string {
+  const explicit = (params.get('affiliate') || '').trim();
+  const ref = (params.get('ref') || '').trim();
+  const ambassador = (params.get('ambassador') || '').trim();
+  const uid = (params.get('uid') || '').trim();
+  const isProduct = /(?:^|\/)product\/[^/]+\/?$/i.test(path) || /^\/affiliate\/promo\/[^/]+\/?$/i.test(path);
+  if (!isProduct && !explicit && !uid) return '';
+  if (ambassador && ref.toLowerCase() === ambassador.toLowerCase() && !uid) return explicit;
+  return ref || explicit;
+}
+
+/**
+ * Track referral from URL parameters for existing product click attribution.
  */
 export async function trackReferralFromURL() {
+  if (isStaticTownReferralPath(window.location.pathname)) return;
   const params = new URLSearchParams(window.location.search);
 
   hydrateRawReferralCode();
 
   // Check for referral from URL first, then persisted storage/cookie.
-  const urlReferralToken = params.get('ref') || params.get('affiliate');
+  const urlReferralToken = getAffiliateClickToken(params, window.location.pathname);
   const persistedReferralToken = localStorage.getItem(REFERRAL_RAW_STORAGE_KEY) || getCookie(REFERRAL_RAW_COOKIE_NAME);
   const promoterUserId = String(params.get('uid') || '').trim();
   const affiliateRef = String(urlReferralToken || persistedReferralToken || '').trim();
@@ -349,9 +365,13 @@ export function getReferralAttribution(): {
  */
 export function initializeReferralTracking() {
   // Track from URL on page load
+  void captureLifetimeAffiliateFromUrl();
   void trackReferralFromURL();
 
-  const onLocationChange = () => void trackReferralFromURL();
+  const onLocationChange = () => {
+    void captureLifetimeAffiliateFromUrl();
+    void trackReferralFromURL();
+  };
   window.addEventListener('popstate', onLocationChange);
 
   // SPA navigation often uses pushState/replaceState without popstate.

@@ -1,5 +1,7 @@
+import PoweredByBeezioBadge from '../components/PoweredByBeezioBadge';
+import ShareAndEarn from '../components/ShareAndEarn';
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import PublicLayout from '../components/layout/PublicLayout';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 import { directoryClaimRequest } from '../utils/directoryClaimsClient';
@@ -9,6 +11,7 @@ const field = 'mt-1 w-full rounded-lg border border-slate-300 bg-white p-3';
 
 export default function DirectoryClaimPage() {
   const [query] = useSearchParams();
+  const location = useLocation();
   const { state, city, businessSlug } = useParams();
   const params = new URLSearchParams(query);
   if (state && city && businessSlug) {
@@ -80,5 +83,9 @@ export default function DirectoryClaimPage() {
         </div>}
       </form>
     </>}
+    {listing && state && city && businessSlug && <div className="mt-8 space-y-3 border-t pt-4">
+      <ShareAndEarn targetPath={location.pathname + location.search} title={listing.name} />
+      <PoweredByBeezioBadge />
+    </div>}
   </PublicLayout>;
 }

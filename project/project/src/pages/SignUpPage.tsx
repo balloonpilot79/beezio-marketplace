@@ -1,3 +1,4 @@
+import { publicSharePath, rememberSignupShareReturn } from '../utils/shareAndEarnLinks';
 import { setPostAuthPath } from '../utils/storefrontScope';
 import JoinPage from "./JoinPage";
 import { readDirectoryLocation, withDirectoryLocation, type DirectoryLocation } from "../utils/directoryLocation";
@@ -32,7 +33,7 @@ const legacySignupIntents = new Map<string, SignupIntent>([
   ["influencer", "ambassador"],
 ]);
 
-function BusinessSignupForm({ intent, recruit, area, claimPath }: { intent: SignupIntent; recruit: string; area: DirectoryLocation | null; claimPath: string | null }) {
+function BusinessSignupForm({ intent, recruit, area, claimPath, shareReturn }: { intent: SignupIntent; recruit: string; area: DirectoryLocation | null; claimPath: string | null; shareReturn: string | null }) {
   const [formData, setFormData] = useState({
     email: "",
     password: "",
@@ -97,6 +98,8 @@ function BusinessSignupForm({ intent, recruit, area, claimPath }: { intent: Sign
   const isCommunitySignup = intent === "community";
   const communityPath = claimPath || withDirectoryLocation("/business/community", area);
   const communityLoginPath = "/auth/login?" + new URLSearchParams({ audience: "business", next: communityPath });
+  const businessLoginPath = shareReturn ? "/auth/login?" + new URLSearchParams({ audience: "business", next: shareReturn })
+    : isCommunitySignup ? communityLoginPath : isLocalSignup ? "/auth/login?audience=business&next=%2Fsell-local" : "/auth/login?audience=business";
   const isInfluencerSignup = intent === "ambassador";
   const isAffiliateSignup = intent === "earn";
   const urlInfluencer = recruit.trim();
@@ -387,6 +390,10 @@ function BusinessSignupForm({ intent, recruit, area, claimPath }: { intent: Sign
             email: formData.email,
             email_sent: "1",
           });
+          if (shareReturn) {
+            rememberSignupShareReturn(result.user.id, shareReturn);
+            verifyParams.set("share_next", shareReturn);
+          }
           navigate(`/auth/verify?${verifyParams.toString()}`, {
             replace: true,
           });
@@ -479,7 +486,9 @@ function BusinessSignupForm({ intent, recruit, area, claimPath }: { intent: Sign
             await new Promise((resolve) => setTimeout(resolve, 500));
 
             console.log("✅ Sign up complete! Navigating to dashboard...");
-            if (isLocalSignup) {
+            if (shareReturn) {
+              navigate(shareReturn);
+            } else if (isLocalSignup) {
               navigate("/sell-local");
             } else if (isCommunitySignup) {
               navigate(communityPath);
@@ -603,11 +612,11 @@ function BusinessSignupForm({ intent, recruit, area, claimPath }: { intent: Sign
             <div className="flex flex-col sm:flex-row gap-3">
               <button
                 onClick={() =>
-                  navigate(isCommunitySignup ? communityPath : shouldOnboard ? "/onboarding" : "/business")
+                  navigate(shareReturn || (isCommunitySignup ? communityPath : shouldOnboard ? "/onboarding" : "/business"))
                 }
                 className="inline-flex items-center justify-center px-5 py-3 rounded-lg bg-amber-500 text-black font-semibold hover:bg-amber-600 transition-colors"
               >
-                {isCommunitySignup ? "Set up your business page" : shouldOnboard ? "Continue onboarding" : "Go to dashboard"}
+                {shareReturn ? "Return to the page" : isCommunitySignup ? "Set up your business page" : shouldOnboard ? "Continue onboarding" : "Go to dashboard"}
               </button>
               {shouldOnboard ? (
                 <button
@@ -705,7 +714,7 @@ function BusinessSignupForm({ intent, recruit, area, claimPath }: { intent: Sign
           </Link>{" "}
           instead. Already registered?{" "}
           <Link
-            to={isCommunitySignup ? communityLoginPath : isLocalSignup ? "/auth/login?audience=business&next=%2Fsell-local" : "/auth/login?audience=business"}
+            to={businessLoginPath}
             className="font-semibold text-slate-700 underline underline-offset-4"
           >
             Sign in
@@ -1112,7 +1121,7 @@ function BusinessSignupForm({ intent, recruit, area, claimPath }: { intent: Sign
           <p className="text-sm sm:text-base text-gray-600">
             Already have an account?{" "}
             <Link
-              to={isCommunitySignup ? communityLoginPath : isLocalSignup ? "/auth/login?audience=business&next=%2Fsell-local" : "/auth/login?audience=business"}
+              to={businessLoginPath}
               className="font-semibold text-slate-900 underline underline-offset-4"
             >
               Sign in here
@@ -1140,5 +1149,6 @@ export default function SignUpPage({ defaultIntent }: { defaultIntent?: SignupIn
   const area = intent === "community" ? readDirectoryLocation(params) : null;
   const next = params.get("next") || "";
   const claimPath = intent === "community" && next.startsWith("/business/claim?") && !/[\\\r\n]/.test(next) ? next : null;
-  return intent ? <BusinessSignupForm key={JSON.stringify([intent, area, claimPath])} intent={intent} recruit={recruit} area={area} claimPath={claimPath} /> : <JoinPage />;
+  const shareReturn = intent === "earn" ? publicSharePath(next) : null;
+  return intent ? <BusinessSignupForm key={JSON.stringify([intent, area, claimPath, shareReturn])} intent={intent} recruit={recruit} area={area} claimPath={claimPath} shareReturn={shareReturn} /> : <JoinPage />;
 }

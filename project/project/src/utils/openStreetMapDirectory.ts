@@ -76,7 +76,7 @@ async function readJson(url: string, signal: AbortSignal): Promise<unknown> {
   return response.json();
 }
 
-export async function readMapPages(base: string, market: DirectoryMarket, signal: AbortSignal) {
+export async function readTownDirectorySnapshot(base: string, market: DirectoryMarket, signal: AbortSignal) {
   const root = `${base.replace(/\/$/, '')}/storage/v1/object/public/directory-public/v1/${market}/`;
   const response = await fetch(root + 'manifest.json', { signal });
   if (response.status === 404) return;
@@ -86,14 +86,15 @@ export async function readMapPages(base: string, market: DirectoryMarket, signal
   }
   if (!response.ok) throw new Error('Directory listings unavailable');
   const manifest = await response.json() as {
-    schema_version?: number; market?: { slug: string }; version?: string;
+    schema_version?: number; market?: { slug: string; name?: string; state?: string }; version?: string;
     categories?: Partial<Record<DirectoryCategory, { pages?: string[] }>>;
+    powerhouse_spotlight?: unknown;
   } | null;
   if (manifest?.schema_version !== 1 || manifest.market?.slug !== market ||
       typeof manifest.version !== 'string' || !/^[a-f0-9]{24}$/.test(manifest.version)) {
     throw new Error('Invalid directory manifest');
   }
-  return (Object.keys(directoryCategories) as DirectoryCategory[]).flatMap(category => {
+  const pages = (Object.keys(directoryCategories) as DirectoryCategory[]).flatMap(category => {
     const paths = manifest.categories?.[category]?.pages;
     if (!Array.isArray(paths)) return [];
     return paths.map((path, index) => {
@@ -101,6 +102,11 @@ export async function readMapPages(base: string, market: DirectoryMarket, signal
       return { url: root + path, category, page: index + 1 };
     });
   });
+  return { pages, market: manifest.market, spotlight: manifest.powerhouse_spotlight };
+}
+
+export async function readMapPages(base: string, market: DirectoryMarket, signal: AbortSignal) {
+  return (await readTownDirectorySnapshot(base, market, signal))?.pages;
 }
 
 export async function readMapBusinesses(page: MapPage, signal: AbortSignal): Promise<MapBusiness[]> {

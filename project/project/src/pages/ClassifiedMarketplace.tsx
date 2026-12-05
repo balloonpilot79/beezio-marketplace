@@ -1,3 +1,5 @@
+import ShareAndEarn from '../components/ShareAndEarn';
+import PoweredByBeezioBadge from '../components/PoweredByBeezioBadge';
 import TownMapBusinesses from '../components/TownMapBusinesses';
 import { publishedDirectoryMarket } from '../../shared/directoryPilot';
 import { usePublicStores } from '../hooks/usePublicStores';
@@ -191,6 +193,10 @@ export function ClassifiedDetail({ kind }: { kind: ListingKind }) {
       <Link to={withDirectoryLocation('/store/id/' + item.owner_id, location)} className="font-semibold underline">Visit {item.business_name}</Link>
       {item.availability === 'available' && <div className="rounded-xl border bg-white p-4"><FollowBusinessButton listing={item.id} name={item.business_name} /></div>}
       <ListingSharing item={item} />
+      <div className="flex flex-wrap items-start gap-3">
+        <ShareAndEarn targetPath={withDirectoryLocation(listingPath(kind, item.id), location)} title={item.title} onShare={() => track(item.id, 'share')} />
+        <PoweredByBeezioBadge ownerId={item.owner_id} className="py-3" />
+      </div>
       <ListingReport key={item.id} id={item.id} />
     </article>
   </PublicLayout>;
