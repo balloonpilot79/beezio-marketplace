@@ -2,11 +2,11 @@ import type { ReactNode } from 'react';
 import { Search } from 'lucide-react';
 
 export default function HomeShoppingHeader({ title = 'Beezio Marketplace and Directory', locationControl, areaEditor, scopes, onSearch, locationNote }: {
-  title?: string; locationControl: ReactNode; locationNote?: ReactNode; areaEditor?: ReactNode; scopes: ReactNode;
+  title?: string | null; locationControl: ReactNode; locationNote?: ReactNode; areaEditor?: ReactNode; scopes: ReactNode;
   onSearch: (query: string) => void;
 }) {
   return <section className="hm-local-header" aria-label="Shop Beezio">
-    <h1 className="sr-only">{title}</h1>
+    {title && <h1 className="sr-only">{title}</h1>}
     <div className="hm-location-row">{locationControl}{locationNote}</div>
     {areaEditor}
     <form aria-label="Search Beezio" className="hm-local-search" onSubmit={event => {

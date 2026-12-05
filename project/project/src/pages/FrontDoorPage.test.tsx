@@ -3,7 +3,7 @@ import { PassThrough } from 'node:stream';
 import { Route, Routes, StaticRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import FrontDoorPage, { BeezioHomeEntry, EntryHeader } from './FrontDoorPage';
-import { localFrontDoorCategoryPath } from '../utils/localFrontDoorRouting';
+import { localFrontDoorCategoryPath, localFrontDoorOptions, localFrontDoorScopePath } from '../utils/localFrontDoorRouting';
 import { SEARCH_APP_ROUTES } from '../../shared/searchMetadata';
 
 vi.mock('../contexts/AuthContextMultiRole', () => ({ useAuth: () => ({ user: null }) }));
@@ -51,7 +51,7 @@ function renderWithHighlights() {
 }
 
 const render = (location: string) => renderToStaticMarkup(
-  <StaticRouter location={location}><EntryHeader /><FrontDoorPage /></StaticRouter>
+  <StaticRouter location={location}><EntryHeader townStyle={location === "/"} /><FrontDoorPage /></StaticRouter>
 );
 
 describe('Beezio public entry', () => {
@@ -61,6 +61,24 @@ describe('Beezio public entry', () => {
     expect(html).toContain('List &amp; Sell Free');
     expect(html).toContain('Earn 50% Referrals');
     for (const path of ['marketplace', 'sell', 'earn']) expect(html).toContain('href="/' + path + '"');
+  });
+  it('uses the gold town design with search, a photo, and each local category destination', () => {
+    local.area = { city: 'Ottumwa', state: 'IA', zip: '52501' };
+    const html = render('/');
+    expect(html).toContain('fd-town-header');
+    expect(html).toContain('aria-label="Search Beezio"');
+    expect(html).toContain('id="town-market-title"');
+    expect(html).toContain('class="tm-hero-photo"');
+    const grid = html.match(/<nav[^>]*id="town-categories"[^>]*>(.*?)<\/nav>/)?.[1] || '';
+    expect((grid.match(/<a /g) || []).length).toBe(11);
+    for (const [id] of localFrontDoorOptions) {
+      const href = localFrontDoorCategoryPath(id, local.area)?.replaceAll('&', '&amp;');
+      expect(grid).toContain(`href="${href}"`);
+    }
+    expect(localFrontDoorScopePath('local', local.area, 'ref=Partner_1', 'ice cream'))
+      .toBe('/marketplace?area=local&town_shop=1&q=ice+cream&ref=Partner_1&city=Ottumwa&state=IA&zip=52501');
+    expect(localFrontDoorScopePath('nationwide', local.area, 'ref=Partner_1'))
+      .toBe('/marketplace?area=nationwide&ref=Partner_1');
   });
   it('keeps a local category visible even without location, then resumes the selection after choosing', () => {
     const html = render('/');

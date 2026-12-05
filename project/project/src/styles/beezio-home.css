@@ -1101,7 +1101,7 @@
   font-size: .86rem;
   font-weight: 700;
 }
-.hm-page .tm-hero h2 {
+.hm-page .tm-hero :is(h1, h2) {
   color: #101820;
   font-family: Georgia, Cambria, serif;
   font-size: clamp(2.6rem, 5vw, 5rem);
@@ -1173,8 +1173,8 @@
   .hm-location-change { font-size: .75rem; }
   .tm-hero { grid-template-columns: minmax(0, 1fr) 34%; margin-top: 0; border-radius: 12px; }
   .tm-hero-copy { padding: 10px 12px; }
-  .tm-hero .tm-hero-copy > :not(h2) { display: none; }
-  .hm-page .tm-hero h2 { font-size: clamp(1.35rem, 5.8vw, 2rem); line-height: 1.05; }
+  .tm-hero .tm-hero-copy > :not(h1, h2) { display: none; }
+  .hm-page .tm-hero :is(h1, h2) { font-size: clamp(1.35rem, 5.8vw, 2rem); line-height: 1.05; }
   .tm-hero-photo { height: 72px; min-height: 100%; }
   .tm-hero:has(.tm-hero-business) { grid-template-columns: 1fr; }
   .tm-hero-business { flex-direction: row; }

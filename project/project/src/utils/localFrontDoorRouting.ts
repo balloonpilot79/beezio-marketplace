@@ -37,3 +37,11 @@ export function localFrontDoorCategoryPath(category: string, area: DirectoryLoca
   const path = area?.city ? option[2] : '/?changeLocation=1&localNext=' + option[0];
   return withDirectoryLocation(carryFrontDoorReferral(path, search), area);
 }
+
+export function localFrontDoorScopePath(scope: 'local' | 'state' | 'nationwide', area: DirectoryLocation | null, search = '', query = '') {
+  const params = new URLSearchParams({ area: scope });
+  if (scope === 'local') params.set('town_shop', '1');
+  if (query.trim()) params.set('q', query.trim());
+  const path = carryFrontDoorReferral('/marketplace?' + params, search);
+  return withDirectoryLocation(path, scope === 'nationwide' ? null : area);
+}

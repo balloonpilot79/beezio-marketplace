@@ -1,9 +1,16 @@
 import { lazy, Suspense, type ReactNode } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import PublicLayout from '../components/layout/PublicLayout';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 import { useResolvedShoppingArea } from '../hooks/useResolvedShoppingArea';
-import { localFrontDoorCategoryPath, localFrontDoorLinks, localFrontDoorOptions } from '../utils/localFrontDoorRouting';
+import { localFrontDoorCategoryPath, localFrontDoorLinks, localFrontDoorScopePath } from '../utils/localFrontDoorRouting';
+
+import HomeShoppingHeader from '../components/HomeShoppingHeader';
+import { TownCategoryNav, TownMarketIntro, type TownCategory } from '../components/TownMarketIntro';
+import { useTownHomepageMedia } from '../hooks/useTownHomepageMedia';
+import { MapPin } from 'lucide-react';
+import '../styles/beezio-home.css';
+import '../styles/front-door.css';
 
 const TownHomePreview = lazy(() => import('../components/TownHomePreview'));
 
@@ -25,9 +32,9 @@ export function BeezioHomeEntry({ townHome }: { townHome: ReactNode }) {
   return isBeezioFrontDoor(pathname, search) ? <FrontDoorPage /> : <>{townHome}</>;
 }
 
-export function EntryHeader() {
+export function EntryHeader({ townStyle = false }: { townStyle?: boolean } = {}) {
   const { user } = useAuth();
-  return <header className="border-b border-slate-200 bg-white">
+  return <header className={townStyle ? "fd-town-header" : "border-b border-slate-200 bg-white"}>
     <nav aria-label="Main navigation" className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-5 gap-y-1 px-4 py-2 sm:px-6">
       <Link to="/" className="inline-flex min-h-11 items-center gap-2 font-bold"><img src="/bumblebee.svg" alt="" className="h-7 w-7" />Beezio</Link>
       <Link to="/marketplace" className="inline-flex min-h-11 items-center">Shop</Link>
@@ -40,10 +47,7 @@ export function EntryHeader() {
 
 export default function FrontDoorPage() {
   const { pathname } = useLocation();
-  const { user, profile } = useAuth();
-  const [searchParams] = useSearchParams();
-  const { area, approximate } = useResolvedShoppingArea(searchParams, user ? profile : null, pathname === '/');
-  const local = localFrontDoorLinks(area, searchParams.toString());
+  const { user } = useAuth();
   if (pathname === '/earn' || pathname === '/earn/') {
     return <PublicLayout contentClassName="max-w-3xl">
       <h1 className="text-4xl font-bold">Earn 50% on qualifying subscriptions</h1>
@@ -67,27 +71,53 @@ export default function FrontDoorPage() {
       <Link className="mt-5 inline-block bz-text-link" to={user ? '/business/community' : '/signup?intent=community'}>My business isn’t listed yet</Link>
     </PublicLayout>;
   }
-  return <PublicLayout contentClassName="max-w-6xl">
-    <section className="py-5 sm:py-12" aria-labelledby="beezio-front-door">
-      <h1 id="beezio-front-door" className="text-4xl font-bold tracking-tight sm:text-6xl">Shop Local, Sell Everywhere.</h1>
-      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm" aria-label="Shopping area">
-        {area?.city ? <><span><strong>{area.city}, {area.state}</strong>{approximate ? ' · Approximate location' : ''}</span>
-          <Link className="bz-text-link" to={local.choose}>Change location</Link></>
-          : <Link className="bz-text-link" to={local.choose}>Choose your town or ZIP</Link>}
-      </div>
-      <nav aria-label="Get started on Beezio" className="mt-7 grid gap-3 sm:grid-cols-3">
-        {doors.map(([label, path, description]) => <Link key={path} to={path === '/marketplace' ? local.shop : path} className="group rounded-2xl border border-slate-300 bg-white p-5 shadow-sm hover:border-amber-600 focus-visible:outline-amber-600"><span className="text-xl font-bold">{label} <span aria-hidden="true">→</span></span><span className="mt-2 block text-sm text-slate-700">{description}</span></Link>)}
-      </nav>
-      <section className="mt-6 space-y-3" aria-label="Local options">
-        <Link to={local.town} className="bz-text-link">{area?.city ? `Explore ${area.city}` : 'Explore what’s happening around town'}</Link>
-        <nav aria-label="Local categories" className="flex flex-wrap gap-2">
-          {localFrontDoorOptions.map(([id, label]) => <Link key={id} to={localFrontDoorCategoryPath(id, area, searchParams.toString()) || local.choose}
-            className="inline-flex min-h-10 items-center rounded-full border border-slate-300 bg-white px-3 text-sm font-semibold hover:border-amber-600">{label}</Link>)}
-        </nav>
-      </section>
-      {area?.city && <Suspense fallback={<p className="mt-6 text-sm" role="status">Loading local highlights…</p>}>
-        <TownHomePreview key={`${area.state}:${area.city}`} location={area} />
-      </Suspense>}
-    </section>
-  </PublicLayout>;
+  return <TownFrontDoor />;
+}
+
+const localCategoryKeys: Record<TownCategory, string> = {
+  products: 'shop', stores: 'directory', services: 'services', automotive: 'auto',
+  vehicles: 'vehicles', homes: 'property', recreation: 'things', events: 'events',
+  deals: 'deals', restaurants: 'restaurants', specials: 'specials',
+};
+
+function TownFrontDoor() {
+  const navigate = useNavigate();
+  const { user, profile } = useAuth();
+  const [searchParams] = useSearchParams();
+  const { area, approximate } = useResolvedShoppingArea(searchParams, user ? profile : null);
+  const media = useTownHomepageMedia(area);
+  const search = searchParams.toString();
+  const local = localFrontDoorLinks(area, search);
+  const categoryPath = (category: TownCategory) =>
+    localFrontDoorCategoryPath(localCategoryKeys[category], area, search) || local.choose;
+  const place = area?.city ? `${area.city}, ${area.state}` : 'Find your town';
+
+  return <div className="hm-page fd-town-page"><div className="hm-wrap">
+    <HomeShoppingHeader title={null}
+      locationControl={<Link className="hm-local-location" to={local.choose}>
+        <MapPin size={18} aria-hidden="true" />
+        <span>{area?.city ? place : 'Choose your town or ZIP'}</span>
+        {area?.city && <span className="hm-location-change">Change location</span>}
+      </Link>}
+      locationNote={approximate && area?.city ? <span className="text-xs text-slate-600">Approximate location</span> : undefined}
+      onSearch={query => navigate(localFrontDoorScopePath(area?.city ? 'local' : 'nationwide', area, search, query))}
+      scopes={<>
+        <Link to={area?.city ? local.shop : local.choose}>Local</Link>
+        <Link to={area?.state ? localFrontDoorScopePath('state', area, search) : local.choose}>Statewide</Link>
+        <Link to={localFrontDoorScopePath('nationwide', area, search)}>Nationwide</Link>
+      </>} />
+    <TownMarketIntro primary place={place} deals={categoryPath('deals')} directory={categoryPath('stores')}
+      photo={media?.photo_url ? { url: media.photo_url, alt: media.photo_alt } : undefined} />
+    <TownCategoryNav live pathFor={categoryPath} />
+    <nav aria-label="Get started on Beezio" className="fd-paths">
+      {doors.map(([label, path, description]) => <Link key={path} to={path === '/marketplace' ? local.shop : path}>
+        <strong>{label} <span aria-hidden="true">→</span></strong>
+        <span className="fd-path-description">{description}</span>
+      </Link>)}
+    </nav>
+    <Link to={local.town} className="bz-text-link fd-explore">{area?.city ? `Explore ${area.city}` : 'Explore what’s happening around town'}</Link>
+    {area?.city && <Suspense fallback={<p className="mt-6 text-sm" role="status">Loading local highlights…</p>}>
+      <TownHomePreview key={`${area.state}:${area.city}`} location={area} />
+    </Suspense>}
+  </div></div>;
 }

@@ -631,7 +631,7 @@ const AppWorking: React.FC = () => {
     return (
       <div className={hidePlatformChrome ? 'min-h-screen' : 'min-h-screen bg-bzo-gradient' + (isTownHome ? ' bz-town-shell' : '')}>
         {!hidePlatformChrome && (
-          compactHeader ? <EntryHeader /> : <GlobalHeaderBar />
+          compactHeader ? <EntryHeader townStyle={frontEntry} /> : <GlobalHeaderBar />
         )}
 
         {showPersistentDashboardSubNav && (

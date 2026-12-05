@@ -37,14 +37,15 @@ function HeroPhoto({ url, alt }: { url: string; alt: string }) {
     fetchPriority="high" width="1400" height="933" onError={() => setFailed(true)} />;
 }
 
-export function TownMarketIntro({ place, deals, directory, photo, featuredBusiness }: {
-  place: string; deals: string; directory: string; photo?: { url: string; alt: string }; featuredBusiness?: HeroBusiness;
+export function TownMarketIntro({ place, deals, directory, photo, featuredBusiness, primary = false }: {
+  place: string; deals: string; directory: string; photo?: { url: string; alt: string }; featuredBusiness?: HeroBusiness; primary?: boolean;
 }) {
   const photoUrl = photo?.url || defaultPhoto;
+  const Title = primary ? 'h1' : 'h2';
   return <section className="tm-hero" aria-labelledby="town-market-title">
     <div className="tm-hero-copy">
       <p className="tm-location"><MapPin size={17} aria-hidden="true" /> {place}</p>
-      <h2 id="town-market-title">Shop local,<br />sell everywhere.</h2>
+      <Title id="town-market-title">Shop local,<br />sell everywhere.</Title>
       <p>Find local businesses, shop today’s deals, and see what’s happening around town.</p>
       <div className="flex flex-wrap gap-2">
         <Link className="bz-button bz-button-gold" to={deals}>Explore today’s deals <ArrowRight size={17} aria-hidden="true" /></Link>
