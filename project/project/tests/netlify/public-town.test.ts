@@ -11,7 +11,7 @@ const manifest = (expiresAt: string) => ({
 });
 
 const url = '/towns/ottumwa-ia';
-const get = (path = url, httpMethod = 'GET', queryStringParameters?: { slug: string }) =>
+const get = (path = url, httpMethod = 'GET', queryStringParameters?: { slug?: string; ref?: string }) =>
   handler({ httpMethod, path, queryStringParameters } as never, {} as never, () => {});
 
 afterEach(() => {
@@ -45,6 +45,27 @@ describe('static town guide hosting', () => {
     expect(response?.body).toBe(expiredHtml);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     expect((await get(url, 'HEAD'))?.body).toBe('');
+  });
+
+  it('forwards only safe referral codes to the two promote links without changing the canonical', async () => {
+    vi.stubEnv('DIRECTORY_SUPABASE_URL', 'https://storage.example.test');
+    const html = '<!doctype html><link rel="canonical" href="https://beezio.co/towns/ottumwa-ia"><a href="/promote?town=ottumwa-ia">Post</a><a href="/promote?town=ottumwa-ia#share">Share</a><a href="/?city=Ottumwa">Home</a>';
+    const data = { ...manifest('2099-12-05T12:00:00Z'), town_page: { html, expired_html: html } };
+    const fetchSpy = vi.fn().mockImplementation(() => Promise.resolve(Response.json(data)));
+    vi.stubGlobal('fetch', fetchSpy);
+    const first = await get(url, 'GET', { ref: 'BEE_123' });
+    expect(first?.statusCode).toBe(200);
+    expect(first?.body).toContain('/promote?town=ottumwa-ia&amp;ref=BEE_123"');
+    expect(first?.body).toContain('/promote?town=ottumwa-ia&amp;ref=BEE_123#share"');
+    expect(first?.body).toContain('rel="canonical" href="https://beezio.co/towns/ottumwa-ia"');
+    expect(first?.body).toContain('href="/?city=Ottumwa"');
+    expect(first?.headers?.['Cache-Control']).toBe('private, no-store');
+    expect(first?.headers?.['Netlify-Vary']).toBe('query=ref|slug');
+
+    const invalid = await get(url, 'GET', { ref: 'bad" onmouseover="' });
+    expect(invalid?.body).toBe(html);
+    const another = await get(url, 'GET', { ref: 'ANOTHER' });
+    expect(another?.body).not.toContain('BEE_123');
   });
 
   it('returns a non-indexable not-found for legacy manifests and rejects invalid paths without fetching', async () => {

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import AdminTownCommunityEvents from '../components/AdminTownCommunityEvents';
 import { usePublicStores } from '../hooks/usePublicStores';
 import { supabase } from '../lib/supabase';
 import { type DirectoryLocation, withDirectoryLocation } from '../utils/directoryLocation';
@@ -136,7 +137,7 @@ export default function TownHomepageAdminPage() {
 
   return <main className="mx-auto max-w-3xl space-y-5 px-4 py-8">
     <Link className="bz-text-link" to="/admin/platform">Back to administration</Link>
-    <h1 className="text-3xl font-bold">Town homepage images</h1>
+    <h1 className="text-3xl font-bold">Town homepage and event review</h1>
     <form onSubmit={selectTown} className="flex flex-wrap items-end gap-3">
       <label className="grid flex-1 gap-1 font-semibold">City and state or ZIP code
         <input name="town" placeholder="Ottumwa, IA" maxLength={110} required className={input} />
@@ -144,6 +145,9 @@ export default function TownHomepageAdminPage() {
       <button className={button} disabled={loading}>{loading ? 'Finding town…' : 'Load town'}</button>
     </form>
     {error && <p role="alert" className="text-red-800">{error}</p>}
-    {town && <TownMediaEditor key={town.state + ',' + townCityKey(town.city)} town={town} />}
+    {town && <>
+      <TownMediaEditor key={'media:' + town.state + ',' + townCityKey(town.city)} town={town} />
+      <AdminTownCommunityEvents key={'event-review:' + town.state + ',' + townCityKey(town.city)} town={town} />
+    </>}
   </main>;
 }

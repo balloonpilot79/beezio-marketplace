@@ -3,8 +3,9 @@ import { StaticRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import LocalPromoterPage, { getLocalPromoterLinks } from './LocalPromoterPage';
 import { ManageEventsPage } from '../components/BusinessEvents';
+import { getAffiliateReferralToken } from '../utils/referralTracking';
 
-const auth = vi.hoisted(() => ({ user: null as null | { id: string }, roles: [] as string[], loading: false }));
+const auth = vi.hoisted(() => ({ user: null as null | { id: string }, roles: [] as string[], loading: false, profile: null as null | { referral_code?: string; __is_fallback?: boolean } }));
 vi.mock('../contexts/AuthContextMultiRole', () => ({
   useAuth: () => ({ ...auth, hasRole: (role: string) => auth.roles.includes(role) }),
 }));
@@ -22,6 +23,7 @@ describe('Local Promoter town CTA', () => {
     auth.user = null;
     auth.roles = [];
     auth.loading = false;
+    auth.profile = null;
   });
 
   it('explains separate referral eligibility and points anonymous visitors to free event signup or sign-in', () => {
@@ -57,6 +59,40 @@ describe('Local Promoter town CTA', () => {
     expect(new URL(links.login, 'https://beezio.co').searchParams.get('next'))
       .toBe('/promote?town=fort-lauderdale-fl&recruit=partner_1');
     expect(links.referralSignup).toBe('/signup?role=influencer&recruit=partner_1');
+  });
+
+  it('shares an anonymous town invitation with a local QR, never copying an inbound code', () => {
+    const html = render('/promote?town=ottumwa-ia&ref=Friend_1#share');
+    expect(html).toContain('id="share"');
+    expect(html).toContain('<svg');
+    expect(html).toContain('Scan to open the Beezio promoter invitation');
+    expect(html).toContain('value="https://beezio.co/promote?town=ottumwa-ia#share"');
+    expect(html).toContain('href="/signup?intent=community&amp;recruit=Friend_1&amp;city=Ottumwa&amp;state=IA"');
+  });
+
+  it('puts only an authenticated business profile’s saved referral code in the QR and copy link', () => {
+    auth.user = { id: 'affiliate' };
+    auth.roles = ['affiliate'];
+    auth.profile = { referral_code: 'Own_Code1', __is_fallback: false };
+    const path = '/promote?town=daytona-beach-fl&ref=Other';
+    expect(render(path)).toContain('value="https://beezio.co/promote?town=daytona-beach-fl&amp;ref=Own_Code1#share"');
+    auth.profile.__is_fallback = true;
+    expect(render(path)).toContain('value="https://beezio.co/promote?town=daytona-beach-fl#share"');
+    auth.profile.__is_fallback = false;
+    auth.roles = ['buyer'];
+    expect(render(path)).toContain('value="https://beezio.co/promote?town=daytona-beach-fl#share"');
+  });
+
+  it('rejects invalid referral codes and keeps town recruitment separate from product affiliate tracking', () => {
+    const params = new URLSearchParams('town=ottumwa-ia&ref=Friend_1');
+    expect(getAffiliateReferralToken('/promote', params)).toBeNull();
+    expect(getAffiliateReferralToken('/towns/ottumwa-ia/', params)).toBeNull();
+    expect(getAffiliateReferralToken('/product/ID', params)).toBe('Friend_1');
+    expect(getAffiliateReferralToken('/promote', new URLSearchParams('ref=Friend_1&affiliate=Product_123'))).toBe('Product_123');
+    const links = getLocalPromoterLinks(params);
+    expect(new URL(links.login, 'https://beezio.co').searchParams.get('next')).toBe('/promote?town=ottumwa-ia&ref=Friend_1');
+    params.set('ref', 'invalid,(ref)');
+    expect(getLocalPromoterLinks(params).signup).not.toContain('recruit=');
   });
 
   it('rejects invented state codes and unsafe slugs but leaves generic onboarding available', () => {

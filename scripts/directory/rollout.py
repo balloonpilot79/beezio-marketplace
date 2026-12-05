@@ -9,7 +9,7 @@ from datetime import datetime
 from pathlib import Path
 from urllib.error import HTTPError
 
-from ingest import CATEGORIES, DirectoryStorage, STORAGE_SETTINGS, build_snapshot, encode, publish, request, storage_missing
+from ingest import CATEGORIES, GUIDE_CATEGORIES, DirectoryStorage, STORAGE_SETTINGS, build_snapshot, encode, publish, request, storage_missing
 from markets import ESTIMATES, FIRST_PULL, PILOT, VINTAGE, eligible_places, load_place
 
 FLORIDA_PRIORITY = (
@@ -88,13 +88,12 @@ def run(size, output, storage=None, delay=20, refresh_geoids=()):
     if len(places) < 1000:
         raise ValueError("Incomplete national Census registry")
     checkpoint = read_checkpoint(storage)
-    from town_publication import enrich_snapshot, expire_stored_events, publication_flags, update_sitemap
+    from town_publication import enrich_snapshot, expire_stored_events, publication_enabled, refresh_due_guides, update_sitemap
 
-    town_pages, api_key, events_allowed = publication_flags()
+    town_pages = publication_enabled()
     pending_pages = checkpoint.setdefault("town_sitemap_pending", [])
     deadlines = checkpoint.setdefault("town_event_deadlines", {})
-    if storage and deadlines:
-        expire_stored_events(storage, deadlines)
+    guide_refreshes = checkpoint.setdefault("town_guide_refreshes", {})
     if len(refresh_geoids) > 16 or any(geoid not in places for geoid in refresh_geoids):
         raise ValueError("A targeted refresh needs up to 16 eligible Census GEOIDs")
     selected = list(dict.fromkeys(refresh_geoids)) if refresh_geoids else select_batch(
@@ -139,7 +138,8 @@ def run(size, output, storage=None, delay=20, refresh_geoids=()):
         market = entries[0][0]
         try:
             source = download_extract(market, extract_dir)
-            extracted = list(extract_markets(entries, extract_dir, CATEGORIES, source=source))
+            categories = GUIDE_CATEGORIES if town_pages and any(m["slug"] not in PILOT for m, _ in entries) else CATEGORIES
+            extracted = list(extract_markets(entries, extract_dir, categories, source=source))
         except (OSError, ValueError, RuntimeError) as error:
             for entry, _ in entries:
                 record(entry["geoid"], error)
@@ -147,19 +147,22 @@ def run(size, output, storage=None, delay=20, refresh_geoids=()):
         for entry in extracted:
             market = entry[0]
             try:
-                snapshot = build_snapshot(market["slug"], output, extracted=entry)
+                snapshot = build_snapshot(market["slug"], output, extracted=entry, guide_venues=town_pages)
                 town_ready = False
                 if town_pages and market["slug"] not in PILOT:
                     try:
-                        town_ready = enrich_snapshot(snapshot, storage, output, api_key=api_key, events_allowed=events_allowed)
+                        town_ready = enrich_snapshot(snapshot, storage, output)
                     except (OSError, ValueError, RuntimeError):
                         print(f"::warning::{market['slug']}: static town page build failed; directory publication continues", flush=True)
+                if not town_ready and snapshot[2]["listing_count"] == 0:
+                    raise ValueError("No directory listings and venue guide could not be built")
                 if storage:
                     publish(*snapshot, storage=storage)
                     if town_ready:
                         slug = market["slug"]
                         if slug not in pending_pages:
                             pending_pages.append(slug)
+                        guide_refreshes[slug] = int(time.time()) + 12 * 3600
                         expires = snapshot[2].get("town_events", {}).get("expires_at")
                         if expires:
                             deadlines[slug] = expires
@@ -173,7 +176,11 @@ def run(size, output, storage=None, delay=20, refresh_geoids=()):
             else:
                 record(market["geoid"])
     sitemap_failure = False
-    if storage and (pending_pages or deadlines or town_pages):
+    if storage and (pending_pages or deadlines or guide_refreshes or town_pages):
+        if town_pages and not refresh_geoids:
+            refresh_due_guides(storage, guide_refreshes, deadlines)
+        if deadlines:
+            expire_stored_events(storage, deadlines)
         try:
             update_sitemap(storage, pending_pages)
         except (OSError, ValueError, RuntimeError):

@@ -5,8 +5,9 @@ import re
 from datetime import datetime, timezone
 from urllib.error import HTTPError
 
-from ingest import encode, request, storage_missing
-from ticketmaster_events import TicketmasterError, fetch_town_events
+from ingest import encode, make_artifacts, request, storage_missing
+from community_events import fetch_town_events
+from markets import PILOT
 from town_page import render_town_page
 
 BUCKET = "directory-public"
@@ -43,8 +44,32 @@ def approved_claims(storage, slug):
     return data
 
 
-def enrich_snapshot(snapshot, storage, output, *, api_key="", events_allowed=False):
-    market, artifacts, manifest, records_bytes, _ = snapshot
+def select_local_venues(records, limit=8):
+    """Pick real categorized places across categories, not invented dated events."""
+    groups = {}
+    for row in records:
+        label = row.get("local_venue")
+        if label and "things-to-do" in row.get("categories", []):
+            groups.setdefault(label, []).append(row)
+    venues = []
+    seen = set()
+    for i in range(max(map(len, groups.values()), default=0)):
+        for label, rows in groups.items():
+            if i >= len(rows):
+                continue
+            row = rows[i]
+            identity = (row["name"].strip().casefold(), label)
+            if identity in seen:
+                continue
+            seen.add(identity)
+            venues.append({"name": row["name"], "kind": label, "address": row.get("address"),
+                           "website": row.get("website"), "source_url": row.get("source_url")})
+            if len(venues) >= limit:
+                return venues
+    return venues
+
+
+def prepare_manifest(market, artifacts, manifest, records_bytes, storage):
     slug = market["slug"]
     try:
         claimed = approved_claims(storage, slug)
@@ -53,36 +78,77 @@ def enrich_snapshot(snapshot, storage, output, *, api_key="", events_allowed=Fal
         print(f"::warning::{slug}: static town page deferred; approved claim status unavailable", flush=True)
         return False
     records = json.loads(records_bytes)
-    events = None
-    if events_allowed and api_key:
-        try:
-            events = fetch_town_events(market, api_key)
-        except TicketmasterError:
-            print(f"::warning::{slug}: Ticketmaster event fetch failed; directory publication continues", flush=True)
-    expired_html = render_town_page(market, records, None, artifacts=artifacts, claimed=claimed)
-    page = {"expired_html": expired_html}
+    venues = select_local_venues(records)
+    try:
+        events = fetch_town_events(market, storage)
+    except (OSError, ValueError, RuntimeError):
+        print(f"::warning::{slug}: event feeds unavailable; static local places remain available", flush=True)
+        events = None
+    candidate = dict(manifest)
+    candidate.pop("town_events", None)
+    candidate["town_venues"] = venues
+    page = {"expired_html": render_town_page(market, records, None, artifacts=artifacts, claimed=claimed, venues=venues)}
+    candidate["town_page"] = page
     if events and events["events"]:
-        # Cap the initial page size; preserve the site's Storage limits. The HTML and JSON
-        # contain the same event selection so search markup never describes hidden cards.
-        events["events"] = events["events"][:12]
+        events = {**events, "events": events["events"][:12]}
         while events["events"]:
-            page["html"] = render_town_page(market, records, events, artifacts=artifacts, claimed=claimed)
-            if len(encode({**manifest, "town_page": page, "town_events": events})) < OBJECT_LIMIT:
+            page["html"] = render_town_page(market, records, events, artifacts=artifacts, claimed=claimed, venues=venues)
+            candidate["town_events"] = events
+            if len(encode(candidate)) < OBJECT_LIMIT:
                 break
             events["events"].pop()
-        if events["events"]:
-            manifest["town_events"] = events
-        else:
+        if not events["events"]:
             page.pop("html", None)
-    manifest["town_page"] = page
-    encoded = encode(manifest)
-    if len(encoded) >= OBJECT_LIMIT:
-        manifest.pop("town_page", None)
-        manifest.pop("town_events", None)
+            candidate.pop("town_events", None)
+    if len(encode(candidate)) >= OBJECT_LIMIT:
         print(f"::warning::{slug}: static town page exceeded its Storage limit", flush=True)
         return False
-    (output / "public" / manifest_path(slug)).write_bytes(encoded)
+    manifest.clear()
+    manifest.update(candidate)
     return True
+
+
+def enrich_snapshot(snapshot, storage, output):
+    market, artifacts, manifest, records_bytes, _ = snapshot
+    if not prepare_manifest(market, artifacts, manifest, records_bytes, storage):
+        return False
+    (output / "public" / manifest_path(market["slug"])).write_bytes(encode(manifest))
+    return True
+
+
+def refresh_due_guides(storage, due, deadlines, *, now=None, limit=3):
+    """Refresh a bounded rotation from stored OSM snapshots, without redownloading maps."""
+    now = int(datetime.now(timezone.utc).timestamp()) if now is None else now
+    candidates = sorted((timestamp, slug) for slug, timestamp in due.items() if timestamp <= now)
+    for _, slug in candidates[:limit]:
+        try:
+            if slug in PILOT:
+                due.pop(slug, None)
+                continue
+            current = load_json(storage, manifest_path(slug))
+            if not current or not current.get("town_page"):
+                due.pop(slug, None)
+                continue
+            market = current["market"]
+            vintage, version = market.get("boundary_vintage"), current.get("version", "")
+            if (market.get("slug") != slug or type(vintage) is not int
+                    or not re.fullmatch(r"[a-f0-9]{24}", version)):
+                raise ValueError("Invalid saved town version")
+            records = storage.read("directory-source", f"osm/{vintage}/{slug}/{version}/normalized.json")
+            artifacts, check, _ = make_artifacts(market, json.loads(records), current["fetched_at"])
+            if check["version"] != version or not prepare_manifest(market, artifacts, current, records, storage):
+                raise ValueError("Guide refresh could not validate")
+            storage.write(BUCKET, manifest_path(slug), encode(current), manifest=True)
+            expires = current.get("town_events", {}).get("expires_at")
+            if expires:
+                deadlines[slug] = expires
+            else:
+                deadlines.pop(slug, None)
+            due[slug] = now + 12 * 3600
+            print(f"Refreshed static guide: {slug}", flush=True)
+        except (OSError, ValueError, RuntimeError):
+            due[slug] = now + 2 * 3600
+            print(f"::warning::{slug}: guide refresh will retry", flush=True)
 
 
 def update_sitemap(storage, pending):
@@ -120,10 +186,5 @@ def expire_stored_events(storage, deadlines, now=None):
             print(f"::warning::{slug}: expired event cleanup will retry on the next rollout", flush=True)
 
 
-def publication_flags():
-    configured = os.environ.get("DIRECTORY_TOWN_PAGES_ENABLED") == "true"
-    key = os.environ.get("TICKETMASTER_API_KEY", "").strip()
-    events_allowed = os.environ.get("DIRECTORY_TICKETMASTER_APPROVED") == "true"
-    if configured and (not key or not events_allowed):
-        print("::notice::Ticketmaster disabled: set an approved key and enable the feed; town pages continue without it.", flush=True)
-    return configured, key, events_allowed
+def publication_enabled():
+    return os.environ.get("DIRECTORY_TOWN_PAGES_ENABLED") == "true"

@@ -12,6 +12,7 @@ const security = {
   'Content-Security-Policy': "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; style-src 'unsafe-inline'; img-src https:; form-action 'none'",
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
+  'Netlify-Vary': 'query=ref|slug',
 };
 
 function plain(statusCode: number, body: string, method: string) {
@@ -47,9 +48,18 @@ export const handler: Handler = async event => {
     const expires = Date.parse(snapshot.town_events?.expires_at || '');
     const untilExpiry = Math.floor((expires - Date.now()) / 1000);
     const active = untilExpiry >= 1 && typeof snapshot.town_page.html === 'string';
-    const page = active ? snapshot.town_page.html : snapshot.town_page.expired_html;
+    let page = active ? snapshot.town_page.html : snapshot.town_page.expired_html;
     if (typeof page !== 'string' || !page.startsWith('<!doctype html>') || page.length > 120_000) {
       throw new Error('Invalid static town page');
+    }
+    const ref = event.queryStringParameters?.ref;
+    const refIsSafe = typeof ref === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(ref);
+    if (refIsSafe) {
+      // Only forward a syntactically valid recruitment code on our two static promote links.
+      const link = `href="/promote?town=${slug}`;
+      for (const suffix of ['"', '#share"']) {
+        page = page.replaceAll(link + suffix, link + `&amp;ref=${ref}` + suffix);
+      }
     }
     return {
       statusCode: 200,
@@ -57,7 +67,7 @@ export const handler: Handler = async event => {
         ...security,
         'Content-Type': 'text/html; charset=utf-8',
         // Never ask a browser or intermediary to keep an active page past the event feed's expiry.
-        'Cache-Control': `public, max-age=${active ? Math.min(60, untilExpiry) : 60}, must-revalidate`,
+        'Cache-Control': refIsSafe ? 'private, no-store' : `public, max-age=${active ? Math.min(60, untilExpiry) : 60}, must-revalidate`,
       },
       body: method === 'HEAD' ? '' : page,
     };

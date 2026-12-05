@@ -16,7 +16,7 @@ CATEGORY_LABELS = {
 BUSINESS_TYPES = {"restaurants": "FoodEstablishment", "retail": "Store", "automotive": "AutomotiveBusiness",
                   "vehicles": "AutoDealer", "real-estate": "RealEstateAgent", "lodging": "LodgingBusiness"}
 CSS = """*{box-sizing:border-box}body{margin:0;background:#faf9f5;color:#17202d;font:16px/1.55 system-ui,sans-serif}
-main,footer{max-width:72rem;margin:auto;padding:1rem}a{color:#694900}a:hover{text-decoration:none}a:focus-visible{outline:3px solid #8f5b00;outline-offset:3px}h1,h2,h3,p{margin:0 0 .55em}h1{line-height:1.12;font-size:clamp(2rem,6vw,3.6rem)}h2{font-size:1.55rem}h3{font-size:1.05rem;overflow-wrap:anywhere}header,section{margin-bottom:1.8rem}.brand{font-weight:800}.kicker,.credit{color:#495364;font-size:.9rem}.links{display:flex;flex-wrap:wrap;gap:.65rem 1rem;margin-top:.8rem}.links a{padding:.25rem 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:.8rem;padding:0;list-style:none}.card,.cta{border:1px solid #d8d6ce;border-radius:.75rem;background:white;padding:1rem;min-width:0}.card img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:.45rem;margin-bottom:.65rem}.cta{background:#ffefbb}.action{display:inline-block;font-weight:700;padding:.45rem 0}.attribution{margin-top:1rem;color:#495364}"""
+main,footer{max-width:72rem;margin:auto;padding:1rem}a{color:#694900}a:hover{text-decoration:none}a:focus-visible{outline:3px solid #8f5b00;outline-offset:3px}h1,h2,h3,p{margin:0 0 .55em}h1{line-height:1.12;font-size:clamp(2rem,6vw,3.6rem)}h2{font-size:1.55rem}h3{font-size:1.05rem;overflow-wrap:anywhere}header,section{margin-bottom:1.8rem}.brand{font-weight:800}.kicker,.credit{color:#495364;font-size:.9rem}.links{display:flex;flex-wrap:wrap;gap:.65rem 1rem;margin-top:.8rem}.links a{padding:.25rem 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:.8rem;padding:0;list-style:none}.card,.cta{border:1px solid #d8d6ce;border-radius:.75rem;background:white;padding:1rem;min-width:0}.card img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:.45rem;margin-bottom:.65rem}.cta{background:#ffefbb}.promoter{margin:1rem 0}.venues{margin:1.25rem 0}.action{display:inline-block;font-weight:700;padding:.45rem 0}.attribution{margin-top:1rem;color:#495364}"""
 
 
 def clean(value, default=""):
@@ -135,15 +135,19 @@ def event_cards(event_data):
         info = web_url(event.get("info_url"), https_only=True)
         image = web_url(event.get("image_url"), https_only=True)
         art = (f'<img src="{escape(image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' if image else "")
-        link = (f'<a class="action" href="{escape(info)}" rel="nofollow noreferrer">Ticket and event info</a>' if info else "")
+        link = (f'<a class="action" href="{escape(info)}" rel="nofollow noreferrer">Event details</a>' if info else "")
+        source = clean(event.get("source"))
+        credit = f'<p class="credit">Source: {escape(source)}</p>' if source else ""
         where = " · ".join(part for part in (venue, ", ".join(filter(None, (city, state)))) if part)
         if re.fullmatch(r"\d{2}:\d{2}(?::\d{2})?", local_time):
             hour, minute = map(int, local_time.split(":")[:2])
-            local_time = f' at {hour % 12 or 12}:{minute:02d} {"PM" if hour >= 12 else "AM"} local time'
+            zone = clean(event.get("time_zone"))
+            suffix = f" {zone}" if zone.startswith("UTC") else ""
+            local_time = f' at {hour % 12 or 12}:{minute:02d} {"PM" if hour >= 12 else "AM"}{suffix}'
         else:
             local_time = ""
         cards.append(f'<li class="card">{art}<h3>{escape(title)}</h3><p><time datetime="{escape(start)}">'
-                     f'{escape(local_date + local_time)}</time></p><p>{escape(where)}</p>{link}</li>')
+                     f'{escape(local_date + local_time)}</time></p><p>{escape(where)}</p>{credit}{link}</li>')
         item = {"@type": "Event", "name": title, "startDate": start,
                 "location": {"@type": "Place", "name": venue,
                              "address": postal(city, state, event.get("street_address"), event.get("postal_code"))}}
@@ -155,7 +159,29 @@ def event_cards(event_data):
     return cards, graph
 
 
-def render_town_page(market, records, event_data, *, artifacts, claimed=None):
+def venue_cards(venues):
+    """Show mapped places to visit as evergreen listings, never as dated events."""
+    cards = []
+    seen = set()
+    for venue in venues:
+        name = clean(venue.get("name"))
+        if not name or name.casefold() in seen:
+            continue
+        seen.add(name.casefold())
+        label = clean(venue.get("kind"), clean(venue.get("category"), "Local venue"))
+        label = CATEGORY_LABELS.get(label, label.replace("_", " ").replace("-", " ").capitalize())
+        address = venue.get("address") or {}
+        street = clean(address.get("line1")) if isinstance(address, dict) else clean(address)
+        website = web_url(venue.get("website")) or web_url(venue.get("source_url"), https_only=True)
+        link = f'<a class="action" href="{escape(website)}" rel="nofollow noreferrer">Venue information</a>' if website else ""
+        street_html = f"<p>{escape(street)}</p>" if street else ""
+        cards.append(f'<li class="card"><h3>{escape(name)}</h3><p>{escape(label)}</p>{street_html}{link}</li>')
+        if len(cards) >= 12:
+            break
+    return cards
+
+
+def render_town_page(market, records, event_data, *, artifacts, claimed=None, venues=()):
     """Return render-ready HTML; passing no events produces its cache-safe fallback."""
     slug = market["slug"]
     if not isinstance(slug, str) or len(slug) > 100 or not SLUG.fullmatch(slug):
@@ -174,8 +200,12 @@ def render_town_page(market, records, event_data, *, artifacts, claimed=None):
     events_html, events = event_cards(event_data)
     event_heading = f"Events Near {town}" if event_data.get("radius_miles") == 45 else f"Upcoming Events Around {town}"
     event_section = (f'<h2 id="events-title">{escape(event_heading)}</h2><ul class="grid">{"".join(events_html)}</ul>'
-                     '<p class="credit">Event listings from <a href="https://www.ticketmaster.com/" rel="nofollow">Ticketmaster</a>. Check event details before making plans.</p>'
-                     if events_html else '<h2 id="events-title">Events</h2><p>No imported events are listed right now.</p>')
+                     '<p class="credit">Check event details with the organizer before making plans.</p>'
+                     if events_html else '<h2 id="events-title">Events</h2><p>No upcoming events have been verified yet.</p>')
+    venue_preview = venue_cards(venues) if len(events_html) < 3 else []
+    venue_section = (f'<div class="venues" aria-labelledby="venues-title"><h3 id="venues-title">Things to Do &amp; Local Venues</h3>'
+                     '<p>Browse real places to visit. These are venues, not scheduled events.</p>'
+                     f'<ul class="grid">{"".join(venue_preview)}</ul></div>' if venue_preview else "")
     return f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{escape(title)}</title><meta name="description" content="{escape(description)}">
@@ -187,9 +217,12 @@ def render_town_page(market, records, event_data, *, artifacts, claimed=None):
 <header><a class="brand" href="/">Beezio</a><p class="kicker">Shop Local, Sell Everywhere</p><h1>Explore {escape(town)}</h1>
 <nav class="links" aria-label="Explore town"><a href="#events">Events</a><a href="#businesses">Businesses</a>
 <a href="{escape(town_home)}">Shop and see community updates</a></nav></header>
-<section id="events" aria-labelledby="events-title">{event_section}
+<aside class="cta promoter" aria-labelledby="promoter-title"><h2 id="promoter-title">Become a {escape(city)} Promoter</h2>
+<p>Help local businesses and neighbors get discovered on Beezio.</p>
+<a class="action" href="{escape(promo)}#share">Get your promoter link and QR code</a></aside>
+<section id="events" aria-labelledby="events-title">{event_section}{venue_section}
 <div class="cta"><h3>Hosting a local event in {escape(city)}?</h3>
-<a class="action" href="{escape(promo)}">Submit it free &amp; earn as a Local Promoter</a></div></section>
+<a class="action" href="{escape(promo)}">Post it free &amp; earn as a Local Promoter</a></div></section>
 <section id="businesses" aria-labelledby="businesses-title"><h2 id="businesses-title">Businesses in {escape(town)}</h2>
 <ul class="grid">{"".join(business_cards)}</ul><a href="{escape(directory)}">Browse all local businesses</a>
 <p class="attribution">Directory data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</p></section>

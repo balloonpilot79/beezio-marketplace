@@ -47,7 +47,7 @@ class TownPageTests(unittest.TestCase):
                     "local_time": "19:00:00", "venue": "Local Hall",
                     "city": "Fairfield", "state": "IA", "street_address": "1 Main St",
                     "postal_code": "52556", "image_url": "https://example.com/concert.jpg",
-                    "info_url": "https://www.ticketmaster.com/example"}],
+                    "info_url": "https://calendar.example.org/event"}],
     }
 
     def test_event_cards_schema_and_claim_links_share_visible_html(self):
@@ -55,7 +55,7 @@ class TownPageTests(unittest.TestCase):
                                 claimed={"node-1": "/store/owners-shop"})
         self.assertIn('href="https://beezio.co/towns/ottumwa-ia"', page)
         self.assertIn("Events Near Ottumwa, IA", page)
-        self.assertIn("7:00 PM local time", page)
+        self.assertIn("7:00 PM", page)
         self.assertLess(page.index("Town Jazz"), page.index("Hosting a local event"))
         parser = TownReader(page)
         self.assertEqual(parser.sections, ["events", "businesses"])
@@ -76,12 +76,36 @@ class TownPageTests(unittest.TestCase):
 
     def test_empty_events_keep_promoter_cta_and_businesses(self):
         page = render_town_page(self.market, self.records, None, artifacts=self.artifacts, claimed={"node-1": None})
-        self.assertIn("No imported events", page)
+        self.assertIn("No upcoming events have been verified", page)
         self.assertIn("Hosting a local event in Ottumwa?", page)
         self.assertIn("Owner&#x27;s Shop", page)
         self.assertNotIn("Town Jazz", page)
         self.assertEqual(page.count("Claim This Business"), 1)
         self.assertNotIn("Visit business profile", page)
+
+    def test_sparse_events_add_verified_places_but_do_not_create_fake_events(self):
+        venues = [{"name": "City Park", "kind": "Park", "address": {"line1": "100 Park Lane"}},
+                  {"name": "City Park", "kind": "duplicate"},
+                  {"name": "Community Center", "kind": "Community centre", "website": "javascript:alert(1)"}]
+        page = render_town_page(self.market, self.records, self.events, artifacts=self.artifacts, venues=venues)
+        parser = TownReader(page)
+        self.assertIn("/promote?town=ottumwa-ia#share", parser.links)
+        self.assertIn("Become a Ottumwa Promoter", page)
+        self.assertIn("Post it free &amp; earn as a Local Promoter", page)
+        self.assertIn("Things to Do &amp; Local Venues", page)
+        self.assertEqual(page.count("City Park"), 1)
+        self.assertLess(page.index("<time "), page.index("Things to Do &amp; Local Venues"))
+        self.assertNotIn("javascript:", page)
+        ld = json.loads(parser.scripts[0]["data"])["@graph"]
+        self.assertEqual(len([item for item in ld if item["@type"] == "Event"]), 1)
+        self.assertNotIn("City Park", json.dumps(ld))
+
+        rich = render_town_page(self.market, self.records, {**self.events, "events": self.events["events"] * 3},
+                                artifacts=self.artifacts, venues=venues)
+        self.assertNotIn("Things to Do &amp; Local Venues", rich)
+        expired = render_town_page(self.market, self.records, None, artifacts=self.artifacts, venues=venues)
+        self.assertIn("Community Center", expired)
+        self.assertNotIn("<time ", expired)
 
     def test_invalid_market_slug_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "Invalid town slug"):

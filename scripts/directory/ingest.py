@@ -53,6 +53,24 @@ CATEGORIES = {
     "tourism": {"things-to-do": ("museum", "gallery", "zoo", "aquarium", "theme_park", *LODGING_TAGS["tourism"])},
     "leisure": {"things-to-do": ("golf_course", "miniature_golf", "fitness_centre", "escape_game", "water_park")},
 }
+# Additional recognized places for new guides only, not the legacy pilot import.
+VENUE_LABELS = {
+    "amenity": {"cinema": "Cinema", "theatre": "Theater", "arts_centre": "Arts center",
+                "community_centre": "Community center", "marketplace": "Public market",
+                "social_centre": "Community center", "library": "Library", "townhall": "Town hall",
+                "bowling_alley": "Bowling alley"},
+    "tourism": {"museum": "Museum", "gallery": "Gallery", "zoo": "Zoo",
+                "aquarium": "Aquarium", "theme_park": "Theme park", "attraction": "Local attraction"},
+    "leisure": {"park": "Park", "nature_reserve": "Nature reserve", "garden": "Garden",
+                "playground": "Playground", "water_park": "Water park",
+                "golf_course": "Golf course", "miniature_golf": "Mini golf"},
+}
+GUIDE_CATEGORIES = {
+    tag: {**CATEGORIES.get(tag, {}), **({"things-to-do": tuple(dict.fromkeys(
+        (*CATEGORIES.get(tag, {}).get("things-to-do", ()), *VENUE_LABELS[tag])
+    ))} if tag in VENUE_LABELS else {})}
+    for tag in dict.fromkeys([*CATEGORIES, *VENUE_LABELS])
+}
 OVERPASS_QUERY_TIMEOUT = 120
 OVERPASS_HTTP_TIMEOUT = 150
 OVERPASS_BATCH_SIZE = 8
@@ -197,11 +215,12 @@ def website_tag(tags):
     return None
 
 
-def normalize(payload, market, boundary, fetched_at):
+def normalize(payload, market, boundary, fetched_at, *, guide_venues=False):
     if payload.get("remark") or not isinstance(payload.get("elements"), list):
         raise ValueError("Overpass returned an incomplete response")
     contained = prep(boundary)
     records = {}
+    guide_town = guide_venues and market.get("slug") not in PILOT
     for element in payload["elements"]:
         kind, osm_id = element.get("type"), element.get("id")
         if kind not in {"node", "way", "relation"} or type(osm_id) is not int or osm_id <= 0:
@@ -209,11 +228,16 @@ def normalize(payload, market, boundary, fetched_at):
         tags = element.get("tags", {})
         name = text_tag(tags, "name")
         lodging = any(tags.get(tag) in values for tag, values in LODGING_TAGS.items())
+        venue = next((labels[tags[key]] for key, labels in VENUE_LABELS.items()
+                      if tags.get(key) in labels), None) if guide_town else None
         categories = list(dict.fromkeys(
             category for tag, groups in CATEGORIES.items()
             for category, values in groups.items()
             if tags.get(tag) in values and not (lodging and category == "restaurants")
         ))
+        guide_only = bool(venue and not categories)
+        if guide_only:
+            categories = ["things-to-do"]
         center = element if kind == "node" else element.get("center", {})
         lat, lon = center.get("lat"), center.get("lon")
         if (not name or not categories or type(lat) not in {float, int} or type(lon) not in {float, int}
@@ -249,6 +273,8 @@ def normalize(payload, market, boundary, fetched_at):
             "source": "OpenStreetMap",
             "license": LICENSE,
             "schema_version": 1,
+            **({"local_venue": venue} if venue else {}),
+            **({"guide_only": True} if guide_only else {}),
         }
     return sorted(records.values(), key=lambda row: (row["name"].casefold(), row["id"]))
 
@@ -264,6 +290,8 @@ def make_artifacts(market, records, fetched_at):
     version = hashlib.sha256(source).hexdigest()[:24]
     groups = defaultdict(list)
     for row in records:
+        if row.get("guide_only"):
+            continue  # Parks and civic venues inform the guide, not the business claim list.
         card = {key: row[key] for key in ("id", "name", "address", "website", "phone", "lat", "lon", "source_url")}
         for category in row["categories"]:
             groups[category].append(card)
@@ -285,7 +313,7 @@ def make_artifacts(market, records, fetched_at):
         "schema_version": 1,
         "version": version,
         "market": market,
-        "listing_count": len(records),
+        "listing_count": sum(not row.get("guide_only") for row in records),
         "fetched_at": fetched_at,
         "attribution": "© OpenStreetMap contributors",
         "license_url": LICENSE,
@@ -377,14 +405,14 @@ def publish(market, artifacts, manifest, source, raw, storage=None):
     storage.write("directory-public", manifest_path, encode(manifest), manifest=True)
 
 
-def build_snapshot(market_slug, output, extracted=None, place=None):
+def build_snapshot(market_slug, output, extracted=None, place=None, *, guide_venues=False):
     fetched_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
     if extracted is None:
         market, boundary = place or load_market(market_slug, request)
         payload = fetch_overpass(boundary, market_slug)
     else:
         market, boundary, payload = extracted
-    records = normalize(payload, market, boundary, fetched_at)
+    records = normalize(payload, market, boundary, fetched_at, guide_venues=guide_venues)
     artifacts, manifest, source = make_artifacts(market, records, fetched_at)
     if "source_extract" in payload:
         manifest["source_extract"] = payload["source_extract"]
@@ -394,7 +422,7 @@ def build_snapshot(market_slug, output, extracted=None, place=None):
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_bytes(data)
     (public / "manifest.json").write_bytes(encode(manifest))
-    print(f"{market_slug}: {len(records)} listings across {len(manifest['categories'])} categories", flush=True)
+    print(f"{market_slug}: {manifest['listing_count']} listings across {len(manifest['categories'])} categories", flush=True)
     return market, artifacts, manifest, source, encode(payload)
 
 
