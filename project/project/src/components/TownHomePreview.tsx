@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { publishedDirectoryMarket } from '../../shared/directoryPilot';
 import { useBusinessActivity, type Activity } from '../hooks/useBusinessActivity';
@@ -8,26 +9,30 @@ import { EventSections } from './BusinessEvents';
 import TownMapBusinesses from './TownMapBusinesses';
 import '../styles/beezio-home.css';
 
-export function TownHomeHighlights({ location, stores, offers, events }: {
+export function TownHomeHighlights({ location, stores, offers, events, afterDeals }: {
   location: DirectoryLocation | null;
   stores: PublicStore[];
   offers: ReturnType<typeof useHomeLocalOffers>;
   events: Activity[];
+  afterDeals?: ReactNode;
 }) {
   const dealCount = offers.deals.length + offers.products.length;
   const upcomingCount = events.filter(event => event.event_type !== 'community').length;
   return <>
     {(dealCount > 0 || upcomingCount > 0) &&
       <div className={dealCount === 1 && upcomingCount === 1 ? 'hm-paired-highlights' : undefined}>
-        <HomeLocalOffers location={location} stores={stores} offers={offers} />
+        {afterDeals && dealCount > 0
+          ? <div><HomeLocalOffers location={location} stores={stores} offers={offers} />{afterDeals}</div>
+          : <HomeLocalOffers location={location} stores={stores} offers={offers} />}
         <EventSections location={location} stores={stores} rows={events} only="upcoming-events" home />
       </div>}
+    {dealCount === 0 && afterDeals}
     {events.length > upcomingCount &&
       <EventSections location={location} stores={stores} rows={events} only="community-events" home />}
   </>;
 }
 
-export default function TownHomePreview({ location }: { location: DirectoryLocation }) {
+export default function TownHomePreview({ location, afterDeals }: { location: DirectoryLocation; afterDeals?: ReactNode }) {
   const { stores, loading: storesLoading, error: storesError, retry } = usePublicStores();
   const fulfillment = useLocalFulfillment(location.zip);
   const offers = useHomeLocalOffers(location, fulfillment);
@@ -42,7 +47,7 @@ export default function TownHomePreview({ location }: { location: DirectoryLocat
 
   return <section className="hm-page mt-6 border-t" aria-labelledby="town-home-preview">
     <h2 className="mt-5 text-2xl font-bold" id="town-home-preview">What’s happening in {location.city}</h2>
-    <TownHomeHighlights location={location} stores={stores} offers={offers} events={events} />
+    <TownHomeHighlights location={location} stores={stores} offers={offers} events={events} afterDeals={afterDeals} />
     {(offers.loading || eventResults.loading || storesLoading) &&
       <p className="my-3 text-sm" role="status">Loading local deals, events and businesses…</p>}
     {(offers.failed || eventResults.failed) &&

@@ -106,13 +106,17 @@ describe('Beezio public entry', () => {
       'Local businesses in Ottumwa', "Christian&#x27;s Ice Cream", 'Browse all businesses']) {
       expect(html).toContain(text);
     }
-    const cards = html.indexOf('id="fd-get-started-heading"');
-    expect(cards).toBeGreaterThan(html.indexOf('Local businesses in Ottumwa'));
-    for (const description of ['Browse your town, your state, or sellers across the country.',
-      'Start with a free local business listing. No card required.',
-      'Earn 50% on qualifying Beezio directory subscription payments.']) {
-      expect(html.indexOf(description)).toBeGreaterThan(cards);
-    }
+    const shop = html.indexOf('class="fd-entry-card fd-entry-card-shop"');
+    const earn = html.indexOf('class="fd-entry-card fd-entry-card-earn"');
+    const sell = html.indexOf('class="fd-entry-card fd-entry-card-sell"');
+    expect(shop).toBeGreaterThan(html.indexOf('aria-label="Search Beezio"'));
+    expect(shop).toBeLessThan(html.indexOf('id="town-market-title"'));
+    expect(earn).toBeGreaterThan(html.indexOf('Christmas Tree Cake Blitz'));
+    expect(earn).toBeLessThan(html.indexOf('Upcoming Events'));
+    expect(sell).toBeGreaterThan(html.indexOf('id="fd-marketplace-heading"'));
+    expect(sell).toBeGreaterThan(html.indexOf('Local businesses in Ottumwa'));
+    for (const type of ['shop', 'earn', 'sell']) expect(html.match(new RegExp('fd-entry-card-' + type, 'g'))).toHaveLength(1);
+    expect(html).toContain('Earn 50% on qualifying Beezio directory subscription payments.');
     expect(html).not.toContain('Out-of-town shop');
     expect(html).not.toContain('Not an Ottumwa event');
     expect(html).toContain('href="/stores?scope=local&amp;city=Ottumwa&amp;state=IA&amp;zip=52501"');
