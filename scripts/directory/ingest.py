@@ -25,12 +25,16 @@ from markets import ESTIMATES, FIRST_PULL, PILOT, VINTAGE, eligible_places, load
 LICENSE = "https://www.openstreetmap.org/copyright"
 OVERPASS = "https://overpass.private.coffee/api/interpreter"
 OVERPASS_FALLBACK = "https://overpass-api.de/api/interpreter"
+LODGING_TAGS = {
+    "tourism": ("hotel", "motel", "inn", "lodging", "guest_house", "hostel", "apartment", "chalet", "resort"),
+    "amenity": ("hotel", "motel", "inn", "lodging", "love_hotel"),
+}
 CATEGORIES = {
     "amenity": {
         "restaurants": ("restaurant", "cafe", "fast_food", "ice_cream", "pub", "bar", "biergarten", "food_court"),
         "automotive": ("fuel", "car_wash", "car_rental"),
         "services": ("bank", "veterinary", "dentist", "clinic", "pharmacy"),
-        "things-to-do": ("cinema", "theatre", "arts_centre", "bowling_alley"),
+        "things-to-do": ("cinema", "theatre", "arts_centre", "bowling_alley", *LODGING_TAGS["amenity"]),
     },
     "shop": {
         "vehicles": ("car", "motorcycle"),
@@ -46,7 +50,7 @@ CATEGORIES = {
         "services": ("accountant", "insurance", "lawyer", "tax_advisor", "travel_agent", "architect"),
     },
     "craft": {"services": ("electrician", "plumber", "painter", "carpenter", "gardener", "roofer", "locksmith")},
-    "tourism": {"things-to-do": ("museum", "gallery", "zoo", "aquarium", "theme_park", "hotel", "motel")},
+    "tourism": {"things-to-do": ("museum", "gallery", "zoo", "aquarium", "theme_park", *LODGING_TAGS["tourism"])},
     "leisure": {"things-to-do": ("golf_course", "miniature_golf", "fitness_centre", "escape_game", "water_park")},
 }
 OVERPASS_QUERY_TIMEOUT = 120
@@ -204,9 +208,11 @@ def normalize(payload, market, boundary, fetched_at):
             continue
         tags = element.get("tags", {})
         name = text_tag(tags, "name")
+        lodging = any(tags.get(tag) in values for tag, values in LODGING_TAGS.items())
         categories = list(dict.fromkeys(
             category for tag, groups in CATEGORIES.items()
-            for category, values in groups.items() if tags.get(tag) in values
+            for category, values in groups.items()
+            if tags.get(tag) in values and not (lodging and category == "restaurants")
         ))
         center = element if kind == "node" else element.get("center", {})
         lat, lon = center.get("lat"), center.get("lon")
