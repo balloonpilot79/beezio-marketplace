@@ -1,0 +1,73 @@
+import { Link } from 'react-router-dom';
+import { publishedDirectoryMarket } from '../../shared/directoryPilot';
+import { useBusinessActivity, type Activity } from '../hooks/useBusinessActivity';
+import { usePublicStores, type PublicStore } from '../hooks/usePublicStores';
+import { directoryPriority, withDirectoryLocation, type DirectoryLocation } from '../utils/directoryLocation';
+import HomeLocalOffers, { useHomeLocalOffers, useLocalFulfillment } from './HomeLocalOffers';
+import { EventSections } from './BusinessEvents';
+import TownMapBusinesses from './TownMapBusinesses';
+import '../styles/beezio-home.css';
+
+export function TownHomeHighlights({ location, stores, offers, events }: {
+  location: DirectoryLocation | null;
+  stores: PublicStore[];
+  offers: ReturnType<typeof useHomeLocalOffers>;
+  events: Activity[];
+}) {
+  const dealCount = offers.deals.length + offers.products.length;
+  const upcomingCount = events.filter(event => event.event_type !== 'community').length;
+  return <>
+    {(dealCount > 0 || upcomingCount > 0) &&
+      <div className={dealCount === 1 && upcomingCount === 1 ? 'hm-paired-highlights' : undefined}>
+        <HomeLocalOffers location={location} stores={stores} offers={offers} />
+        <EventSections location={location} stores={stores} rows={events} only="upcoming-events" home />
+      </div>}
+    {events.length > upcomingCount &&
+      <EventSections location={location} stores={stores} rows={events} only="community-events" home />}
+  </>;
+}
+
+export default function TownHomePreview({ location }: { location: DirectoryLocation }) {
+  const { stores, loading: storesLoading, error: storesError, retry } = usePublicStores();
+  const fulfillment = useLocalFulfillment(location.zip);
+  const offers = useHomeLocalOffers(location, fulfillment);
+  const eventResults = useBusinessActivity('events', location.state);
+  const events = eventResults.rows.filter(row => directoryPriority(row, location, null).rank === 0);
+  const localStores = stores.filter(store => directoryPriority(store.directory, location, null).rank === 0).slice(0, 4);
+  const market = publishedDirectoryMarket(location, import.meta.env.VITE_DIRECTORY_PILOT_MARKETS);
+  const directoryPath = withDirectoryLocation('/stores?scope=local', location);
+  const eventPath = withDirectoryLocation('/events', location);
+  const dealsPath = withDirectoryLocation('/deals', location);
+  const remaining = 4 - localStores.length;
+
+  return <section className="hm-page mt-6 border-t" aria-labelledby="town-home-preview">
+    <h2 className="mt-5 text-2xl font-bold" id="town-home-preview">What’s happening in {location.city}</h2>
+    <TownHomeHighlights location={location} stores={stores} offers={offers} events={events} />
+    {(offers.loading || eventResults.loading || storesLoading) &&
+      <p className="my-3 text-sm" role="status">Loading local deals, events and businesses…</p>}
+    {(offers.failed || eventResults.failed) &&
+      <p className="my-3 text-sm" role="status">
+        Some local updates couldn’t load. <Link className="bz-text-link" to={dealsPath}>Browse deals</Link>
+        {' · '}<Link className="bz-text-link" to={eventPath}>Browse events</Link>
+      </p>}
+    <section className="hm-shop" aria-labelledby="town-home-businesses">
+      <div className="hm-section-heading">
+        <h2 id="town-home-businesses">Local businesses in {location.city}</h2>
+        <Link className="hm-all-link" to={directoryPath}>Browse all businesses</Link>
+      </div>
+      {localStores.length > 0 && <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        {localStores.map(store => <li key={store.listingId || store.slug} className="rounded-xl border bg-white p-3">
+          <h3 className="font-semibold">{store.storePath
+            ? <Link className="bz-text-link" to={withDirectoryLocation(store.storePath, location)}>{store.name}</Link>
+            : store.name}</h3>
+          <p className="text-sm text-slate-600">{store.directory?.category}</p>
+        </li>)}
+      </ul>}
+      {storesError && <button className="bz-text-link" type="button" onClick={retry}>Retry local business profiles</button>}
+      {market && remaining > 0 && !storesLoading && <TownMapBusinesses key={market} preview previewLimit={remaining}
+        market={market} stores={stores} city={location.city} state={location.state} />}
+      {!market && !localStores.length && !storesLoading && !storesError &&
+        <p className="text-sm text-slate-600">No business profiles are listed here yet.</p>}
+    </section>
+  </section>;
+}

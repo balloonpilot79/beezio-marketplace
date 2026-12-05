@@ -17,11 +17,11 @@ import { withRecruitCode } from "../utils/referralSharing";
 import { browseShoppingArea, saveShoppingArea } from "../hooks/useShoppingArea";
 import { useResolvedShoppingArea } from "../hooks/useResolvedShoppingArea";
 import { localFrontDoorCategoryPath } from "../utils/localFrontDoorRouting";
-import HomeLocalOffers, { HomeLocalFulfillment, useHomeLocalOffers, useLocalFulfillment } from "../components/HomeLocalOffers";
+import { HomeLocalFulfillment, useHomeLocalOffers, useLocalFulfillment } from "../components/HomeLocalOffers";
 import { useAuth } from "../contexts/AuthContextMultiRole";
 import { getDeviceShoppingArea, resolveShoppingArea } from "../utils/homeShoppingArea";
 import { HomeClassifiedRail, useHomeClassifiedListings, useLocalClassifiedListings } from '../components/ClassifiedListings';
-import { EventSections } from "../components/BusinessEvents";
+import { TownHomeHighlights } from "../components/TownHomePreview";
 import RecreationPlaces from "../components/RecreationPlaces";
 import { getLocalRecreation } from "../utils/localRecreation";
 import { useTownHomepageMedia } from "../hooks/useTownHomepageMedia";
@@ -259,9 +259,6 @@ export default function HomePageBZO() {
     nearbyBusinesses.some(item => item.rank === 0) || regionalProducts.some(item => item.rank === 0);
   const localLoading = storesLoading || loading || offers.loading || eventResults.loading || updates.loading || localProperties.loading || localVehicles.loading;
   const localFailed = storesError || error || offers.failed || eventResults.failed || updates.failed || localProperties.failed || localVehicles.failed;
-  const upcomingCount = events.filter(event => event.event_type !== 'community').length;
-  const dealCount = offers.deals.length + offers.products.length;
-  const pairHighlights = dealCount === 1 && upcomingCount === 1;
   // The public directory verifies that each returned store has eligible listings.
   const discoveryStores = useMemo(() => rotateCatalog(
     stores.filter(store => store.storePath && !store.directory && !store.directoryOnly && store.productCount !== 0)
@@ -337,13 +334,7 @@ export default function HomePageBZO() {
         {directoryMarket && emptyDirectoryMarket !== directoryMarket && <div className="mx-auto max-w-7xl px-4 py-2 text-sm">
           <Link className="bz-text-link" to={`/directory/${directoryMarket.slice(-2)}/${directoryMarket.slice(0, -3)}`}>Browse the {location?.city || 'town'} directory and featured offers</Link>
         </div>}
-        {(dealCount > 0 || upcomingCount > 0) && <div className={pairHighlights ? 'hm-paired-highlights' : undefined}>
-          <HomeLocalOffers location={location} stores={stores} offers={offers} />
-          <EventSections location={location} stores={stores} rows={events} only="upcoming-events" home />
-        </div>}
-        {events.length > upcomingCount && (
-          <EventSections location={location} stores={stores} rows={events} only="community-events" home />
-        )}
+        <TownHomeHighlights location={location} stores={stores} offers={offers} events={events} />
         {recreation.length > 0 && <section className="hm-shop" aria-labelledby="hm-recreation-heading">
           <div className="hm-section-heading">
             <h2 id="hm-recreation-heading">Things to Do</h2>

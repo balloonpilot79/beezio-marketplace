@@ -1,4 +1,5 @@
-import { renderToStaticMarkup } from 'react-dom/server';
+import { renderToPipeableStream, renderToStaticMarkup } from 'react-dom/server';
+import { PassThrough } from 'node:stream';
 import { Route, Routes, StaticRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import FrontDoorPage, { BeezioHomeEntry, EntryHeader } from './FrontDoorPage';
@@ -10,6 +11,44 @@ vi.mock('../contexts/AuthContextMultiRole', () => ({ useAuth: () => ({ user: nul
 const local = vi.hoisted(() => ({ area: null as null | { city: string; state: string; zip: string }, approximate: false }));
 vi.mock('../hooks/useResolvedShoppingArea', () => ({ useResolvedShoppingArea: () => local }));
 afterEach(() => { local.area = null; local.approximate = false; });
+
+const townFeeds = vi.hoisted(() => {
+  const activity = {
+    owner_user_id: 'christians', description: '', city: 'Ottumwa', state: 'IA', zip: '52501',
+    starts_at: '2026-12-07T00:00:00Z', ends_at: '2026-12-20T00:00:00Z', image_url: null,
+  };
+  const localStore = { slug: 'christians', name: "Christian's Ice Cream", storePath: '/store/christians',
+    image: null, businessOwnerId: 'christians', directory: { city: 'Ottumwa', state: 'IA', category: 'Ice cream' } };
+  return {
+    stores: [localStore, { ...localStore, slug: 'other-town', businessOwnerId: 'other-town', name: 'Out-of-town shop', directory: { ...localStore.directory, city: 'Pella' } }],
+    events: [
+      { ...activity, id: 'jingle', title: 'Jingle Bell Bash', event_type: 'business' },
+      { ...activity, id: 'winterfest', title: 'Ottumwa WinterFest', event_type: 'community' },
+      { ...activity, id: 'unrelated', title: 'Not an Ottumwa event', city: 'Pella', zip: '50219', event_type: 'business' },
+    ],
+    deal: { ...activity, id: 'cake', title: 'Christmas Tree Cake Blitz' },
+  };
+});
+vi.mock('../hooks/usePublicStores', () => ({ usePublicStores: () => ({ stores: townFeeds.stores, loading: false, error: false }) }));
+vi.mock('../hooks/useBusinessActivity', () => ({
+  useBusinessActivity: (kind: string) => ({ rows: kind === 'events' ? townFeeds.events : [townFeeds.deal], loading: false, failed: false }),
+}));
+vi.mock('../hooks/useMarketplaceOffers', () => ({ useMarketplaceOffers: () => ({ offers: [], error: false }) }));
+vi.mock('../components/ActivityShareButton', () => ({ default: () => null }));
+
+function renderWithHighlights() {
+  return new Promise<string>((resolve, reject) => {
+    const output = new PassThrough();
+    const buffers: Buffer[] = [];
+    output.on('data', (data: Buffer) => buffers.push(data));
+    output.on('end', () => resolve(Buffer.concat(buffers).toString().replaceAll("<!-- -->", "")));
+    output.on('error', reject);
+    const { pipe } = renderToPipeableStream(
+      <StaticRouter location="/"><BeezioHomeEntry townHome={<p>Town home</p>} /></StaticRouter>,
+      { onAllReady: () => { pipe(output); }, onError: reject },
+    );
+  });
+}
 
 const render = (location: string) => renderToStaticMarkup(
   <StaticRouter location={location}><EntryHeader /><FrontDoorPage /></StaticRouter>
@@ -40,6 +79,18 @@ describe('Beezio public entry', () => {
     expect(html).toContain('href="/home?city=Ottumwa&amp;state=IA&amp;zip=52501"');
     expect(html).toContain('href="/marketplace?area=local&amp;town_shop=1&amp;city=Ottumwa&amp;state=IA&amp;zip=52501"');
     expect(html).toContain('href="/?changeLocation=1&amp;city=Ottumwa&amp;state=IA&amp;zip=52501"');
+  });
+  it('loads real town sections at the root, not just a link to another page', async () => {
+    local.area = { city: 'Ottumwa', state: 'IA', zip: '52501' };
+    const html = await renderWithHighlights();
+    for (const text of ['Shop Local &amp; National', 'Today’s Deals', 'Christmas Tree Cake Blitz',
+      'Upcoming Events', 'Jingle Bell Bash', 'Community Events', 'Ottumwa WinterFest',
+      'Local businesses in Ottumwa', "Christian&#x27;s Ice Cream", 'Browse all businesses']) {
+      expect(html).toContain(text);
+    }
+    expect(html).not.toContain('Out-of-town shop');
+    expect(html).not.toContain('Not an Ottumwa event');
+    expect(html).toContain('href="/stores?scope=local&amp;city=Ottumwa&amp;state=IA&amp;zip=52501"');
   });
   it('routes new sellers to free directory onboarding and existing specialist workflows', () => {
     const html = render('/sell');

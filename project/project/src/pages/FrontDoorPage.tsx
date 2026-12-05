@@ -1,9 +1,11 @@
-import type { ReactNode } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import PublicLayout from '../components/layout/PublicLayout';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 import { useResolvedShoppingArea } from '../hooks/useResolvedShoppingArea';
 import { localFrontDoorCategoryPath, localFrontDoorLinks, localFrontDoorOptions } from '../utils/localFrontDoorRouting';
+
+const TownHomePreview = lazy(() => import('../components/TownHomePreview'));
 
 const doors = [
   ['Shop Local & National', '/marketplace', 'Browse your town, your state, or sellers across the country.'],
@@ -83,6 +85,9 @@ export default function FrontDoorPage() {
             className="inline-flex min-h-10 items-center rounded-full border border-slate-300 bg-white px-3 text-sm font-semibold hover:border-amber-600">{label}</Link>)}
         </nav>
       </section>
+      {area?.city && <Suspense fallback={<p className="mt-6 text-sm" role="status">Loading local highlights…</p>}>
+        <TownHomePreview key={`${area.state}:${area.city}`} location={area} />
+      </Suspense>}
     </section>
   </PublicLayout>;
 }

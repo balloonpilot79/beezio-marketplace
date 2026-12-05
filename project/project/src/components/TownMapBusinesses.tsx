@@ -8,7 +8,7 @@ import { matchesTownDirectory } from '../utils/townDirectory';
 
 const pageSize = 12;
 
-export default function TownMapBusinesses({ market, stores, city, state, category, query = '', categoryFilter = '', serviceFilter, announceEmpty = false, preview = false, onMissing, preloadedPages, claimedStorePaths }: {
+export default function TownMapBusinesses({ market, stores, city, state, category, query = '', categoryFilter = '', serviceFilter, announceEmpty = false, preview = false, previewLimit = 4, onMissing, preloadedPages, claimedStorePaths }: {
   market: DirectoryMarket;
   stores: readonly PublicStore[];
   city: string;
@@ -19,6 +19,7 @@ export default function TownMapBusinesses({ market, stores, city, state, categor
   serviceFilter?: string | null;
   announceEmpty?: boolean;
   preview?: boolean;
+  previewLimit?: number;
   onMissing?: (market: DirectoryMarket) => void;
   preloadedPages?: readonly MapPage[];
   claimedStorePaths?: ReadonlyMap<string, string | null>;
@@ -68,7 +69,7 @@ export default function TownMapBusinesses({ market, stores, city, state, categor
     return terms.split(/[\s,]+/).every(term => searchable.includes(term));
   }), identities), [rows, key, categoryTerm, serviceFilter, terms, city, state, identities]);
   const hasMore = rows?.key === key && rows.hasMore;
-  const shown = preview ? matching.filter((business, index, all) => all.findIndex(item => item.category === business.category) === index).slice(0, 4) : matching.slice(0, limit);
+  const shown = preview ? matching.filter((business, index, all) => all.findIndex(item => item.category === business.category) === index).slice(0, previewLimit) : matching.slice(0, limit);
   const heading = preview ? `Explore businesses in ${city}` : category ? `${directoryCategories[category]} in ${city}` : `Local business directory in ${city}`;
   const directoryLink = (selected?: DirectoryCategory) => '/stores?' + new URLSearchParams({ city, state, scope: 'local', ...(selected ? { directoryCategory: selected } : {}) });
 
