@@ -69,6 +69,7 @@ export function ClassifiedMarketplace({ kind }: { kind: ListingKind }) {
         <Link to={withDirectoryLocation("/stores", location)} className="underline">Business Directory</Link>
       </nav>
       <h1 className="text-3xl font-bold sm:text-5xl">{title}</h1>
+      <Link className="bz-button bz-button-outline" to="/sell">{kind === 'property' ? 'List properties or compare business plans' : 'List vehicles or compare dealership plans'}</Link>
       {business && <Link className="underline" to={listingRoot(kind)}>Browse all businesses</Link>}
       <form key={kind + params.toString()} onSubmit={search} className="grid grid-cols-2 gap-3 rounded-xl border bg-white p-3 sm:grid-cols-4">
         <label className="col-span-2">Search<input className={input} name="q" defaultValue={params.get('q') || ''} maxLength={150} type="search" /></label>

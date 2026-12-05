@@ -124,14 +124,18 @@ describe('Beezio public entry', () => {
   it('routes new sellers to free directory onboarding and existing specialist workflows', () => {
     const html = render('/sell');
     expect(html).toContain('href="/signup?intent=community"');
-    expect(html).toContain('href="/business/listings?kind=property"');
-    expect(html).toContain('href="/business/listings?kind=vehicle"');
+    expect(html).toContain('href="/signup?intent=sell"');
+    expect(html).toContain('href="#business-plans"');
+    expect(html).toContain('$29/month');
+    expect(html).toContain('$99/month');
+    expect(html).toContain('Claim a business to upgrade');
     expect(html).toContain('href="/sellers"');
   });
   it('limits the 50% promise to qualifying subscription payments', () => {
     const html = render('/earn');
     expect(html).toContain('qualifying subscription payments');
     expect(html).toContain('href="/signup?role=influencer"');
+    expect(html).toContain('href="/signup?role=affiliate"');
     expect(html).not.toContain('every sale');
   });
   it('keeps public entry paths out of storefront lookup on direct requests', () => {
