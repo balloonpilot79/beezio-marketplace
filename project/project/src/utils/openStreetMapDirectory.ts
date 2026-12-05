@@ -9,6 +9,7 @@ export type MapBusiness = {
   website?: string | null;
   phone?: string | null;
   category: DirectoryCategory;
+  snapshotCategory?: DirectoryCategory;
   page: number;
 };
 export type MapPage = { url: string; category: DirectoryCategory; page: number };
@@ -101,6 +102,29 @@ export async function readMapPages(base: string, market: DirectoryMarket, signal
       return { url: root + path, category, page: index + 1 };
     });
   });
+}
+
+// Older manifests put accommodations in Things to Do and omitted the OSM tags
+// from the public cards. Offer recognizable entries while towns are refreshed.
+const legacyLodgingName = /\b(?:hotel|motel|inn|lodge|resort|hostel|guest house|bed (?:and|&) breakfast)\b|\b(?:americinn|super\s*8|microtel)\b/i;
+const legacyNonLodgingName = /\b(?:museum|theat(?:er|re)|historic site|trailer park|bowling|cinema)\b/i;
+
+export function looksLikeLegacyLodging(name: string) {
+  return (legacyLodgingName.test(name) || /^hampton(?: by hilton)?$/i.test(name.trim())) && !legacyNonLodgingName.test(name);
+}
+
+export function directoryPagesForCategory(pages: MapPage[], category?: DirectoryCategory) {
+  const matching = category ? pages.filter(page => page.category === category) : pages;
+  return category === 'lodging' && matching.length === 0
+    ? pages.filter(page => page.category === 'things-to-do') : matching;
+}
+
+export function mapBusinessesForCategory(businesses: MapBusiness[], category?: DirectoryCategory) {
+  return category === 'lodging'
+    ? businesses.flatMap(business => business.category === 'lodging' ? [business]
+      : business.category === 'things-to-do' && looksLikeLegacyLodging(business.name)
+        ? [{ ...business, category, snapshotCategory: business.category }] : [])
+    : businesses;
 }
 
 export async function readMapBusinesses(page: MapPage, signal: AbortSignal): Promise<MapBusiness[]> {

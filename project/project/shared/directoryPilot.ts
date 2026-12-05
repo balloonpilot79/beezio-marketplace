@@ -14,6 +14,7 @@ export const directoryCategories = {
   vehicles: 'Vehicle dealerships',
   'real-estate': 'Real estate',
   'things-to-do': 'Things to do',
+  lodging: 'Lodging',
 } as const;
 export type DirectoryCategory = keyof typeof directoryCategories;
 
