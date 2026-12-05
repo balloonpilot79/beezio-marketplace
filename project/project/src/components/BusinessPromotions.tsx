@@ -54,6 +54,7 @@ export default function BusinessPromotions() {
   const [photo, setPhoto] = useState('');
   const [preview, setPreview] = useState<Partial<Activity>>({});
   const [rates, setRates] = useState<AdvertisingRate[]>([]);
+  const [featuredAccess, setFeaturedAccess] = useState<{ owner: string; allowed: boolean }>();
   const { rows, loading, error: loadError, reload: load } = useOwnedBusinessList<Promotion>(
     allowed ? user?.id : undefined, 'business_promotions', fields, 'starts_at', false,
   );
@@ -63,6 +64,8 @@ export default function BusinessPromotions() {
   const [busy, setBusy] = useState(false);
   const retry = useRef<{ fingerprint: string; id: string }>();
   const rate = rates.find(item => item.placement === kind);
+  const canFeature = Boolean(user?.id && featuredAccess?.owner === user.id && featuredAccess.allowed);
+  const included = kind === 'featured';
   const count = kind === 'daily_deal' ? days : 1;
   const total = count * (rate?.price_cents || 0);
   const adId = params.get('ad');
@@ -73,6 +76,9 @@ export default function BusinessPromotions() {
     supabase.from('products').select('id,title').in('seller_id', [user.id, profile?.id || user.id])
       .eq('is_active', true).order('title').limit(500)
       .then(({ data }) => setProducts(data || []));
+    supabase.rpc('my_directory_powerhouse_rights').then(({ data, error }) => {
+      setFeaturedAccess({ owner: user.id, allowed: !error && data === true });
+    });
     supabase.from('business_promotion_rates').select('placement,price_cents,duration_days,fees_waived')
       .then(({ data, error }) => {
         if (error) setMessage('Advertising rates are temporarily unavailable.');
@@ -82,7 +88,7 @@ export default function BusinessPromotions() {
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!user || !allowed || busy || !rate) return;
+    if (!user || !allowed || busy || !rate || (included && !canFeature)) return;
     const form = new FormData(event.currentTarget);
     const value = (key: string) => String(form.get(key) || '').trim();
     const start = new Date(value('start'));
@@ -102,7 +108,7 @@ export default function BusinessPromotions() {
     setBusy(true);
     setMessage('');
     try {
-      if (!rate.fees_waived) {
+      if (!included && !rate.fees_waived) {
         const draft = { ...details, start: start.toISOString(), count, expected_cents: total };
         const fingerprint = JSON.stringify(draft);
         if (retry.current?.fingerprint !== fingerprint) retry.current = { fingerprint, id: crypto.randomUUID() };
@@ -124,7 +130,7 @@ export default function BusinessPromotions() {
         ends_at: new Date(+start + (index + 1) * duration).toISOString(),
       })));
       if (error) throw error;
-      setMessage('Promotion scheduled free of charge.');
+      setMessage(included ? 'Featured placement scheduled with your membership.' : 'Promotion scheduled free of charge.');
       await load();
     } catch (error) {
       const problem = (error as Error).message;
@@ -185,7 +191,7 @@ export default function BusinessPromotions() {
 
   return <main className="mx-auto max-w-3xl space-y-4 bg-white p-5 text-slate-900">
     <h1 className="text-2xl font-bold">Promote your business</h1>
-    <p>Schedule a local deal or featured placement. Your directory listing and website remain free.</p>
+    <p>Schedule a local deal. Businesses with an approved claim and active Growth or Dominance can schedule Featured placements and are eligible for the automatic Daily Deal Spotlight. Your basic directory listing and website remain free.</p>
     {paymentReturned && <section className="space-y-2 rounded border p-4">
       <h2 className="font-bold">Finish advertising checkout</h2>
       <p>Complete your PayPal payment to schedule this placement.</p>
@@ -204,15 +210,16 @@ export default function BusinessPromotions() {
       });
     }}>
       <label>Placement<select name="placement" className={inputClass} value={kind} onChange={event => setKind(event.target.value as Placement)}>
-        <option value="daily_deal">Daily deal</option><option value="featured">Featured placement</option>
+        <option value="daily_deal">Daily deal</option><option value="featured" disabled={!canFeature}>Featured placement (Growth or Dominance)</option>
       </select></label>
-      {rate && <p>Regular rate {advertisingMoney(rate.price_cents)} per {rate.duration_days === 1 ? 'day' : 'week'}.
+      {rate && included && <p>Included with your membership, with no separate placement charge.</p>}
+      {rate && !included && <p>Regular rate {advertisingMoney(rate.price_cents)} per {rate.duration_days === 1 ? 'day' : 'week'}.
         {rate.fees_waived ? ' Advertising fee waived.' : ' Pay with PayPal.'}</p>}
       {kind === 'daily_deal' && <label>Consecutive days (up to 30)
         <input className={inputClass} type="number" min="1" max="30" required value={days}
           onChange={event => setDays(Math.max(1, Math.min(30, Math.floor(Number(event.target.value) || 1))))} />
       </label>}
-      {rate && <p className="font-semibold">Total {advertisingMoney(rate.fees_waived ? 0 : total)}</p>}
+      {rate && <p className="font-semibold">Total {advertisingMoney(included || rate.fees_waived ? 0 : total)}</p>}
       <label>Product or service (optional)<select className={inputClass} value={selected} onChange={event => setSelected(event.target.value)}>
         <option value="">General business promotion</option>{products.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
       </select></label>
@@ -232,8 +239,8 @@ export default function BusinessPromotions() {
         {photo && <img src={photo} alt="" className="mb-3 aspect-[16/9] w-full max-w-md rounded-lg object-cover" />}
         <p className="font-bold">{preview.title}</p><p>{preview.description}</p><p>{preview.city} {preview.state}</p>
       </section>}
-      <button disabled={busy || !rate} className={buttonClass}>
-        {rate?.fees_waived ? 'Schedule free promotion' : rate ? 'Continue to PayPal' : 'Loading advertising rates…'}
+      <button disabled={busy || !rate || (included && !canFeature)} className={buttonClass}>
+        {included ? 'Schedule included Featured placement' : rate?.fees_waived ? 'Schedule free promotion' : rate ? 'Continue to PayPal' : 'Loading advertising rates…'}
       </button>
     </form>}
     <p role="status">{message}</p>

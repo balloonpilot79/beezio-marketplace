@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import ClassifiedInventoryImport from './ClassifiedInventoryImport';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   LISTING_PHOTO_LIMITS, categories, categoryLabel, fieldLabels, generalHousingReach, isRadius, listingFields, listingPath,
   listingPrice, numericFields, reachOptions, type Listing, type ListingKind, type ListingReach,
@@ -301,7 +302,12 @@ function AdvertisingAuthorization({ item, config }: { item: Listing; config: Rea
 export default function ManageClassifiedListings() {
   const { user, hasRole } = useAuth();
   const allowed = hasRole('seller') || hasRole('admin');
-  const [kind, setKind] = useState<ListingKind>('property');
+  const [params] = useSearchParams();
+  const requestedKind = params.get('kind');
+  const [kind, setKind] = useState<ListingKind>(requestedKind === 'vehicle' ? 'vehicle' : 'property');
+  useEffect(() => {
+    if (requestedKind === 'vehicle' || requestedKind === 'property') setKind(requestedKind);
+  }, [requestedKind]);
   const [refresh, setRefresh] = useState(0);
   const [page, setPage] = useState(0);
   const [loaded, setLoaded] = useState<{ scope: string; verifications: Verification[]; items: Listing[]; config: ReachConfig; balance: number }>();
@@ -362,6 +368,7 @@ export default function ManageClassifiedListings() {
       {!data && !error && <p role="status">Loading your listings…</p>}
       {data && verification?.status !== 'verified' && <VerificationRequest key={kind} kind={kind} verification={verification} onSaved={reload} />}
       {data && verification?.status === 'verified' && <p className="font-semibold">Verified for {verification.business_name}</p>}
+      {data && verification?.status === 'verified' && <ClassifiedInventoryImport key={owner + ':' + kind} kind={kind} onImported={() => { setPage(0); reload(); }} />}
       {data && verification?.status === 'verified' && (editor
         ? <ListingEditor key={editor === 'new' ? kind : editor.id} kind={kind} item={editor === 'new' ? undefined : editor}
           owner={owner!} config={data.config} onCancel={() => setEditor(undefined)}

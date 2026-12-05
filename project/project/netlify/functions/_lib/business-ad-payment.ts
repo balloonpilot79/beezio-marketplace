@@ -19,6 +19,7 @@ export type AdCheckout = {
   paypal_env: string;
   paypal_order_id: string | null;
   paypal_capture_id: string | null;
+  capture_started_at?: string | null;
   approval_url: string | null;
 };
 

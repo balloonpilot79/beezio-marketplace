@@ -16,6 +16,9 @@ export const handler: Handler = async event => {
       if (!body || !['daily_deal', 'featured'].includes(body.placement || '') || typeof body.waived !== 'boolean') {
         return json(400, { error: 'Choose a placement and its waiver setting.' });
       }
+      if (body.placement === 'featured') {
+        return json(409, { error: 'Featured placement is included with qualifying directory membership and has no separate charge.' });
+      }
       if (!body.waived && body.authorized !== true) {
         return json(400, { error: 'Confirm that you authorize advertising charges.' });
       }

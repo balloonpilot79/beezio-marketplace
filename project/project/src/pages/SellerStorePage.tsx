@@ -1024,7 +1024,9 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
                           <p>{directoryInfo.category} · {directoryInfo.city}, {directoryInfo.state}</p>
                           {directoryInfo.hours && <p className="whitespace-pre-line">{directoryInfo.hours}</p>}
                           <div className="flex flex-wrap gap-4">
-                            {directoryInfo.phone && <a className="underline" href={`tel:${directoryInfo.phone}`}>Call business</a>}
+                            {directoryInfo.website ? <a className="underline" href={directoryInfo.website} onClick={trackInquiry} target="_blank" rel="noopener noreferrer">Website or booking</a> :
+                              directoryInfo.phone && <a className="underline" href={`tel:${directoryInfo.phone}`}>Call business</a>}
+                            {directoryInfo.website && directoryInfo.phone && <span>{directoryInfo.phone}</span>}
                             {directoryInfo.publicAddress && (
                               <a className="underline" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([directoryInfo.publicAddress, directoryInfo.city, directoryInfo.state, directoryInfo.zip].filter(Boolean).join(' '))}`}
                                 target="_blank" rel="noopener noreferrer">Get directions</a>
@@ -1300,7 +1302,20 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
       {directoryInfo ? <section className="mx-auto max-w-[1440px] px-3 py-5 sm:px-6 lg:px-8">
         <div className="overflow-hidden rounded-3xl bg-white shadow-lg">
           {storeHeroImage && <img src={storeHeroImage} alt={displayStoreName} className="h-56 w-full object-cover sm:h-80 lg:h-96"/>}
-          <div className="p-6 sm:p-10"><p className="text-sm font-bold uppercase tracking-wider" style={{color:primaryColor}}>{directoryInfo.category} · {directoryInfo.city}, {directoryInfo.state}</p><h1 className="mt-2 text-4xl font-black text-slate-950 sm:text-5xl">{displayStoreName}</h1>{storeTagline&&<p className="mt-4 max-w-3xl whitespace-pre-line text-lg text-slate-700">{storeTagline}</p>}<div className="mt-5 flex flex-wrap gap-3">{directoryInfo.phone&&<a className="rounded-full bg-slate-900 px-5 py-3 font-bold text-white" href={'tel:'+directoryInfo.phone} onClick={trackInquiry}>Call business</a>}{directoryInfo.publicAddress&&<a className="rounded-full border px-5 py-3 font-bold text-slate-900" href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([directoryInfo.publicAddress,directoryInfo.city,directoryInfo.state].join(' '))}>Get directions</a>}{products.length>0&&<a className="rounded-full border px-5 py-3 font-bold text-slate-900" href="#products">Shop products</a>}</div>{directoryInfo.hours&&<p className="mt-4 whitespace-pre-line text-slate-700">{directoryInfo.hours}</p>}</div>
+          <div className="p-6 sm:p-10">
+            <p className="text-sm font-bold uppercase tracking-wider" style={{ color: primaryColor }}>{directoryInfo.category} · {directoryInfo.city}, {directoryInfo.state}</p>
+            <h1 className="mt-2 text-4xl font-black text-slate-950 sm:text-5xl">{displayStoreName}</h1>
+            {storeTagline && <p className="mt-4 max-w-3xl whitespace-pre-line text-lg text-slate-700">{storeTagline}</p>}
+            {directoryInfo.publicAddress && <p className="mt-3 text-slate-700">{directoryInfo.publicAddress}</p>}
+            {directoryInfo.hours && <p className="mt-1 whitespace-pre-line text-slate-700">{directoryInfo.hours}</p>}
+            {directoryInfo.phone && <p className="mt-1 text-slate-700">{directoryInfo.phone}</p>}
+            <div className="mt-5 flex flex-wrap gap-3">
+              {directoryInfo.website ? <a className="rounded-full bg-slate-900 px-5 py-3 font-bold text-white" href={directoryInfo.website} onClick={trackInquiry} target="_blank" rel="noopener noreferrer">Website or booking</a>
+                : directoryInfo.phone && <a className="rounded-full bg-slate-900 px-5 py-3 font-bold text-white" href={'tel:' + directoryInfo.phone} onClick={trackInquiry}>Call business</a>}
+              {directoryInfo.publicAddress && <a className="rounded-full border px-5 py-3 font-bold text-slate-900" href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([directoryInfo.publicAddress, directoryInfo.city, directoryInfo.state].join(' '))}>Get directions</a>}
+              {products.length > 0 && <a className="rounded-full border px-5 py-3 font-bold text-slate-900" href="#products">Shop products</a>}
+            </div>
+          </div>
           {Array.isArray((seller.layout_config as any)?.business_gallery)&&<div className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-4">{((seller.layout_config as any).business_gallery as string[]).filter(url=>typeof url==='string'&&/^https?:\/\//i.test(url)).slice(0,4).map((url,i)=><img key={i} src={url} alt={displayStoreName+' showcase '+(i+1)} className="aspect-square w-full rounded-xl object-cover" loading="lazy"/>)}</div>}
         </div><PublicBusinessMenu ownerId={String(seller?.user_id || resolvedSellerId)} />
       </section> : !hasCustomSectionOrder && renderStoreHero()}

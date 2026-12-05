@@ -16,7 +16,7 @@ const pages = JSON.parse(await readFile(new URL('../shared/publicLandingPages.js
 const origin = 'https://beezio.co';
 const manifest = JSON.parse(await readFile(new URL('.vite/manifest.json', base), 'utf8'));
 const routeEntries = {
-  '/': 'HomePageBZO',
+  '/': 'FrontDoorPage',
   '/sellers': 'BusinessLandingPage',
   '/affiliates': 'BusinessLandingPage',
   '/referrals': 'AmbassadorPage',

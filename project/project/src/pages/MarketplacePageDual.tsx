@@ -467,19 +467,20 @@ const MarketplacePageDual: React.FC = () => {
             {townShop && <><Link to={withDirectoryLocation('/deals', area)}>Direct Deals</Link><Link to="/marketplace?area=nationwide">Shop nationwide</Link></>}
           </nav>
           <div className="mt-4 flex flex-wrap items-end gap-3">
-            <label className="grid gap-1 text-sm font-semibold">Shopping area
-              <select className="min-h-11 rounded-lg border bg-white px-3" value={scope} onChange={event => {
-                const next = new URLSearchParams(searchParams);
-                next.set('area', event.target.value);
-                next.delete('seller_type');
-                next.delete('town_shop');
-                setSearchParams(next);
-              }}>
-                <option value="nationwide">Nationwide</option>
-                <option value="local" disabled={!area}>Local{area?.city ? ' · ' + area.city : ''}</option>
-                <option value="state" disabled={!area}>Statewide{area?.state ? ' · ' + area.state : ''}</option>
-              </select>
-            </label>
+            <nav aria-label="Shop by area or listing type" className="flex flex-wrap gap-2">
+              {([['local', 'Local Town'], ['state', 'Statewide'], ['nationwide', 'National']] as const).map(([value, label]) =>
+                <button key={value} type="button" aria-pressed={scope === value}
+                  className={'min-h-11 rounded-lg border px-3 font-semibold ' + (scope === value ? 'bg-amber-200' : 'bg-white')}
+                  onClick={() => {
+                    const next = new URLSearchParams(searchParams);
+                    next.set('area', value);
+                    next.delete('seller_type');
+                    next.delete('town_shop');
+                    setSearchParams(next);
+                  }}>{label}</button>)}
+              <Link className="inline-flex min-h-11 items-center rounded-lg border bg-white px-3 font-semibold" to={withDirectoryLocation('/real-estate', area)}>Real Estate</Link>
+              <Link className="inline-flex min-h-11 items-center rounded-lg border bg-white px-3 font-semibold" to={withDirectoryLocation('/vehicles', area)}>Dealerships</Link>
+            </nav>
             {scope !== 'nationwide' && !townShop && <label className="grid gap-1 text-sm font-semibold">Seller type
               <select className="min-h-11 rounded-lg border bg-white px-3" value={sellerType} onChange={event => {
                 setSearchParams(previous => {

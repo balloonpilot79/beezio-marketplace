@@ -5,26 +5,72 @@ import { getPayPalCredentialsForEnv } from './paypal';
 type PaidPlan = 'growth' | 'dominance';
 type PayPalLink = { rel?: string; href?: string };
 type Subscription = { id?: string; plan_id?: string; status?: string; custom_id?: string; links?: PayPalLink[]; status_update_time?: string };
-const origin = 'https://beezio.co';
+const liveOrigin = 'https://beezio.co';
+const liveDbRef = 'jzciypbdqkuwrepbfipx';
 
-export function directoryPayPalConfig() {
-  const webhook = process.env.PAYPAL_DIRECTORY_WEBHOOK_ID?.trim();
-  const growth = process.env.PAYPAL_DIRECTORY_GROWTH_PLAN_ID?.trim();
-  const dominance = process.env.PAYPAL_DIRECTORY_DOMINANCE_PLAN_ID?.trim();
-  const credentials = getPayPalCredentialsForEnv('live');
+function httpsOrigin(raw?: string) {
+  try {
+    const parsed = new URL(raw || '');
+    if (parsed.protocol === 'https:' && !parsed.username && !parsed.password) return parsed.origin;
+  } catch {
+    // A missing or malformed origin must never enable payments.
+  }
+}
+
+export function directoryPayPalConfig(requestUrl?: string) {
+  const requestOrigin = httpsOrigin(requestUrl);
+  const mode = process.env.DIRECTORY_PAYPAL_MODE?.trim() || 'live';
+  if (mode !== 'live' && mode !== 'sandbox') return;
+  const sandbox = mode === 'sandbox';
+  let origin = liveOrigin;
+  if (sandbox) {
+    const rawOrigin = process.env.DIRECTORY_PAYPAL_SANDBOX_RETURN_ORIGIN?.trim();
+    const stagingOrigin = httpsOrigin(rawOrigin);
+    const dbRef = process.env.DIRECTORY_PAYPAL_SANDBOX_DB_REF?.trim();
+    const stagingDb = dbRef && /^[a-z0-9]{20}$/.test(dbRef) && dbRef !== liveDbRef ? 'https://' + dbRef + '.supabase.co' : null;
+    const urls = [process.env.SUPABASE_URL, process.env.VITE_SUPABASE_URL].filter(Boolean);
+    if (!stagingOrigin || rawOrigin !== stagingOrigin || !/^https:\/\/(?:[a-z0-9-]+\.netlify\.app|staging\.beezio\.co)$/.test(stagingOrigin) ||
+        /^(?:production)$/i.test(process.env.CONTEXT || '') || !stagingDb || !urls.length ||
+        urls.some(url => url?.trim().replace(/\/$/, '') !== stagingDb)) return;
+    origin = stagingOrigin;
+  } else if (process.env.CONTEXT && process.env.CONTEXT !== 'production') {
+    return;
+  }
+  // Netlify does not guarantee CONTEXT in production functions. The trusted
+  // serverless request URL must also match the exact enabled deployment origin.
+  if (!requestOrigin || requestOrigin !== origin) return;
+
+  const prefix = sandbox ? 'DIRECTORY_PAYPAL_SANDBOX_' : 'PAYPAL_DIRECTORY_';
+  const webhook = process.env[prefix + 'WEBHOOK_ID']?.trim();
+  const growth = process.env[prefix + 'GROWTH_PLAN_ID']?.trim();
+  const dominance = process.env[prefix + 'DOMINANCE_PLAN_ID']?.trim();
+  const credentials = sandbox
+    ? { clientId: process.env.DIRECTORY_PAYPAL_SANDBOX_CLIENT_ID?.trim(), secret: process.env.DIRECTORY_PAYPAL_SANDBOX_CLIENT_SECRET?.trim() }
+    : getPayPalCredentialsForEnv('live');
   if (!credentials.clientId || !credentials.secret || !webhook || !growth || !dominance || growth === dominance ||
       ![growth, dominance].every(value => /^P-[A-Z0-9]+$/.test(value))) return;
-  return { credentials, webhook, plans: { growth, dominance } };
+  return {
+    credentials: { clientId: credentials.clientId, secret: credentials.secret }, webhook, plans: { growth, dominance }, origin,
+    apiOrigin: sandbox ? 'https://api-m.sandbox.paypal.com' : 'https://api-m.paypal.com',
+    approvalOrigin: sandbox ? 'https://www.sandbox.paypal.com' : 'https://www.paypal.com',
+  };
 }
 
 type Config = NonNullable<ReturnType<typeof directoryPayPalConfig>>;
+
+export function directoryPayPalPayoutConfig() {
+  // Netlify only schedules published deployments. Still require the reserved,
+  // runtime production site URL and refuse sandbox or preview configuration.
+  if (httpsOrigin(process.env.URL) !== liveOrigin || (process.env.DIRECTORY_PAYPAL_MODE?.trim() || 'live') !== 'live') return;
+  return directoryPayPalConfig(process.env.URL);
+}
 
 export function isPayPalSubscription(value: unknown): value is string {
   return typeof value === 'string' && /^I-[A-Z0-9]+$/.test(value);
 }
 
-export async function directoryPayPalApi(config: Pick<Config, 'credentials'>) {
-  const base = 'https://api-m.paypal.com';
+export async function directoryPayPalApi(config: Pick<Config, 'credentials' | 'apiOrigin'>) {
+  const base = config.apiOrigin;
   const tokenResponse = await fetch(base + '/v1/oauth2/token', {
     method: 'POST',
     headers: {
@@ -75,16 +121,17 @@ export async function createDirectorySubscription(request: RequestPayPal, config
     custom_id: reservation.checkout_id,
     application_context: {
       brand_name: 'Beezio', user_action: 'SUBSCRIBE_NOW', shipping_preference: 'NO_SHIPPING',
-      return_url: origin + '/business/claims?claim=' + claim + '&billing=returned',
-      cancel_url: origin + '/business/claims?claim=' + claim,
+      return_url: config.origin + '/business/claims?claim=' + claim + '&billing=returned',
+      cancel_url: config.origin + '/business/claims?claim=' + claim,
     },
   }, reservation.checkout_id);
 }
 
-export function approvalUrl(subscription: Subscription) {
+export function approvalUrl(subscription: Subscription, config: Pick<Config, 'approvalOrigin'>) {
   const href = subscription.links?.find(link => link.rel === 'approve')?.href;
-  const url = href && new URL(href);
-  if (!url || url.origin !== 'https://www.paypal.com' || url.username || url.password ||
+  let url: URL | undefined;
+  try { if (href) url = new URL(href); } catch { /* Invalid provider response. */ }
+  if (!url || url.origin !== config.approvalOrigin || url.username || url.password ||
       url.pathname !== '/webapps/billing/subscriptions') {
     throw new ClaimError(409, 'Your PayPal subscription is being confirmed. Refresh your claim status shortly.');
   }

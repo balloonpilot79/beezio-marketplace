@@ -1,7 +1,7 @@
 export const claimPlans = {
-  free: { name: 'Free', price: 0, features: ['Basic directory listing', 'Standard map placement', 'Standard Beezio storefront'] },
-  growth: { name: 'Growth', price: 29, features: ['Everything in Free', 'Full catalog hosting', 'Booking links', 'Custom domain mapping', 'Business analytics'] },
-  dominance: { name: 'Dominance', price: 99, features: ['Everything in Growth', 'Verified badge after business verification', 'Top-three sponsored category placement eligibility', 'Automated lead routing'] },
+  free: { name: 'Free', price: 0, features: ['Basic directory profile and contact link', 'Standard map placement', 'No credit card required'] },
+  growth: { name: 'Growth', price: 29, features: ['Everything in Free', 'Full storefront with unlimited products', 'Featured placement eligibility', 'Bulk property and vehicle inventory import', 'Automated Daily Town Deal eligibility'] },
+  dominance: { name: 'Dominance', price: 99, features: ['Everything in Growth', 'Verified badge after business verification', 'Top-of-Town placement eligibility'] },
 } as const;
 
 export type ClaimPlan = keyof typeof claimPlans;

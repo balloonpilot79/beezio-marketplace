@@ -1,9 +1,9 @@
 {
   "/": {
     "title": "Beezio Marketplace and Directory",
-    "heading": "Beezio Marketplace and Directory",
-    "description": "Find local businesses, see what’s happening nearby, and shop Beezio sellers.",
-    "links": [["Shop the Marketplace", "/marketplace"], ["Browse the Directory", "/stores"], ["Start Your Free Business Page", "/signup?intent=community"], ["For Affiliates", "/affiliates"], ["Referral Program", "/referrals"], ["See MareBelle", "/store/marebelle"], ["See RedTail", "/store/redtail"]]
+    "heading": "Shop Local, Sell Everywhere.",
+    "description": "Shop near home or nationwide, list a local business for free, or earn through qualifying referrals.",
+    "links": [["Shop Local & National", "/marketplace"], ["List & Sell Free", "/sell"], ["Earn 50% Referrals", "/earn"]]
   },
   "/sellers": {
     "title": "Open a Free Online Store for Sellers | Beezio",

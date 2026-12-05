@@ -55,6 +55,10 @@ export const handler: Handler = async event => {
     let checkout = previous.data as AdCheckout | null;
 
     if (checkout?.paypal_capture_id) return json(200, { paid: true });
+    if ((checkout?.placement || body.placement) === 'featured' &&
+      (body.action !== 'capture' || !checkout?.capture_started_at)) {
+      return json(403, { error: 'Featured placement is included with active Growth or Dominance and cannot be purchased separately.' });
+    }
     if (!isPayPalEnabled()) return json(503, { error: 'PayPal is temporarily unavailable.' });
     const env = await getPayPalEnv();
     if (checkout && checkout.paypal_env !== env) return json(409, { error: 'This checkout requires its original PayPal environment.' });

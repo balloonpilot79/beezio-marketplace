@@ -46,14 +46,14 @@ export default function AdminPromotionRates() {
 
   return <main className="mx-auto max-w-4xl space-y-4 bg-white p-6 text-slate-900">
     <h1 className="text-2xl font-bold">Advertising fees</h1>
-    <p>Daily deals and featured placements have independent waivers. Each stays active until the founder authorizes charges.</p>
+    <p>The Daily Deal fee remains waived until the founder authorizes charges. Featured placement is included with an approved claim and active Growth or Dominance membership.</p>
     <p>Directory listings, standard business websites, seller accounts, and affiliate storefronts are free. Marketplace sales retain their applicable transaction fees.</p>
     {!settings && !notice && <p>Loading advertising settings…</p>}
     {settings && !settings.can_change_waivers && <p>The verified founder admin account can change waivers.</p>}
     {settings?.rates.map(rate => <section key={rate.placement} className="space-y-3 rounded border p-4">
       <h2 className="font-bold">{placementLabel[rate.placement]}</h2>
-      <p>{advertisingMoney(rate.price_cents)} per {rate.duration_days === 1 ? 'day' : 'week'} · {rate.fees_waived ? 'Waiver active' : 'Paid via PayPal'}</p>
-      {settings.can_change_waivers && (
+      {rate.placement === 'featured' ? <p>Included with a qualifying membership. No separate placement charge.</p> : <p>{advertisingMoney(rate.price_cents)} per {rate.duration_days === 1 ? 'day' : 'week'} · {rate.fees_waived ? 'Waiver active' : 'Paid via PayPal'}</p>}
+      {rate.placement === 'daily_deal' && settings.can_change_waivers && (
         rate.fees_waived
           ? confirming === rate.placement
             ? <div className="space-x-3">
