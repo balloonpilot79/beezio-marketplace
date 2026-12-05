@@ -83,12 +83,17 @@ def read_checkpoint(storage):
     return data
 
 
-def run(size, output, storage=None, delay=20):
+def run(size, output, storage=None, delay=20, refresh_geoids=()):
     places = eligible_places(request(f"{ESTIMATES}/sub-est{VINTAGE}.csv"))
     if len(places) < 1000:
         raise ValueError("Incomplete national Census registry")
     checkpoint = read_checkpoint(storage)
-    selected = select_batch(places, checkpoint, size, time.time())
+    if len(refresh_geoids) > 16 or any(geoid not in places for geoid in refresh_geoids):
+        raise ValueError("A targeted refresh needs up to 16 eligible Census GEOIDs")
+    selected = list(dict.fromkeys(refresh_geoids)) if refresh_geoids else select_batch(
+        places, checkpoint, size, time.time()
+    )
+    print("Selected municipality IDs: " + (", ".join(selected) or "none"), flush=True)
     pilot_slugs = {geoid: slug for slug, (geoid, _) in PILOT.items()}
     checkpoint["runs"] += 1
     failures = 0
@@ -138,6 +143,9 @@ def run(size, output, storage=None, delay=20):
                 snapshot = build_snapshot(market["slug"], output, extracted=entry)
                 if storage:
                     publish(*snapshot, storage=storage)
+                    print(f"Verified Storage publication: {market['slug']}", flush=True)
+                else:
+                    print(f"Built snapshot without publishing: {market['slug']}", flush=True)
             except (OSError, ValueError, RuntimeError) as error:
                 record(market["geoid"], error)
             else:
@@ -152,13 +160,15 @@ def main():
     parser.add_argument("--size", default=3, type=int, choices=range(1, 6))
     parser.add_argument("--output", default=Path("directory-output"), type=Path)
     parser.add_argument("--publish", action="store_true")
+    parser.add_argument("--refresh-geoid", action="append", default=[], type=str.strip)
     args = parser.parse_args()
     if os.environ.get("NETLIFY") or os.environ.get("CONTEXT") in {"production", "deploy-preview", "branch-deploy"}:
         parser.error("The directory rollout must run outside Netlify")
     missing = [name for name in STORAGE_SETTINGS if not os.environ.get(name, "").strip()]
     if args.publish and missing:
         parser.error("Missing publishing settings: " + ", ".join(missing))
-    raise SystemExit(bool(run(args.size, args.output, DirectoryStorage() if args.publish else None)))
+    storage = DirectoryStorage() if args.publish else None
+    raise SystemExit(bool(run(args.size, args.output, storage, refresh_geoids=args.refresh_geoid)))
 
 
 if __name__ == "__main__":
