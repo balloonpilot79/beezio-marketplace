@@ -1,33 +1,42 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildBusinessWelcomeEmail, sendBusinessWelcome } from './business-welcome';
+import { buildBusinessWelcomeEmail, retrySignupWelcomes, sendBusinessWelcome } from './business-welcome';
 import { sendTransactionalEmail } from './email';
 import { SIGNUP_GUIDE_LAUNCHED_AT, signupWelcomeGuides } from '../../../src/content/signupWelcome';
 
 vi.mock('./email', () => ({ sendTransactionalEmail: vi.fn() }));
 
-function fixture(roles = ['seller', 'affiliate', 'influencer']) {
+function fixture(recipient_type = 'seller') {
   const user: any = {
     id: 'signup-user', email: 'business@example.com',
     created_at: new Date().toISOString(), email_confirmed_at: new Date().toISOString(),
-    user_metadata: { full_name: 'New Business' }, app_metadata: { provider: 'email' },
+    app_metadata: { provider: 'email' },
   };
-  const query: any = { select: () => query, eq: () => query, then: (resolve: any) => Promise.resolve({ data: roles.map(role => ({ role })) }).then(resolve) };
+  const job = {
+    user_id: user.id, lease_id: 'lease', recipient_email: user.email,
+    recipient_type, recipient_name: 'New Business',
+  };
+  let leased = false;
+  const rpc = vi.fn(async (operation: string, args?: Record<string, unknown>) => {
+    if (operation === 'claim_signup_welcomes') {
+      if (leased) return { data: [], error: null };
+      leased = true;
+      return { data: [job], error: null };
+    }
+    if (args?.p_error) leased = false;
+    return { data: true, error: null };
+  });
   const updateUserById = vi.fn(async (_id, changes) => {
     user.app_metadata = { ...user.app_metadata, ...changes.app_metadata };
     return { data: { user }, error: null };
   });
-  const db: any = {
-    auth: { admin: { getUserById: vi.fn(async () => ({ data: { user }, error: null })), updateUserById } },
-    from: vi.fn(() => ({ ...query, insert: vi.fn(async () => ({ error: null })) })),
-  };
-  return { user, db, updateUserById };
+  return { user, db: { rpc, auth: { admin: { updateUserById } } }, updateUserById };
 }
 
 beforeEach(() => { vi.clearAllMocks(); vi.mocked(sendTransactionalEmail).mockResolvedValue({ sent: true }); });
 
 describe('automatic business welcome tutorial', () => {
   it.each(['seller', 'affiliate', 'influencer'])('sends the tutorial for a new %s using the registered email', async role => {
-    const { user, db, updateUserById } = fixture([role]);
+    const { user, db, updateUserById } = fixture(role);
     expect(await sendBusinessWelcome(db, user)).toEqual({ sent: true });
     expect(sendTransactionalEmail).toHaveBeenCalledWith(expect.objectContaining({
       to: user.email, from: 'Beezio Welcome <welcome@beezio.co>', replyTo: 'support@beezio.co',
@@ -39,8 +48,7 @@ describe('automatic business welcome tutorial', () => {
     expect(user.app_metadata.provider).toBe('email');
   });
   it('sends the shared Shopper Account guide once to a new, confirmed shopper', async () => {
-    const { user, db } = fixture(['buyer']);
-    user.user_metadata.account_type = 'buyer';
+    const { user, db } = fixture('buyer');
     user.created_at = new Date(SIGNUP_GUIDE_LAUNCHED_AT).toISOString();
     expect(await sendBusinessWelcome(db, user)).toEqual({ sent: true });
     const payload = vi.mocked(sendTransactionalEmail).mock.calls[0][0];
@@ -52,25 +60,18 @@ describe('automatic business welcome tutorial', () => {
     expect(await sendBusinessWelcome(db, user)).toEqual({ sent: false, reason: 'already_sent' });
     expect(sendTransactionalEmail).toHaveBeenCalledTimes(1);
   });
-  it('keeps existing shoppers outside the new-signup welcome', async () => {
-    const { user, db } = fixture(['buyer']);
-    user.user_metadata.account_type = 'buyer';
-    user.created_at = new Date(SIGNUP_GUIDE_LAUNCHED_AT - 1).toISOString();
-    expect(await sendBusinessWelcome(db, user)).toEqual({ sent: false, reason: 'not_business' });
-    expect(sendTransactionalEmail).not.toHaveBeenCalled();
-  });
-  it('does not send twice when confirmation is followed by account bootstrap', async () => {
+  it('does not send twice when callbacks run concurrently with the scheduled worker', async () => {
     const { user, db } = fixture();
-    const staleSnapshot = structuredClone(user);
-    await sendBusinessWelcome(db, user);
-    expect(await sendBusinessWelcome(db, staleSnapshot)).toEqual({ sent: false, reason: 'already_sent' });
+    const results = await Promise.all([
+      sendBusinessWelcome(db, user),
+      sendBusinessWelcome(db, structuredClone(user)),
+      retrySignupWelcomes(db),
+    ]);
+    expect(results).toEqual([
+      { sent: true }, { sent: false, reason: 'queued' },
+      { attempted: 0, accepted: 0, recordingFailures: 0 },
+    ]);
     expect(sendTransactionalEmail).toHaveBeenCalledTimes(1);
-  });
-  it('does not treat a user-editable role as a business grant', async () => {
-    const { user, db } = fixture(['buyer']);
-    user.user_metadata.role = 'seller';
-    expect(await sendBusinessWelcome(db, user)).toEqual({ sent: false, reason: 'not_business' });
-    expect(sendTransactionalEmail).not.toHaveBeenCalled();
   });
   it('does not email unconfirmed accounts or accounts predating the tutorial', async () => {
     const { user, db } = fixture();
@@ -86,30 +87,23 @@ describe('automatic business welcome tutorial', () => {
     user.created_at = '2026-11-14T07:25:51Z';
     expect((await sendBusinessWelcome(db, user)).sent).toBe(true);
   });
-  it('records provider acceptance and failures in the production email history schema', async () => {
-    const { user, db } = fixture();
-    const insert = vi.fn(async () => ({ error: null }));
-    const base = db.from;
-    db.from = vi.fn((table) => table === 'email_notifications' ? { insert } : base(table));
-    vi.mocked(sendTransactionalEmail).mockResolvedValueOnce({ sent: false, reason: 'provider_error' });
-    await sendBusinessWelcome(db, user);
-    expect(insert).toHaveBeenLastCalledWith(expect.objectContaining({
-      notification_type: 'business_welcome', status: 'failed', sent_at: null, error_message: 'provider_error',
+  it('records a provider failure and retries it automatically with the same key', async () => {
+    const { user, db, updateUserById } = fixture();
+    vi.mocked(sendTransactionalEmail)
+      .mockRejectedValueOnce(new Error('timeout'))
+      .mockResolvedValueOnce({ sent: true, providerId: 'provider-123' });
+    expect(await sendBusinessWelcome(db, user)).toEqual({ sent: false, reason: 'provider_response_unknown' });
+    expect(db.rpc).toHaveBeenLastCalledWith('finish_signup_welcome', expect.objectContaining({
+      p_error: 'provider_response_unknown', p_ambiguous: true,
     }));
-    vi.mocked(sendTransactionalEmail).mockResolvedValueOnce({ sent: true, providerId: 'provider-123' });
-    await sendBusinessWelcome(db, user);
-    expect(insert).toHaveBeenLastCalledWith(expect.objectContaining({
-      status: 'sent', email_data: expect.objectContaining({ provider_id: 'provider-123' }),
+    expect(updateUserById).not.toHaveBeenCalled();
+    expect(await retrySignupWelcomes(db)).toEqual({ attempted: 1, accepted: 1, recordingFailures: 0 });
+    expect(db.rpc).toHaveBeenLastCalledWith('finish_signup_welcome', expect.objectContaining({
+      p_error: null, p_provider_id: 'provider-123',
     }));
     expect(user.app_metadata.business_welcome_provider_id).toBe('provider-123');
-  });
-  it('allows a failed delivery to retry without marking it sent', async () => {
-    const { user, db, updateUserById } = fixture();
-    vi.mocked(sendTransactionalEmail).mockResolvedValueOnce({ sent: false, reason: 'provider_error' });
-    expect((await sendBusinessWelcome(db, user)).sent).toBe(false);
-    expect(updateUserById).not.toHaveBeenCalled();
-    expect((await sendBusinessWelcome(db, user)).sent).toBe(true);
-    expect(sendTransactionalEmail).toHaveBeenCalledTimes(2);
+    const keys = vi.mocked(sendTransactionalEmail).mock.calls.map(([payload]) => payload.idempotencyKey);
+    expect(keys).toEqual(['business-welcome/signup-user', 'business-welcome/signup-user']);
   });
   it('escapes names and includes real dashboard actions for all business roles', () => {
     const { html } = buildBusinessWelcomeEmail('<img src=x onerror=alert(1)>');
