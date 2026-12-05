@@ -41,6 +41,33 @@ class DirectoryRolloutTests(unittest.TestCase):
             self.assertTrue(source["source_url"].endswith("/us-south/florida.osm.pbf"))
             self.assertEqual((target / "florida.osm.pbf").read_bytes(), b"fixture")
 
+    @patch("extract.osmium.io.Reader")
+    @patch("extract.subprocess.run")
+    @patch("extract.geofabrik_download")
+    def test_resumes_partial_geofabrik_download_without_switching_providers(self, resolve, curl, reader):
+        resolve.return_value = "https://download.geofabrik.de/north-america/us/florida/florida-261204.osm.pbf"
+        with TemporaryDirectory() as directory:
+            target = Path(directory)
+
+            def transfer(args, **kwargs):
+                self.assertEqual(args[-1], resolve.return_value)
+                staged = Path(args[args.index("--output") + 1])
+                if "--continue-at" not in args:
+                    self.assertIn("900", args)
+                    staged.write_bytes(b"partial")
+                    return SimpleNamespace(returncode=28)
+                self.assertEqual(args[args.index("--continue-at") + 1], "-")
+                with staged.open("ab") as stream:
+                    stream.write(b"-rest")
+                return SimpleNamespace(returncode=0)
+
+            curl.side_effect = transfer
+            reader.return_value = MagicMock()
+            source = download_extract({"state": "FL"}, target)
+            self.assertEqual(source["provider"], "Geofabrik")
+            self.assertEqual(curl.call_count, 2)
+            self.assertEqual((target / "florida.osm.pbf").read_bytes(), b"partial-rest")
+
     def test_deferred_markets_do_not_block_first_attempts(self):
         places = {f"010000{key}": {"population": 10_000 + key} for key in range(1, 6)}
         checkpoint = {"runs": 4, "markets": {"0100001": {"next_attempt": 200}, "0100002": {"next_attempt": 99}}}
