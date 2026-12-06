@@ -1,3 +1,4 @@
+import ScoutKit from '../components/ScoutKit';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import PublicLayout from '../components/layout/PublicLayout';
@@ -64,6 +65,7 @@ export default function BusinessAffiliateEarningsPage() {
   return <PublicLayout contentClassName="max-w-5xl space-y-6">
     <header><h1 className="text-3xl font-bold">Affiliate earnings</h1>
       <p className="mt-2">Business referral earnings are tracked separately from product-level sales commissions.</p></header>
+    <ScoutKit />
     <section className="bz-panel space-y-2 p-4" aria-labelledby="b2b-invite">
       <h2 id="b2b-invite" className="text-xl font-bold">Your business referral link</h2>
       {invite ? <div className="flex flex-wrap gap-2">

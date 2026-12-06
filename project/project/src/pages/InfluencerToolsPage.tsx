@@ -1,3 +1,4 @@
+import ScoutKit from '../components/ScoutKit';
 import React from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Megaphone, ShieldCheck, ShoppingBag } from 'lucide-react';
@@ -36,6 +37,7 @@ export default function InfluencerToolsPage() {
             <Link to="/business/promote" className="inline-flex min-h-11 items-center gap-1 font-bold text-amber-800"><ShoppingBag className="h-4 w-4" /> Product promotion tools</Link>
           </div>
         </div>
+        <div className="mt-6"><ScoutKit /></div>
         <AmbassadorPrintKit inviteUrl={printInvite} />
         <section className="mt-6 rounded-2xl border border-amber-200 bg-white p-5 sm:p-7">
           <h2 className="text-xl font-bold text-slate-950">Your first 72 hours: sharing kit</h2>
@@ -50,7 +52,7 @@ export default function InfluencerToolsPage() {
           </div>
           <Link to="/influencers" className="mt-5 inline-flex min-h-11 items-center font-bold text-amber-800">View the public influencer program page</Link>
         </section>
-        <InfluencerDashboard />
+        <InfluencerDashboard showScoutKit={false} />
       </div>
     </main>
   );

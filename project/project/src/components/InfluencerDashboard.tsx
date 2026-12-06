@@ -8,6 +8,7 @@ import InfluencerRecruitPromoStudio from './InfluencerRecruitPromoStudio';
 import { getInfluencerPublicCode } from '../utils/promoLinks';
 import PayoutHistoryCard from './PayoutHistoryCard';
 import ReferralShareActions from './ReferralShareActions';
+import ScoutKit from './ScoutKit';
 
 type RecruitedAccount = {
   id: string;
@@ -16,7 +17,7 @@ type RecruitedAccount = {
   created_at: string;
 };
 
-const InfluencerDashboard: React.FC<{ buyerView?: boolean }> = ({ buyerView = false }) => {
+const InfluencerDashboard: React.FC<{ buyerView?: boolean; showScoutKit?: boolean }> = ({ buyerView = false, showScoutKit = true }) => {
   const { profile, user, refreshProfile } = useAuth();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -92,7 +93,8 @@ const InfluencerDashboard: React.FC<{ buyerView?: boolean }> = ({ buyerView = fa
 
   if (!signupLink) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-10">
+      <div className="max-w-7xl mx-auto space-y-4 px-4 py-10">
+        {showScoutKit && <ScoutKit />}
         <p>Your referral profile is temporarily unavailable.</p>
         <button type="button" onClick={() => void refreshProfile()} className="bz-button bz-button-gold mt-4">
           Retry loading profile
@@ -103,6 +105,7 @@ const InfluencerDashboard: React.FC<{ buyerView?: boolean }> = ({ buyerView = fa
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      {showScoutKit && <div className="mb-4"><ScoutKit /></div>}
       <div id="invite-link" className="rounded-xl border border-gray-200 bg-white p-6">
         <div className="flex items-center gap-2 mb-3">
           <LinkIcon className="w-5 h-5 text-gray-600" />
