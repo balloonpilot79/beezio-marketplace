@@ -106,6 +106,28 @@ describe('PayPal B2B billing', () => {
     await expect(payPalBusinessConfig('https://beezio.co')).rejects.toThrow('environment');
   });
 
+  it('reuses the existing server secret only for the pinned production Live app', async () => {
+    setLive();
+    vi.stubEnv('PAYPAL_LIVE_CLIENT_ID','');
+    vi.stubEnv('PAYPAL_LIVE_CLIENT_SECRET','');
+    vi.stubEnv('PAYPAL_ENV','live');
+    vi.stubEnv('PAYPAL_CLIENT_ID','verified-existing-public-client');
+    vi.stubEnv('PAYPAL_CLIENT_SECRET','server-only-existing-secret');
+    await expect(payPalBusinessConfig('https://beezio.co')).rejects.toThrow('not configured');
+    vi.stubEnv('PAYPAL_B2B_LIVE_EXPECTED_CLIENT_ID','verified-existing-public-client');
+    await expect(payPalBusinessConfig('https://beezio.co')).resolves.toMatchObject({
+      clientId:'verified-existing-public-client',secret:'server-only-existing-secret',
+    });
+    vi.stubEnv('PAYPAL_B2B_LIVE_EXPECTED_CLIENT_ID','another-client');
+    await expect(payPalBusinessConfig('https://beezio.co')).rejects.toThrow('not configured');
+    vi.stubEnv('PAYPAL_B2B_LIVE_EXPECTED_CLIENT_ID','verified-existing-public-client');
+    vi.stubEnv('PAYPAL_LIVE_CLIENT_ID','partial-explicit-configuration');
+    await expect(payPalBusinessConfig('https://beezio.co')).rejects.toThrow('not configured');
+    vi.stubEnv('PAYPAL_LIVE_CLIENT_ID','');
+    vi.stubEnv('CONTEXT','deploy-preview');
+    await expect(payPalBusinessConfig('https://beezio.co')).rejects.toThrow('deployment');
+  });
+
   it('does not claim old payments and stores idempotent refund markers for out-of-order delivery', async () => {
     setLive();
     const db = queryDb(null);

@@ -68,10 +68,17 @@ export async function payPalBusinessConfig(requestUrl: string, settle = false): 
        !/^https:\/\/(?:[a-z0-9-]+\.netlify\.app|staging\.beezio\.co)$/.test(targetSite)))) {
     throw new BillingError('Business billing cannot run on this deployment.',503);
   }
-  // Require explicit environment-specific keys, never cross environment or fall
-  // back to a possibly unrelated account configured for older checkouts.
-  const clientId = process.env['PAYPAL_' + env.toUpperCase() + '_CLIENT_ID']?.trim();
-  const secret = process.env['PAYPAL_' + env.toUpperCase() + '_CLIENT_SECRET']?.trim();
+  // Reuse the server-only secret only for an explicitly pinned Live app.
+  const scopedClientId = process.env['PAYPAL_' + env.toUpperCase() + '_CLIENT_ID']?.trim();
+  const scopedSecret = process.env['PAYPAL_' + env.toUpperCase() + '_CLIENT_SECRET']?.trim();
+  const sharedClientId = process.env.PAYPAL_CLIENT_ID?.trim();
+  const sharedSecret = process.env.PAYPAL_CLIENT_SECRET?.trim();
+  const pinnedLiveApp = process.env.PAYPAL_B2B_LIVE_EXPECTED_CLIENT_ID?.trim();
+  const useVerifiedSharedApp = env === 'live' && process.env.CONTEXT === 'production' &&
+    process.env.PAYPAL_ENV === 'live' && !scopedClientId && !scopedSecret &&
+    Boolean(pinnedLiveApp && sharedClientId === pinnedLiveApp && sharedSecret);
+  const clientId = useVerifiedSharedApp ? sharedClientId : scopedClientId;
+  const secret = useVerifiedSharedApp ? sharedSecret : scopedSecret;
   const merchantId = process.env[prefix + 'MERCHANT_ID']?.trim();
   const apiOrigin = env === 'live' ? 'https://api-m.paypal.com' : 'https://api-m.sandbox.paypal.com';
   const genericBase = process.env.PAYPAL_API_BASE?.trim().replace(/\/$/,'');

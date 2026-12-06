@@ -72,8 +72,11 @@ contracts, marketplace affiliate link attribution, or stored orders.
 Only proceed when the staging results are recorded, any pending advertising
 or inventory behavior matches the plan claims, payout handling is approved, and
 the eight exact live PayPal plans and merchant/webhook settings are verified.
-Production uses the existing Beezio Supabase project and beezio.co with explicit
-live credentials, PAYPAL_B2B_LIVE_MERCHANT_ID and PAYPAL_B2B_LIVE_PLAN_IDS.
+Production uses the existing Beezio Supabase project and beezio.co with
+PAYPAL_B2B_LIVE_MERCHANT_ID and PAYPAL_B2B_LIVE_PLAN_IDS. Use explicit live
+credentials or pin the existing PayPal app's public client ID in the production
+functions-only PAYPAL_B2B_LIVE_EXPECTED_CLIENT_ID setting. This reuses the
+existing server secret only when CONTEXT is production and PAYPAL_ENV is live.
 The same provisioning script requires an explicit live-write acknowledgement
 and separate live catalog product when run with --live --apply. It refuses to
 modify mismatching existing plans. Turn on the deployment/build gates only
