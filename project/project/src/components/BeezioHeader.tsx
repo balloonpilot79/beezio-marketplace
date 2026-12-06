@@ -325,9 +325,6 @@ export default function BeezioHeader({
           >
             Shop by category
           </Link>
-          <Link to={href("/marketplace?category=digital-products")} className="bz-shopping-link">
-            Digital downloads
-          </Link>
           <Link to={href(directoryPath)} className="bz-shopping-link bz-shopping-link-accent">
             Discover stores
           </Link>

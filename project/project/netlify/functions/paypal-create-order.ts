@@ -1,3 +1,4 @@
+import { DIGITAL_COMMERCE_ENABLED, DIGITAL_COMMERCE_PAUSED } from '../../shared/digitalCommerce';
 import { loadRetailFeeWaiverSellerIds, retailSellerKey } from './_lib/retailFeeWaiver';
 import { parseRestaurantWindow } from '../../shared/restaurantWindow';
 import { parseServiceAddress, parseServiceDetails, servicePricing, serviceUuid } from '../../shared/serviceBookings';
@@ -848,6 +849,10 @@ export const handler: Handler = async (event) => {
     }
 
     const hasDigitalProduct = productTokens.some((token) => tokenToProduct.get(token)?.is_digital === true);
+    // Check the canonical catalog record, not client cart flags. Older PayPal orders and paid entitlements are unaffected.
+    if (!DIGITAL_COMMERCE_ENABLED && hasDigitalProduct) {
+      return json(409, { error: DIGITAL_COMMERCE_PAUSED, code: 'DIGITAL_COMMERCE_PAUSED' });
+    }
     const digitalOnly = productTokens.every(token => tokenToProduct.get(token)?.is_digital === true);
     let digitalBuyerUserId: string | null = null;
     if (hasDigitalProduct) {

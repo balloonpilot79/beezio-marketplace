@@ -1,3 +1,4 @@
+import { DIGITAL_COMMERCE_ENABLED, DIGITAL_COMMERCE_PAUSED, isDigitalCommercePaused } from '../../shared/digitalCommerce';
 import { readBusinessDirectoryListing } from '../../shared/businessDirectoryListing';
 import { normalizeUsState } from '../utils/locationMatching';
 import { DIRECT_DEAL_TAG } from '../../shared/marketplaceOffers';
@@ -991,6 +992,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
   };
 
   const setProductType = (nextIsDigital: boolean) => {
+    if (!DIGITAL_COMMERCE_ENABLED && nextIsDigital) return;
     setError(null);
     if (nextIsDigital) setVariantConfig((prev) => ({ ...prev, enabled: false }));
     setFormData((prev) => ({
@@ -1009,6 +1011,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
   };
 
   const uploadDigitalFile = async (file: File) => {
+    if (!DIGITAL_COMMERCE_ENABLED) return;
     if (!user?.id) {
       setError('Sign in again before uploading a digital file.');
       return;
@@ -1207,6 +1210,10 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
 
   async function handleSubmit(e?: React.FormEvent, addAnother: boolean = false) {
     if (e) e.preventDefault();
+    if (isDigitalCommercePaused(formData)) {
+      setError(DIGITAL_COMMERCE_PAUSED);
+      return;
+    }
     if (!acceptedListingContactPolicy) {
       setError('Please confirm the product image and contact information policy before saving.');
       return;
@@ -1919,6 +1926,16 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
     );
   }
 
+  if (isDigitalCommercePaused(formData)) {
+    return (
+      <div className="mx-auto max-w-2xl p-8">
+        <h1 className="text-2xl font-bold">{DIGITAL_COMMERCE_PAUSED}</h1>
+        <p className="my-3">This listing and past purchases have not been deleted.</p>
+        <button type="button" className="underline" onClick={() => navigate('/dashboard')}>Back to dashboard</button>
+      </div>
+    );
+  }
+
   if (buyerOnlyAccount) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
@@ -2244,10 +2261,10 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
                 <div className="font-semibold">Physical Product</div>
                 <div className="mt-1 text-sm text-gray-600">Ships to the buyer and uses fulfillment tracking.</div>
               </button>
-              <button type="button" onClick={() => setProductType(true)} className={`rounded-xl border px-4 py-4 text-left ${formData.is_digital ? 'border-[#ffcb05] bg-amber-50' : 'border-gray-200 bg-white'}`}>
+              {DIGITAL_COMMERCE_ENABLED && <button type="button" onClick={() => setProductType(true)} className={`rounded-xl border px-4 py-4 text-left ${formData.is_digital ? 'border-[#ffcb05] bg-amber-50' : 'border-gray-200 bg-white'}`}>
                 <div className="font-semibold text-gray-900">Digital Download</div>
                 <div className="mt-1 text-sm text-gray-600">Deliver a private file after verified payment. Standard Beezio fees and affiliate settings apply; no shipping.</div>
-              </button>
+              </button>}
             </div>
           </div>}
 

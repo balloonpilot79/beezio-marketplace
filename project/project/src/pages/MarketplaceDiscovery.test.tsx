@@ -36,19 +36,19 @@ describe('digital marketplace discovery', () => {
     expect(view.root.findByType('article').props['data-price']).toBe(30);
     act(() => view.unmount());
   });
-  it('keeps the Digital Products category available with an empty catalog', async () => {
+  it('does not advertise the disabled category on a legacy link', async () => {
     catalog.fetch.mockResolvedValue([]);
     let view: any;
     await act(async () => { view = create(<MemoryRouter initialEntries={['/marketplace?category=digital-products']}><MarketplacePage /></MemoryRouter>); });
-    expect(JSON.stringify(view.toJSON())).toContain('Digital Products');
-    expect(JSON.stringify(view.toJSON())).toContain('No digital downloads match these filters yet.');
+    expect(JSON.stringify(view.toJSON())).not.toContain('Digital Products');
+    expect(JSON.stringify(view.toJSON())).toContain('No products found.');
     act(() => view.unmount());
   });
-  it('shows eligible direct-listed downloads in Digital Products and excludes physical items', async () => {
+  it('keeps physical listings searchable and excludes any stale digital catalog row', async () => {
     catalog.fetch.mockResolvedValue([digital, physical]);
     let view: any;
-    await act(async () => { view = create(<MemoryRouter initialEntries={['/marketplace?category=digital-products']}><MarketplacePage /></MemoryRouter>); });
-    expect(view.root.findAllByType('article').map((row: any) => row.children.join(''))).toEqual([digital.title]);
+    await act(async () => { view = create(<MemoryRouter initialEntries={['/marketplace?category=digital-products&q=shirt']}><MarketplacePage /></MemoryRouter>); });
+    expect(view.root.findAllByType('article').map((row: any) => row.children.join(''))).toEqual([physical.title]);
     act(() => view.unmount());
   });
   it('does not announce zero products while the catalog is still loading', async () => {

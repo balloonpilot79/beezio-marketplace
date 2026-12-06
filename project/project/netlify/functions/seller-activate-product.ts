@@ -1,3 +1,4 @@
+import { isDigitalCommercePaused, DIGITAL_COMMERCE_PAUSED } from '../../shared/digitalCommerce';
 import type { Handler } from '@netlify/functions';
 import { createSupabaseAdmin } from './_lib/supabase';
 import { assertEmailVerified, extractAuthHeader, getAuthedUser, resolveProfileId } from './_lib/auth';
@@ -36,7 +37,7 @@ const handler: Handler = async (event) => {
 
     const { data: existing, error: loadError } = await supabaseAdmin
       .from('products')
-      .select('id,seller_id,status,is_active,is_promotable,affiliate_enabled')
+      .select('id,seller_id,is_digital,status,is_active,is_promotable,affiliate_enabled')
       .eq('id', productId)
       .maybeSingle();
 
@@ -44,6 +45,7 @@ const handler: Handler = async (event) => {
     if (!existing?.id) return json(404, { error: 'Product not found' });
     if (String(existing.seller_id || '') !== profileId) return json(403, { error: 'Forbidden' });
 
+    if (isDigitalCommercePaused(existing)) return json(409, { error: DIGITAL_COMMERCE_PAUSED });
     const { data: updated, error: updateError } = await supabaseAdmin
       .from('products')
       .update({
