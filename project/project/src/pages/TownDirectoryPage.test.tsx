@@ -16,9 +16,9 @@ function render(url: string) {
 it('serves a town-specific entry point and does not fabricate a spotlight when absent', () => {
   const html = render('/directory/ia/ottumwa?ref=LOCAL123');
   expect(html).toContain('Ottumwa, IA');
-  expect(html).toContain('Featured Town Offers');
+  expect(html).not.toContain('Featured Town Offers');
   expect(html.indexOf('Missing a local spot?')).toBeLessThan(html.indexOf('Browse the local business directory'));
-  expect(html).toContain('No current spotlight listings');
+  expect(html).not.toContain('town-specials-title');
   expect(html).toContain('Browse the local business directory');
   expect(html).toContain('Add a business free');
   expect(html).toContain('Find a business to claim');

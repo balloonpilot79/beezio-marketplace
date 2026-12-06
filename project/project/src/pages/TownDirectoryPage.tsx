@@ -1,3 +1,5 @@
+import { TownSpecials, useTownSpecials } from '../components/TownSpecials';
+import { specialTime } from '../utils/townSpecials';
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import type { PublicStore } from '../hooks/usePublicStores';
@@ -35,14 +37,17 @@ export default function TownDirectoryPage() {
     return () => window.clearInterval(timer);
   }, []);
 
+  const snapshot = current?.market === market ? current.data : undefined;
+  const validTown = snapshot?.market.state === town?.state;
+  const townName = validTown && snapshot?.market.name?.trim() ? snapshot.market.name.trim() : town?.city || '';
+  const specials = useTownSpecials(town ? { city: townName, state: town.state } : null);
+
   if (!town) return <PublicLayout><h1 className="text-2xl font-bold">Town not found</h1>
     <Link className="underline" to="/stores">Browse the business directory</Link></PublicLayout>;
 
-  const snapshot = current?.market === market ? current.data : undefined;
-  const validTown = snapshot?.market.state === town.state;
-  const townName = validTown && snapshot?.market.name?.trim() ? snapshot.market.name.trim() : town.city;
   const data = readTownPowerhouseSpotlight(validTown ? snapshot?.spotlight : undefined, market, now);
-  const populated = spotlightKinds.some(kind => data.rows[kind].length);
+  const otherKinds = spotlightKinds.filter(kind => kind !== 'deals');
+  const populated = otherKinds.some(kind => data.rows[kind].length);
   const area = new URLSearchParams({ city: townName, state: town.state });
   const browse = '/stores?' + new URLSearchParams({ city: townName, state: town.state, scope: 'local' });
   const join = new URLSearchParams({ intent: 'community', city: townName, state: town.state });
@@ -57,17 +62,30 @@ export default function TownDirectoryPage() {
       <div className="mt-4"><ShareAndEarn targetPath={town.path} title={`Beezio in ${townName}, ${town.state}`} /></div>
     </header>
 
+    <TownSpecials city={townName} state={town.state} specials={specials}
+      native={data.rows.deals.length ? <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {data.rows.deals.map(card => <li key={card.id} className="min-w-0 overflow-hidden rounded-xl border bg-white">
+          <Link className="block px-3 pb-3 pt-2" to={card.href + '?' + area}>
+            {card.image && <img src={card.image} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer"
+              className="mb-3 aspect-video w-full rounded-md object-cover" />}
+            <span className="block break-words font-semibold">{card.title}</span>
+            {card.ends && <p className="text-sm text-slate-600">Ends <time dateTime={new Date(card.ends).toISOString()}>{specialTime(card.ends)}</time></p>}
+            <span className="text-sm font-semibold underline">View offer</span>
+          </Link>
+        </li>)}
+      </ul> : undefined}
+      more={<Link className="font-semibold underline" to={'/deals?' + area}>See more deals</Link>} />
+
     <nav aria-label="Browse local deals by category" className="flex flex-wrap gap-2">
       {Object.entries(localDealLabels).map(([tag, label]) =>
         <Link className="inline-flex min-h-11 items-center rounded-lg border px-3 font-semibold underline"
           key={tag} to={'/deals?' + new URLSearchParams({ tag, city: townName, state: town.state })}>{label}</Link>)}
     </nav>
 
-    <section aria-labelledby="spotlight-heading" className="space-y-4">
+    {populated && <section aria-labelledby="spotlight-heading" className="space-y-4">
       <h2 id="spotlight-heading" className="text-2xl font-bold">Featured Town Offers</h2>
-      {populated ? <p className="text-sm text-slate-600">Spotlight listings from active Beezio Powerhouse businesses in this town. Check the listings for current availability.</p>
-        : <p>No current spotlight listings to show yet. The local business directory is below.</p>}
-      {spotlightKinds.filter(kind => data.rows[kind].length).map(kind => <div key={kind} className="space-y-2">
+      <p className="text-sm text-slate-600">Spotlight listings from active Beezio Powerhouse businesses in this town. Check the listings for current availability.</p>
+      {otherKinds.filter(kind => data.rows[kind].length).map(kind => <div key={kind} className="space-y-2">
         <h3 className="text-lg font-semibold">{sectionLabels[kind]}</h3>
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {data.rows[kind].map(card => <li key={card.id} className="min-w-0 overflow-hidden rounded-xl border bg-white">
@@ -80,7 +98,7 @@ export default function TownDirectoryPage() {
           </li>)}
         </ul>
       </div>)}
-    </section>
+    </section>}
 
     <section className="rounded-2xl border bg-white p-5" aria-labelledby="join-directory">
       <h2 id="join-directory" className="text-xl font-bold">Missing a local spot? Add it or Claim Your Business Free</h2>
