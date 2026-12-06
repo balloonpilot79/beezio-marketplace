@@ -1,5 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import SiteIndex from "./SiteIndex";
 import { BeezioMark } from "./brand/BeezioBrand";
 
 const groups = [
@@ -83,6 +84,7 @@ const Footer: React.FC<{ resolveHref?: (path: string) => string }> = ({ resolveH
           </nav>
         ))}
       </div>
+      <SiteIndex resolveHref={resolveHref} />
       <div className="mt-10 flex flex-col justify-between gap-4 border-t border-slate-200 pt-6 text-[11px] lg:flex-row">
         <p>© {new Date().getFullYear()} Beezio. All rights reserved.</p>
         <nav aria-label="Legal" className="flex flex-wrap gap-x-4 gap-y-3">
