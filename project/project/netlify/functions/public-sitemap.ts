@@ -2,6 +2,7 @@ import { loadPublicSearchStores } from './_lib/publicSearchStores';
 import { isPublicMarketplaceProduct } from '../../shared/publicProductVisibility';
 import publicLandingPages from "../../shared/publicLandingPages.json";
 import { SEARCH_ORIGIN, storeSearchUrl, escapeHtml } from '../../shared/searchMetadata';
+import { townSeoStorage, townSitemapUrls } from '../../shared/townSeo';
 import type { Handler } from '@netlify/functions';
 import { createSupabaseAdmin } from './_lib/supabase';
 
@@ -9,11 +10,16 @@ import { createSupabaseAdmin } from './_lib/supabase';
 const handler: Handler = async () => {
   try {
     const db = createSupabaseAdmin();
-    const stores = await loadPublicSearchStores(db);
+    const [stores, towns] = await Promise.all([
+      loadPublicSearchStores(db),
+      fetch(townSeoStorage + 'town-seo-sitemap/manifest.json', { signal: AbortSignal.timeout(1600) })
+        .then(response => response.ok ? response.json() : null).then(townSitemapUrls).catch(() => []),
+    ]);
     const urls = [
       ...Object.keys(publicLandingPages).map(path => SEARCH_ORIGIN + path),
       SEARCH_ORIGIN + '/stores',
       ...stores.map(store => storeSearchUrl(store.slug)),
+      ...towns,
     ];
     const pageSize = 500;
     for (let offset = 0; offset < 49000; offset += pageSize) {

@@ -373,6 +373,8 @@ def publish(market, artifacts, manifest, source, raw, storage=None):
         storage.write("directory-public", f"{root}/{path}", body)
     # The external publisher workflow serializes all writes to this pointer.
     storage.write("directory-public", manifest_path, encode(manifest), manifest=True)
+    from town_seo import update_after_publication
+    update_after_publication(storage, manifest)
 
 
 def build_snapshot(market_slug, output, extracted=None, place=None):

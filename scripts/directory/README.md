@@ -67,3 +67,20 @@ Apply the directory PayPal and rollout migration before enabling publication. Th
 The fixed 50% applies to the first qualifying Growth or Dominance membership payment and every qualifying paid renewal for the life of that subscription. Commission is based on the subscription price before tax. Refunded, reversed, and disputed sales do not qualify. The rate and agent are locked before PayPal checkout. Once enabled, the payout job sends qualifying credits after the 14-day hold to verified PayPal recipients. Daily Deals and Featured Business placements are outside the commission program.
 
 In addition to the lifecycle events above, configure the member billing webhook for `PAYMENT.SALE.COMPLETED`, `PAYMENT.SALE.REFUNDED`, `PAYMENT.SALE.REVERSED`, and `CUSTOMER.DISPUTE.CREATED`. Use the same approved live PayPal app to receive subscription payments and submit payouts. `PAYPAL_DIRECTORY_COMMISSION_PAYOUTS_ENABLED=true` enables automatic commission payouts when the directory PayPal configuration is present. The existing global payout pause also applies.
+
+### Town search visibility
+
+The directory publisher verifies and reads the versioned category objects before
+marking a town ready for `/sitemap.xml`. The same preview (up to 24 business
+names, categories and available street addresses) is shown in the page's initial
+HTML. Towns need 15 distinct local records; below that threshold the page still
+works and can appear in the human Site Index, but is not submitted. The existing
+React directory, claim flow, and listing data are unchanged.
+
+For rollout, run the directory Site Index job with the normal publisher
+credentials before enabling the Netlify edge function in production. Its legacy
+backfill covers up to 60 unprocessed towns per run. Inspect the Daytona Beach
+HTML title, business rows, and canonical URL without JavaScript after deploying,
+and check that its canonical route appears in `/sitemap.xml`. Check an
+unpopulated page for `noindex,follow` and absence from the sitemap. This makes
+pages crawlable; it does not guarantee indexing or search rank.
