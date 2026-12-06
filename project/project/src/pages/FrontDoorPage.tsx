@@ -74,7 +74,8 @@ export default function FrontDoorPage() {
           <Link className="bz-button bz-button-gold" to={user ? '/business/invites' : '/signup?role=influencer'}>Get My Referral Link</Link>
         </section>
       </div>
-      <Link className="mt-4 inline-block bz-text-link" to="/referrals">How referrals work</Link>
+      <div className="mt-4 flex flex-wrap gap-4"><Link className="bz-text-link" to="/referrals">How referrals work</Link>
+        <Link className="bz-text-link" to="/affiliate">Affiliate earnings dashboard</Link></div>
     </PublicLayout>;
   }
   if (pathname === '/sell' || pathname === '/sell/') {
@@ -90,6 +91,7 @@ export default function FrontDoorPage() {
       <nav className="mb-4 flex flex-wrap gap-4" aria-label="Quick starts">
         <a className="bz-text-link" href="#business-plans">Compare business plans</a>
         <Link className="bz-text-link" to="/earn">Earn with Beezio</Link>
+        <Link className="bz-text-link" to="/join-business">Join Beezio for businesses</Link>
       </nav>
       <div className="grid gap-3 sm:grid-cols-2">{picks.map(([label, path, description]) => <Link key={label} to={path} className="bz-panel block p-5 hover:border-amber-500"><h2 className="text-xl font-bold">{label}</h2><p className="mt-2">{description}</p></Link>)}</div>
       <Link className="mt-5 inline-block bz-text-link" to={user ? '/business/community' : '/signup?intent=community'}>My business isn’t listed yet</Link>

@@ -1659,6 +1659,7 @@ export default function PlatformAdminDashboard() {
           <div className="text-center mb-8">
             <h1 className="text-4xl font-bold text-gray-900 mb-4">Platform Admin Dashboard</h1>
             <p className="text-xl text-gray-600">Monitor platform performance and manage payouts</p>
+            <Link to="/admin/billing" className="bz-text-link mt-2 inline-block">Business billing controls</Link>
           </div>
 
           <div className="mb-8 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 via-white to-orange-50 p-6 shadow-sm">

@@ -5,6 +5,7 @@ import { json } from './_lib/http';
 import { verifyPayPalWebhookSignature } from './_lib/paypal';
 import { recoverCompletedPayPalPayment } from './_lib/paypal-payment-recovery';
 import { handleAdPayPalWebhook } from './_lib/business-ad-payment';
+import { handleBusinessBillingWebhook } from './_lib/business-billing-paypal';
 import { notifyDisputeParties } from './_lib/dispute-alerts';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -29,6 +30,13 @@ export const handler: Handler = async (event) => {
     const eventType = String(payload?.event_type || '').trim();
     const resourceType = String(payload?.resource_type || '').trim();
     if (!eventId) return json(400, { error: 'Missing event id' });
+    // B2B has its own transactional event/payment deduplication. Run only
+    // after provider signature verification, and before the legacy receipt
+    // insert (otherwise an upstream error makes subscriber retries a no-op).
+    if (await handleBusinessBillingWebhook(supabaseAdmin, payload, event.rawUrl)) {
+      return json(200, { ok: true });
+    }
+
 
     if(eventType.startsWith('CUSTOMER.DISPUTE.')||eventType.startsWith('RISK.DISPUTE.')||eventType==='PAYMENT.CAPTURE.REVERSED')await queueOwnerAlert(supabaseAdmin,'paypal-dispute:'+eventId,{title:'PayPal dispute notification',event_id:eventId,event_type:eventType,provider_dispute_id:payload?.resource?.dispute_id||payload?.resource?.id||null,description:'Review this dispute in PayPal and Beezio. Refund decisions are manual.'});
 

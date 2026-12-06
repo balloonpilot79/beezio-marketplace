@@ -1,3 +1,4 @@
+import { loadRetailFeeWaiverSellerIds, retailSellerKey, RetailPricingUnavailable } from './_lib/retailFeeWaiver';
 import { hidePublicProductEconomics } from '../../shared/publicProductEconomics';
 import { fetchPublicSellerNames } from './_lib/publicSellerNames';
 import { getCombinedShippingPolicy } from '../../shared/combinedShipping';
@@ -412,11 +413,12 @@ const handler: Handler = async (event) => {
         if (productId) productsById.set(productId, product);
       });
 
+    const waivers = await loadRetailFeeWaiverSellerIds(supabaseAdmin, productCandidates.map(product => product.seller_id));
     const orderedProducts = Array.from(productsById.values()).map((product: any) => {
       const orderSetting = orderByProductId.get(product.id);
       const isDigital = product?.is_digital === true;
       return sanitizeSupplyLineProduct({
-        ...applyStorefrontProductPricing(normalizeLegacyStorefrontProduct(product)),
+        ...applyStorefrontProductPricing(normalizeLegacyStorefrontProduct(product), { zeroPlatformFee: waivers.has(retailSellerKey(product.seller_id)) }),
         ...storefrontProductAttribution(brandStorefront, orderSetting, product),
         profiles: { full_name: sellerDisplayNames.get(String(product?.seller_id || '').trim()) || mergedSeller.full_name },
         storefront_slug: brandStorefront?.slug || storeSlug || null,
@@ -477,6 +479,7 @@ const handler: Handler = async (event) => {
               const names = await fetchPublicSellerNames(supabaseAdmin, externalSellerIds as string[]);
               names.forEach((name, id) => sellerNameById.set(id, name));
             }
+            const promotedWaivers = await loadRetailFeeWaiverSellerIds(supabaseAdmin, (promotedProducts || []).map(product => product.seller_id));
             const orderById = new Map<string, any>();
             (affiliateRows || []).forEach((row: any) => orderById.set(String(row.product_id), row));
             const combinedById = new Map<string, any>();
@@ -490,7 +493,7 @@ const handler: Handler = async (event) => {
                 const selected = orderById.get(productId);
                 const externalProduct = !sellerAliases.includes(actualSellerId);
                 combinedById.set(productId, sanitizeSupplyLineProduct({
-                  ...applyStorefrontProductPricing(normalizeLegacyStorefrontProduct(product)),
+                  ...applyStorefrontProductPricing(normalizeLegacyStorefrontProduct(product), { zeroPlatformFee: promotedWaivers.has(retailSellerKey(product.seller_id)) }),
                   ...(externalProduct ? { affiliate_id: sellerId } : {}),
                   profiles: { full_name: sellerNameById.get(actualSellerId) || 'Seller' },
                   storefront_slug: mergedSeller.subdomain || storeSlug || null,
@@ -592,6 +595,7 @@ const handler: Handler = async (event) => {
 
     return json(200, responseBody);
   } catch (e) {
+    if (e instanceof RetailPricingUnavailable) return json(503, { error: e.message });
     const details = e instanceof Error
       ? e.message
       : String((e as any)?.message || (e as any)?.details || (e as any)?.code || e || 'Unknown error');

@@ -60,6 +60,8 @@ export function computeFixedTierPricing(params: {
   paypalFixed?: number;
   payoutBuffer?: number;
   estimatedTaxRate?: number;
+  /** Trusted callers only; waives Beezio markup, not payment or affiliate costs. */
+  zeroPlatformFee?: boolean;
 }): FixedTierPricingBreakdown {
   const supplierCost = round2(Math.max(0, Number(params.supplierCost || 0)));
   const sellerMarkup = round2(Math.max(0, Number(params.sellerMarkup || 0)));
@@ -88,7 +90,7 @@ export function computeFixedTierPricing(params: {
   for (let index = 0; index < 100; index += 1) {
     iterations = index + 1;
     influencerAllocation = getInfluencerReserveTotal(sellerPayout);
-    platformFee = round2(
+    platformFee = params.zeroPlatformFee === true ? 0 : round2(
       computeFixedBeezioPlatformFee(sellerPayout) +
         getSmallOrderPlatformReallocation(sellerPayout)
     );
@@ -109,7 +111,7 @@ export function computeFixedTierPricing(params: {
   // Re-evaluate once at the settled price so every returned tier is guaranteed
   // to match the displayed price.
   influencerAllocation = getInfluencerReserveTotal(sellerPayout);
-  platformFee = round2(
+  platformFee = params.zeroPlatformFee === true ? 0 : round2(
     computeFixedBeezioPlatformFee(sellerPayout) +
       getSmallOrderPlatformReallocation(sellerPayout)
   );
@@ -155,6 +157,7 @@ export function computeCustomerListingPrice(params: {
   paypalPercent?: number;
   paypalFixed?: number;
   payoutBuffer?: number;
+  zeroPlatformFee?: boolean;
 }): number {
   const affiliatePayout = computeAffiliateAmountFromAsk(
     params.sellerAsk,
@@ -168,5 +171,6 @@ export function computeCustomerListingPrice(params: {
     paypalPercent: params.paypalPercent,
     paypalFixed: params.paypalFixed,
     payoutBuffer: params.payoutBuffer,
+    zeroPlatformFee: params.zeroPlatformFee,
   }).finalAdvertisedPrice;
 }

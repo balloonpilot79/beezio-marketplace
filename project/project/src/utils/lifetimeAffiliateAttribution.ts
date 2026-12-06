@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase';
 const STORAGE_KEY = 'beezio_lifetime_affiliate_v1';
 const PROVISIONAL_KEY = 'beezio_lifetime_provisional_v1';
 type Candidate = { code: string; observedAt: number };
-const CAPTURE_TTL_SECONDS = 90 * 24 * 60 * 60;
+const CAPTURE_TTL_SECONDS = 60 * 24 * 60 * 60;
 const receiptPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.([0-9]{10})\.[0-9a-f]{64}$/;
 const codePattern = /^[A-Za-z0-9_-]{1,64}$/;
 const attempted = new Set<string>();

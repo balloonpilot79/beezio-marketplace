@@ -1,3 +1,4 @@
+import { loadRetailFeeWaiverSellerIds, retailSellerKey, RetailPricingUnavailable } from './_lib/retailFeeWaiver';
 import { hidePublicProductEconomics } from '../../shared/publicProductEconomics';
 import { fetchPublicSellerNames } from './_lib/publicSellerNames';
 import { isPublicAffiliateProduct } from '../../shared/publicProductVisibility';
@@ -250,11 +251,12 @@ const handler: Handler = async (event) => {
         names.forEach((name, id) => sellerNameById.set(id, name));
       }
 
+      const waivers = await loadRetailFeeWaiverSellerIds(supabaseAdmin, sellerIds);
       productsById = new Map(
         visibleProducts.map((product: any) => [
           String(product.id),
           sanitizeSupplyLineProduct({
-            ...applyStorefrontProductPricing(normalizeAffiliateStoreProduct(product)),
+            ...applyStorefrontProductPricing(normalizeAffiliateStoreProduct(product), { zeroPlatformFee: waivers.has(retailSellerKey(product.seller_id)) }),
             profiles: { full_name: sellerNameById.get(String(product?.seller_id || '').trim()) || undefined },
           }),
         ])
@@ -303,6 +305,7 @@ const handler: Handler = async (event) => {
           if (productId) combinedByProductId.set(productId, row);
         });
 
+        const sellerWaivers = await loadRetailFeeWaiverSellerIds(supabaseAdmin, (sellerProducts || []).map(product => product.seller_id));
         (sellerProducts || [])
           .filter((product: any) => isVisibleStorefrontProduct(product))
           .forEach((product: any) => {
@@ -316,7 +319,7 @@ const handler: Handler = async (event) => {
               is_featured: Boolean(order?.is_featured),
               display_order: Number.isFinite(Number(order?.display_order)) ? Number(order.display_order) : 999,
               products: sanitizeSupplyLineProduct({
-                ...applyStorefrontProductPricing(normalizeAffiliateStoreProduct(product)),
+                ...applyStorefrontProductPricing(normalizeAffiliateStoreProduct(product), { zeroPlatformFee: sellerWaivers.has(retailSellerKey(product.seller_id)) }),
                 profiles: rowsWithProducts[0]?.products?.profiles || undefined,
               }),
             });
@@ -376,6 +379,7 @@ const handler: Handler = async (event) => {
       product_placements: placementsResult.data || [],
     });
   } catch (e) {
+    if (e instanceof RetailPricingUnavailable) return json(503, { error: e.message });
     return json(500, {
       ok: false,
       error: 'Unexpected error',
