@@ -73,9 +73,9 @@ describe('marketplace card account views', () => {
     expect(markup).toContain('4.5 out of 5 (2)');
   });
 
-  it('distinguishes free shipping, digital delivery, and option-dependent shipping', () => {
+  it('distinguishes eligible shipping offers and hides digital items', () => {
     expect(renderCard(false, { shipping_cost: 0 })).toContain('Free shipping');
-    expect(renderCard(false, { is_digital: true, shipping_cost: 0 })).toContain('Digital download');
+    expect(renderCard(false, { is_digital: true, shipping_cost: 0 })).toBe('');
     expect(renderCard(false, { source_platform: 'supplyline_plus', shipping_cost: 0 })).toContain('See shipping by option');
     expect(renderCard(false, { average_rating: 5, review_count: 0 })).not.toContain('out of 5');
   });

@@ -1,3 +1,4 @@
+import { DIGITAL_COMMERCE_PAUSED, isDigitalCommercePaused } from '../../shared/digitalCommerce';
 import { ensureAffiliateStorefrontPlacement } from './_lib/affiliate-storefront-placement';
 import type { Handler } from '@netlify/functions';
 import { createClient } from '@supabase/supabase-js';
@@ -186,7 +187,7 @@ const handler: Handler = async (event) => {
 
     const { data: product, error: productError } = await supabaseAdmin
       .from('products')
-      .select('id, seller_id, is_active, is_promotable, status, affiliate_enabled')
+      .select('id, seller_id, is_active, is_promotable, status, affiliate_enabled, is_digital')
       .eq('id', productId)
       .maybeSingle();
 
@@ -194,6 +195,7 @@ const handler: Handler = async (event) => {
       return json(500, { error: 'Failed to load product', details: productError.message });
     }
     if (!product?.id) return json(404, { error: 'Product not found' });
+    if (isDigitalCommercePaused(product)) return json(409, { error: DIGITAL_COMMERCE_PAUSED });
     // Affiliates may promote products they own or products from another seller.
     // Ownership affects payout attribution at checkout; it is not a reason to
     // block a valid affiliate storefront selection.

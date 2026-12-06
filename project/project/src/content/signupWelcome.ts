@@ -78,7 +78,7 @@ export const signupWelcomeGuides: Record<SignupGuideAudience, {
       {
         heading: 'Add what your business offers',
         instructions: [
-          'Sellers can list physical products or digital downloads. Set what you want to receive, choose whether affiliates can promote the listing, and review the itemized customer price before publishing.',
+          'Sellers can list physical products. Set what you want to receive, choose whether affiliates can promote the listing, and review the itemized customer price before publishing.',
           'Use Set up your type of business in the store builder to add service listings, a digital menu, restaurant specials, or upcoming events. Eligible services and restaurant specials go through review before shoppers can book or order them.',
         ],
         action: 'Open your Business Center',

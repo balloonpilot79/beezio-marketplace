@@ -1,3 +1,4 @@
+import { DIGITAL_COMMERCE_ENABLED, DIGITAL_COMMERCE_PAUSED } from '../../shared/digitalCommerce';
 import { randomUUID } from 'node:crypto';
 import { createSupabaseAdmin } from './_lib/supabase';
 import { digitalFileContentType } from './_lib/digital-file-validation';
@@ -5,6 +6,7 @@ import { DIGITAL_MAX_BYTES } from '../../shared/digitalPolicy';
 const reply=(status:number,body:unknown)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 export default async (req:Request)=>{
  if(!['GET','POST'].includes(req.method))return reply(405,{error:'Method not allowed'});
+ if(!DIGITAL_COMMERCE_ENABLED && req.method==='POST')return reply(409,{error:DIGITAL_COMMERCE_PAUSED});
  const token=(req.headers.get('authorization')||'').replace(/^Bearer /,'');
  if(!token)return reply(401,{error:'Sign in to upload.'});
  const db=createSupabaseAdmin();

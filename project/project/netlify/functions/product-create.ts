@@ -1,3 +1,4 @@
+import { DIGITAL_COMMERCE_ENABLED, DIGITAL_COMMERCE_PAUSED } from '../../shared/digitalCommerce';
 import type { Handler } from '@netlify/functions';
 import { createClient } from '@supabase/supabase-js';
 import { computeFixedTierPricing } from '../../shared/customerPrice';
@@ -30,6 +31,7 @@ async function getAuthedUser(params: { supabaseUrl: string; anonKey: string; aut
 
 type CreateProductBody = {
   title: string;
+  is_digital?: boolean;
   description?: string | null;
   sku?: string | null;
   price: number;
@@ -64,6 +66,9 @@ export const handler: Handler = async (event) => {
     }
 
     const payload = (event.body ? JSON.parse(event.body) : {}) as Partial<CreateProductBody>;
+    if (!DIGITAL_COMMERCE_ENABLED && payload.is_digital === true) {
+      return json(409, { error: DIGITAL_COMMERCE_PAUSED, code: 'DIGITAL_COMMERCE_PAUSED' });
+    }
     const title = String(payload.title || '').trim();
     const submittedPrice = Number(payload.price);
     if (!title) return json(400, { error: 'Missing title' });

@@ -1,3 +1,4 @@
+import { DIGITAL_COMMERCE_ENABLED } from '../../shared/digitalCommerce';
 import ShareAndEarn from '../components/ShareAndEarn';
 import PoweredByBeezioBadge from '../components/PoweredByBeezioBadge';
 import { trackFollowActivity } from '../lib/businessFollows';
@@ -245,7 +246,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
           }
         } : {};
 
-        const isSampleStore = Boolean(sampleStores[sellerId]);
+        const isSampleStore = (DIGITAL_COMMERCE_ENABLED || sellerId !== 'luma-labs') && Boolean(sampleStores[sellerId]);
         const isBeezioDemoStore = sellerId === 'beezio-store';
 
         const loadSampleStore = () => {
