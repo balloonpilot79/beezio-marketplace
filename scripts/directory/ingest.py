@@ -373,6 +373,13 @@ def publish(market, artifacts, manifest, source, raw, storage=None):
         storage.write("directory-public", f"{root}/{path}", body)
     # The external publisher workflow serializes all writes to this pointer.
     storage.write("directory-public", manifest_path, encode(manifest), manifest=True)
+    from town_seo import update_after_publication
+    try:
+        update_after_publication(storage, manifest)
+    except (ValueError, OSError, KeyError, TypeError) as error:
+        # Search publication cannot stall/decrement the 3-town directory batch.
+        # Missing SEO metadata is retried by the independent Site Index job.
+        print(f"Town SEO deferred for {market['slug']}: {type(error).__name__}", flush=True)
 
 
 def build_snapshot(market_slug, output, extracted=None, place=None):

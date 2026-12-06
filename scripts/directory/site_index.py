@@ -46,7 +46,7 @@ def list_market_folders(storage):
         for item in items:
             slug = item.get("name", "")
             if (item.get("id") is None and isinstance(slug, str)
-                    and not slug.startswith(STATE_FOLDER)
+                    and not slug.startswith((STATE_FOLDER, "town-seo-preview-", "town-seo-nearby-"))
                     and CITY.fullmatch(slug) and slug[-3:-2] == "-"
                     and slug[-2:].upper() in US_CODES):
                 found.add(slug)
@@ -72,8 +72,8 @@ def load_town(storage, slug):
     return state, city, label.strip()
 
 
-def publish_site_index(storage):
-    folders = list_market_folders(storage)
+def publish_site_index(storage, published_folders=None):
+    folders = list_market_folders(storage) if published_folders is None else published_folders.copy()
     previous_root = fetch_index(storage, ROOT)
     previous_states = previous_root.get("states", {})
     if not isinstance(previous_states, dict):
@@ -115,4 +115,8 @@ def publish_site_index(storage):
 
 
 if __name__ == "__main__":
-    publish_site_index(DirectoryStorage())
+    from town_seo import backfill_public_towns
+    storage = DirectoryStorage()
+    folders = list_market_folders(storage)
+    publish_site_index(storage, folders)
+    backfill_public_towns(storage, folders)

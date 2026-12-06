@@ -10,6 +10,7 @@ import { readTownDirectorySnapshot } from '../utils/openStreetMapDirectory';
 import { readTownPowerhouseSpotlight, spotlightKinds, townDirectoryIdentity } from '../utils/townPowerhouseSpotlight';
 import { localDealLabels } from '../../shared/localDealTags';
 import { listingPrice } from '../../shared/classifiedListings';
+import { townSeoTitle } from '../../shared/townSeo';
 
 type TownSnapshot = NonNullable<Awaited<ReturnType<typeof readTownDirectorySnapshot>>>;
 const noRuntimeStores: PublicStore[] = [];
@@ -41,6 +42,13 @@ export default function TownDirectoryPage() {
   const validTown = snapshot?.market.state === town?.state;
   const townName = validTown && snapshot?.market.name?.trim() ? snapshot.market.name.trim() : town?.city || '';
   const specials = useTownSpecials(town ? { city: townName, state: town.state } : null);
+  const stateCode = town?.state;
+  useEffect(() => {
+    if (!townName || !stateCode) return;
+    const before = document.title;
+    document.title = townSeoTitle(townName, stateCode);
+    return () => { document.title = before; };
+  }, [townName, stateCode]);
 
   if (!town) return <PublicLayout><h1 className="text-2xl font-bold">Town not found</h1>
     <Link className="underline" to="/stores">Browse the business directory</Link></PublicLayout>;
