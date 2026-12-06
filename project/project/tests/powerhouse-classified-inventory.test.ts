@@ -1,7 +1,7 @@
 import { PGlite } from '@electric-sql/pglite';
 import { readFile } from 'node:fs/promises';
 import { expect, it } from 'vitest';
-import { parseInventoryUpload, inventoryImportTemplate } from '../src/pages/classifiedInventoryFile';
+import { parseInventoryUpload, inventoryImportTemplate, vehicleInventoryCsvTemplate } from '../src/pages/classifiedInventoryFile';
 
 it('previews only bounded JSON record arrays and provides non-publishable templates', () => {
   expect(parseInventoryUpload('\uFEFF' + inventoryImportTemplate('property'))).toHaveLength(1);
@@ -10,6 +10,31 @@ it('previews only bounded JSON record arrays and provides non-publishable templa
   expect(() => parseInventoryUpload('[null]')).toThrow(/object/);
   expect(() => parseInventoryUpload('☃'.repeat(100_000))).toThrow(/250 KB/);
   expect(() => parseInventoryUpload('[invalid]')).toThrow(/valid JSON/);
+});
+
+const csvHeader = 'inventory_id,category,title,description,price_cents,city,state,zip,contact_email,year,make,model,mileage,condition,photo_8,photo_1';
+const csvRecord = '0001,cars,"2019, model","Quoted ""detail""\nwith a second line",2345600,Daytona Beach,FL,00123,sales@dealer.example,2019,Example,Model,24500,Used,https://dealer.example/eighth,https://dealer.example/first';
+
+it('reads the vehicle CSV template, quotes, multiline cells, leading zeroes and numbered photos', () => {
+  expect(parseInventoryUpload(vehicleInventoryCsvTemplate(), 'csv')[0]).toMatchObject({ category: 'cars', photos: [], details: { condition: 'Used' } });
+  expect(parseInventoryUpload('\uFEFF' + csvHeader + '\r\n' + csvRecord + '\r\n', 'csv')).toEqual([{
+    inventory_id: '0001', category: 'cars', title: '2019, model',
+    description: 'Quoted "detail"\nwith a second line', price_cents: 2345600, city: 'Daytona Beach',
+    state: 'FL', zip: '00123', contact_email: 'sales@dealer.example',
+    details: { year: '2019', make: 'Example', model: 'Model', mileage: '24500', condition: 'Used' },
+    photos: ['https://dealer.example/first', 'https://dealer.example/eighth'],
+  }]);
+});
+
+it('rejects malformed vehicle CSV or attempts to supply fields outside the server import contract', () => {
+  expect(() => parseInventoryUpload(csvHeader + ',owner_id\n' + csvRecord + ',another', 'csv')).toThrow(/unknown/);
+  expect(() => parseInventoryUpload(csvHeader + ',ZIP\n' + csvRecord + ',00123', 'csv')).toThrow(/repeated/);
+  expect(() => parseInventoryUpload('inventory_id,title\n0001,Test', 'csv')).toThrow(/missing required/);
+  expect(() => parseInventoryUpload(csvHeader + '\n' + csvRecord + ',extra', 'csv')).toThrow(/expected 16 columns/);
+  expect(() => parseInventoryUpload(csvHeader + '\n' + csvRecord.replace('2345600', '24.99'), 'csv')).toThrow(/whole cents/);
+  expect(() => parseInventoryUpload(csvHeader + '\n"unfinished', 'csv')).toThrow(/quoted field/);
+  expect(() => parseInventoryUpload([csvHeader, ...Array.from({ length: 26 }, () => csvRecord)].join('\n'), 'csv')).toThrow(/1–25/);
+  expect(() => parseInventoryUpload('☃'.repeat(100_000), 'csv')).toThrow(/250 KB/);
 });
 
 it('imports only paid, verified owners’ own records and reuses the original moderation workflow', async () => {
@@ -109,7 +134,9 @@ it('imports only paid, verified owners’ own records and reuses the original mo
     await as('authenticated', admin);
     await db.query("select public.classified_admin_listing($1,'approved')",[vehicle.id]);
     await as('authenticated', seller);
-    expect(await bulk([{ ...base, inventory_id: 'lot-123' }])).toEqual({ added: 0, revised: 0, unchanged: 1 });
+    const baseCsv = 'inventory_id,category,title,description,price_cents,city,state,zip,contact_email,year,make,model,mileage,condition,photo_1\n'
+      + 'lot-123,cars,2019 Example model,Vehicle on hand with service history.,2345600,Daytona Beach,FL,32114,sales@dealer.example,2019,Example,Model,24500,Used,https://dealer.example/real-photo.webp';
+    expect(await bulk(parseInventoryUpload(baseCsv, 'csv'))).toEqual({ added: 0, revised: 0, unchanged: 1 });
     expect((await all()).rows[0].moderation).toBe('approved');
     expect(await bulk([{ ...base, description: 'Actual updated vehicle notes.' }])).toEqual({ added: 0, revised: 1, unchanged: 0 });
     expect((await all()).rows[0]).toMatchObject({ id: vehicle.id, moderation: 'review' });

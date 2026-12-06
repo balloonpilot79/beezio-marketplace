@@ -72,9 +72,10 @@ describe('lifetime affiliate browser capture', () => {
     expect(cookies.get(keys.receipt)).toBe(first);
   });
 
-  it('expires after 90 days and never treats unrelated recruitment as a lifetime referral', async () => {
+  it('expires after 60 days and never treats unrelated recruitment as a lifetime referral', async () => {
     const module=await import('./lifetimeAffiliateAttribution');
-    expect(module.receiptExpirySeconds(candidate(2,now()-7776000),now())).toBeNull();
+    expect(module.receiptExpirySeconds(candidate(2,now()-5184000),now())).toBeNull();
+    expect(module.receiptExpirySeconds(candidate(2,now()-5183999),now())).toBe(now()+1);
     expect(module.receiptExpirySeconds(candidate(2,now()-3600),now())).not.toBeNull();
     expect(module.lifetimeAffiliateCode(new URLSearchParams('recruit=OTHER&affiliate=promo_1'))).toBeNull();
     expect(module.lifetimeAffiliateCode(new URLSearchParams('ambassador=friend_1&ref=legacy'))).toBe('friend_1');

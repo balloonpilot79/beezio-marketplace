@@ -1,3 +1,4 @@
+import { businessOnboardingReturn } from '../utils/businessBillingClient';
 import { publicSharePath, rememberSignupShareReturn } from '../utils/shareAndEarnLinks';
 import { setPostAuthPath } from '../utils/storefrontScope';
 import JoinPage from "./JoinPage";
@@ -390,9 +391,10 @@ function BusinessSignupForm({ intent, recruit, area, claimPath, shareReturn }: {
             email: formData.email,
             email_sent: "1",
           });
-          if (shareReturn) {
-            rememberSignupShareReturn(result.user.id, shareReturn);
-            verifyParams.set("share_next", shareReturn);
+          const authReturn = shareReturn || businessOnboardingReturn(claimPath || "");
+          if (authReturn) {
+            rememberSignupShareReturn(result.user.id, authReturn);
+            verifyParams.set("share_next", authReturn);
           }
           navigate(`/auth/verify?${verifyParams.toString()}`, {
             replace: true,
@@ -1148,7 +1150,8 @@ export default function SignUpPage({ defaultIntent }: { defaultIntent?: SignupIn
 
   const area = intent === "community" ? readDirectoryLocation(params) : null;
   const next = params.get("next") || "";
-  const claimPath = intent === "community" && next.startsWith("/business/claim?") && !/[\\\r\n]/.test(next) ? next : null;
+  const existingClaimPath = intent === "community" && next.startsWith("/business/claim?") && !/[\\\r\n]/.test(next) ? next : null;
+  const claimPath = existingClaimPath || (intent === 'community' ? businessOnboardingReturn(next) : null);
   const shareReturn = intent === "earn" ? publicSharePath(next) : null;
   return intent ? <BusinessSignupForm key={JSON.stringify([intent, area, claimPath, shareReturn])} intent={intent} recruit={recruit} area={area} claimPath={claimPath} shareReturn={shareReturn} /> : <JoinPage />;
 }

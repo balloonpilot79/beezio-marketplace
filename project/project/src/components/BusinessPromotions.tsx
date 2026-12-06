@@ -190,7 +190,9 @@ export default function BusinessPromotions() {
   const paymentReturned = Boolean(adId && returned === 'approved');
 
   return <main className="mx-auto max-w-3xl space-y-4 bg-white p-5 text-slate-900">
-    <h1 className="text-2xl font-bold">Promote your business</h1>
+    <h1 className="text-2xl font-bold">Promote your business</h1>{import.meta.env.VITE_BEEZIO_B2B_DEPLOY_ENABLED === 'true' && <p>
+      On a new Beezio business plan? <Link to="/join-business" className="underline">Use your plan dashboard to schedule a Daily Deal or boost.</Link>
+    </p>}
     <p>Schedule a local deal. Businesses with an approved claim and active Growth or Dominance can schedule Featured placements and are eligible for the automatic Daily Deal Spotlight. Your basic directory listing and website remain free.</p>
     {paymentReturned && <section className="space-y-2 rounded border p-4">
       <h2 className="font-bold">Finish advertising checkout</h2>

@@ -1,3 +1,4 @@
+import { loadRetailFeeWaiverSellerIds, retailSellerKey, RetailPricingUnavailable } from './_lib/retailFeeWaiver';
 import { requireAffiliateMarketplaceAccess } from './_lib/auth';
 import type { Handler } from '@netlify/functions';
 import { createClient } from '@supabase/supabase-js';
@@ -233,6 +234,7 @@ const handler: Handler = async (event) => {
       }
 
       const visibleProducts = productRows;
+      const waivers = await loadRetailFeeWaiverSellerIds(supabaseAdmin, visibleProducts.map(product => product.seller_id));
       const sellerIds = Array.from(new Set(visibleProducts.map((product: any) => String(product?.seller_id || '').trim()).filter(Boolean)));
       const sellerNameById = new Map<string, string>();
       if (sellerIds.length) {
@@ -250,7 +252,7 @@ const handler: Handler = async (event) => {
         visibleProducts.map((product: any) => [
           String(product.id),
           {
-            ...applyCanonicalProductPricing(normalizeAffiliateProduct(product)),
+            ...applyCanonicalProductPricing(normalizeAffiliateProduct(product), { zeroPlatformFee: waivers.has(retailSellerKey(product.seller_id)) }),
             profiles: { full_name: sellerNameById.get(String(product?.seller_id || '').trim()) || 'Unknown Seller' },
           },
         ])
@@ -273,6 +275,7 @@ const handler: Handler = async (event) => {
 
     return json(200, { ok: true, rows, affiliate_ids: affiliateIds });
   } catch (e) {
+    if (e instanceof RetailPricingUnavailable) return json(503, { error: e.message });
     if ([401, 403].includes((e as any)?.statusCode)) return json((e as any).statusCode, { ok: false, error: (e as Error).message });
     return json(500, { ok: false, error: 'Unexpected error', details: e instanceof Error ? e.message : String(e) });
   }

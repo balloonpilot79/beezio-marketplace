@@ -1,3 +1,4 @@
+import B2BTownPlacements from './B2BTownPlacements';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { publishedDirectoryMarket } from '../../shared/directoryPilot';
@@ -47,6 +48,7 @@ export default function TownHomePreview({ location, afterDeals }: { location: Di
 
   return <section className="hm-page mt-6 border-t" aria-labelledby="town-home-preview">
     <h2 className="mt-5 text-2xl font-bold" id="town-home-preview">What’s happening in {location.city}</h2>
+    <B2BTownPlacements location={location} />
     <TownHomeHighlights location={location} stores={stores} offers={offers} events={events} afterDeals={afterDeals} />
     {(offers.loading || eventResults.loading || storesLoading) &&
       <p className="my-3 text-sm" role="status">Loading local deals, events and businesses…</p>}

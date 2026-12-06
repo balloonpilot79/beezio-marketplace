@@ -1,3 +1,4 @@
+import B2BTownPlacements from '../components/B2BTownPlacements';
 import LocalTaggedDeals from '../components/LocalTaggedDeals';
 import ShareAndEarn from '../components/ShareAndEarn';
 import PoweredByBeezioBadge from '../components/PoweredByBeezioBadge';
@@ -103,6 +104,11 @@ const DirectoryContent: React.FC = () => {
       </header>
       {location?.city && scope === 'local' && !serviceFilter && !query.trim() && mapCategory &&
         <LocalTaggedDeals location={location} tag={mapCategory} stores={stores} excludeProductIds={bookable.map(offer => offer.id)} />}
+      {location?.city && scope === 'local' && !serviceFilter && !query.trim() && !category &&
+        <B2BTownPlacements location={location} show="businesses" businessType={
+          mapCategory === 'services' ? 'local_service' : mapCategory === 'retail' ? 'retail' :
+          mapCategory === 'vehicles' || mapCategory === 'automotive' ? 'auto' :
+          mapCategory === 'real-estate' ? 'real_estate' : mapCategory ? 'none' : undefined} />}
       {!group && <>
         <BusinessStartOptions area={location} />
         <LocalBusinessUpdates location={location} updates={updates.updates} />

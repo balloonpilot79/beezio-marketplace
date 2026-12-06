@@ -1,3 +1,4 @@
+import { loadRetailFeeWaiverSellerIds, retailSellerKey, RetailPricingUnavailable } from './_lib/retailFeeWaiver';
 import { hidePublicProductEconomics } from '../../shared/publicProductEconomics';
 import { requireAffiliateMarketplaceAccess } from './_lib/auth';
 import { DIRECT_DEAL_TAG, getOfferCommission, offerFulfillment } from '../../shared/marketplaceOffers';
@@ -20,7 +21,7 @@ function json(statusCode: number, body: unknown, cacheAtEdge = false) {
       'Content-Type': 'application/json',
       'Cache-Control': 'no-store',
       'Netlify-Vary': 'query=stores_only|include_stores|page_size|offset|view',
-      ...(cacheAtEdge ? {
+      ...(cacheAtEdge && process.env.BEEZIO_B2B_DEPLOY_ENABLED !== 'true' ? {
         'Netlify-CDN-Cache-Control': 'public, durable, s-maxage=60, stale-while-revalidate=60',
       } : {}),
     },
@@ -294,13 +295,15 @@ const handler: Handler = async (event) => {
       });
     }
 
+    const waivers = await loadRetailFeeWaiverSellerIds(supabaseAdmin, storesOnly ? [] : sellerIds);
     const products = candidates.map((raw: any) => {
       if (storesOnly) return { ...raw, profiles: sellerMetaById.get(text(raw.seller_id)) };
       const preview = isLovingNutritionPreview(raw);
       const storedBuyerPrice = Number(raw?.calculated_customer_price ?? 0);
-      const priced = preview || (Number.isFinite(storedBuyerPrice) && storedBuyerPrice > 0)
+      const zeroPlatformFee = waivers.has(retailSellerKey(raw?.seller_id));
+      const priced = preview || (!zeroPlatformFee && Number.isFinite(storedBuyerPrice) && storedBuyerPrice > 0)
         ? { ...raw }
-        : applyCanonicalProductPricing(raw);
+        : applyCanonicalProductPricing(raw, { zeroPlatformFee });
       const categoryId = text(raw?.beezio_category_id);
       const categoryMeta = categoryMetaById.get(categoryId) || {};
       const sellerMeta = sellerMetaById.get(text(raw?.seller_id)) || {};
@@ -437,6 +440,7 @@ const handler: Handler = async (event) => {
       },
     });
   } catch (error) {
+    if (error instanceof RetailPricingUnavailable) return json(503, { ok: false, error: error.message });
     const status = (error as { statusCode?: number }).statusCode;
     if (status === 401 || status === 403) {
       return json(status, { ok: false, error: (error as Error).message });

@@ -1,3 +1,4 @@
+import { loadRetailFeeWaiverSellerIds, retailSellerKey } from './_lib/retailFeeWaiver';
 import { parseRestaurantWindow } from '../../shared/restaurantWindow';
 import { parseServiceAddress, parseServiceDetails, servicePricing, serviceUuid } from '../../shared/serviceBookings';
 import { DIGITAL_POLICY_VERSION } from '../../shared/digitalPolicy';
@@ -874,6 +875,12 @@ export const handler: Handler = async (event) => {
       return json(400, { error: 'Your cart contains items from multiple sellers. Please checkout one seller at a time.' });
     }
     const sellerId = sellerIds[0];
+    let sellerRetailFeeWaiver = false;
+    try {
+      sellerRetailFeeWaiver = (await loadRetailFeeWaiverSellerIds(supabaseAdmin, [sellerId])).has(retailSellerKey(sellerId));
+    } catch {
+      return json(503, { error: 'Business pricing could not be verified. Please try again shortly.', code: 'BUSINESS_PRICING_UNAVAILABLE' });
+    }
     if (requestedSellerId && requestedSellerId !== sellerId) {
       return json(400, { error: 'Seller mismatch for cart items.' });
     }
@@ -1128,18 +1135,11 @@ export const handler: Handler = async (event) => {
       }
 
       const variantSellerPayout = Number(variant?.seller_payout_amount);
-      const askRaw = cjItem && Number.isFinite(variantSellerPayout) && variantSellerPayout > 0
+      // Never infer a seller's payout from a historical buyer price.
+      const ask = cjItem && Number.isFinite(variantSellerPayout) && variantSellerPayout > 0
         ? variantSellerPayout
-        : Math.max(
-        0,
-        Number(
-          prod?.seller_ask ??
-          prod?.seller_amount ??
-          prod?.seller_ask_price ??
-          0
-        )
-      );
-      const ask = askRaw > 0 ? askRaw : canonicalListingUnit;
+        : [prod?.seller_ask, prod?.seller_amount, prod?.seller_ask_price]
+            .map(Number).find((value) => Number.isFinite(value) && value > 0) ?? 0;
       if (!productId) continue;
       if (ask <= 0) {
         return json(400, {
@@ -1150,7 +1150,10 @@ export const handler: Handler = async (event) => {
       const title = String(prod?.title || prod?.name || 'Item');
       const testItem = isTestItemTitle(title);
 
-      const beezioRate = LOCKED_PLATFORM_RATE;
+      // Internal fixed-price smoke products retain their exact historic economics.
+      const zeroPlatformFee = sellerRetailFeeWaiver && retailSellerKey(prod?.seller_id) === retailSellerKey(sellerId) &&
+        !testItem && !isDollarCheckoutTest(productId);
+      const beezioRate = zeroPlatformFee ? 0 : LOCKED_PLATFORM_RATE;
       const affiliateEnabled = (prod?.affiliate_enabled ?? true) !== false;
       const storedVariantAffiliatePayout = Number(variant?.affiliate_payout_amount);
       const hasVariantAffiliatePayout = cjItem && Number.isFinite(storedVariantAffiliatePayout) && storedVariantAffiliatePayout >= 0;
@@ -1198,6 +1201,7 @@ export const handler: Handler = async (event) => {
             paypalFixed,
             payoutBuffer,
             estimatedTaxRate: taxResolution.rate,
+            zeroPlatformFee,
           });
       const listingUnit = round2(unitPricing.finalAdvertisedPrice - (testItem ? 0 : shippingReserveUnit));
       subtotalListing += listingUnit * qty;

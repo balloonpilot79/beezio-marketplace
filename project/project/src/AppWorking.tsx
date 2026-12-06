@@ -24,6 +24,10 @@ const SimpleSignupModal = lazy(() => import('./components/SimpleSignupModal'));
 const PaymentForm = lazy(() => import('./components/PaymentForm'));
 const ContactSupport = lazy(() => import('./pages/ContactSupport'));
 const UniversalInbox = lazy(() => import('./components/UniversalInbox'));
+const B2BLocalBusinessPage = lazy(() => import('./pages/B2BLocalBusinessPage'));
+const JoinBusinessBillingPage = lazy(() => import('./pages/JoinBusinessBillingPage'));
+const BusinessAffiliateEarningsPage = lazy(() => import('./pages/BusinessAffiliateEarningsPage'));
+const AdminBusinessBillingPage = lazy(() => import('./pages/AdminBusinessBillingPage'));
 const ClassifiedMarketplace = lazy(() => import('./pages/ClassifiedMarketplace').then(module => ({ default: module.ClassifiedMarketplace })));
 const ClassifiedDetail = lazy(() => import('./pages/ClassifiedMarketplace').then(module => ({ default: module.ClassifiedDetail })));
 const ManageClassifiedListings = lazy(() => import('./pages/ManageClassifiedListings'));
@@ -467,6 +471,8 @@ const AppWorking: React.FC = () => {
       'admin',
       'signup',
       'join',
+      'join-business',
+      'local-business',
       'get-started',
       'cart',
       'checkout',
@@ -820,6 +826,8 @@ const AppWorking: React.FC = () => {
                     <Route path="/business/claim" element={<DirectoryClaimPage />} />
                     <Route path="/directory/:state/:city" element={<TownDirectoryPage />} />
                     <Route path="/directory/:state/:city/:businessSlug" element={<DirectoryClaimPage />} />
+                    <Route path="/local-business/:id" element={<B2BLocalBusinessPage />} />
+                    <Route path="/join-business" element={<JoinBusinessBillingPage />} />
                     <Route path="/business/claims" element={<DirectoryClaimsDashboard />} />
                     <Route path="/admin/directory-claims" element={<AdminRoute><AdminDirectoryClaims /></AdminRoute>} />
                     <Route path="/business/community" element={<BusinessRoute><BusinessCommunityPage /></BusinessRoute>} />
@@ -860,7 +868,7 @@ const AppWorking: React.FC = () => {
                     <Route path="/sellers" element={<BusinessLandingPage audience="seller" />} />
                     <Route path="/seller/signup" element={<SignUpPage defaultIntent="sell" />} />
                     <Route path="/affiliates" element={<BusinessLandingPage audience="affiliate" />} />
-                    <Route path="/affiliate" element={<BusinessLandingPage audience="affiliate" />} />
+                    <Route path="/affiliate" element={<BusinessAffiliateEarningsPage />} />
                     <Route path="/affiliate/signup" element={<SignUpPage defaultIntent="earn" />} />
                     <Route path="/affiliate-signup" element={<SignUpPage defaultIntent="earn" />} />
                     <Route path="/affiliate/products" element={<BusinessRoute affiliateOnly><AffiliateProductsPage /></BusinessRoute>} />
@@ -941,6 +949,7 @@ const AppWorking: React.FC = () => {
                     <Route path="/admin/printful" element={<AdminRoute><Navigate to="/admin/products" replace /></AdminRoute>} />
                     <Route path="/admin/suppliers/:supplierId" element={<AdminRoute><Navigate to="/admin/products" replace /></AdminRoute>} />
                     <Route path="/admin/bulk-products" element={<AdminRoute><BulkProductUploadPage /></AdminRoute>} />
+                    <Route path="/admin/billing" element={<AdminRoute><AdminBusinessBillingPage /></AdminRoute>} />
                     <Route path="/admin/platform" element={<AdminRoute><PlatformAdminDashboard /></AdminRoute>} />
                     <Route path="/admin/payouts" element={<AdminRoute><AdminPayoutsQueuePage /></AdminRoute>} />
                     <Route path="/admin/storefronts" element={<AdminRoute><AdminStorefrontCleanup /></AdminRoute>} />

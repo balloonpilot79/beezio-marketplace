@@ -101,7 +101,8 @@ export function resolveStoredAffiliateCommission(product: ProductPricingLike): {
 }
 
 /** Public storefronts must preserve the published buyer price, including shipping. */
-export function applyStorefrontProductPricing<T extends ProductPricingLike>(product: T) {
+export function applyStorefrontProductPricing<T extends ProductPricingLike>(product: T, options?: { zeroPlatformFee?: boolean }) {
+  if (options?.zeroPlatformFee === true) return applyCanonicalProductPricing(product, options);
   const storedBuyerPrice = Number(product?.calculated_customer_price);
   if (Number.isFinite(storedBuyerPrice) && storedBuyerPrice > 0) {
     return { ...product, price: storedBuyerPrice, calculated_customer_price: storedBuyerPrice };
@@ -109,7 +110,7 @@ export function applyStorefrontProductPricing<T extends ProductPricingLike>(prod
   return applyCanonicalProductPricing(product);
 }
 
-export function applyCanonicalProductPricing<T extends ProductPricingLike>(product: T): T & {
+export function applyCanonicalProductPricing<T extends ProductPricingLike>(product: T, options?: { zeroPlatformFee?: boolean }): T & {
   price: number;
   calculated_customer_price: number;
   seller_ask: number;
@@ -160,6 +161,7 @@ export function applyCanonicalProductPricing<T extends ProductPricingLike>(produ
         affiliateType: affiliate.type,
         affiliateValue: affiliate.value,
         shippingIncluded: getProductShipping(product),
+        zeroPlatformFee: options?.zeroPlatformFee === true,
       })
     : round2(Number(product?.price ?? product?.calculated_customer_price ?? 0) || 0);
 

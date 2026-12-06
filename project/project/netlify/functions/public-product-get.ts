@@ -1,3 +1,4 @@
+import { loadRetailFeeWaiverSellerIds, retailSellerKey, RetailPricingUnavailable } from './_lib/retailFeeWaiver';
 import { hidePublicProductEconomics } from '../../shared/publicProductEconomics';
 import { getCombinedShippingPolicy } from '../../shared/combinedShipping';
 import { getProductShipping, getProductShippingTiming } from '../../shared/productShipping';
@@ -368,7 +369,8 @@ const handler: Handler = async (event) => {
       };
     }
 
-    let normalizedProduct = applyStorefrontProductPricing(normalizeLegacyProduct(product));
+    const waivers = await loadRetailFeeWaiverSellerIds(supabaseAdmin, [sellerId]);
+    let normalizedProduct = applyStorefrontProductPricing(normalizeLegacyProduct(product), { zeroPlatformFee: waivers.has(retailSellerKey(sellerId)) });
     const isSupplyLinePlus = looksLikeCjProduct(normalizedProduct);
     if (isSupplyLinePlus) {
       normalizedProduct = sanitizeSupplyLineProduct(normalizedProduct);
@@ -404,6 +406,7 @@ const handler: Handler = async (event) => {
 
     return json(200, responseBody);
   } catch (e) {
+    if (e instanceof RetailPricingUnavailable) return json(503, { ok: false, error: e.message });
     return json(500, { ok: false, error: 'Unexpected error', details: e instanceof Error ? e.message : String(e) });
   }
 };

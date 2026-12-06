@@ -52,6 +52,19 @@ describe('buildPayPalLedgerPlan fixed-tier accounting', () => {
     expect(plan.moneyEntries.some(row => row.metadata.source === 'buyer_referral')).toBe(false);
   });
 
+  it('settles retailer orders with no platform fee while retaining the seller and product affiliate amounts', () => {
+    const pricing = computeFixedTierPricing({ sellerPayout: 35, affiliatePayout: 5, shippingIncluded: 4, zeroPlatformFee: true });
+    const plan = buildPayPalLedgerPlan(makeInput({
+      subtotalListing: pricing.finalAdvertisedPrice,
+      items: [{ id: 'retailer-item', quantity: 1, seller_ask_amount: 35, computed_listing_price: pricing.finalAdvertisedPrice,
+        affiliate_payout_amount: 5, shipping_reserve_amount: 4, influencer_allocation_amount: pricing.influencerAllocation,
+        platform_fee_amount: pricing.platformFee, paypal_processing_allowance: pricing.paypalProcessingAllowance }],
+    }));
+    expect(plan.aggregate.beezioFeeGross).toBe(0);
+    expect(plan.aggregate.sellerEarnings).toBe(39);
+    expect(plan.aggregate.partnerEarnings).toBe(5);
+  });
+
   it('keeps each unfilled influencer slot with Beezio',()=>{const plan=buildPayPalLedgerPlan(makeInput({sellerInfluencerId:null,partnerInfluencerId:null}));expect(plan.aggregate.influencerEarnings).toBe(0);expect(plan.aggregate.notes).toContain('influencer_bonus_retained_total=2.00');expect(plan.aggregate.beezioProfit).toBe(4.44);});
   it('retains the fixed affiliate allocation for a direct marketplace purchase',()=>{const plan=buildPayPalLedgerPlan(makeInput({partnerId:null,affiliateSource:'beezio',sellerInfluencerId:null,partnerInfluencerId:null}));expect(plan.aggregate.partnerEarnings).toBe(0);expect(plan.aggregate.beezioProfit).toBe(9.44);expect(plan.aggregate.notes).toContain('affiliate_payout_retained_total=5.00');expect(plan.aggregate.notes).toContain('affiliate_source=beezio');expect(plan.moneyEntries.find(row=>row.payeeType==='affiliate')).toBeUndefined();expect(plan.moneyEntries.find(row=>row.payeeType==='beezio')?.metadata.affiliate_payout_retained_total).toBe(5);});
   it('rolls the affiliate allocation into the seller payout for a seller self-sale',()=>{const plan=buildPayPalLedgerPlan(makeInput({partnerId:'seller-1',affiliateSource:'seller_self',sellerInfluencerId:null,partnerInfluencerId:null}));expect(plan.aggregate.sellerEarnings).toBe(45);expect(plan.aggregate.partnerEarnings).toBe(0);expect(plan.payees.map(row=>`${row.payeeRole}:${row.amount}`)).toEqual(['SELLER:45']);expect(plan.aggregate.notes).toContain('affiliate_payout_paid_to_seller_total=5.00');expect(plan.moneyEntries.find(row=>row.payeeType==='affiliate' && row.payeeId==='seller-1')?.grossAmount).toBe(5);});
