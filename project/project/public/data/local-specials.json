@@ -2,6 +2,21 @@
   "version": 1,
   "offers": [
     {
+      "id": "daytona-mcks-thursday-burger-2026-12-10",
+      "city": "Daytona Beach",
+      "state": "FL",
+      "merchant": "McK’s Tavern",
+      "title": "Thursday burger special at McK’s Tavern",
+      "description": "Half-pound burgers for $6 and sides for $1 from 5 to 10 p.m. at 218 S Beach St. Check the tavern’s specials page before visiting.",
+      "priceLabel": "$6 burger / $1 sides",
+      "startsAt": "2026-12-10T17:00:00-05:00",
+      "endsAt": "2026-12-10T22:00:00-05:00",
+      "timezone": "America/New_York",
+      "sourceUrl": "https://www.mckstavernandbrewery.com/daily-specials/",
+      "verifiedAt": "2026-12-06T14:28:00Z",
+      "availabilityLabel": "Thursday, Dec 10 · 5–10 p.m. ET"
+    },
+    {
       "id": "daytona-destination-fun-tanger-2026",
       "city": "Daytona Beach",
       "state": "FL",
@@ -195,6 +210,36 @@
       "sourceUrl": "https://nsuartmuseum.org/event/free-first-thursday-january/",
       "verifiedAt": "2026-12-06T14:28:00Z",
       "availabilityLabel": "Jan 7, 2027 · 11 a.m.–7 p.m. ET"
+    },
+    {
+      "id": "jacksonville-cummer-free-first-saturday-2027-01-02",
+      "city": "Jacksonville",
+      "state": "FL",
+      "merchant": "Cummer Museum of Art & Gardens",
+      "title": "Free First Saturday at the Cummer Museum",
+      "description": "Free general admission on January 2, from 10 a.m. to 4 p.m. at 829 Riverside Avenue. Check the museum for full visit details.",
+      "priceLabel": "Free admission",
+      "startsAt": "2027-01-02T10:00:00-05:00",
+      "endsAt": "2027-01-02T16:00:00-05:00",
+      "timezone": "America/New_York",
+      "sourceUrl": "https://www.cummermuseum.org/event/citi-free-first-saturday-2-4/2027-01-02/",
+      "verifiedAt": "2026-12-06T14:28:00Z",
+      "availabilityLabel": "Jan 2, 2027 · 10 a.m.–4 p.m. ET"
+    },
+    {
+      "id": "miami-pamm-free-second-saturday-2026-12-12",
+      "city": "Miami",
+      "state": "FL",
+      "merchant": "Pérez Art Museum Miami",
+      "title": "Free Second Saturday at Pérez Art Museum Miami",
+      "description": "Free museum admission on December 12, with family art-making from 11 a.m. to 3 p.m. See the museum’s event page for details and activity availability.",
+      "priceLabel": "Free admission",
+      "startsAt": "2026-12-12T11:00:00-05:00",
+      "endsAt": "2026-12-12T15:00:00-05:00",
+      "timezone": "America/New_York",
+      "sourceUrl": "https://www.pamm.org/en/events/event/pamm-free-second-saturday-frame-of-mind-picasso-matisse-klee/",
+      "verifiedAt": "2026-12-06T14:28:00Z",
+      "availabilityLabel": "Dec 12 · Art-making 11 a.m.–3 p.m. ET"
     }
   ]
 }
