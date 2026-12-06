@@ -11,7 +11,7 @@ for (const key of allowed) {
  if (!value || /[\r\n]/.test(value)) throw new Error(`Missing public build configuration: ${key}`);
  appendFileSync(process.env.GITHUB_ENV,`${key}=${value}\n`);
 }
-for (const key of ['VITE_BEEZIO_LOCAL_PICKUP', 'VITE_BEEZIO_SERVICE_BOOKINGS']) {
+for (const key of ['VITE_BEEZIO_LOCAL_PICKUP', 'VITE_BEEZIO_SERVICE_BOOKINGS', 'VITE_BEEZIO_B2B_DEPLOY_ENABLED']) {
  const variable = variables.find(v => v.key === key);
  const value = (variable?.values.find(v => v.context === 'production') || variable?.values.find(v => v.context === 'all'))?.value;
  if (value === 'true' || value === 'false') appendFileSync(process.env.GITHUB_ENV, key + '=' + value + '\n');
