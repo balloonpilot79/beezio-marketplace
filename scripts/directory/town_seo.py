@@ -145,11 +145,17 @@ def backfill_public_towns(storage, folders, limit=60):
         try:
             manifest = json.loads(storage.read(BUCKET, f"v1/{slug}/manifest.json", fresh=True))
         except HTTPError as error:
-            if storage_missing(error):
-                continue
-            raise
-        if manifest.get("schema_version") != 1 or manifest.get("market", {}).get("slug") != slug:
+            if not storage_missing(error):
+                print(f"Town SEO manifest deferred for {slug}: HTTP {error.code}", flush=True)
             continue
-        publish_preview(storage, manifest, status)
+        except (OSError, ValueError, TypeError) as error:
+            print(f"Town SEO manifest deferred for {slug}: {type(error).__name__}", flush=True)
+            continue
+        if not isinstance(manifest, dict) or manifest.get("schema_version") != 1 or manifest.get("market", {}).get("slug") != slug:
+            continue
+        try:
+            publish_preview(storage, manifest, status)
+        except (ValueError, OSError, KeyError, TypeError) as error:
+            print(f"Town SEO backfill deferred for {slug}: {type(error).__name__}", flush=True)
     if status != old:
         write_sitemap(storage, status)

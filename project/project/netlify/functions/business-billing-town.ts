@@ -115,7 +115,7 @@ export const handler: Handler = async ({ httpMethod, queryStringParameters: quer
           title = row.title; image = publicWebUrl(row.photos?.[0]) ?? '';
           href = (merchant.business_type === 'real_estate' ? '/real-estate/' : '/vehicles/') + p.target;
         } else {
-          const item = await db.from('products').select('id,title,images,is_active,status,in_stock,track_inventory,stock_quantity,total_inventory')
+          const item = await db.from('products').select('id,title,images,is_digital,is_active,status,in_stock,track_inventory,stock_quantity,total_inventory')
             .eq('id',p.target).maybeSingle();
           if (item.error || !isPublicStoreProduct(item.data)) return null;
           title = item.data.title; image = publicWebUrl(item.data.images?.[0]) ?? ''; href = '/product/' + p.target;

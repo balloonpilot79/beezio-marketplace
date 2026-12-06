@@ -1,3 +1,4 @@
+import { DIGITAL_COMMERCE_PAUSED, isDigitalCommercePaused } from '../../shared/digitalCommerce';
 import type { Handler } from '@netlify/functions';
 import { createClient } from '@supabase/supabase-js';
 
@@ -159,12 +160,13 @@ const handler: Handler = async (event) => {
 
     const { data: product, error: productError } = await supabaseAdmin
       .from('products')
-      .select('id, is_active, is_promotable, status, affiliate_enabled')
+      .select('id, is_active, is_promotable, status, affiliate_enabled, is_digital')
       .eq('id', productId)
       .maybeSingle();
 
     if (productError) return json(500, { error: 'Failed to load product', details: productError.message });
     if (!product?.id) return json(404, { error: 'Product not found' });
+    if (isDigitalCommercePaused(product)) return json(409, { error: DIGITAL_COMMERCE_PAUSED });
     const productVisible = isSelectableProduct(product) && product?.affiliate_enabled !== false;
     if (!productVisible) return json(400, { error: 'Product is inactive' });
 

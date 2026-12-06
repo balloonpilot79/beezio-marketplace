@@ -5,13 +5,15 @@ import type { PublicStore } from '../hooks/usePublicStores';
 import { withDirectoryLocation, type DirectoryLocation } from '../utils/directoryLocation';
 import { publicActivityPhoto, activityDescription } from '../utils/localActivity';
 import ActivityShareButton from './ActivityShareButton';
+import { specialTime } from '../utils/townSpecials';
 
 const eventTime = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
-export default function BusinessActivityCards({ rows, stores = [], onStore = false, events = false, home = false, horizontal = false, location = null, pathFor, imageFor, canShare }: {
+export default function BusinessActivityCards({ rows, stores = [], onStore = false, events = false, home = false, horizontal = false, location = null, pathFor, imageFor, canShare, showDealEnd = false }: {
   rows: PublicActivity[]; stores?: PublicStore[]; onStore?: boolean; events?: boolean; home?: boolean; horizontal?: boolean; location?: DirectoryLocation | null;
   pathFor?: (row: PublicActivity) => string;
   imageFor?: (row: PublicActivity, className: string) => ReactNode;
+  showDealEnd?: boolean;
   canShare?: (row: PublicActivity) => boolean;
 }) {
   const compact = events || home;
@@ -35,6 +37,8 @@ export default function BusinessActivityCards({ rows, stores = [], onStore = fal
                 {store && <p className={`text-sm font-semibold text-slate-600 ${compact ? 'hidden sm:block' : ''}`}>{store.name}</p>}
                 {row.beezio_exclusive && <p className="inline-block rounded-full bg-amber-100 px-2 py-1 text-xs font-bold text-amber-950">Only on Beezio</p>}
                 <h3 className={`break-words font-bold ${compact ? 'line-clamp-2 text-sm leading-tight sm:line-clamp-none sm:text-base sm:leading-normal' : ''}`}>{row.title}</h3>
+                {showDealEnd && Number.isFinite(Date.parse(row.ends_at)) && <p className="text-xs text-slate-600">Ends <time dateTime={row.ends_at}>{specialTime(Date.parse(row.ends_at))}</time></p>}
+                {showDealEnd && !row.product_id && <p className="text-xs font-semibold underline">View offer</p>}
                 {events && <p className="text-xs font-medium sm:text-sm"><time dateTime={row.starts_at}>{eventTime.format(new Date(row.starts_at))}</time></p>}
                 <p className={`text-slate-600 ${compact ? 'truncate text-xs sm:overflow-visible sm:whitespace-normal sm:text-sm' : 'text-sm'}`}>{[row.venue, [row.city, row.state].filter(Boolean).join(', ')].filter(Boolean).join(' · ')}</p>
                 {description && <p className={`hm-activity-description whitespace-pre-line break-words text-sm ${compact ? 'hidden sm:block' : ''}`}>{description}</p>}

@@ -58,41 +58,60 @@ export function nearbyTownLinks(slug: string, townPoint: unknown, value: unknown
   }).sort((a, b) => a.distance - b.distance || a.path.localeCompare(b.path)).slice(0, 5);
 }
 
-export function townSearchData(slug: string, value: unknown, nearbyIndex?: unknown) {
-  const data = value as { schema?: number; slug?: string; state?: string; name?: string; point?: unknown; rows?: unknown[] } | null;
-  const path = townPath(slug);
-  if (!path) return;
-  const state = slug.slice(-2).toUpperCase();
-  const fallbackName = slug.slice(0, -3).split('-').map(word => word[0].toUpperCase() + word.slice(1)).join(' ');
-  const ready = data?.schema === 1 && data.slug === slug && data.state === state &&
-    typeof data.name === 'string' && data.name.trim() && data.name.length <= 120;
-  const name = ready ? data.name!.trim() : fallbackName;
-  const rows = ready && Array.isArray(data.rows) ? data.rows.slice(0, 24).flatMap(row => {
+type TownSeoPreview = { schema: 1; slug: string; state: string; name: string; point?: unknown; rows: unknown[] };
+
+export function validTownSeoPreview(slug: string, input: unknown): input is TownSeoPreview {
+  const data = input as Partial<TownSeoPreview> | null;
+  return Boolean(data?.schema === 1 && data.slug === slug && data.state === slug.slice(-2).toUpperCase() &&
+    typeof data.name === 'string' && data.name.trim() && data.name.length <= 120 &&
+    Array.isArray(data.rows) && data.rows.length <= 24 && renderedTownRows(data.rows).length === data.rows.length);
+}
+
+export function renderedTownRows(raw: unknown[]) {
+  const rows = raw.slice(0, 24).flatMap(row => {
     if (!Array.isArray(row) || row.length !== 3) return [];
     const [label, category, street] = row;
     if (typeof label !== 'string' || !label.trim() || label.length > 200 ||
       typeof category !== 'string' || !Object.prototype.hasOwnProperty.call(categories, category) ||
       typeof street !== 'string' || street.length > 180) return [];
     return [[label.trim(), categories[category], street.trim()]];
-  }) : [];
-  const distinct = new Map(rows.map(row => [JSON.stringify([row[0].toLowerCase(), row[2].toLowerCase()]), row]));
-  const nearby = nearbyTownLinks(slug, ready ? data.point : undefined, nearbyIndex);
+  });
+  return Array.from(new Map(rows.map(row => [JSON.stringify([row[0].toLowerCase(), row[2].toLowerCase()]), row])).values());
+}
+
+export function townSearchData(slug: string, value: unknown, nearbyIndex?: unknown) {
+  const path = townPath(slug);
+  if (!path) return;
+  const state = slug.slice(-2).toUpperCase();
+  const fallbackName = slug.slice(0, -3).split('-').map(word => word[0].toUpperCase() + word.slice(1)).join(' ');
+  const data = validTownSeoPreview(slug, value) ? value : null;
+  const name = data ? data.name.trim() : fallbackName;
+  const distinct = data ? renderedTownRows(data.rows) : [];
+  const nearby = nearbyTownLinks(slug, data?.point, nearbyIndex);
   const nearbyHtml = nearby.length ? '<nav aria-label="Nearby town directories"><h2>Shop nearby</h2><ul>' +
     nearby.map(({ path, name }) => `<li><a href="${escapeHtml(path)}">${escapeHtml(name)}, ${state}</a></li>`).join('') +
     '</ul></nav>' : '';
-  const businesses = Array.from(new Set(Array.from(distinct.values(), ([business]) => business)))
+  const businesses = Array.from(new Set(Array.from(distinct, ([business]) => business)))
     .filter(business => business.length <= 45).slice(0, 3);
   const description = [businesses, businesses.slice(0, 2)].filter(names => names.length >= 2)
     .map(names => `Explore ${name}, ${state} on Beezio, including ${new Intl.ListFormat('en-US').format(names)}.`)
     .find(text => text.length <= 160) ?? `Find local shops, services, restaurants and more in ${name}, ${state} on Beezio.`;
   const place = escapeHtml(name + ', ' + state);
-  const entries = Array.from(distinct.values(), ([label, category, street]) =>
+  const entries = Array.from(distinct, ([label, category, street]) =>
     `<li><strong>${escapeHtml(label)}</strong> · ${escapeHtml(category)}${street ? ' · ' + escapeHtml(street) : ''}</li>`).join('');
   return {
     title: townSeoTitle(name, state),
     description,
     canonical: SEARCH_ORIGIN + path,
-    noindex: distinct.size < 15,
+    noindex: distinct.length < 15,
+    image: SEARCH_ORIGIN + '/beezio-icon-512.png',
+    ...(distinct.length >= 15 ? { schema: {
+      '@context': 'https://schema.org', '@type': 'CollectionPage',
+      name: townSeoTitle(name, state), url: SEARCH_ORIGIN + path,
+      mainEntity: { '@type': 'ItemList', itemListElement: distinct.map(([label], i) => ({
+        '@type': 'ListItem', position: i + 1, name: label,
+      })) },
+    } } : {}),
     content: `<h1>Local businesses in ${place}</h1>${entries ? `<ul>${entries}</ul><p>Map listings © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</p>` : '<p>Browse the Beezio business directory.</p>'}${nearbyHtml}`,
   };
 }

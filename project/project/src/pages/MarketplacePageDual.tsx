@@ -1,3 +1,4 @@
+import { DIGITAL_COMMERCE_ENABLED } from '../../shared/digitalCommerce';
 import LocalTaggedDeals from '../components/LocalTaggedDeals';
 import { useDirectoryCoordinates } from '../hooks/useDirectoryCoordinates';
 import { directoryPriority, withDirectoryLocation, type DirectoryLocation } from '../utils/directoryLocation';
@@ -107,6 +108,10 @@ const CATEGORY_KEYWORDS: Array<{ category: string; keywords: string[] }> = [
 ];
 
 const isMarketplaceVisible = isPublicMarketplaceProduct;
+const marketplaceCategory = (value: string | null | undefined) => {
+  const category = slugify(value || '');
+  return category === 'all' || (!DIGITAL_COMMERCE_ENABLED && ['digital-products', 'digital-downloads', 'digital-world'].includes(category)) || !category ? 'All' : category;
+};
 
 const slugify = (value: string) =>
   String(value || '')
@@ -185,7 +190,7 @@ const fetchMarketplaceRows = async (signal: AbortSignal, affiliate: boolean) => 
 };
 
 const resolveDerivedCategory = (product: MarketplaceProduct, categoryById: Map<string, CategoryRow>) => {
-  if (isDigitalMarketplaceProduct(product)) return 'Digital Products';
+  if (DIGITAL_COMMERCE_ENABLED && isDigitalMarketplaceProduct(product)) return 'Digital Products';
   const linkedCategory = product.category_id ? categoryById.get(product.category_id) : null;
   const parentCategory = linkedCategory?.parent_id ? categoryById.get(linkedCategory.parent_id) : null;
   const explicit = String(parentCategory?.name || linkedCategory?.name || product.category || '').trim();
@@ -218,7 +223,7 @@ const MarketplacePageDual: React.FC = () => {
   const [viewMode, setViewMode] = useState<BrowseFilters['viewMode']>(savedFilters?.viewMode || 'grid');
   const [searchTerm, setSearchTerm] = useState(savedFilters?.searchTerm ?? searchParams.get('q') ?? '');
   const [merchandiseFilter, setMerchandiseFilter] = useState(savedFilters?.merchandiseFilter || '');
-  const [selectedCategory, setSelectedCategory] = useState(savedFilters?.selectedCategory || slugify(searchParams.get('category') || '') || 'All');
+  const [selectedCategory, setSelectedCategory] = useState(marketplaceCategory(savedFilters?.selectedCategory || searchParams.get('category')));
   const [sortBy, setSortBy] = useState<SortOption>(savedFilters?.sortBy || (searchParams.get('sort') === 'newest' ? 'newest' : 'featured'));
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -342,7 +347,7 @@ const MarketplacePageDual: React.FC = () => {
     const counts = new Map<string, number>();
     scopedProducts.forEach((product) => {
       const category = String((product as any).derivedCategory || '').trim();
-      if (!category) return;
+      if (!category || (!DIGITAL_COMMERCE_ENABLED && marketplaceCategory(category) === 'All')) return;
       counts.set(category, (counts.get(category) || 0) + 1);
     });
 
@@ -368,7 +373,7 @@ const MarketplacePageDual: React.FC = () => {
     const params = new URLSearchParams(location.search);
     setSearchTerm(params.get('q') || '');
     setSortBy(params.get('sort') === 'newest' ? 'newest' : 'featured');
-    setSelectedCategory(slugify(params.get('category') || '') || 'All');
+    setSelectedCategory(marketplaceCategory(params.get('category')));
   }, [loading, location.search]);
 
   const filteredProducts = useMemo(() => {
@@ -415,7 +420,7 @@ const MarketplacePageDual: React.FC = () => {
     const buckets = new Map<string, MarketplaceProduct[]>();
     filteredProducts.forEach((product) => {
       const category = String((product as any).derivedCategory || '').trim();
-      if (!category) return;
+      if (!category || (!DIGITAL_COMMERCE_ENABLED && marketplaceCategory(category) === 'All')) return;
       if (!buckets.has(category)) buckets.set(category, []);
       buckets.get(category)!.push(product);
     });
@@ -449,7 +454,7 @@ const MarketplacePageDual: React.FC = () => {
 
   const selectedCategoryLabel = selectedCategory === 'All'
     ? 'All Products'
-    : categoryLabelBySlug.get(selectedCategory) || (selectedCategory === 'digital-products' ? 'Digital Products' : selectedCategory);
+    : categoryLabelBySlug.get(selectedCategory) || selectedCategory;
 
   const showShelves = !townShop && !merchandiseFilter && selectedCategory === 'All' && !searchTerm.trim() && sortBy === 'featured';
 
@@ -739,9 +744,7 @@ const MarketplacePageDual: React.FC = () => {
         {!loading && !error && filteredProducts.length === 0 && (
           <div className="rounded-3xl border border-dashed border-amber-300 bg-white p-12 text-center">
             <h3 className="mb-3 text-xl font-semibold text-slate-900">{townShop && !searchTerm.trim() && selectedCategory === 'All' ? area?.city ? `No local retail products in ${area.city} yet.` : 'Choose a town to shop local.' : 'No products found.'}</h3>
-            <p className="mb-6 text-slate-600">{selectedCategory === 'digital-products' && !searchTerm.trim()
-              ? 'No digital downloads match these filters yet. Published marketplace downloads will appear here.'
-              : 'Try clearing your search or switching categories.'}</p>
+            <p className="mb-6 text-slate-600">Try clearing your search or switching categories.</p>
             <button
               onClick={() => {
                 setSearchTerm('');

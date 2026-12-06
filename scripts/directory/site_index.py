@@ -72,8 +72,8 @@ def load_town(storage, slug):
     return state, city, label.strip()
 
 
-def publish_site_index(storage):
-    folders = list_market_folders(storage)
+def publish_site_index(storage, published_folders=None):
+    folders = list_market_folders(storage) if published_folders is None else published_folders.copy()
     previous_root = fetch_index(storage, ROOT)
     previous_states = previous_root.get("states", {})
     if not isinstance(previous_states, dict):
@@ -117,5 +117,6 @@ def publish_site_index(storage):
 if __name__ == "__main__":
     from town_seo import backfill_public_towns
     storage = DirectoryStorage()
-    publish_site_index(storage)
-    backfill_public_towns(storage, list_market_folders(storage))
+    folders = list_market_folders(storage)
+    publish_site_index(storage, folders)
+    backfill_public_towns(storage, folders)

@@ -1,3 +1,4 @@
+import { isDigitalCommercePaused } from '../../shared/digitalCommerce';
 import { applyCanonicalProductPricing } from '../../shared/productPricing';
 import { loadRetailFeeWaiverSellerIds, RetailPricingUnavailable, retailSellerKey } from './_lib/retailFeeWaiver';
 import { hidePublicProductEconomics } from '../../shared/publicProductEconomics';
@@ -55,7 +56,7 @@ const handler: Handler = async (event) => {
         .order('created_at', { ascending: true }),
       supabaseAdmin
         .from('products')
-        .select(billingLive ? '*' : 'id,source,source_platform,dropship_provider,inventory_source,lineage,cj_product_id,cj_pid,cj_spu,images')
+        .select(billingLive ? '*' : 'id,is_digital,source,source_platform,dropship_provider,inventory_source,lineage,cj_product_id,cj_pid,cj_spu,images')
         .eq('id', productId)
         .maybeSingle(),
     ]);
@@ -66,6 +67,7 @@ const handler: Handler = async (event) => {
     // price can grant eligibility, and private economics never leave this endpoint.
     if (billingLive && productError) throw new RetailPricingUnavailable();
     const product = rawProduct as any;
+    if (isDigitalCommercePaused(product)) return json(404, { error: 'Product not found' });
     const sellerKey = retailSellerKey(product?.seller_id);
     const eligible = (await loadRetailFeeWaiverSellerIds(supabaseAdmin, [sellerKey])).has(sellerKey);
     const variants = Array.isArray(data) ? data : [];

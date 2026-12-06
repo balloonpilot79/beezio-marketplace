@@ -1,19 +1,31 @@
 import { injectSearchPage } from '../../shared/searchMetadata.ts';
-import { townSearchData, townSeoStorage } from '../../shared/townSeo.ts';
+import { townSearchData, townSeoStorage, validTownSeoPreview } from '../../shared/townSeo.ts';
+import { loadLegacyTownPreview, readTownObject } from '../../shared/townSeoLegacy.ts';
 
 export default async (request: Request, context: { next: () => Promise<Response> }) => {
+  if (request.method !== 'GET') return;
   const path = new URL(request.url).pathname;
-  const match = /^\/directory\/([a-z]{2})\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/i.exec(path);
-  if (!match || request.method !== 'GET' || match[2] !== match[2].toLowerCase()) return;
+  // Match only the town itself. Claims, dashboards, and content shares keep
+  // their own handling; query/referral parameters never enter the canonical.
+  const match = /^\/directory\/([a-zA-Z]{2})\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/.exec(path);
+  if (!match || match[2].length > 97) return;
   const slug = match[2] + '-' + match[1].toLowerCase();
-  const read = (path: string) => fetch(townSeoStorage + path, { signal: AbortSignal.timeout(1600) })
-    .then(result => result.ok ? result.json() : null).catch(() => null);
-  const [response, preview, nearby] = await Promise.all([
+  const signal = AbortSignal.timeout(3200);
+  const read = (name: string) => readTownObject(townSeoStorage + name, signal);
+  const [response, saved, nearby] = await Promise.all([
     context.next(),
     read(`town-seo-preview-${slug}/manifest.json`),
     read(`town-seo-nearby-${match[1].toLowerCase()}/manifest.json`),
   ]);
   if (!response.ok || !response.headers.get('content-type')?.includes('text/html')) return response;
+  const legacyBudget = () => {
+    const legacySignal = AbortSignal.timeout(6200);
+    return loadLegacyTownPreview(slug, name => readTownObject(townSeoStorage + name, legacySignal));
+  };
+  const preview = validTownSeoPreview(slug, saved) ? saved : await legacyBudget();
+  // undefined means incomplete/error, not empty. Keep the previous app
+  // response on outages or unfinished backfills; never demote affected towns.
+  if (preview === undefined) return response;
   const page = townSearchData(slug, preview, nearby);
   if (!page) return response;
   const headers = new Headers(response.headers);

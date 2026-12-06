@@ -12,17 +12,18 @@ const handler: Handler = async () => {
     const db = createSupabaseAdmin();
     const [stores, towns] = await Promise.all([
       loadPublicSearchStores(db),
-      fetch(townSeoStorage + 'town-seo-sitemap/manifest.json', { signal: AbortSignal.timeout(1600) })
+      fetch(townSeoStorage + 'town-seo-sitemap/manifest.json', { signal: AbortSignal.timeout(3200) })
         .then(response => response.ok ? response.json() : null).then(townSitemapUrls).catch(() => []),
     ]);
-    const urls = [
+    const urls = new Set([
       ...Object.keys(publicLandingPages).map(path => SEARCH_ORIGIN + path),
       SEARCH_ORIGIN + '/stores',
-      ...stores.map(store => storeSearchUrl(store.slug)),
       ...towns,
-    ];
+      ...stores.map(store => storeSearchUrl(store.slug)),
+    ]);
+    const maxUrls = 50_000;
     const pageSize = 500;
-    for (let offset = 0; offset < 49000; offset += pageSize) {
+    for (let offset = 0; offset < 49000 && urls.size < maxUrls; offset += pageSize) {
       const { data, error } = await db.from('products')
         .select('id,is_digital,is_active,status,is_promotable,affiliate_enabled,direct_marketplace_listing,stock_quantity,total_inventory,in_stock,track_inventory')
         .eq('is_active', true)
@@ -32,14 +33,15 @@ const handler: Handler = async () => {
       if (error) throw error;
       for (const product of data || []) {
         if (isPublicMarketplaceProduct(product) && /^[0-9a-f-]{36}$/i.test(product.id)) {
-          urls.push('https://beezio.co/product/' + product.id);
+          urls.add(SEARCH_ORIGIN + '/product/' + product.id);
+          if (urls.size >= maxUrls) break;
         }
       }
       if (!data || data.length < pageSize) break;
     }
     const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' +
       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-      urls.map(url => '  <url><loc>' + escapeHtml(url) + '</loc></url>').join('\n') +
+      Array.from(urls).slice(0, maxUrls).map(url => '  <url><loc>' + escapeHtml(url) + '</loc></url>').join('\n') +
       '\n</urlset>\n';
     return { statusCode: 200, headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=300' }, body: xml };
   } catch (error) {

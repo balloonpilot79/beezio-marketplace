@@ -30,7 +30,7 @@ const AddProductPage: React.FC = () => {
     'Required: title, description, the exact amount you want to keep, affiliate terms, and any supplier shipping expense. Beezio shows the complete customer price before you save.',
     'Upload at least one image (use the uploader below).',
     'Set the fixed affiliate payout knowing it does not come out of your seller payout.',
-    'Pick a category and stock quantity. Digital products use the Digital Products category.',
+    'Pick a category and stock quantity.',
     'You can also add products from the marketplace via “Add to store”.',
   ];
   const [remainingChecklist, setRemainingChecklist] = useState(checklist);
@@ -341,7 +341,7 @@ const AddProductPage: React.FC = () => {
           <h1 className="text-5xl font-bold text-white mb-4">Add Products</h1>
           <p className="text-xl text-white/80">Choose how you want to buzz your products into the hive</p>
           <div className="mt-4 max-w-4xl mx-auto rounded-2xl border border-amber-300/40 bg-white/10 p-4 text-left text-sm text-white/90">
-            <div className="font-semibold text-white">Physical products and digital downloads can both be sold here.</div>
+            <div className="font-semibold text-white">List physical products for local or nationwide shoppers.</div>
             <div className="mt-2">
               Use this area for checkout-based physical products, storefront setup, images, pricing, fulfillment, and secure digital delivery. Digital files stay in private storage and are released to the buyer account after payment.
             </div>

@@ -1,6 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import townEdge from '../netlify/edge-functions/town-search';
+import { handler as sitemapHandler } from '../netlify/functions/public-sitemap';
 import { townSitemapUrls } from '../shared/townSeo';
+
+vi.mock('../netlify/functions/_lib/publicSearchStores', () => ({ loadPublicSearchStores: () => Promise.resolve([]) }));
+vi.mock('../netlify/functions/_lib/supabase', () => ({
+  createSupabaseAdmin: () => ({ from: () => ({
+    select() { return this; },
+    eq() { return this; },
+    order() { return this; },
+    range() { return Promise.resolve({ data: [] }); },
+  }) }),
+}));
 
 const slug = 'daytona-beach-fl';
 const url = 'https://beezio.co/directory/fl/daytona-beach';
@@ -20,6 +31,8 @@ describe('crawlable town directory', () => {
     expect(html).toContain('Shop &amp; 14');
     expect(html).toContain('14 Main Street');
     expect(html).toContain('OpenStreetMap contributors');
+    expect(html).toContain('https://beezio.co/beezio-icon-512.png');
+    expect(html).toContain('"@type":"CollectionPage"');
     expect(html).not.toContain('ref=example');
   });
 
@@ -52,14 +65,68 @@ describe('crawlable town directory', () => {
     expect(await response!.text()).toContain('content="noindex,follow"');
   });
 
-  it('falls back to a noindex shell on snapshot failure', async () => {
+  it('preserves the previous response on a Storage outage rather than silently adding noindex', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
     const response = await townEdge(new Request(url), { next });
     expect(response!.status).toBe(200);
-    expect(await response!.text()).toContain('content="noindex,follow"');
+    expect(await response!.text()).not.toContain('noindex');
+  });
+
+  it('does not touch a claim route', async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    expect(await townEdge(new Request(url + '/node-1'), { next })).toBeUndefined();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('reads real legacy public category objects before any SEO backfill', async () => {
+    const version = 'c'.repeat(24);
+    const rowsFromStorage = rows.map(([name, , line1], i) => ({
+      id: 'node-' + i, name, address: { line1, city: town.name, region: town.state },
+    }));
+    vi.stubGlobal('fetch', vi.fn(async (path: string) => {
+      if (path.includes('town-seo-')) return Response.json({ statusCode: '404' }, { status: 400 });
+      if (path.endsWith('manifest.json')) return Response.json({
+        schema_version: 1, version, market: { slug, name: town.name, state: town.state },
+        categories: { retail: { pages: [version + '/retail/1.json'] } },
+      });
+      return Response.json(rowsFromStorage);
+    }));
+    const response = await townEdge(new Request(url.replace('/fl/', '/FL/') + '/?ref=test'), { next });
+    const html = await response!.text();
+    expect(html).toContain(`rel="canonical" href="${url}"`);
+    expect(html).toContain('content="index,follow"');
+    expect(html).toContain('Shop &amp; 14');
+  });
+
+  it('sets noindex on confirmed missing towns but not when an old snapshot is incomplete', async () => {
+    const version = 'f'.repeat(24);
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 404 })));
+    expect(await (await townEdge(new Request(url), { next }))!.text()).toContain('noindex,follow');
+    vi.stubGlobal('fetch', vi.fn(async (path: string) => {
+      if (path.includes('town-seo-')) return new Response(null, { status: 404 });
+      if (path.endsWith('manifest.json')) return Response.json({
+        schema_version: 1, version, market: { slug, name: town.name, state: town.state },
+        categories: { retail: { pages: [version + '/retail/1.json'] } },
+      });
+      return new Response(null, { status: 503 });
+    }));
+    expect(await (await townEdge(new Request(url), { next }))!.text()).not.toContain('noindex');
   });
 
   it('submits only eligible town paths, not unfinished towns or invalid slugs', () => {
     expect(townSitemapUrls({ schema: 1, processed: { [slug]: 1, 'thin-fl': 0, '../test-fl': 1 } })).toEqual([url]);
+  });
+
+  it('returns valid sitemap XML with new eligible routes and omits unqualified routes', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ schema: 1, processed: {
+      [slug]: 1, 'ottumwa-ia': 1, 'thin-fl': 0, 'unfinished-fl': null,
+    } })));
+    const response = await sitemapHandler({} as never, {} as never);
+    expect(response?.statusCode).toBe(200);
+    expect(response?.body).toContain('<loc>https://beezio.co/directory/ia/ottumwa</loc>');
+    expect(response?.body).toContain(`<loc>${url}</loc>`);
+    expect(response?.body).not.toContain('/directory/fl/thin');
+    expect(response?.body).not.toContain('/directory/fl/unfinished');
   });
 });

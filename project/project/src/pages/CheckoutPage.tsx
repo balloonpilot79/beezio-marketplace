@@ -1,3 +1,4 @@
+import { DIGITAL_COMMERCE_ENABLED } from '../../shared/digitalCommerce';
 import ServiceBookingFields from '../components/ServiceBookingFields';
 import type { ServiceAddress } from '../../shared/serviceBookings';
 import { getCartPickupLocation } from '../../shared/vendorPickup';
@@ -95,6 +96,16 @@ const CheckoutPage: React.FC = () => {
 
   if (items.length === 0) {
     return null;
+  }
+
+  if (!DIGITAL_COMMERCE_ENABLED && hasDigitalItems) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-10">
+        <h1 className="text-2xl font-bold">Digital products are unavailable for new orders</h1>
+        <p className="my-3">Remove digital items from your cart to check out with the other items.</p>
+        <Link to="/cart" className="underline">Back to cart</Link>
+      </div>
+    );
   }
 
   if (!user) {

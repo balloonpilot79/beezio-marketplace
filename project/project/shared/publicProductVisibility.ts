@@ -1,3 +1,4 @@
+import { isDigitalCommercePaused } from './digitalCommerce';
 export const PUBLIC_TEST_PRODUCT_IDS = new Set(['721f1a14-645b-4aee-97b2-ec9ae780eeca']);
 
 export function isPublicTestProduct(product: { id?: string | null }) {
@@ -24,7 +25,7 @@ export function isProductInStock(product: any): boolean {
 }
 
 export function isPublicStoreProduct(product: any): boolean {
-  return isProductPublished(product) && isProductInStock(product);
+  return !isDigitalCommercePaused(product) && isProductPublished(product) && isProductInStock(product);
 }
 
 export function isPublicAffiliateProduct(product: any): boolean {
@@ -34,6 +35,7 @@ export function isPublicAffiliateProduct(product: any): boolean {
 }
 
 export function productAvailabilityNotice(product: any, affiliate = true): string | null {
+  if (isDigitalCommercePaused(product)) return 'Digital sales paused — hidden from stores';
   if (!isProductPublished(product)) return 'Withdrawn — hidden from all stores';
   if (!isProductInStock(product)) return 'Sold out — hidden from all stores';
   if (affiliate && !isPublicAffiliateProduct(product)) return 'Promotion disabled — hidden from affiliate stores';

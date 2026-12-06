@@ -1099,7 +1099,7 @@ const EnhancedAffiliateDashboard: React.FC<EnhancedAffiliateDashboardProps> = ({
               <div>
                 <h3 className="text-lg font-semibold text-gray-900">Launch earnings model</h3>
                 <p className="text-sm text-gray-600 mt-1">
-                  Beezio launches with physical products, digital offers, affiliate storefronts, and influencer referrals in one promotion flow. Tracking updates in real time while payout release still follows hold and dispute rules.
+                  Beezio launches with physical products, affiliate storefronts, and influencer referrals in one promotion flow. Tracking updates in real time while payout release still follows hold and dispute rules.
                 </p>
               </div>
               <button
@@ -1114,10 +1114,6 @@ const EnhancedAffiliateDashboard: React.FC<EnhancedAffiliateDashboardProps> = ({
               <div className="rounded-lg border border-gray-200 bg-orange-50 p-4">
                 <div className="text-sm font-semibold text-orange-800">Physical products</div>
                 <div className="mt-2 text-sm text-gray-700">Promote marketplace items from sellers and earn on completed product sales.</div>
-              </div>
-              <div className="rounded-lg border border-gray-200 bg-blue-50 p-4">
-                <div className="text-sm font-semibold text-blue-800">Digital products</div>
-                <div className="mt-2 text-sm text-gray-700">Mix downloadable and digital offers into the same store and share flow.</div>
               </div>
               <div className="rounded-lg border border-gray-200 bg-emerald-50 p-4">
                 <div className="text-sm font-semibold text-emerald-800">Coming soon</div>
@@ -1252,7 +1248,7 @@ const EnhancedAffiliateDashboard: React.FC<EnhancedAffiliateDashboardProps> = ({
             <div className="flex items-center justify-between gap-4 mb-4">
               <div>
                 <h3 className="text-lg font-semibold">Multiple ways to earn</h3>
-                <p className="text-sm text-gray-600">Use one Beezio store and link system for products, digital offers, and seller or affiliate referrals.</p>
+                <p className="text-sm text-gray-600">Use one Beezio store and link system for products and seller or affiliate referrals.</p>
               </div>
               <button
                 onClick={() => copyToClipboard(generateSiteWideLink())}
@@ -1264,7 +1260,7 @@ const EnhancedAffiliateDashboard: React.FC<EnhancedAffiliateDashboardProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
               <div className="rounded-lg bg-gray-50 p-4">
                 <div className="text-sm font-semibold text-gray-900">Site-wide marketplace link</div>
-                <div className="mt-2 text-sm text-gray-600">Share one general link and earn across physical and digital product orders tied to your referral.</div>
+                <div className="mt-2 text-sm text-gray-600">Share one general link and earn across eligible product orders tied to your referral.</div>
               </div>
               <div className="rounded-lg bg-gray-50 p-4">
                 <div className="text-sm font-semibold text-gray-900">Product-specific campaigns</div>
@@ -1439,7 +1435,6 @@ const EnhancedAffiliateDashboard: React.FC<EnhancedAffiliateDashboardProps> = ({
                 <option value="Clothing">Clothing</option>
                 <option value="Home & Garden">Home & Garden</option>
                 <option value="Books">Books</option>
-                <option value="Digital Products">Digital Products</option>
                 <option value="Food & Beverage">Food & Beverage</option>
                 <option value="Beauty">Beauty</option>
                 <option value="Sports">Sports</option>
@@ -1665,7 +1660,7 @@ const EnhancedAffiliateDashboard: React.FC<EnhancedAffiliateDashboardProps> = ({
               </div>
               <div className="bg-white p-4 rounded-lg">
                 <div className="font-semibold text-yellow-600 mb-2">📈 Trending Categories</div>
-                <p className="text-gray-600">Electronics and Digital Products are currently performing best.</p>
+                <p className="text-gray-600">Use your analytics to see which products are performing best.</p>
               </div>
             </div>
           </div>
@@ -2109,7 +2104,7 @@ const EnhancedAffiliateDashboard: React.FC<EnhancedAffiliateDashboardProps> = ({
                   <Lightbulb className="w-5 h-5 text-orange-600 mt-1" />
                   <div>
                     <h4 className="font-medium text-orange-900">Lead with a clear reason to click</h4>
-                    <p className="text-sm text-orange-800 mt-1">Show people what happens next: a real product checkout, a digital offer, or a clean store page with a clear call to action.</p>
+                    <p className="text-sm text-orange-800 mt-1">Show people what happens next: a real product checkout or a clean store page with a clear call to action.</p>
                   </div>
                 </div>
               </div>
@@ -2118,7 +2113,7 @@ const EnhancedAffiliateDashboard: React.FC<EnhancedAffiliateDashboardProps> = ({
                   <TrendingUp className="w-5 h-5 text-orange-600 mt-1" />
                   <div>
                     <h4 className="font-medium text-orange-900">Mix offer types in one store</h4>
-                    <p className="text-sm text-orange-800 mt-1">Beezio performs best when affiliates combine physical products, digital offers, and recruiting links instead of relying on one category.</p>
+                    <p className="text-sm text-orange-800 mt-1">Beezio performs best when affiliates combine products and recruiting links instead of relying on one category.</p>
                   </div>
                 </div>
               </div>
@@ -2221,7 +2216,7 @@ const EnhancedAffiliateDashboard: React.FC<EnhancedAffiliateDashboardProps> = ({
               <h3 className="text-lg font-semibold mb-4 text-blue-900">Real-Time Earning Paths</h3>
               <div className="space-y-2 text-sm text-blue-900">
                 <p>Promote products for immediate sale commissions.</p>
-                <p>Share digital offers for fast checkout conversions.</p>
+                <p>Highlight why your audience might want the product.</p>
                 <p>{insuranceAffiliateComingSoon}</p>
               </div>
             </div>
@@ -2239,7 +2234,7 @@ const EnhancedAffiliateDashboard: React.FC<EnhancedAffiliateDashboardProps> = ({
               </div>
               <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
                 <p className="font-medium text-gray-900">Mixed-offer earnings</p>
-                <p className="text-gray-600 mt-2">The same payout system handles physical products, digital sales, and influencer network earnings.</p>
+                <p className="text-gray-600 mt-2">The same payout system handles physical products and influencer network earnings.</p>
               </div>
             </div>
           </div>
@@ -2265,7 +2260,7 @@ const EnhancedAffiliateDashboard: React.FC<EnhancedAffiliateDashboardProps> = ({
               <h3 className="text-lg font-semibold mb-4">What Strong Affiliates Do</h3>
               <div className="space-y-3 text-sm text-gray-700">
                 <div className="p-3 rounded-lg bg-gray-50 border border-gray-200">
-                  Keep one storefront active with a mix of physical products and digital offers.
+                  Keep one storefront active with a mix of physical products.
                 </div>
                 <div className="p-3 rounded-lg bg-gray-50 border border-gray-200">
                   Explain why the shopper should click now, not just what the item is.
@@ -2274,7 +2269,7 @@ const EnhancedAffiliateDashboard: React.FC<EnhancedAffiliateDashboardProps> = ({
                   Share direct product links and recruiting links alongside your main Beezio store.
                 </div>
                 <div className="p-3 rounded-lg bg-gray-50 border border-gray-200">
-                  Insurance affiliate marketing is coming soon. Keep your current launch copy focused on products, digital offers, and recruiting.
+                  Insurance affiliate marketing is coming soon. Keep your current launch copy focused on products and recruiting.
                 </div>
               </div>
             </div>
@@ -2283,7 +2278,7 @@ const EnhancedAffiliateDashboard: React.FC<EnhancedAffiliateDashboardProps> = ({
               <div className="space-y-4 text-sm text-gray-700">
                 <div className="border-l-4 border-blue-400 pl-4">
                   <p className="font-medium text-gray-900">Offer selection</p>
-                  <p className="mt-1">Choose a balanced mix of products and digital offers so your audience has more than one way to convert.</p>
+                  <p className="mt-1">Choose a balanced mix of products so your audience has more than one way to convert.</p>
                 </div>
                 <div className="border-l-4 border-green-400 pl-4">
                   <p className="font-medium text-gray-900">Link management</p>
@@ -2316,7 +2311,7 @@ const EnhancedAffiliateDashboard: React.FC<EnhancedAffiliateDashboardProps> = ({
             {[
               {
                 title: 'Build your affiliate store',
-                description: 'Add physical products and digital offers to one storefront.',
+                description: 'Add physical products to one storefront.',
                 cta: 'Open store setup',
                 href: '/dashboard?section=affiliate&tab=store'
               },

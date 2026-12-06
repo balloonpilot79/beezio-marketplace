@@ -80,10 +80,18 @@ Towns need 15 distinct local records; below that threshold the page still
 works and can appear in the human Site Index, but is not submitted. The existing
 React directory, claim flow, and listing data are unchanged.
 
-For rollout, run the directory Site Index job with the normal publisher
-credentials before enabling the Netlify edge function in production. Its legacy
-backfill covers up to 60 unprocessed towns per run. Inspect the Daytona Beach
+For rollout, the existing directory Site Index job backfills up to 60
+unprocessed towns per run, using the normal publisher credentials. Prioritize
+that run alongside approval of the edge deployment. In a staggered rollout the
+edge reads at most eight existing public category objects for an older town.
+A failed or incomplete read leaves prior HTML untouched, not `noindex`.
+If the publisher's SEO write fails, the 3-town batch still publishes as before
+and the Site Index job retries missing SEO metadata. Inspect the Daytona Beach
 HTML title, business rows, and canonical URL without JavaScript after deploying,
 and check that its canonical route appears in `/sitemap.xml`. Check an
 unpopulated page for `noindex,follow` and absence from the sitemap. This makes
 pages crawlable; it does not guarantee indexing or search rank.
+
+No new metered Supabase database queries, merchant data, or media uploads.
+Directory claims, city home URLs, existing specials, event/deal/business update
+detail shares and their social images keep their current route behavior.

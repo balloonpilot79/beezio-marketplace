@@ -1,3 +1,4 @@
+import { TownSpecials, useTownSpecials } from '../components/TownSpecials';
 import LocalBusinessUpdates, { useLocalBusinessUpdates } from '../components/LocalBusinessUpdates';
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -17,7 +18,7 @@ import { withRecruitCode } from "../utils/referralSharing";
 import { browseShoppingArea, saveShoppingArea } from "../hooks/useShoppingArea";
 import { useResolvedShoppingArea } from "../hooks/useResolvedShoppingArea";
 import { localFrontDoorCategoryPath } from "../utils/localFrontDoorRouting";
-import { HomeLocalFulfillment, useHomeLocalOffers, useLocalFulfillment } from "../components/HomeLocalOffers";
+import HomeLocalOffers, { HomeLocalFulfillment, useHomeLocalOffers, useLocalFulfillment } from "../components/HomeLocalOffers";
 import { useAuth } from "../contexts/AuthContextMultiRole";
 import { findShoppingAreas, getDeviceShoppingArea } from "../utils/homeShoppingArea";
 import { HomeClassifiedRail, useHomeClassifiedListings, useLocalClassifiedListings } from '../components/ClassifiedListings';
@@ -199,7 +200,9 @@ export default function HomePageBZO() {
   const discovery = useMemo(() => orderDiscoveryProducts(availableProducts, visit), [availableProducts, visit]);
   const coordinates = useDirectoryCoordinates(Boolean(location?.zip));
   const fulfillment = useLocalFulfillment(location?.zip);
-  const offers = useHomeLocalOffers(location, fulfillment);
+  const citySpecials = Boolean(location?.city);
+  const offers = useHomeLocalOffers(location, fulfillment, citySpecials);
+  const specials = useTownSpecials(location);
   const eventResults = useBusinessActivity('events', location?.state);
   const events = location ? eventResults.rows.filter(row => directoryPriority(row, location, null).rank === 0) : [];
   const featuredClassified = useHomeClassifiedListings({ location, coordinates });
@@ -269,7 +272,7 @@ export default function HomePageBZO() {
   const nearbyPath = withDirectoryLocation('/stores?scope=local', location);
   const recreationPath = withDirectoryLocation('/things-to-do', location);
   const recreation = getLocalRecreation(location, stores);
-  const hasLocalContent = recreation.length || offers.deals.length || offers.products.length || events.length || updates.updates.length ||
+  const hasLocalContent = specials.active.length || specials.next || recreation.length || offers.deals.length || offers.products.length || events.length || updates.updates.length ||
     localProperties.listings.length || localVehicles.listings.length || fulfillment.services.length || fulfillment.specials.length ||
     nearbyBusinesses.some(item => item.rank === 0) || regionalProducts.some(item => item.rank === 0);
   const localLoading = storesLoading || loading || offers.loading || eventResults.loading || updates.loading || localProperties.loading || localVehicles.loading;
@@ -357,11 +360,15 @@ export default function HomePageBZO() {
             image: heroBusiness.cover || heroBusiness.image || '',
             path: withDirectoryLocation(heroBusiness.storePath, location),
           } : undefined} />
+        {citySpecials && location && <TownSpecials city={location.city} state={location.state} specials={specials} home
+          native={offers.deals.length + offers.products.length > 0
+            ? <HomeLocalOffers location={location} stores={stores} offers={offers} bare /> : undefined}
+          more={<Link className="hm-all-link" to={townCategoryPaths.deals}>See more deals</Link>} />}
         <TownCategoryNav live pathFor={category => townCategoryPaths[category]} />
         {directoryMarket && emptyDirectoryMarket !== directoryMarket && <div className="mx-auto max-w-7xl px-4 py-2 text-sm">
           <Link className="bz-text-link" to={`/directory/${directoryMarket.slice(-2)}/${directoryMarket.slice(0, -3)}`}>Browse the {location?.city || 'town'} directory and featured offers</Link>
         </div>}
-        <TownHomeHighlights location={location} stores={stores} offers={offers} events={events} />
+        <TownHomeHighlights location={location} stores={stores} offers={offers} events={events} skipDeals={citySpecials} />
         {recreation.length > 0 && <section className="hm-shop" aria-labelledby="hm-recreation-heading">
           <div className="hm-section-heading">
             <h2 id="hm-recreation-heading">Things to Do</h2>

@@ -18,7 +18,7 @@ const StartEarningPage: React.FC<{
             <div className="bg-white p-8 rounded-xl shadow-lg border-2 border-green-100">
               <div className="text-4xl mb-4">🏪</div>
               <h3 className="text-2xl font-bold text-green-600 mb-4">For Sellers</h3>
-              <p className="text-gray-600 mb-4">Create and sell digital products with zero upfront costs. Earn from every sale with our automated system.</p>
+              <p className="text-gray-600 mb-4">List physical products, set your asking price, and offer commissions to affiliates who help you sell.</p>
               <ul className="text-left text-sm text-gray-600 space-y-2">
                 <li>✅ Zero inventory costs</li>
                 <li>✅ Automated fulfillment</li>
