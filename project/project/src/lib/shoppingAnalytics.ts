@@ -36,3 +36,13 @@ export function trackShoppingEvent(
     // Shopping should continue if analytics is unavailable.
   }
 }
+
+export function trackSpecialOutbound(offerId: string, city: string, state: string) {
+  if (typeof window === 'undefined') return;
+  const gtag = (window as Window & { gtag?: (...args: unknown[]) => void }).gtag;
+  try {
+    gtag?.('event', 'local_special_click', { offer_id: offerId, city, state });
+  } catch {
+    // Never interfere with the merchant link.
+  }
+}

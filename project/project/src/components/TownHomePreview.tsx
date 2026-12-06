@@ -10,19 +10,20 @@ import { EventSections } from './BusinessEvents';
 import TownMapBusinesses from './TownMapBusinesses';
 import '../styles/beezio-home.css';
 
-export function TownHomeHighlights({ location, stores, offers, events, afterDeals }: {
+export function TownHomeHighlights({ location, stores, offers, events, afterDeals, skipDeals = false }: {
   location: DirectoryLocation | null;
   stores: PublicStore[];
   offers: ReturnType<typeof useHomeLocalOffers>;
   events: Activity[];
   afterDeals?: ReactNode;
+  skipDeals?: boolean;
 }) {
-  const dealCount = offers.deals.length + offers.products.length;
+  const dealCount = skipDeals ? 0 : offers.deals.length + offers.products.length;
   const upcomingCount = events.filter(event => event.event_type !== 'community').length;
   return <>
     {(dealCount > 0 || upcomingCount > 0) &&
       <div className={dealCount === 1 && upcomingCount === 1 ? 'hm-paired-highlights' : undefined}>
-        {afterDeals && dealCount > 0
+        {dealCount === 0 ? null : afterDeals
           ? <div><HomeLocalOffers location={location} stores={stores} offers={offers} />{afterDeals}</div>
           : <HomeLocalOffers location={location} stores={stores} offers={offers} />}
         <EventSections location={location} stores={stores} rows={events} only="upcoming-events" home />
