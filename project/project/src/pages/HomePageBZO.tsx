@@ -22,6 +22,7 @@ import { useAuth } from "../contexts/AuthContextMultiRole";
 import { findShoppingAreas, getDeviceShoppingArea } from "../utils/homeShoppingArea";
 import { HomeClassifiedRail, useHomeClassifiedListings, useLocalClassifiedListings } from '../components/ClassifiedListings';
 import { TownHomeHighlights } from "../components/TownHomePreview";
+import TownWeekendEvents, { requestedWeekendTown } from "../components/TownWeekendEvents";
 import RecreationPlaces from "../components/RecreationPlaces";
 import { getLocalRecreation } from "../utils/localRecreation";
 import { useTownHomepageMedia } from "../hooks/useTownHomepageMedia";
@@ -201,6 +202,7 @@ export default function HomePageBZO() {
   const fulfillment = useLocalFulfillment(location?.zip);
   const offers = useHomeLocalOffers(location, fulfillment);
   const eventResults = useBusinessActivity('events', location?.state);
+  const weekendTown = requestedWeekendTown(params, location);
   const events = location ? eventResults.rows.filter(row => directoryPriority(row, location, null).rank === 0) : [];
   const featuredClassified = useHomeClassifiedListings({ location, coordinates });
   const localProperties = useLocalClassifiedListings('property', location);
@@ -361,7 +363,8 @@ export default function HomePageBZO() {
         {directoryMarket && emptyDirectoryMarket !== directoryMarket && <div className="mx-auto max-w-7xl px-4 py-2 text-sm">
           <Link className="bz-text-link" to={`/directory/${directoryMarket.slice(-2)}/${directoryMarket.slice(0, -3)}`}>Browse the {location?.city || 'town'} directory and featured offers</Link>
         </div>}
-        <TownHomeHighlights location={location} stores={stores} offers={offers} events={events} />
+        {weekendTown && <TownWeekendEvents town={weekendTown} result={eventResults} />}
+        <TownHomeHighlights location={location} stores={stores} offers={offers} events={weekendTown ? [] : events} />
         {recreation.length > 0 && <section className="hm-shop" aria-labelledby="hm-recreation-heading">
           <div className="hm-section-heading">
             <h2 id="hm-recreation-heading">Things to Do</h2>

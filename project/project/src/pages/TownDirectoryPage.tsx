@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import type { PublicStore } from '../hooks/usePublicStores';
 import PublicLayout from '../components/layout/PublicLayout';
 import ShareAndEarn from '../components/ShareAndEarn';
+import { townWeekendLink } from '../components/TownWeekendEvents';
 import TownMapBusinesses from '../components/TownMapBusinesses';
 import { readTownDirectorySnapshot } from '../utils/openStreetMapDirectory';
 import { readTownPowerhouseSpotlight, spotlightKinds, townDirectoryIdentity } from '../utils/townPowerhouseSpotlight';
@@ -54,6 +55,9 @@ export default function TownDirectoryPage() {
       <p className="font-semibold">Beezio local business directory</p>
       <h1 className="text-3xl font-bold sm:text-5xl">{townName}, {town.state}</h1>
       <p className="mt-3">Find nearby businesses and current listings from this town.</p>
+      <Link className="mt-3 inline-flex min-h-11 items-center font-semibold underline" to={townWeekendLink(townName, town.state)}>
+        See weekend events in {townName}
+      </Link>
       <div className="mt-4"><ShareAndEarn targetPath={town.path} title={`Beezio in ${townName}, ${town.state}`} /></div>
     </header>
 
