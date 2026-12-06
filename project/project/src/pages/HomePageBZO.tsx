@@ -217,9 +217,12 @@ export default function HomePageBZO() {
   const heroBusiness = townMedia?.featured_business_owner_id
     ? townHomepageBusinesses(stores, location).find(store => store.businessOwnerId === townMedia.featured_business_owner_id)
     : undefined;
-  const featuredBusinesses = useFeaturedBusinesses(location, stores, coordinates)
-    .filter(({ store }) => store !== heroBusiness).slice(0, heroBusiness ? 1 : 2);
-  const featuredStores = new Set(featuredBusinesses.map(({ store }) => store));
+  const featuredBusinesses = useFeaturedBusinesses(location, stores, coordinates, citySpecials)
+    .filter(({ store }) => !heroBusiness || store.businessOwnerId !== heroBusiness.businessOwnerId).slice(0, heroBusiness?.storePath ? 1 : 2);
+  const featuredTownBusinesses = heroBusiness?.storePath
+    ? [{ store: heroBusiness, path: withDirectoryLocation(heroBusiness.storePath, location) }, ...featuredBusinesses]
+    : featuredBusinesses;
+  const featuredStores = new Set(featuredTownBusinesses.map(({ store }) => store));
   const nearbyBusinesses = stores
     .map(store => ({
       store, ...directoryPriority(store.directory, location, coordinates),
@@ -354,16 +357,12 @@ export default function HomePageBZO() {
         />
         <TownMarketIntro place={areaName || 'Beezio Marketplace and Directory'}
           deals={townCategoryPaths.deals} directory={directoryPath}
-          photo={townMedia?.photo_url ? { url: townMedia.photo_url, alt: townMedia.photo_alt } : undefined}
-          featuredBusiness={heroBusiness?.storePath ? {
-            name: heroBusiness.name, category: heroBusiness.directory?.category || '',
-            image: heroBusiness.cover || heroBusiness.image || '',
-            path: withDirectoryLocation(heroBusiness.storePath, location),
-          } : undefined} />
+          photo={townMedia?.photo_url ? { url: townMedia.photo_url, alt: townMedia.photo_alt } : undefined} />
         {citySpecials && location && <TownSpecials city={location.city} state={location.state} specials={specials} home
           native={offers.deals.length + offers.products.length > 0
             ? <HomeLocalOffers location={location} stores={stores} offers={offers} bare /> : undefined}
           more={<Link className="hm-all-link" to={townCategoryPaths.deals}>See more deals</Link>} />}
+        {citySpecials && <LocalPromotions featured={featuredTownBusinesses} />}
         <TownCategoryNav live pathFor={category => townCategoryPaths[category]} />
         {directoryMarket && emptyDirectoryMarket !== directoryMarket && <div className="mx-auto max-w-7xl px-4 py-2 text-sm">
           <Link className="bz-text-link" to={`/directory/${directoryMarket.slice(-2)}/${directoryMarket.slice(0, -3)}`}>Browse the {location?.city || 'town'} directory and featured offers</Link>
@@ -460,7 +459,7 @@ export default function HomePageBZO() {
           listings={localVehicles.listings.filter(item => item.id !== featuredVehicles[0]?.id).slice(0, 4)} />
         <LocalBusinessUpdates location={location} updates={updates.updates} />
         <HomeLocalFulfillment zip={location?.zip} fulfillment={fulfillment} />
-        <LocalPromotions featured={featuredBusinesses} />
+        {!citySpecials && <LocalPromotions featured={featuredBusinesses} />}
         <HomeClassifiedRail kind="property" title="Featured Real Estate" location={location} listings={featuredHomes} />
         <HomeClassifiedRail kind="vehicle" title="Featured Vehicles" location={location} listings={featuredVehicles} />
         {directoryMarket && !storesLoading && !storesError && (

@@ -13,14 +13,17 @@ import { useBusinessActivity, type Activity } from '../hooks/useBusinessActivity
 import type { PublicStore } from '../hooks/usePublicStores';
 import type { DirectoryLocation, ZipCoordinates } from '../utils/directoryLocation';
 import { getLocalActivity } from '../utils/localActivity';
+import { townCityKey } from '../utils/townHomepageMedia';
 type Promotion={id:string;product_id:string|null;owner_user_id:string;title:string;description:string;city:string;state:string;zip:string;placement:string;beezio_exclusive:boolean;starts_at:string;ends_at:string;cancelled:boolean};
 import { advertisingMoney, advertisingRequest, type AdvertisingRate, type Placement } from '../lib/businessAdvertising';
 const fields='id,product_id,owner_user_id,title,description,city,state,zip,placement,starts_at,ends_at,cancelled,beezio_exclusive';
 export function useFeaturedBusinesses(
-  location: DirectoryLocation | null, stores: PublicStore[], coordinates: ZipCoordinates | null,
+  location: DirectoryLocation | null, stores: PublicStore[], coordinates: ZipCoordinates | null, exactTown = false,
 ) {
   const { rows } = useBusinessActivity('featured', location?.state);
-  const placements = location ? getLocalActivity(rows, location, coordinates, rows.length) : rows;
+  const placements = exactTown && location?.city
+    ? rows.filter(row => row.state === location.state && townCityKey(row.city) === townCityKey(location.city))
+    : location ? getLocalActivity(rows, location, coordinates, rows.length) : rows;
   const storesByOwner = new Map(stores.map(store => [store.businessOwnerId, store]));
   const seen = new Set<string>();
   return placements.flatMap(placement => {
