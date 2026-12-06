@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseIndexBootstrap, parseIndexStates, parseIndexTowns, siteIndexUrl } from '../src/utils/siteIndex';
+import { includeExistingIowaTownPages, parseIndexBootstrap, parseIndexStates, parseIndexTowns, siteIndexUrl } from '../src/utils/siteIndex';
 
 describe('public state-by-state Site Index', () => {
   it('shows registered state names and hides invalid and empty states', () => {
@@ -23,5 +23,17 @@ describe('public state-by-state Site Index', () => {
     expect(index.towns.get('FL')?.[0]).toEqual({name:'Lake City',path:'/directory/fl/lake-city'});
     expect(siteIndexUrl('https://example.test/','FL')).toBe(
       'https://example.test/storage/v1/object/public/directory-public/v1/site-index-state-fl/manifest.json');
+  });
+  it('keeps all existing Iowa pages visible, preferring a later imported directory without duplicates', () => {
+    const initial = parseIndexBootstrap({schema:1,towns:[['IA','ottumwa','Ottumwa'],['FL','lake-city','Lake City']]});
+    const first = includeExistingIowaTownPages(initial.states, initial.towns);
+    expect(first.states.find(state => state.code === 'IA')?.count).toBe(5);
+    expect(first.towns.get('IA')?.map(town => town.name)).toEqual(['Des Moines','Knoxville','Oskaloosa','Ottumwa','Pella']);
+    expect(first.towns.get('IA')?.find(town => town.name === 'Pella')?.path).toBe('/home?city=Pella&state=IA');
+    const published = new Map(initial.towns);
+    published.set('IA', [...published.get('IA')!, { name:'Pella', path:'/directory/ia/pella' }]);
+    const next = includeExistingIowaTownPages(initial.states, published);
+    expect(next.states.find(state => state.code === 'IA')?.count).toBe(5);
+    expect(next.towns.get('IA')?.find(town => town.name === 'Pella')?.path).toBe('/directory/ia/pella');
   });
 });

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { fetchIndexJson, parseIndexBootstrap, parseIndexStates, parseIndexTowns, siteIndexUrl, type IndexState, type IndexTown } from '../utils/siteIndex';
+import { fetchIndexJson, includeExistingIowaTownPages, parseIndexBootstrap, parseIndexStates, parseIndexTowns, siteIndexUrl, type IndexState, type IndexTown } from '../utils/siteIndex';
 
 type Index = { states: IndexState[]; towns?: Map<string, IndexTown[]> };
 
@@ -19,12 +19,22 @@ export default function SiteIndex({ open, resolveHref }: { open: boolean; resolv
     void (async () => {
       try {
         const states = parseIndexStates(await fetchIndexJson(siteIndexUrl(base), request.signal));
-        if (!request.signal.aborted) setIndex({ states });
+        const towns = new Map<string, IndexTown[]>();
+        if (states.some(state => state.code === 'IA')) {
+          try {
+            towns.set('IA', parseIndexTowns(await fetchIndexJson(siteIndexUrl(base, 'IA'), request.signal), 'IA'));
+          } catch {
+            if (request.signal.aborted) return;
+            const bootstrap = parseIndexBootstrap(await fetchIndexJson('/site-index-bootstrap.json', request.signal));
+            towns.set('IA', bootstrap.towns.get('IA') ?? []);
+          }
+        }
+        if (!request.signal.aborted) setIndex(includeExistingIowaTownPages(states, towns));
       } catch {
         if (request.signal.aborted) return;
         try {
           const fallback = parseIndexBootstrap(await fetchIndexJson('/site-index-bootstrap.json', request.signal));
-          if (!request.signal.aborted) setIndex(fallback);
+          if (!request.signal.aborted) setIndex(includeExistingIowaTownPages(fallback.states, fallback.towns));
         } catch {
           if (!request.signal.aborted) setIndexError(true);
         }
@@ -34,7 +44,7 @@ export default function SiteIndex({ open, resolveHref }: { open: boolean; resolv
   }, [open, base, retry]);
 
   useEffect(() => {
-    if (!open || !selected || !index || index.towns) return;
+    if (!open || !selected || !index || index.towns?.has(selected)) return;
     const request = new AbortController();
     setResults(undefined);
     void fetchIndexJson(siteIndexUrl(base, selected), request.signal)
@@ -52,7 +62,7 @@ export default function SiteIndex({ open, resolveHref }: { open: boolean; resolv
       {indexError && <p className="text-sm">Couldn’t load the Site Index. <button type="button" onClick={() => setRetry(n => n + 1)} className="underline">Try again</button></p>}
       {index && <>
         <p className="mb-3 text-sm">
-          {index.states.reduce((total, item) => total + item.count, 0).toLocaleString()} published towns in {index.states.length} {index.states.length === 1 ? 'state' : 'states'}. Pick a state to see its towns.
+          {index.states.reduce((total, item) => total + item.count, 0).toLocaleString()} published town pages in {index.states.length} {index.states.length === 1 ? 'state' : 'states'}. Pick a state to see its towns.
         </p>
         <div className="flex flex-wrap gap-2" aria-label="States with published towns">
           {index.states.map(item => <button key={item.code} type="button" aria-expanded={item.code === selected}

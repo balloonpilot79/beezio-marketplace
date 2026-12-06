@@ -86,3 +86,27 @@ export async function fetchIndexJson(url: string, signal: AbortSignal) {
   if (!response.ok) throw new Error('Site Index unavailable.');
   return response.json() as Promise<unknown>;
 }
+
+// These town home pages already have published local content. They stay
+// discoverable until their imported directory snapshots are available.
+const existingIowaPages = [
+  ['des-moines', 'Des Moines'],
+  ['knoxville', 'Knoxville'],
+  ['oskaloosa', 'Oskaloosa'],
+  ['pella', 'Pella'],
+] as const;
+
+export function includeExistingIowaTownPages(states: IndexState[], indexed: Map<string, IndexTown[]>) {
+  const towns = new Map(indexed);
+  const iowa = new Map<string, IndexTown>();
+  for (const [slug, name] of existingIowaPages) {
+    iowa.set('/directory/ia/' + slug, { name, path: '/home?' + new URLSearchParams({ city: name, state: 'IA' }) });
+  }
+  // An imported directory replaces the town-home link; never show both.
+  for (const town of indexed.get('IA') ?? []) iowa.set(town.path, town);
+  const iowaTowns = Array.from(iowa.values()).sort((a, b) => a.name.localeCompare(b.name));
+  towns.set('IA', iowaTowns);
+  const mergedStates = [...states.filter(state => state.code !== 'IA'),
+    { code: 'IA', label: 'Iowa', count: iowaTowns.length }].sort((a, b) => a.label.localeCompare(b.label));
+  return { states: mergedStates, towns };
+}
