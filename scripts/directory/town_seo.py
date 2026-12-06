@@ -17,6 +17,18 @@ def preview_path(slug):
     return f"v1/town-seo-preview-{slug}/manifest.json"
 
 
+def geo_path(state):
+    return f"v1/town-seo-nearby-{state.lower()}/manifest.json"
+
+
+def market_point(market):
+    point = market.get("point") or {}
+    lat, lon = point.get("lat"), point.get("lon")
+    if type(lat) in (float, int) and type(lon) in (float, int) and -90 <= lat <= 90 and -180 <= lon <= 180:
+        return [round(lat, 6), round(lon, 6)]
+    return None
+
+
 def fingerprint(value):
     return "".join(c for c in unicodedata.normalize("NFKD", value.casefold()) if c.isalnum())
 
@@ -55,7 +67,7 @@ def build_preview(manifest, read_page):
                 break
         if len(rows) >= PREVIEW_LIMIT:
             break
-    return {"schema": 1, "slug": slug, "name": name, "state": state, "rows": rows}
+    return {"schema": 1, "slug": slug, "name": name, "state": state, "point": market_point(market), "rows": rows}
 
 
 def read_sitemap(storage):
@@ -79,6 +91,28 @@ def write_sitemap(storage, status):
     storage.write(BUCKET, ROOT, payload, manifest=True)
 
 
+def update_geo_index(storage, preview):
+    from ingest import encode, storage_missing
+    state, slug = preview["state"], preview["slug"]
+    path = geo_path(state)
+    try:
+        data = json.loads(storage.read(BUCKET, path, fresh=True))
+    except HTTPError as error:
+        if not storage_missing(error):
+            raise
+        data = {"schema": 1, "state": state, "towns": {}}
+    if data.get("schema") != 1 or data.get("state") != state or not isinstance(data.get("towns"), dict):
+        raise ValueError("Invalid town SEO geographic shard")
+    cities = data["towns"]
+    previous = cities.get(slug)
+    if len(preview["rows"]) >= MIN_ROWS and preview["point"]:
+        cities[slug] = [preview["name"], *preview["point"]]
+    else:
+        cities.pop(slug, None)
+    if previous != cities.get(slug):
+        storage.write(BUCKET, path, encode(data), manifest=True)
+
+
 def publish_preview(storage, manifest, status):
     from ingest import encode
     slug = manifest["market"]["slug"]
@@ -89,6 +123,7 @@ def publish_preview(storage, manifest, status):
     preview = build_preview(manifest, lambda path: storage.read(
         BUCKET, f"v1/{slug}/{path}"))
     storage.write(BUCKET, preview_path(slug), encode(preview), manifest=True)
+    update_geo_index(storage, preview)
     status[slug] = 1 if len(preview["rows"]) >= MIN_ROWS else 0
 
 

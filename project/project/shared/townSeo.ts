@@ -26,8 +26,40 @@ export function townSitemapUrls(value: unknown) {
   });
 }
 
-export function townSearchData(slug: string, value: unknown) {
-  const data = value as { schema?: number; slug?: string; state?: string; name?: string; rows?: unknown[] } | null;
+type GeoPoint = [number, number];
+function point(value: unknown): GeoPoint | undefined {
+  if (!Array.isArray(value) || value.length !== 2) return;
+  const [lat, lon] = value;
+  if (typeof lat === 'number' && typeof lon === 'number' && Number.isFinite(lat) && Number.isFinite(lon) &&
+    Math.abs(lat) <= 90 && Math.abs(lon) <= 180) return [lat, lon];
+}
+
+const radians = (degrees: number) => degrees * Math.PI / 180;
+function distanceMiles([aLat, aLon]: GeoPoint, [bLat, bLon]: GeoPoint) {
+  const arc = Math.sin(radians(bLat - aLat) / 2) ** 2 +
+    Math.cos(radians(aLat)) * Math.cos(radians(bLat)) * Math.sin(radians(bLon - aLon) / 2) ** 2;
+  return 3958.76 * 2 * Math.asin(Math.sqrt(Math.max(0, Math.min(1, arc))));
+}
+
+export function nearbyTownLinks(slug: string, townPoint: unknown, value: unknown) {
+  const origin = point(townPoint);
+  const state = slug.slice(-2).toUpperCase();
+  const data = value as { schema?: number; state?: string; towns?: Record<string, unknown> } | null;
+  if (!origin || data?.schema !== 1 || data.state !== state || !data.towns ||
+    typeof data.towns !== 'object' || Array.isArray(data.towns)) return [];
+  return Object.entries(data.towns).flatMap(([nearby, row]) => {
+    const path = townPath(nearby);
+    if (!path || slug === nearby || nearby.slice(-2).toUpperCase() !== state || !Array.isArray(row) || row.length !== 3) return [];
+    const [name, lat, lon] = row;
+    const coords = point([lat, lon]);
+    if (typeof name !== 'string' || !name.trim() || name.length > 120 || !coords) return [];
+    const distance = distanceMiles(origin, coords);
+    return distance <= 75 ? [{ path, name: name.trim(), distance }] : [];
+  }).sort((a, b) => a.distance - b.distance || a.path.localeCompare(b.path)).slice(0, 5);
+}
+
+export function townSearchData(slug: string, value: unknown, nearbyIndex?: unknown) {
+  const data = value as { schema?: number; slug?: string; state?: string; name?: string; point?: unknown; rows?: unknown[] } | null;
   const path = townPath(slug);
   if (!path) return;
   const state = slug.slice(-2).toUpperCase();
@@ -44,14 +76,23 @@ export function townSearchData(slug: string, value: unknown) {
     return [[label.trim(), categories[category], street.trim()]];
   }) : [];
   const distinct = new Map(rows.map(row => [JSON.stringify([row[0].toLowerCase(), row[2].toLowerCase()]), row]));
+  const nearby = nearbyTownLinks(slug, ready ? data.point : undefined, nearbyIndex);
+  const nearbyHtml = nearby.length ? '<nav aria-label="Nearby town directories"><h2>Shop nearby</h2><ul>' +
+    nearby.map(({ path, name }) => `<li><a href="${escapeHtml(path)}">${escapeHtml(name)}, ${state}</a></li>`).join('') +
+    '</ul></nav>' : '';
+  const businesses = Array.from(new Set(Array.from(distinct.values(), ([business]) => business)))
+    .filter(business => business.length <= 45).slice(0, 3);
+  const description = [businesses, businesses.slice(0, 2)].filter(names => names.length >= 2)
+    .map(names => `Explore ${name}, ${state} on Beezio, including ${new Intl.ListFormat('en-US').format(names)}.`)
+    .find(text => text.length <= 160) ?? `Find local shops, services, restaurants and more in ${name}, ${state} on Beezio.`;
   const place = escapeHtml(name + ', ' + state);
   const entries = Array.from(distinct.values(), ([label, category, street]) =>
     `<li><strong>${escapeHtml(label)}</strong> · ${escapeHtml(category)}${street ? ' · ' + escapeHtml(street) : ''}</li>`).join('');
   return {
     title: townSeoTitle(name, state),
-    description: `Find local shops, services, restaurants and more in ${name}, ${state} on Beezio.`,
+    description,
     canonical: SEARCH_ORIGIN + path,
     noindex: distinct.size < 15,
-    content: `<h1>Local businesses in ${place}</h1>${entries ? `<ul>${entries}</ul><p>Map listings © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</p>` : '<p>Browse the Beezio business directory.</p>'}`,
+    content: `<h1>Local businesses in ${place}</h1>${entries ? `<ul>${entries}</ul><p>Map listings © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</p>` : '<p>Browse the Beezio business directory.</p>'}${nearbyHtml}`,
   };
 }

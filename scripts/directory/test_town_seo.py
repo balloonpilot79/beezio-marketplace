@@ -1,7 +1,7 @@
 import unittest
 
 from test_site_index import FakeStorage
-from town_seo import ROOT, preview_path, update_after_publication
+from town_seo import ROOT, preview_path, update_after_publication, geo_path
 
 VERSION = "f" * 24
 SLUG = "daytona-beach-fl"
@@ -40,6 +40,16 @@ class TownSeoTests(unittest.TestCase):
         self.publish(self.rows[:14])
         self.assertEqual(self.storage.objects[ROOT]["processed"], {SLUG: 0})
         self.assertEqual(self.storage.writes[-2:], [preview_path(SLUG), ROOT])
+
+    def test_only_populated_towns_with_census_coordinates_join_nearby_shard(self):
+        market = {**MARKET, "point": {"lat": 29.2, "lon": -81.03}}
+        self.manifest["market"] = market
+        self.publish(self.rows)
+        path = geo_path("FL")
+        self.assertEqual(self.storage.writes, [preview_path(SLUG), path, ROOT])
+        self.assertEqual(self.storage.objects[path]["towns"], {SLUG: ["Daytona Beach", 29.2, -81.03]})
+        self.publish(self.rows[:14])
+        self.assertEqual(self.storage.objects[path]["towns"], {})
 
     def test_missing_category_page_never_updates_sitemap(self):
         with self.assertRaises(Exception):

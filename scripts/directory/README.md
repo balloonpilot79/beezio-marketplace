@@ -73,7 +73,10 @@ In addition to the lifecycle events above, configure the member billing webhook 
 The directory publisher verifies and reads the versioned category objects before
 marking a town ready for `/sitemap.xml`. The same preview (up to 24 business
 names, categories and available street addresses) is shown in the page's initial
-HTML. Towns need 15 distinct local records; below that threshold the page still
+HTML. When two or three short listing names fit, the description uses them.
+The same-state nearby links use TIGER representative points from the marketplace
+manifest, show only populated towns, and are capped at five within 75 miles.
+Towns need 15 distinct local records; below that threshold the page still
 works and can appear in the human Site Index, but is not submitted. The existing
 React directory, claim flow, and listing data are unchanged.
 
