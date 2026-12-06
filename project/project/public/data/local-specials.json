@@ -256,6 +256,66 @@
       "sourceUrl": "https://www.pamm.org/en/events/event/pamm-free-second-saturday-frame-of-mind-picasso-matisse-klee/",
       "verifiedAt": "2026-12-06T14:28:00Z",
       "availabilityLabel": "Dec 12 · Art-making 11 a.m.–3 p.m. ET"
+    },
+    {
+      "id": "daytona-popstroke-kids-meal-day-pass",
+      "city": "Daytona Beach",
+      "state": "FL",
+      "merchant": "PopStroke Daytona Beach",
+      "title": "Free kids meal with a $20 kids golf day pass",
+      "description": "Buy the $20 kids day pass in person at 1283 Cornerstone Blvd. The kids meal is included; the golf pass is not free.",
+      "priceLabel": "Free kids meal with $20 pass",
+      "startsAt": "2026-12-06T18:35:00Z",
+      "endsAt": "2026-12-13T18:35:00Z",
+      "timezone": "America/New_York",
+      "sourceUrl": "https://popstroke.com/venues/daytona-beach/",
+      "verifiedAt": "2026-12-06T18:35:00Z",
+      "availabilityLabel": "In-store pass purchase required · check venue hours"
+    },
+    {
+      "id": "daytona-popstroke-tuesday-two-entrees-2026-12-08",
+      "city": "Daytona Beach",
+      "state": "FL",
+      "merchant": "PopStroke Daytona Beach",
+      "title": "Two entrées for $26 on Tuesday",
+      "description": "The Daytona Beach location lists two entrées for $26 at its restaurant. Check restaurant hours before visiting 1283 Cornerstone Blvd.",
+      "priceLabel": "2 entrées for $26",
+      "startsAt": "2026-12-08T00:00:00-05:00",
+      "endsAt": "2026-12-09T00:00:00-05:00",
+      "timezone": "America/New_York",
+      "sourceUrl": "https://popstroke.com/venues/daytona-beach/",
+      "verifiedAt": "2026-12-06T18:35:00Z",
+      "availabilityLabel": "Tuesday, Dec 8 · during restaurant hours"
+    },
+    {
+      "id": "ottumwa-country-kitchen-meatloaf-2026-12-08",
+      "city": "Ottumwa",
+      "state": "IA",
+      "merchant": "Café by Country Kitchen",
+      "title": "Tuesday meatloaf special",
+      "description": "The café at 1107 Quincy Ave lists meatloaf from 11 a.m. to close. Price is not posted. Specials can change and cannot be combined with coupons.",
+      "priceLabel": "Meatloaf special",
+      "startsAt": "2026-12-08T11:00:00-06:00",
+      "endsAt": "2026-12-08T15:00:00-06:00",
+      "timezone": "America/Chicago",
+      "sourceUrl": "https://countrykitchenrestaurants.com/ottumwa-ia/",
+      "verifiedAt": "2026-12-06T18:35:00Z",
+      "availabilityLabel": "Tuesday, Dec 8 · 11 a.m.–3 p.m. CT"
+    },
+    {
+      "id": "ottumwa-happy-joes-sunday-buffet-2026-12-13",
+      "city": "Ottumwa",
+      "state": "IA",
+      "merchant": "Happy Joe’s",
+      "title": "Sunday lunch buffet at Happy Joe’s",
+      "description": "The Ottumwa location at 315 Church St serves its Sunday buffet from 11 a.m. to 2 p.m. Contact the restaurant for pricing.",
+      "priceLabel": "Sunday buffet",
+      "startsAt": "2026-12-13T11:00:00-06:00",
+      "endsAt": "2026-12-13T14:00:00-06:00",
+      "timezone": "America/Chicago",
+      "sourceUrl": "https://happyjoes.com/locations/iowa/ottumwa-ottumwa-ia-2/",
+      "verifiedAt": "2026-12-06T18:35:00Z",
+      "availabilityLabel": "Sunday, Dec 13 · 11 a.m.–2 p.m. CT"
     }
   ]
 }
