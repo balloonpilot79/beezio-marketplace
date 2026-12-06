@@ -51,9 +51,16 @@ function loadCityIndex() {
   return cityIndex;
 }
 
+function shoppingCityAlias(city: string, state?: string): DirectoryLocation | null {
+  if (cityKey(city) === 'daytona' && (!state || state === 'FL')) {
+    return { city: 'Daytona Beach', state: 'FL', zip: '' };
+  }
+  return null;
+}
+
 function explicitLocation(city: string, stateName: string) {
   const state = normalizeUsState(stateName);
-  return /\p{L}/u.test(city) && city.length <= 80 && state ? { city, state, zip: '' } : null;
+  return /\p{L}/u.test(city) && city.length <= 80 && state ? shoppingCityAlias(city, state) ?? { city, state, zip: '' } : null;
 }
 
 async function withKnownCity(area: DirectoryLocation) {
@@ -84,15 +91,15 @@ export async function findShoppingAreas(value: string): Promise<DirectoryLocatio
   for (let count = Math.min(3, words.length - 1); count >= 1 && !qualified; count--) {
     qualified = explicitLocation(words.slice(0, -count).join(' '), words.slice(-count).join(' '));
   }
+  const target = qualified ?? shoppingCityAlias(input);
   try {
     const cities = await loadCityIndex();
     // Check the full city first so names like New York are not split.
     const exact = cities.get(cityKey(input));
     if (exact?.length) return exact;
-    if (qualified) return [cities.get(cityKey(qualified.city))?.find(choice => choice.state === qualified?.state) ?? qualified];
-    return [];
+    return target ? [cities.get(cityKey(target.city))?.find(choice => choice.state === target.state) ?? target] : [];
   } catch (error) {
-    if (qualified) return [qualified];
+    if (target) return [target];
     throw error;
   }
 }

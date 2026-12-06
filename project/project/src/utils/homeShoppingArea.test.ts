@@ -34,10 +34,22 @@ describe('shopping location input', () => {
     expect(await findShoppingAreas('NoSuchAnytown')).toEqual([]);
   });
 
+  it('resolves Daytona shorthand to Daytona Beach without matching similarly named towns', async () => {
+    vi.stubGlobal('fetch', vi.fn(fetchCityIndex));
+    const { findShoppingAreas } = await import('./homeShoppingArea');
+    const canonical = await findShoppingAreas('Daytona Beach');
+    expect(canonical).toEqual([{ city: 'Daytona Beach', state: 'FL', zip: '' }]);
+    for (const input of ['Daytona', '  DAYTONA ', 'Daytona, FL', 'Daytona FL', 'Daytona, Florida', 'Daytona Florida']) {
+      expect(await findShoppingAreas(input)).toEqual(canonical);
+    }
+    expect(await findShoppingAreas('Daytona, IA')).toEqual([{ city: 'Daytona', state: 'IA', zip: '' }]);
+  });
+
   it('keeps explicit town and state available if static city data cannot load', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 503 })));
     const { findShoppingAreas } = await import('./homeShoppingArea');
     expect(await findShoppingAreas('Maple Junction, Minnesota')).toEqual([{ city: 'Maple Junction', state: 'MN', zip: '' }]);
+    expect(await findShoppingAreas('Daytona')).toEqual([{ city: 'Daytona Beach', state: 'FL', zip: '' }]);
     expect(await findShoppingAreas('Ottumwa, ZZ')).toEqual([]);
     await expect(findShoppingAreas('Ottumwa')).rejects.toThrow('City lookup unavailable');
   });
