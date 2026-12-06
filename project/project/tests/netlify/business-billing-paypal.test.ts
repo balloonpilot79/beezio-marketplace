@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  b2bApprovalUrl, boundOrderUnit, handleBusinessBillingWebhook, openBusinessCheckout,
+  b2bApprovalUrl, b2bPaidPilotAllows, boundOrderUnit, handleBusinessBillingWebhook, openBusinessCheckout,
   payPalBusinessConfig, recordBusinessOrder, validateB2BPlan, type B2BCheckout, type PayPalConfig,
 } from '../../netlify/functions/_lib/business-billing-paypal';
 import { getPayPalEnv } from '../../netlify/functions/_lib/paypal';
@@ -57,6 +57,16 @@ function queryDb(row: B2BCheckout | null) {
 
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.clearAllMocks(); });
 describe('PayPal B2B billing', () => {
+  it('limits production pilot checkouts to the configured auth user', () => {
+    vi.stubEnv('BEEZIO_B2B_TESTER_USER_ID',undefined);
+    expect(b2bPaidPilotAllows(checkoutId)).toBe(true);
+    vi.stubEnv('BEEZIO_B2B_TESTER_USER_ID',checkoutId);
+    expect(b2bPaidPilotAllows(checkoutId)).toBe(true);
+    expect(b2bPaidPilotAllows('someone-else')).toBe(false);
+    vi.stubEnv('BEEZIO_B2B_TESTER_USER_ID','');
+    expect(b2bPaidPilotAllows(checkoutId)).toBe(false);
+  });
+
   it('checks exact amount, currency, recurrence and setup fees', () => {
     expect(validateB2BPlan(validPlan,planId,2900)).toBe(true);
     expect(validateB2BPlan(validPlan,planId,2901)).toBe(false);
@@ -111,6 +121,8 @@ describe('PayPal B2B billing', () => {
     vi.stubEnv('PAYPAL_LIVE_CLIENT_ID','');
     vi.stubEnv('PAYPAL_LIVE_CLIENT_SECRET','');
     vi.stubEnv('PAYPAL_ENV','live');
+    vi.stubEnv('CONTEXT',undefined);
+    vi.stubEnv('SITE_ID','dce9ccf9-b35a-4c99-99b0-02b5a2272d13');
     vi.stubEnv('PAYPAL_CLIENT_ID','verified-existing-public-client');
     vi.stubEnv('PAYPAL_CLIENT_SECRET','server-only-existing-secret');
     await expect(payPalBusinessConfig('https://beezio.co')).rejects.toThrow('not configured');
@@ -118,6 +130,9 @@ describe('PayPal B2B billing', () => {
     await expect(payPalBusinessConfig('https://beezio.co')).resolves.toMatchObject({
       clientId:'verified-existing-public-client',secret:'server-only-existing-secret',
     });
+    vi.stubEnv('SITE_ID','another-site');
+    await expect(payPalBusinessConfig('https://beezio.co')).rejects.toThrow('not configured');
+    vi.stubEnv('SITE_ID','dce9ccf9-b35a-4c99-99b0-02b5a2272d13');
     vi.stubEnv('PAYPAL_B2B_LIVE_EXPECTED_CLIENT_ID','another-client');
     await expect(payPalBusinessConfig('https://beezio.co')).rejects.toThrow('not configured');
     vi.stubEnv('PAYPAL_B2B_LIVE_EXPECTED_CLIENT_ID','verified-existing-public-client');

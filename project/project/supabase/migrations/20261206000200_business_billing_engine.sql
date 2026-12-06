@@ -452,7 +452,7 @@ begin
  is_settlement:=p_event_type in ('PAYMENT.SALE.COMPLETED','PAYMENT.CAPTURE.COMPLETED');
  if c.kind='subscription' then
    if p_event_type not in ('PAYMENT.SALE.COMPLETED','BILLING.SUBSCRIPTION.ACTIVATED',
-     'BILLING.SUBSCRIPTION.CANCELLED','BILLING.SUBSCRIPTION.SUSPENDED','BILLING.SUBSCRIPTION.EXPIRED') or p_event_type is null then
+     'BILLING.SUBSCRIPTION.CANCELLED','BILLING.SUBSCRIPTION.SUSPENDED','BILLING.SUBSCRIPTION.EXPIRED','BILLING.SUBSCRIPTION.UPDATED') or p_event_type is null then
      raise exception 'Provider event is not a subscription event'; end if;
    if provider_state not in ('ACTIVE','CANCELLED','SUSPENDED','EXPIRED','APPROVAL_PENDING','APPROVED')
        or p_status_at is null or p_status_at< c.created_at-interval '5 minutes' or p_status_at>clock_timestamp()+interval '5 minutes'

@@ -76,11 +76,18 @@ Production uses the existing Beezio Supabase project and beezio.co with
 PAYPAL_B2B_LIVE_MERCHANT_ID and PAYPAL_B2B_LIVE_PLAN_IDS. Use explicit live
 credentials or pin the existing PayPal app's public client ID in the production
 functions-only PAYPAL_B2B_LIVE_EXPECTED_CLIENT_ID setting. This reuses the
-existing server secret only when CONTEXT is production and PAYPAL_ENV is live.
+existing server secret only on the Beezio Netlify site with PAYPAL_ENV=live.
+Keep the client-ID pin production-scoped; Netlify does not expose its build
+CONTEXT variable to Functions at runtime.
 The same provisioning script requires an explicit live-write acknowledgement
 and separate live catalog product when run with --live --apply. It refuses to
 modify mismatching existing plans. Turn on the deployment/build gates only
-after schema and deployment verification. Enable PAYPAL_B2B_PAYOUTS_ENABLED
+after schema and deployment verification. For the first real-money test, set
+BEEZIO_B2B_TESTER_USER_ID to the verified owner's Supabase Auth user ID in
+production Functions only. This permits that account to start paid checkout,
+not other public visitors. Do not run a purchase or payout on behalf of the
+merchant. After a successful purchase and verification, remove that pilot
+setting and redeploy to open paid checkout to everyone. Enable PAYPAL_B2B_PAYOUTS_ENABLED
 only after provider payout approval and sandbox reconciliation; PAYOUTS_PAUSED
 still overrides it. Netlify runs the worker hourly, not at the instant a
 commission is recorded.

@@ -44,6 +44,15 @@ export class BillingError extends Error {
 }
 export function b2bRolloutEnabled() { return process.env.BEEZIO_B2B_DEPLOY_ENABLED === 'true'; }
 
+// Limit new paid contracts for the first production payment while keeping
+// free enrollment and reconciliation of existing payments independent.
+export function b2bPaidPilotAllows(userId: string) {
+  const configured = process.env.BEEZIO_B2B_TESTER_USER_ID;
+  if (configured === undefined) return true;
+  const tester = configured.trim().toLowerCase();
+  return uuid.test(tester) && tester === userId.toLowerCase();
+}
+
 function origin(value?: string) {
   try {
     const url = new URL(value || '');
@@ -74,7 +83,7 @@ export async function payPalBusinessConfig(requestUrl: string, settle = false): 
   const sharedClientId = process.env.PAYPAL_CLIENT_ID?.trim();
   const sharedSecret = process.env.PAYPAL_CLIENT_SECRET?.trim();
   const pinnedLiveApp = process.env.PAYPAL_B2B_LIVE_EXPECTED_CLIENT_ID?.trim();
-  const useVerifiedSharedApp = env === 'live' && process.env.CONTEXT === 'production' &&
+  const useVerifiedSharedApp = env === 'live' && process.env.SITE_ID === 'dce9ccf9-b35a-4c99-99b0-02b5a2272d13' &&
     process.env.PAYPAL_ENV === 'live' && !scopedClientId && !scopedSecret &&
     Boolean(pinnedLiveApp && sharedClientId === pinnedLiveApp && sharedSecret);
   const clientId = useVerifiedSharedApp ? sharedClientId : scopedClientId;

@@ -3,7 +3,7 @@ import { assertEmailVerified, getAuthedUser } from './_lib/auth';
 import { createSupabaseAdmin, createSupabaseAuthed } from './_lib/supabase';
 import { json, parseJson } from './_lib/http';
 import {
-  BillingError, b2bRolloutEnabled, b2bPayPal, boundOrderUnit,
+  BillingError, b2bRolloutEnabled, b2bPaidPilotAllows, b2bPayPal, boundOrderUnit,
   openBusinessCheckout, payPalBusinessConfig, recordBusinessOrder, uuid, type B2BCheckout,
 } from './_lib/business-billing-paypal';
 
@@ -52,12 +52,13 @@ export const handler: Handler = async event => {
     if (!user) return json(401,{error:'Sign in to continue.'});
     assertEmailVerified(user);
 
+    const canStartPaidCheckout = b2bPaidPilotAllows(user.id);
     const admin = createSupabaseAdmin();
     const client = createSupabaseAuthed(header);
     if (body.action === 'status') {
       const {data,error} = await client.from('business_entitlements').select(entitlementColumns).maybeSingle();
       dbError(error);
-      return json(200,{entitlement:data ?? null,registryReady:b2bRolloutEnabled()});
+      return json(200,{entitlement:data ?? null,registryReady:b2bRolloutEnabled() && canStartPaidCheckout});
     }
 
     if (body.action === 'capture') {
@@ -100,6 +101,7 @@ export const handler: Handler = async event => {
     if (body.action === 'join') {
       slug = text(body.planSlug,40);
       if (!freePlans.has(slug) && !paidPlans.has(slug)) return json(400,{error:'Choose an available business plan.'});
+      if (paidPlans.has(slug) && !canStartPaidCheckout) return json(403,{error:'Paid business plans are in a limited launch test.'});
       // Free enrollment uses the authenticated RPC, not service-role impersonation.
       const info = {
         p_business_type:text(body.businessType,32),p_business_name:text(body.businessName,150),p_town:text(body.city,100),
@@ -120,9 +122,10 @@ export const handler: Handler = async event => {
         });
         dbError(profile.error);
       }
-      if (freePlans.has(slug)) return json(200,{entitlement:joined.data,registryReady:b2bRolloutEnabled()});
+      if (freePlans.has(slug)) return json(200,{entitlement:joined.data,registryReady:b2bRolloutEnabled() && canStartPaidCheckout});
       kind = 'subscription';
     } else {
+      if (!canStartPaidCheckout) return json(403,{error:'Paid business promotions are in a limited launch test.'});
       slug = text(body.productSlug,40);
       if (!boosts.has(slug)) return json(400,{error:'Choose an available boost or Daily Deal.'});
       kind = slug === 'daily_deal_7d' ? 'daily_deal' : 'boost';
