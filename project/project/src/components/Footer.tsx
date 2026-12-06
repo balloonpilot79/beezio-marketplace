@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import SiteIndex from "./SiteIndex";
 import { BeezioMark } from "./brand/BeezioBrand";
@@ -46,7 +46,9 @@ const terms = [
   ["Dispute policy", "/legal/dispute-policy"],
 ];
 
-const Footer: React.FC<{ resolveHref?: (path: string) => string }> = ({ resolveHref = path => path }) => (
+const Footer: React.FC<{ resolveHref?: (path: string) => string }> = ({ resolveHref = path => path }) => {
+  const [siteIndexOpen, setSiteIndexOpen] = useState(() => typeof window !== "undefined" && window.location.hash === "#site-index");
+  return (
   <footer className="border-t-4 border-amber-300 bg-white pb-20 text-slate-600 xl:pb-0">
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-[1.35fr_1fr_1fr_1fr]">
@@ -84,10 +86,14 @@ const Footer: React.FC<{ resolveHref?: (path: string) => string }> = ({ resolveH
           </nav>
         ))}
       </div>
-      <SiteIndex resolveHref={resolveHref} />
       <div className="mt-10 flex flex-col justify-between gap-4 border-t border-slate-200 pt-6 text-[11px] lg:flex-row">
         <p>© {new Date().getFullYear()} Beezio. All rights reserved.</p>
-        <nav aria-label="Legal" className="flex flex-wrap gap-x-4 gap-y-3">
+        <nav aria-label="Footer links" className="flex flex-wrap gap-x-4 gap-y-3">
+          <button type="button" id="site-index" aria-expanded={siteIndexOpen} aria-controls="site-index-panel"
+            onClick={() => setSiteIndexOpen(open => !open)}
+            className="scroll-mt-36 rounded text-slate-600 hover:text-amber-800 focus-visible:outline-2 focus-visible:outline-amber-600">
+            Site Index
+          </button>
           {terms.map(([label, href]) => (
             <Link
               key={href}
@@ -99,8 +105,10 @@ const Footer: React.FC<{ resolveHref?: (path: string) => string }> = ({ resolveH
           ))}
         </nav>
       </div>
+      <SiteIndex open={siteIndexOpen} resolveHref={resolveHref} />
     </div>
   </footer>
-);
+  );
+};
 
 export default Footer;

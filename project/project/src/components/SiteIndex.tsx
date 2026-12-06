@@ -4,8 +4,7 @@ import { fetchIndexJson, parseIndexBootstrap, parseIndexStates, parseIndexTowns,
 
 type Index = { states: IndexState[]; towns?: Map<string, IndexTown[]> };
 
-export default function SiteIndex({ resolveHref }: { resolveHref: (path: string) => string }) {
-  const [open, setOpen] = useState(() => typeof window !== 'undefined' && window.location.hash === '#site-index');
+export default function SiteIndex({ open, resolveHref }: { open: boolean; resolveHref: (path: string) => string }) {
   const [index, setIndex] = useState<Index>();
   const [selected, setSelected] = useState('');
   const [results, setResults] = useState<{ state: string; towns?: IndexTown[] }>();
@@ -47,12 +46,8 @@ export default function SiteIndex({ resolveHref }: { resolveHref: (path: string)
 
   const state = index?.states.find(item => item.code === selected);
   const towns = index?.towns?.get(selected) ?? (results?.state === selected ? results.towns : undefined);
-  return <details id="site-index" open={open} className="mt-9 scroll-mt-36 rounded-xl border border-slate-200 bg-slate-50"
-    onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary className="cursor-pointer rounded-xl px-4 py-4 font-semibold text-slate-900 focus-visible:outline-2 focus-visible:outline-amber-600 sm:px-5">
-      Site Index <span className="ml-2 text-sm font-normal text-slate-600">Browse published towns by state</span>
-    </summary>
-    <div className="border-t border-slate-200 px-4 py-4 sm:px-5">
+  return <section id="site-index-panel" aria-labelledby="site-index" hidden={!open}
+    className="mt-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-4 sm:px-5">
       {!index && !indexError && <p role="status" className="text-sm">Loading published towns…</p>}
       {indexError && <p className="text-sm">Couldn’t load the Site Index. <button type="button" onClick={() => setRetry(n => n + 1)} className="underline">Try again</button></p>}
       {index && <>
@@ -79,6 +74,5 @@ export default function SiteIndex({ resolveHref }: { resolveHref: (path: string)
           </>}
         </div>
       </>}
-    </div>
-  </details>;
+  </section>;
 }
