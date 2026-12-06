@@ -55,6 +55,9 @@ export function validateLocalSpecials(input) {
     if (row.availabilityLabel !== undefined && (typeof row.availabilityLabel !== 'string' || !row.availabilityLabel.trim() || row.availabilityLabel.length > 110 || /[<>\x00-\x1f]/.test(row.availabilityLabel))) {
       errors.push(`${label}.availabilityLabel must be plain text of 1–110 characters`);
     }
+    if (row.audience !== undefined && row.audience !== 'resident-only') {
+      errors.push(`${label}.audience must be omitted or resident-only`);
+    }
     const bad = TIMESTAMPS.filter(field => !validTimestamp(row[field]));
     for (const field of bad) errors.push(`${label}.${field} must be a valid ISO timestamp with an explicit offset`);
     if (bad.length) continue;
