@@ -7,6 +7,7 @@ import { usePublicStores, type PublicStore } from '../hooks/usePublicStores';
 import { directoryPriority, withDirectoryLocation, type DirectoryLocation } from '../utils/directoryLocation';
 import HomeLocalOffers, { useHomeLocalOffers, useLocalFulfillment } from './HomeLocalOffers';
 import { EventSections } from './BusinessEvents';
+import EditorialLocalEvents from './EditorialLocalEvents';
 import TownMapBusinesses from './TownMapBusinesses';
 import '../styles/beezio-home.css';
 
@@ -31,6 +32,7 @@ export function TownHomeHighlights({ location, stores, offers, events, afterDeal
     {dealCount === 0 && afterDeals}
     {events.length > upcomingCount &&
       <EventSections location={location} stores={stores} rows={events} only="community-events" home />}
+    <EditorialLocalEvents location={location} businessEvents={events} home />
   </>;
 }
 

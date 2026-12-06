@@ -13,6 +13,7 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 import { useShoppingArea } from '../hooks/useShoppingArea';
 import BusinessActivityCards from './BusinessActivityCards';
+import EditorialLocalEvents, { selectEditorialEvents } from './EditorialLocalEvents';
 import ImageUploader from './ImageUploader';
 import { useBusinessActivity } from '../hooks/useBusinessActivity';
 import { usePublicStores, type PublicStore } from '../hooks/usePublicStores';
@@ -59,6 +60,8 @@ function EventDiscovery({ location, stores, coordinates, communityOnly }: {
   const events = !location || !location.city || scope === 'state' ? relevant :
     getLocalActivity(relevant, location, coordinates, relevant.length)
       .filter(event => directoryPriority(event, location, coordinates).rank <= (scope === 'nearby' ? 1 : 0));
+  const showEditorial = scope === 'local';
+  const hasEditorial = showEditorial && selectEditorialEvents(location, events).length > 0;
   return <>
     <div className="mb-6 space-y-4">
       <h1 className="text-3xl font-bold sm:text-5xl">{location?.city ? `Events in ${location.city}` : 'Events'}</h1>
@@ -76,8 +79,9 @@ function EventDiscovery({ location, stores, coordinates, communityOnly }: {
       </div>}
     </div>
     {events.length ? <EventSections rows={events} stores={stores} location={location} communityOnly={communityOnly} />
-      : <p className="mb-6" role="status">{loading ? 'Loading events…' : failed ? 'Events are temporarily unavailable.' :
+      : hasEditorial ? null : <p className="mb-6" role="status">{loading ? 'Loading events…' : failed ? 'Events are temporarily unavailable.' :
         `No matching events ${scope === 'local' && location?.city ? 'in ' + location.city : 'in this area'} yet.`}</p>}
+    {showEditorial && <EditorialLocalEvents location={location} businessEvents={events} />}
     <Link className="bz-text-link" to="/business/events">Manage business events</Link>
   </>;
 }

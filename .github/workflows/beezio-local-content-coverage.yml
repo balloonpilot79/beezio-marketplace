@@ -1,0 +1,36 @@
+name: Beezio local content coverage
+
+on:
+  schedule:
+    - cron: '42 13 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: beezio-local-content-coverage
+  cancel-in-progress: false
+
+jobs:
+  coverage:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s scripts/editorial
+      - name: Check city content without publishing
+        shell: bash
+        env:
+          DIRECTORY_SUPABASE_ANON_KEY: ${{ secrets.DIRECTORY_SUPABASE_ANON_KEY }}
+        run: python scripts/editorial/local_content_review.py --output local-content-coverage.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: local-content-coverage
+          path: local-content-coverage.json
+          retention-days: 7
+          if-no-files-found: error
