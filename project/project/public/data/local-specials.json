@@ -316,6 +316,36 @@
       "sourceUrl": "https://happyjoes.com/locations/iowa/ottumwa-ottumwa-ia-2/",
       "verifiedAt": "2026-12-06T18:35:00Z",
       "availabilityLabel": "Sunday, Dec 13 · 11 a.m.–2 p.m. CT"
+    },
+    {
+      "id": "orlando-discovery-cove-holiday-2026",
+      "city": "Orlando",
+      "merchant": "Discovery Cove",
+      "title": "Save 30% on select Discovery Cove visits",
+      "description": "Book a new reservation by December 13 for select visit dates through December 31, 2027. Advance reservations required. Not valid on existing bookings or with other offers.",
+      "priceLabel": "30% off select visits",
+      "endsAt": "2026-12-14T00:00:00-05:00",
+      "sourceUrl": "https://www.visitflorida.com/deal/book-now-and-save-30%25/3305/",
+      "availabilityLabel": "Book by Dec 13 · select visit dates through 2027",
+      "state": "FL",
+      "startsAt": "2026-12-06T18:38:00Z",
+      "verifiedAt": "2026-12-06T18:38:00Z",
+      "timezone": "America/New_York"
+    },
+    {
+      "id": "fort-lauderdale-omni-magical-memories-2026",
+      "city": "Fort Lauderdale",
+      "merchant": "Omni Fort Lauderdale Hotel",
+      "title": "20% off and $25 dining credit at Omni Fort Lauderdale",
+      "description": "Book a new stay at the Magical Memories rate. Subject to availability, blackout dates and dining credit exclusions. Cannot be combined with other offers.",
+      "priceLabel": "20% off + $25 dining credit",
+      "endsAt": "2027-01-04T00:00:00-05:00",
+      "sourceUrl": "https://www.visitflorida.com/deal/magical-memories/3241/",
+      "availabilityLabel": "Through Jan 3 · check dates and exclusions",
+      "state": "FL",
+      "startsAt": "2026-12-06T18:38:00Z",
+      "verifiedAt": "2026-12-06T18:38:00Z",
+      "timezone": "America/New_York"
     }
   ]
 }
