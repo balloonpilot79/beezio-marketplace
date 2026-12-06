@@ -7,13 +7,13 @@
       "state": "FL",
       "merchant": "Polynesian Fire Luau",
       "title": "10% off Daytona Beach dinner luau tickets",
-      "description": "Use FIRE when booking the December 10 Daytona Beach show directly. Advance reservations recommended. The show is 5–7 p.m. at 180 North Beach Street; availability is limited by the venue.",
+      "description": "Use FIRE when booking the December 10 Daytona Beach show directly. Advance reservations recommended. The show is 5–7 p.m. at 180 North Beach Street.",
       "priceLabel": "10% off direct bookings",
-      "startsAt": "2026-12-06T14:43:00Z",
+      "startsAt": "2026-12-06T14:31:00Z",
       "endsAt": "2026-12-10T17:00:00-05:00",
       "timezone": "America/New_York",
       "sourceUrl": "https://www.daytonabeach.com/event/polynesian-fire-luau-in-daytona-beach/56215/",
-      "verifiedAt": "2026-12-06T14:43:00Z",
+      "verifiedAt": "2026-12-06T14:31:00Z",
       "availabilityLabel": "Book ahead for Dec 10 · 5–7 p.m. ET show"
     },
     {
@@ -190,11 +190,11 @@
       "title": "20% off Gatorland single-day admission",
       "description": "Use code VGLNOW at online checkout for single-day admission at Gatorland, 14501 S. Orange Blossom Trail. Blackout dates apply; see the official offer for restrictions.",
       "priceLabel": "20% off admission",
-      "startsAt": "2026-12-06T14:43:00Z",
+      "startsAt": "2026-12-06T14:31:00Z",
       "endsAt": "2027-01-01T00:00:00-05:00",
       "timezone": "America/New_York",
       "sourceUrl": "https://www.gatorland.com/specials/visit-orlando/",
-      "verifiedAt": "2026-12-06T14:43:00Z",
+      "verifiedAt": "2026-12-06T14:31:00Z",
       "availabilityLabel": "Through Dec 31, 2026; blackout dates apply"
     },
     {
