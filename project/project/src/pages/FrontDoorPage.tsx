@@ -4,9 +4,9 @@ import { claimPlans } from '../../shared/directoryClaim';
 import PublicLayout from '../components/layout/PublicLayout';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 import { useResolvedShoppingArea } from '../hooks/useResolvedShoppingArea';
-import { localFrontDoorCategoryPath, localFrontDoorLinks, localFrontDoorScopePath } from '../utils/localFrontDoorRouting';
+import { localFrontDoorLinks } from '../utils/localFrontDoorRouting';
 
-import { TownCategoryNav, type TownCategory } from '../components/TownMarketIntro';
+import TownLinks from '../components/TownLinks';
 import DiscoveryHeader from '../components/DiscoveryHeader';
 import '../styles/beezio-home.css';
 import '../styles/front-door.css';
@@ -106,24 +106,14 @@ export default function FrontDoorPage() {
   return <TownFrontDoor />;
 }
 
-const localCategoryKeys: Record<TownCategory, string> = {
-  products: 'shop', stores: 'directory', services: 'services', automotive: 'auto',
-  vehicles: 'vehicles', homes: 'property', recreation: 'things', events: 'events',
-  deals: 'deals', restaurants: 'restaurants', specials: 'specials',
-};
-
 function TownFrontDoor() {
   const { user, profile } = useAuth();
   const [searchParams] = useSearchParams();
   const { area, approximate } = useResolvedShoppingArea(searchParams, user ? profile : null);
   const search = searchParams.toString();
   const local = localFrontDoorLinks(area, search);
-  const categoryPath = (category: TownCategory) =>
-    localFrontDoorCategoryPath(localCategoryKeys[category], area, search) || local.choose;
-  const paramsWithArea = (path: string) => localFrontDoorCategoryPath(path, area, search);
-
   return <div className="hm-page discovery-page discovery-front">
-    <DiscoveryHeader area={area} />
+    <DiscoveryHeader area={area} showSectionLinks={false} />
     <div className="hm-wrap">
       <section className="discovery-hero discovery-home-hero" aria-labelledby="discovery-home-title">
         <h1 id="discovery-home-title">Shop Local, Sell Everywhere.</h1>
@@ -138,12 +128,8 @@ function TownFrontDoor() {
       {area?.city && <Suspense fallback={<p className="mt-4 text-sm" role="status">Loading local highlights…</p>}>
         <TownHomePreview key={`${area.state}:${area.city}`} location={area} />
       </Suspense>}
-      <TownCategoryNav live pathFor={categoryPath} />
-      <div className="discovery-cta-row discovery-lower-links">
-        <Link className="discovery-text-link" to={local.town}>{area?.city ? `Explore ${area.city}` : 'Choose your town'}</Link>
-        <Link className="discovery-text-link" to={paramsWithArea('directory') || local.choose}>Browse businesses</Link>
-        <Link className="discovery-text-link" to={localFrontDoorScopePath('nationwide', area, search)}>Shop nationwide</Link>
-      </div>
+      <TownLinks area={area} />
+      <Link className="discovery-text-link" to={local.town}>{area?.city ? `Explore ${area.city}` : 'Choose your town'}</Link>
     </div>
   </div>;
 }

@@ -105,13 +105,13 @@ export function TownSpecials({ city, state, specials, native, more, home = false
   const { active, next } = specials;
   const isUpcoming = !active.length && !native;
   const shown = isUpcoming ? (next ? [next] : []) : home
-    ? [...active].sort((a, b) => Number(Boolean(artwork[b.id])) - Number(Boolean(artwork[a.id]))).slice(0, 2)
+    ? [...active].sort((a, b) => Number(Boolean(artwork[b.id])) - Number(Boolean(artwork[a.id]))).slice(0, native ? 1 : 2)
     : active;
   if (!shown.length && !native) return null;
   return <section id="town-specials" aria-labelledby="town-specials-title" className={home ? 'hm-shop' : 'space-y-3'}>
     <div className={home ? 'hm-section-heading' : 'flex flex-wrap items-baseline justify-between gap-2'}>
       <h2 id="town-specials-title" className={home ? undefined : 'text-2xl font-bold'}>
-        {isUpcoming ? `Next special in ${city}` : home ? 'Local Deals & Specials' : `Today’s ${city} Specials`}
+        {home ? 'Local Deals & Specials' : isUpcoming ? `Next special in ${city}` : `Today’s ${city} Specials`}
       </h2>
       {more}
     </div>

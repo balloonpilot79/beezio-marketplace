@@ -5,6 +5,7 @@ import { useOwnedBusinessList } from '../hooks/useOwnedBusinessList';
 import ConfirmBusinessDeletion from './ConfirmBusinessDeletion';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
+import { Store } from 'lucide-react';
 import {supabase} from '../lib/supabase';
 import {useAuth} from '../contexts/AuthContextMultiRole';
 import ImageUploader from './ImageUploader';
@@ -34,10 +35,17 @@ export function useFeaturedBusinesses(
   }).slice(0, 4);
 }
 
+function FeaturedStorePhoto({ src }: { src: string }) {
+  const [failed, setFailed] = useState(false);
+  return failed
+    ? <div className="hm-store-image-placeholder"><Store size={32} aria-hidden="true" /></div>
+    : <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />;
+}
+
 export function LocalPromotions({ featured }: { featured: ReturnType<typeof useFeaturedBusinesses> }) {
   return <FeaturedBusinessCards compactSingle entries={featured.map(({ store, path }) => ({
     id: store.slug, name: store.name, path,
-    image: store.cover || store.image ? <img src={store.cover || store.image || ''} alt="" loading="lazy" /> : undefined,
+    image: store.image || store.cover ? <FeaturedStorePhoto key={store.image || store.cover} src={store.image || store.cover || ''} /> : undefined,
     caption: store.directory ? `${store.directory.category} · ${store.directory.city}, ${store.directory.state}` : undefined,
   }))} />;
 }

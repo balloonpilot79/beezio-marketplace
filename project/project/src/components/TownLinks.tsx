@@ -1,0 +1,39 @@
+import { useState, type ReactNode } from 'react';
+import B2BTownPlacements from './B2BTownPlacements';
+import { useAuth } from '../contexts/AuthContextMultiRole';
+import { Link, useSearchParams } from 'react-router-dom';
+import { localFrontDoorCategoryPath, localFrontDoorOptions, localFrontDoorScopePath } from '../utils/localFrontDoorRouting';
+import { withDirectoryLocation, type DirectoryLocation } from '../utils/directoryLocation';
+import { withRecruitCode } from '../utils/referralSharing';
+
+export default function TownLinks({ area, directoryPath, share }: { area: DirectoryLocation | null; directoryPath?: string; share?: ReactNode }) {
+  const [params] = useSearchParams();
+  const { user, hasRole } = useAuth();
+  const canManage = Boolean(user && (hasRole('seller') || hasRole('admin')));
+  const [moreOpen, setMoreOpen] = useState(false);
+  const query = params.toString();
+  const recruit = params.get('recruit') || params.get('influencer') || params.get('ic');
+  const claim = withDirectoryLocation(canManage ? '/business/community' : withRecruitCode('/signup?intent=community', recruit), area);
+  const sell = withDirectoryLocation(canManage ? '/store-builder' : withRecruitCode('/signup?intent=sell', recruit), area);
+  const path = (id: string) => localFrontDoorCategoryPath(id, area, query) || '/home?changeLocation=1';
+  return <nav className="town-quick-links" aria-label="Explore the town">
+    <div className="town-main-links">
+      <Link className="discovery-button discovery-gold" to={path('shop')}>Shop local</Link>
+      <Link className="discovery-button" to={directoryPath || path('directory')}>Business directory</Link>
+      <Link className="discovery-button" to={localFrontDoorScopePath('nationwide', area, query)}>Shop nationwide</Link>
+    </div>
+    <details className="town-more-links" onToggle={event => setMoreOpen(event.currentTarget.open)}>
+      <summary>More around town</summary>
+      <div>
+        {localFrontDoorOptions.filter(([id]) => id !== 'shop' && id !== 'directory').map(([id,label]) =>
+          <Link key={id} to={path(id)}>{label}</Link>)}
+        {area?.state && <Link to={localFrontDoorScopePath('state', area, query)}>Shop statewide</Link>}
+        <Link to={claim}>{canManage ? 'Manage your directory page' : 'List or add your business free'}</Link>
+        <Link to={sell}>{canManage ? 'Customize your online store' : 'Open a store'}</Link>
+        <Link to="/earn">Earn by promoting</Link>
+      </div>
+      {share && <div className="town-share-footer">{share}</div>}
+      {moreOpen && area?.city && <B2BTownPlacements key={area.state + area.city} location={area} />}
+    </details>
+  </nav>;
+}

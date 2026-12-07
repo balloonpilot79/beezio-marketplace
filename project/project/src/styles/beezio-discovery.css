@@ -91,3 +91,38 @@
   .discovery-market-hero { padding:14px; margin-top:12px; }
   .discovery-market-hero nav:not(.discovery-market-scopes) { gap:8px 13px; }
 }
+
+/* A town is a browse landing page, not a second copy of the national catalog. */
+.discovery-town-page .town-compact-wrap { width:min(100%,1280px); padding-bottom:8px; }
+.discovery-town-page .discovery-town-title { margin-top:12px; margin-bottom:4px; padding:10px 16px; }
+.town-change-link { min-height:44px; font-weight:700; text-decoration:underline; text-underline-offset:3px; white-space:nowrap; }
+.town-location-editor { margin-top:10px; }
+.town-quick-links { margin-top:20px; }
+.town-main-links { display:flex; gap:8px; flex-wrap:wrap; }
+.town-more-links { margin-top:8px; border-top:1px solid #eeeae3; }
+.town-more-links summary { cursor:pointer; padding-block:12px; font-weight:750; }
+.town-more-links a { display:inline-flex; align-items:center; min-height:44px; font-weight:650; text-decoration:underline; }
+.town-more-links > div { display:grid; grid-template-columns:repeat(auto-fit,minmax(135px,1fr)); gap:4px 10px; padding-bottom:8px; }
+.town-share-footer { display:flex; align-items:flex-start; flex-wrap:wrap; gap:6px 12px; margin-top:6px; }
+.town-editorial-events { display:grid; gap:8px; margin-top:8px; }
+.town-native-fallback { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:10px; position:relative; padding:8px; border:1px solid var(--discovery-line); border-radius:13px; background:var(--discovery-cream); }
+.town-native-fallback img { width:64px; height:58px; border-radius:8px; object-fit:cover; }
+.town-native-fallback:not(:has(img)) { grid-template-columns:minmax(0,1fr) auto; }
+.discovery-town-page .hm-shop, .discovery-town-page .hm-stores-section { margin-top:10px; }
+.discovery-town-page .hm-section-heading { margin-bottom:8px; }
+@media (max-width: 550px) {
+  .discovery-town-page .discovery-town-title { padding:7px 11px; }
+  .discovery-town-page .discovery-town-title h1 { font-size:clamp(1.45rem, 6.2vw, 1.8rem); }
+  .discovery-town-page .town-change-link, .discovery-town-page .discovery-town-actions { font-size:.8rem; }
+  .discovery-town-page .hm-section-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0 8px; }
+  .discovery-town-page .hm-section-heading h2 { font-size:clamp(1.05rem,5vw,1.35rem); }
+  .discovery-town-page .hm-all-link { font-size:.72rem; }
+  .town-main-links .discovery-button { flex:1 0 auto; padding-inline:8px; font-size:.82rem; }
+}
+.discovery-town-page .hm-stores-section .hm-section-heading { text-align:left; justify-content:flex-start; }
+.discovery-town-page .hm-stores-section .hm-section-heading h2 { text-align:left; margin-inline:0; }
+.discovery-town-page .town-event-icon { display:grid; place-items:center; flex-shrink:0; color:#815100; background:#f4e9d5; }
+.discovery-town-page .town-more-links .town-share-footer { display:flex; }
+.discovery-town-page .hm-stores-section .hm-section-heading { align-items:flex-start; }
+.discovery-town-page .hm-single-feature .hm-featured-business-link > img { object-fit:contain; }
+.discovery-town-page .hm-activity-horizontal img.hm-activity-flyer { object-fit:cover; }

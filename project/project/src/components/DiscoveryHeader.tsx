@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { MapPin, Search, ShoppingCart, UserRound } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContextMultiRole';
@@ -6,8 +7,8 @@ import { localFrontDoorScopePath } from '../utils/localFrontDoorRouting';
 import { withDirectoryLocation, type DirectoryLocation } from '../utils/directoryLocation';
 import '../styles/beezio-discovery.css';
 
-export default function DiscoveryHeader({ area = null, showSearch = true, showArea = showSearch }: {
-  area?: DirectoryLocation | null; showSearch?: boolean; showArea?: boolean;
+export default function DiscoveryHeader({ area = null, showSearch = true, showArea = showSearch, showSectionLinks = true, locationControl }: {
+  area?: DirectoryLocation | null; showSearch?: boolean; showArea?: boolean; showSectionLinks?: boolean; locationControl?: ReactNode;
 }) {
   const { user } = useAuth();
   const { getTotalItems } = useCart();
@@ -18,14 +19,14 @@ export default function DiscoveryHeader({ area = null, showSearch = true, showAr
   return <header className="discovery-header">
     <nav className="discovery-header-inner" aria-label="Main navigation">
       <Link className="discovery-wordmark" to="/"><span aria-hidden="true">B</span>Beezio</Link>
-      <div className="discovery-header-links">
+      {showSectionLinks && <div className="discovery-header-links">
         <Link to={withDirectoryLocation('/marketplace', area)}>Shop</Link>
         <Link to="/sell">Sell</Link>
         <Link to="/earn">Earn</Link>
-      </div>
-      {showArea && <Link className="discovery-header-area" to={withDirectoryLocation('/home?changeLocation=1', area)} aria-label={area?.city ? `Change location: ${area.city}, ${area.state}` : 'Choose your town or ZIP'}>
+      </div>}
+      {showArea && (locationControl || <Link className="discovery-header-area" to={withDirectoryLocation('/home?changeLocation=1', area)} aria-label={area?.city ? `Change location: ${area.city}, ${area.state}` : 'Choose your town or ZIP'}>
           <MapPin size={16} aria-hidden="true" /><span>{area?.city ? `${area.city}, ${area.state}` : 'Choose location'}</span>
-        </Link>}
+        </Link>)}
       {showSearch && <form className="discovery-header-search" role="search" onSubmit={event => {
           event.preventDefault();
           const q = String(new FormData(event.currentTarget).get('q') || '').trim();

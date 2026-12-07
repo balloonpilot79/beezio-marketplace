@@ -68,8 +68,9 @@ describe('Beezio public entry', () => {
     expect(html).toContain('discovery-header');
     expect(html).toContain('aria-label="Search Beezio products"');
     expect(html).toContain('id="discovery-home-title"');
-    const grid = html.match(/<nav[^>]*id="town-categories"[^>]*>(.*?)<\/nav>/)?.[1] || '';
-    expect((grid.match(/<a /g) || []).length).toBe(11);
+    const grid = html.match(/<nav[^>]*aria-label="Explore the town"[^>]*>(.*?)<\/nav>/)?.[1] || '';
+    expect(grid).toContain('<details');
+    expect(grid).toContain('More around town');
     for (const [id] of localFrontDoorOptions) {
       const href = localFrontDoorCategoryPath(id, local.area)?.replaceAll('&', '&amp;');
       expect(grid).toContain(`href="${href}"`);
@@ -101,8 +102,8 @@ describe('Beezio public entry', () => {
     local.area = { city: 'Ottumwa', state: 'IA', zip: '52501' };
     const html = await renderWithHighlights();
     for (const text of ['Shop local deals and products', 'Local Deals &amp; Specials', 'Christmas Tree Cake Blitz',
-      'Upcoming Events', 'Jingle Bell Bash', 'Community Events', 'Ottumwa WinterFest',
-      'Local businesses in Ottumwa', "Christian&#x27;s Ice Cream", 'Browse all businesses']) {
+      'Upcoming Events', 'Jingle Bell Bash', 'Ottumwa WinterFest',
+      "Christian&#x27;s Ice Cream", 'Business directory']) {
       expect(html).toContain(text);
     }
     const shop = html.indexOf('Shop local deals and products');
@@ -113,6 +114,7 @@ describe('Beezio public entry', () => {
     expect(deals).toBeLessThan(featured);
     expect(featured).toBeLessThan(events);
     expect(html).not.toContain('Earn 50% Referrals');
+    expect(html).not.toContain('Local businesses in Ottumwa');
     expect(html).not.toContain('Out-of-town shop');
     expect(html).not.toContain('Not an Ottumwa event');
     expect(html).toContain('href="/stores?scope=local&amp;city=Ottumwa&amp;state=IA&amp;zip=52501"');

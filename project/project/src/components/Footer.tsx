@@ -46,8 +46,28 @@ const terms = [
   ["Dispute policy", "/legal/dispute-policy"],
 ];
 
-const Footer: React.FC<{ resolveHref?: (path: string) => string }> = ({ resolveHref = path => path }) => {
+const Footer: React.FC<{ resolveHref?: (path: string) => string; compact?: boolean }> = ({ resolveHref = path => path, compact = false }) => {
   const [siteIndexOpen, setSiteIndexOpen] = useState(() => typeof window !== "undefined" && window.location.hash === "#site-index");
+  if (compact) return <footer className="border-t border-amber-200 bg-white text-slate-600">
+    <div className="mx-auto max-w-7xl px-4 py-3 text-xs sm:px-6">
+      <nav aria-label="Footer links" className="flex flex-wrap items-center gap-x-4">
+        <Link className="py-3 font-semibold text-slate-900" to={resolveHref('/')}>Beezio</Link>
+        <Link className="py-3" to={resolveHref('/help-center')}>Help</Link>
+        <Link className="py-3" to={resolveHref('/legal/terms')}>Terms</Link>
+        <Link className="py-3" to={resolveHref('/legal/privacy')}>Privacy</Link>
+        <button type="button" id="site-index" aria-expanded={siteIndexOpen} aria-controls="site-index-panel"
+          className="py-3" onClick={() => setSiteIndexOpen(open => !open)}>Site Index</button>
+      </nav>
+      <details>
+        <summary className="cursor-pointer py-2">More site links</summary>
+        <div className="flex flex-wrap gap-x-4 gap-y-2 pb-2">
+          {[...groups.flatMap(group => group.links), ...terms.slice(2)].map(([label, href]) =>
+            <Link key={href} className="py-2" to={resolveHref(href)}>{label}</Link>)}
+        </div>
+      </details>
+      <SiteIndex open={siteIndexOpen} resolveHref={resolveHref} />
+    </div>
+  </footer>;
   return (
   <footer className="border-t-4 border-amber-300 bg-white pb-20 text-slate-600 xl:pb-0">
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">

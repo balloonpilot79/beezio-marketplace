@@ -49,28 +49,21 @@ describe("Beezio public message and account boundaries", () => {
     ]);
     const html = render(<HomePageBZO />);
     expect(html).toContain("Explore your town");
-    expect(html).toContain('aria-label="Search Beezio"');
-    expect(html).toContain('aria-label="Shopping area"');
-    expect(html.indexOf('aria-label="Search Beezio"')).toBeLessThan(html.indexOf("Start Your Free Business Page"));
-    expect(html).toContain('href="/referrals"');
-    expect(html).toContain('href="/stores"');
+    expect(html.match(/role="search"/g)).toHaveLength(1);
+    expect(html).toContain('aria-label="Search Beezio products"');
     expect(html).toContain("Business directory");
-    expect(html).toContain("Start Your Free Business Page");
-    expect(html).toContain("Free storefronts. No listing fees or monthly subscriptions.");
-    expect(html.indexOf('id="shop"')).toBeLessThan(html.indexOf('id="start"'));
+    expect(html).toContain("More around town");
+    expect(html).toContain('href="/signup?intent=community"');
     expect(html).toContain('href="/signup?intent=sell"');
-    expect(html).toContain('href="/marketplace"');
-    expect(html).toContain('aria-label="Filter homepage products by category"');
     expect(html).toContain('href="/marketplace?area=nationwide"');
-    expect(html).toContain("Earnings are not guaranteed");
+    expect(html).not.toContain('aria-label="Filter homepage products by category"');
     expect(html).not.toContain("fixed inset-x");
   });
   it("carries a chosen area into local and statewide shopping links", () => {
     const html = render(<HomePageBZO />, "/?city=Ottumwa&state=IA&zip=52501");
     expect(html).toContain("Ottumwa, IA");
-    for (const scope of ["local", "state"]) {
-      expect(html).toContain(`/marketplace?area=${scope}&amp;state=IA&amp;city=Ottumwa&amp;zip=52501`);
-    }
+    expect(html).toContain('/marketplace?area=local&amp;town_shop=1&amp;city=Ottumwa&amp;state=IA&amp;zip=52501');
+    expect(html).toContain('/marketplace?area=state&amp;city=Ottumwa&amp;state=IA&amp;zip=52501');
   });
   it("keeps a referral code when the homepage opens seller signup directly", () => {
     const html = render(<HomePageBZO />, "/?recruit=example");
