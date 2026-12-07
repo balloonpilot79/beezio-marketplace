@@ -1,3 +1,4 @@
+import type { OfferFulfillment } from '../../shared/marketplaceOffers';
 import { getCombinedShippingPolicy } from '../../shared/combinedShipping';
 import { isPublicAffiliateProduct, isPublicStoreProduct } from '../../shared/publicProductVisibility';
 import { shouldOpenProductDetailsBeforePurchase } from '../../shared/productOptionSelection';
@@ -26,6 +27,7 @@ export interface CanonicalProductCardProduct {
   seller_amount?: number;
   seller_id?: string;
   pickup_mode?: string | null;
+  fulfillment?: OfferFulfillment;
   pickup_state?: string | null;
   local_listing_city?: string | null;
   local_seller_type?: 'individual' | 'business' | null;
@@ -161,8 +163,8 @@ const CanonicalProductCard: React.FC<Props> = ({
   let deliveryLabel = 'See shipping details';
   if (product.catalog_preview) {
     deliveryLabel = 'Coming soon';
-  } else if (product.pickup_mode === 'pickup') {
-    deliveryLabel = 'Local pickup';
+  } else if (product.pickup_mode === 'pickup' || product.fulfillment?.kind === 'pickup' || product.fulfillment?.kind === 'restaurant') {
+    deliveryLabel = 'Local pickup only';
   } else if (product.is_digital) {
     deliveryLabel = 'Digital download';
   } else if (requiresProductDetails && ['cj', 'supplyline_plus'].includes(shippingSource)) {
@@ -179,7 +181,13 @@ const CanonicalProductCard: React.FC<Props> = ({
   const businessLink = product.business_page_slug && (
     <Link className="text-xs font-semibold underline" to={'/store/' + encodeURIComponent(product.business_page_slug)}>Visit business page</Link>
   );
-  const delivery = <p className="mt-1 text-xs text-gray-500">{deliveryLabel}</p>;
+  const shipsFrom = !product.catalog_preview && product.fulfillment?.kind === 'shipping'
+    && !['cj', 'supplyline_plus', 'printify', 'supliful'].includes(shippingSource)
+    ? product.fulfillment.region : null;
+  const delivery = <div className="mt-1 space-y-0.5 text-xs text-gray-600">
+    {shipsFrom?.city && shipsFrom.state && <p className="font-semibold">Ships from {shipsFrom.city}, {shipsFrom.state}</p>}
+    <p>{deliveryLabel}</p>
+  </div>;
   const rating = Number(product.average_rating);
   const reviewCount = Number(product.review_count);
   const ratingSummary = rating > 0 && rating <= 5 && reviewCount > 0 ? (

@@ -1,3 +1,4 @@
+import ActivityShareButton from './ActivityShareButton';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { withDirectoryLocation, type DirectoryLocation } from '../utils/directoryLocation';
@@ -32,6 +33,7 @@ export default function LocalBusinessUpdates({ location, updates }: { location: 
       {updates.map(update => <li key={update.id} className="rounded-lg border bg-white p-4">
         <p className="text-sm text-slate-600">{update.business_name}</p>
         <Link className="font-semibold underline" to={withDirectoryLocation('/business-updates/' + update.id, location)}>{update.title}</Link>
+        <div className="mt-2"><ActivityShareButton path={withDirectoryLocation('/business-updates/' + update.id, location)} title={update.title} /></div>
       </li>)}
     </ul>
   </section>;

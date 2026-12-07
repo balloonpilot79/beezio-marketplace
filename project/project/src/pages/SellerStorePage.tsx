@@ -1,3 +1,4 @@
+import DiscoveryHeader from '../components/DiscoveryHeader';
 import { DIGITAL_COMMERCE_ENABLED } from '../../shared/digitalCommerce';
 import ShareAndEarn from '../components/ShareAndEarn';
 import PoweredByBeezioBadge from '../components/PoweredByBeezioBadge';
@@ -830,6 +831,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
   const displayStoreName = protectedBrandName || String(seller?.full_name || 'Store');
   const brandKicker = houseBrandIdentity?.kicker || '';
   const hasEditorialBrand = isMareBelle || isRedTail || isLovingNutrition;
+  const standardDiscovery = !hasEditorialBrand && !isCustomDomain && !seller?.custom_css && (Boolean(directoryInfo) || showStoreIntroSection);
   const editorialHeroUrl = houseBrandIdentity?.heroUrl || '';
   const editorialLogoUrl = houseBrandIdentity?.logoUrl || '';
   const effectiveStoreLogoUrl = storeLogoUrl || editorialLogoUrl;
@@ -843,7 +845,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
   }, [canonicalStorefrontId, storeRouteId]);
 
   const renderStorefrontSection = (sectionId: string) => {
-    if (sectionId === 'hero') return renderStoreHero();
+    if (sectionId === 'hero') return standardDiscovery ? null : renderStoreHero();
     if (sectionId === 'contact' && showContactButton) return (<div className="mb-4 rounded-[24px] border bg-white p-5 text-center" style={{ borderColor: secondaryColor }}><p style={{ color: textColor }}>Need help before checkout?</p><button onClick={() => { trackInquiry(); setContactModal(true); }} className="mt-3 rounded-full px-5 py-3 text-sm font-semibold text-white" style={{ backgroundColor: primaryColor }}>Contact this store</button></div>);
     if (sectionId === 'search' || sectionId === 'categories') {
       if (products.length === 0 || (!showSearchBar && !showCategoryFilters) || (hasCustomSectionOrder && ((sectionId === 'search' && !showSearchBar) || (sectionId === 'categories' && !showCategoryFilters)))) return null;
@@ -1166,8 +1168,8 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
 
   return (
     <div
-      className="min-h-screen"
-      style={{
+      className={standardDiscovery ? "min-h-screen discovery-page" : "min-h-screen"}
+      style={standardDiscovery ? undefined : {
         backgroundColor,
         backgroundImage: storeBackgroundImage
           ? `linear-gradient(180deg, rgba(248,250,252,0.84), rgba(255,255,255,0.92)), url(${storeBackgroundImage})`
@@ -1181,7 +1183,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
         <style>{seller.custom_css}</style>
       )}
       
-      <CompactStoreHeader name={displayStoreName} logoUrl={effectiveStoreLogoUrl} homePath={storeHomePath} inverse={hasEditorialBrand} accentColor={hasEditorialBrand ? editorialAccentColor : primaryColor} label={houseBrandIdentity?.headerLabel || ''} onContact={showContactButton ? () => { trackInquiry(); setContactModal(true); } : undefined} />
+      {standardDiscovery ? <DiscoveryHeader area={directoryInfo ? { ...directoryInfo, zip: directoryInfo.zip || "" } : null} /> : <><CompactStoreHeader name={displayStoreName} logoUrl={effectiveStoreLogoUrl} homePath={storeHomePath} inverse={hasEditorialBrand} accentColor={hasEditorialBrand ? editorialAccentColor : primaryColor} label={houseBrandIdentity?.headerLabel || ''} onContact={showContactButton ? () => { trackInquiry(); setContactModal(true); } : undefined} />
       <header
         className="hidden lg:block sticky top-0 z-40 border-b shadow-sm backdrop-blur"
         style={hasEditorialBrand
@@ -1302,9 +1304,36 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
             )}
           </div>
         </div>
-      </header>
+      </header></>}
 
-      {directoryInfo ? <section className="mx-auto max-w-[1440px] px-3 py-5 sm:px-6 lg:px-8">
+      {standardDiscovery && <section className="discovery-store-intro">
+        <header className="discovery-hero discovery-store-title"><h1>{displayStoreName}</h1></header>
+        {storeHeroImage && <img className="discovery-store-photo" src={storeHeroImage} alt="" />}
+        <div className="discovery-store-details space-y-2">
+          {directoryInfo && <p className="text-sm font-semibold">{directoryInfo.city}, {directoryInfo.state}</p>}
+          {storeTagline && <p className="whitespace-pre-line text-slate-700">{storeTagline}</p>}
+          {directoryInfo?.publicAddress && <p>{directoryInfo.publicAddress}</p>}
+          {directoryInfo?.hours && <p className="whitespace-pre-line text-sm">{directoryInfo.hours}</p>}
+          {directoryInfo?.phone && <p className="text-sm">{directoryInfo.phone}</p>}
+          <div className="discovery-store-actions">
+            {products.length > 0 && <a className="discovery-button discovery-gold" href="#products">Shop products</a>}
+            {followSlug && <FollowBusinessButton slug={followSlug} name={displayStoreName} compact />}
+            {directoryInfo?.website && <a className="discovery-button" href={directoryInfo.website} onClick={trackInquiry} target="_blank" rel="noopener noreferrer">Website or booking</a>}
+            {directoryInfo?.phone && <a className="discovery-button" href={'tel:' + directoryInfo.phone} onClick={trackInquiry}>Call business</a>}
+            {directoryInfo?.publicAddress && <a className="discovery-text-link" href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([directoryInfo.publicAddress, directoryInfo.city, directoryInfo.state].join(' '))}>Get directions</a>}
+            {showContactButton && <button className="discovery-button" onClick={() => { trackInquiry(); setContactModal(true); }}>Contact</button>}
+          </div>
+          <nav aria-label="Store links" className="flex flex-wrap items-center gap-x-4">
+            <Link className="discovery-text-link" to={aboutCustomPage ? storeHomePath + '/' + aboutCustomPage.page_slug : aboutPath}>About</Link>
+            {navPages.slice(0, 2).filter(page => page.page_slug !== aboutCustomPage?.page_slug).map(page => <Link className="discovery-text-link" key={page.page_slug} to={storeHomePath + '/' + page.page_slug}>{page.page_title}</Link>)}
+            {hasPolicies && <a className="discovery-text-link" href="#policies">Policies</a>}
+          </nav>
+        </div>
+        {Array.isArray(seller.layout_config?.business_gallery) && <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{(seller.layout_config.business_gallery as string[]).filter(url => typeof url === 'string' && /^https?:\/\//i.test(url)).slice(0, 4).map((url, index) => <img key={index} src={url} alt="" className="aspect-square w-full rounded-xl object-cover" loading="lazy" />)}</div>}
+        {directoryInfo && <PublicBusinessMenu ownerId={String(seller?.user_id || resolvedSellerId)} />}
+      </section>}
+
+      {!standardDiscovery && (directoryInfo ? <section className="mx-auto max-w-[1440px] px-3 py-5 sm:px-6 lg:px-8">
         <div className="overflow-hidden rounded-3xl bg-white shadow-lg">
           {storeHeroImage && <img src={storeHeroImage} alt={displayStoreName} className="h-56 w-full object-cover sm:h-80 lg:h-96"/>}
           <div className="p-6 sm:p-10">
@@ -1323,9 +1352,9 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
           </div>
           {Array.isArray((seller.layout_config as any)?.business_gallery)&&<div className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-4">{((seller.layout_config as any).business_gallery as string[]).filter(url=>typeof url==='string'&&/^https?:\/\//i.test(url)).slice(0,4).map((url,i)=><img key={i} src={url} alt={displayStoreName+' showcase '+(i+1)} className="aspect-square w-full rounded-xl object-cover" loading="lazy"/>)}</div>}
         </div><PublicBusinessMenu ownerId={String(seller?.user_id || resolvedSellerId)} />
-      </section> : !hasCustomSectionOrder && renderStoreHero()}
+      </section> : !hasCustomSectionOrder && renderStoreHero())}
 
-      {followSlug && <div className="mx-auto max-w-[1440px] px-3 pb-4 pt-3 sm:px-6 lg:px-8">
+      {!standardDiscovery && followSlug && <div className="mx-auto max-w-[1440px] px-3 pb-4 pt-3 sm:px-6 lg:px-8">
         <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
           <FollowBusinessButton slug={followSlug} name={displayStoreName} />
         </div>

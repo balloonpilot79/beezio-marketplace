@@ -1,3 +1,4 @@
+import ActivityShareButton from './ActivityShareButton';
 import { Link } from 'react-router-dom';
 import reviewed from '../data/editorial-local-events.json';
 import type { PublicActivity } from '../../shared/publicBusinessActivity';
@@ -69,15 +70,23 @@ export default function EditorialLocalEvents({location, businessEvents, home = f
       {home && <Link className="hm-all-link" to={withDirectoryLocation('/events?category=community', location)}>More events</Link>}
     </div>
     <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-      {list.slice(0, home ? 3 : 30).map(row => <li key={row.id} className="rounded-xl border bg-white p-3">
-        <h3 className="font-semibold">{row.title}</h3>
-        <p className="text-sm">{row.venue}</p>
-        <p className="text-sm"><time dateTime={row.startsAt}>{new Intl.DateTimeFormat('en-US', {
-          timeZone: row.timezone, weekday: 'short', month: 'short', day: 'numeric',
-          hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
-        }).format(new Date(row.startsAt))}</time></p>
-        <a className="bz-text-link" href={row.sourceUrl} target="_blank" rel="noopener noreferrer">Details from {row.sourceLabel}</a>
-      </li>)}
+      {list.slice(0, home ? 3 : 30).map(row => <li key={row.id}><EditorialEventCard row={row} location={location} /></li>)}
     </ul>
   </section>;
+}
+
+export function EditorialEventCard({ row, location }: { row: EditorialEvent; location: DirectoryLocation }) {
+  const path = withDirectoryLocation('/events/local/' + encodeURIComponent(row.id), location);
+  return <article className="h-full rounded-xl border bg-white p-3">
+    <h3 className="font-semibold"><Link to={path}>{row.title}</Link></h3>
+    <p className="text-sm">{row.venue}</p>
+    <p className="text-sm"><time dateTime={row.startsAt}>{new Intl.DateTimeFormat('en-US', {
+      timeZone: row.timezone, weekday: 'short', month: 'short', day: 'numeric',
+      hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+    }).format(new Date(row.startsAt))}</time></p>
+    <div className="mt-2 flex flex-wrap items-start gap-3">
+      <a className="bz-text-link" href={row.sourceUrl} target="_blank" rel="noopener noreferrer">Details from {row.sourceLabel}</a>
+      <ActivityShareButton path={path} title={row.title} />
+    </div>
+  </article>;
 }

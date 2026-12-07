@@ -26,7 +26,7 @@ const townFeeds = vi.hoisted(() => {
       { ...activity, id: 'winterfest', title: 'Ottumwa WinterFest', event_type: 'community' },
       { ...activity, id: 'unrelated', title: 'Not an Ottumwa event', city: 'Pella', zip: '50219', event_type: 'business' },
     ],
-    deal: { ...activity, id: 'cake', title: 'Christmas Tree Cake Blitz' },
+    deal: { ...activity, id: 'cake', title: 'Christmas Tree Cake Blitz', placement: 'daily_deal', starts_at: '2020-01-01T00:00:00Z', ends_at: '2099-12-20T00:00:00Z' },
   };
 });
 vi.mock('../hooks/usePublicStores', () => ({ usePublicStores: () => ({ stores: townFeeds.stores, loading: false, error: false }) }));
@@ -57,18 +57,17 @@ const render = (location: string) => renderToStaticMarkup(
 describe('Beezio public entry', () => {
   it('links to the three separate doors, keeping the existing community page available', () => {
     const html = render('/');
-    expect(html).toContain('Shop Local &amp; National');
-    expect(html).toContain('List &amp; Sell Free');
-    expect(html).toContain('Earn 50% Referrals');
+    expect(html).toContain('Shop local deals and products');
+    expect(html).toContain('List your business free');
+    expect(html).toContain('Earn by promoting');
     for (const path of ['marketplace', 'sell', 'earn']) expect(html).toContain('href="/' + path + '"');
   });
-  it('uses the gold town design with search, a photo, and each local category destination', () => {
+  it('uses compact discovery navigation and keeps each local category destination', () => {
     local.area = { city: 'Ottumwa', state: 'IA', zip: '52501' };
     const html = render('/');
-    expect(html).toContain('fd-town-header');
-    expect(html).toContain('aria-label="Search Beezio"');
-    expect(html).toContain('id="town-market-title"');
-    expect(html).toContain('class="tm-hero-photo"');
+    expect(html).toContain('discovery-header');
+    expect(html).toContain('aria-label="Search Beezio products"');
+    expect(html).toContain('id="discovery-home-title"');
     const grid = html.match(/<nav[^>]*id="town-categories"[^>]*>(.*?)<\/nav>/)?.[1] || '';
     expect((grid.match(/<a /g) || []).length).toBe(11);
     for (const [id] of localFrontDoorOptions) {
@@ -93,30 +92,27 @@ describe('Beezio public entry', () => {
     local.approximate = true;
     const html = render('/');
     expect(html).toContain('Ottumwa, IA');
-    expect(html).toContain('Approximate location');
+    expect(html).toContain('Showing results near');
     expect(html).toContain('href="/home?city=Ottumwa&amp;state=IA&amp;zip=52501"');
     expect(html).toContain('href="/marketplace?area=local&amp;town_shop=1&amp;city=Ottumwa&amp;state=IA&amp;zip=52501"');
-    expect(html).toContain('href="/?changeLocation=1&amp;city=Ottumwa&amp;state=IA&amp;zip=52501"');
+    expect(html).toContain('href="/home?changeLocation=1&amp;city=Ottumwa&amp;state=IA&amp;zip=52501"');
   });
   it('loads real town sections at the root, not just a link to another page', async () => {
     local.area = { city: 'Ottumwa', state: 'IA', zip: '52501' };
     const html = await renderWithHighlights();
-    for (const text of ['Shop Local &amp; National', 'Today’s Deals', 'Christmas Tree Cake Blitz',
+    for (const text of ['Shop local deals and products', 'Local Deals &amp; Specials', 'Christmas Tree Cake Blitz',
       'Upcoming Events', 'Jingle Bell Bash', 'Community Events', 'Ottumwa WinterFest',
       'Local businesses in Ottumwa', "Christian&#x27;s Ice Cream", 'Browse all businesses']) {
       expect(html).toContain(text);
     }
-    const shop = html.indexOf('class="fd-entry-card fd-entry-card-shop"');
-    const earn = html.indexOf('class="fd-entry-card fd-entry-card-earn"');
-    const sell = html.indexOf('class="fd-entry-card fd-entry-card-sell"');
-    expect(shop).toBeGreaterThan(html.indexOf('aria-label="Search Beezio"'));
-    expect(shop).toBeLessThan(html.indexOf('id="town-market-title"'));
-    expect(earn).toBeGreaterThan(html.indexOf('Christmas Tree Cake Blitz'));
-    expect(earn).toBeLessThan(html.indexOf('Upcoming Events'));
-    expect(sell).toBeGreaterThan(html.indexOf('id="fd-marketplace-heading"'));
-    expect(sell).toBeGreaterThan(html.indexOf('Local businesses in Ottumwa'));
-    for (const type of ['shop', 'earn', 'sell']) expect(html.match(new RegExp('fd-entry-card-' + type, 'g'))).toHaveLength(1);
-    expect(html).toContain('Earn 50% on qualifying Beezio directory subscription payments.');
+    const shop = html.indexOf('Shop local deals and products');
+    const deals = html.indexOf('Local Deals &amp; Specials');
+    const featured = html.indexOf('featured-business-heading');
+    const events = html.indexOf('Upcoming Events');
+    expect(shop).toBeLessThan(deals);
+    expect(deals).toBeLessThan(featured);
+    expect(featured).toBeLessThan(events);
+    expect(html).not.toContain('Earn 50% Referrals');
     expect(html).not.toContain('Out-of-town shop');
     expect(html).not.toContain('Not an Ottumwa event');
     expect(html).toContain('href="/stores?scope=local&amp;city=Ottumwa&amp;state=IA&amp;zip=52501"');
@@ -151,7 +147,7 @@ it.each(['/', '/?ref=Beezio_1', '/?city=Ottumwa&state=IA', '/?changeLocation=1',
       <Route path="/directory/:state/:city" element={<p>Featured Town Offers</p>} />
     </Routes></StaticRouter>);
     const expected = location.startsWith('/directory/') ? 'Featured Town Offers'
-      : location.includes('city=') || location.includes('changeLocation=') ? 'Town home' : 'Shop Local &amp; National';
+      : location.includes('city=') || location.includes('changeLocation=') ? 'Town home' : 'Shop local deals and products';
     expect(html).toContain(expected);
   },
 );

@@ -5,7 +5,7 @@ import { businessFollowsApi, notificationsChanged, trackFollowActivity } from '.
 import type { FollowTarget } from '../../shared/following';
 import ActivityShareButton from './ActivityShareButton';
 
-type Props = { slug: string; name: string } | { listing: string; name: string; source?: 'product' | 'event' | 'promotion' } | { city: string; state: string };
+type Props = ({ slug: string; name: string } | { listing: string; name: string; source?: 'product' | 'event' | 'promotion' } | { city: string; state: string }) & { compact?: boolean };
 
 export default function FollowBusinessButton(props: Props) {
   const { user } = useAuth();
@@ -37,11 +37,11 @@ export default function FollowBusinessButton(props: Props) {
     return () => controller.abort();
   }, [targetKey, store, listing, city, state, source, userId]);
 
-  const label = community ? 'Follow ' + city : 'Follow This Business';
+  const label = community ? 'Follow ' + city : props.compact ? 'Follow' : 'Follow This Business';
   const name = 'name' in props ? props.name : city;
   const sharePath = store ? '/store/' + store : listing && source === 'product' ? location.pathname : '';
   return <section className="text-slate-900" aria-label={community ? label : 'Stay Connected!'}>
-    {!community && <>
+    {!community && !props.compact && <>
       <h2 className="font-bold">Stay Connected!</h2>
       <p className="mb-3 mt-1 text-sm text-slate-700">Follow this business to stay up to date on its latest deals, specials, new listings and upcoming events.</p>
     </>}

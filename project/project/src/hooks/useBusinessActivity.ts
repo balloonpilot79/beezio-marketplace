@@ -7,9 +7,9 @@ export type Activity = PublicActivity;
 
 type Kind = 'events' | 'daily_deal' | 'featured' | 'deals';
 
-export function useBusinessActivity(kind: Kind, state?: string, ownerId?: string) {
-  const key = [kind, state, ownerId].join(':');
-  const enabled = Boolean(state || ownerId || kind === 'deals' || kind === 'events' || kind === 'featured');
+export function useBusinessActivity(kind: Kind, state?: string, ownerId?: string, active = true, city?: string) {
+  const key = [kind, state, ownerId, city].join(':');
+  const enabled = active && Boolean(state || ownerId || kind === 'deals' || kind === 'events' || kind === 'featured');
   const [result, setResult] = useState<{ key: string; rows: Activity[]; failed: boolean }>();
   const [minute, setMinute] = useState(() => Math.floor(Date.now() / 60000));
   useEffect(() => {
@@ -29,7 +29,9 @@ export function useBusinessActivity(kind: Kind, state?: string, ownerId?: string
           .in('placement', kind === 'deals' ? ['daily_deal', 'featured'] : [kind])
           .eq('cancelled', false).lte('starts_at', now);
       const scoped = ownerId ? base.eq('owner_user_id', ownerId) : state ? base.eq('state', state) : base;
-      return scoped.gt('ends_at', now).order('starts_at', { ascending: kind === 'events' }).limit(500)
+      // County/state feeds may exceed the row cap; exact canonical town pages ask for their own city.
+      const townScoped = city ? scoped.ilike('city', city.replace(/[\\%_*]/g, character => '\\' + character)) : scoped;
+      return townScoped.gt('ends_at', now).order('starts_at', { ascending: kind === 'events' }).limit(500)
         .abortSignal(controller.signal);
     };
     void (async () => {
@@ -44,7 +46,7 @@ export function useBusinessActivity(kind: Kind, state?: string, ownerId?: string
       }
     })();
     return () => controller.abort();
-  }, [kind, state, ownerId, key, minute, enabled]);
+  }, [kind, state, ownerId, key, minute, enabled, city]);
   if (!enabled) return { rows: [], loading: false, failed: false };
   const current = result?.key === key ? result : undefined;
   return { rows: current?.rows || [], loading: !current, failed: current?.failed ?? false };

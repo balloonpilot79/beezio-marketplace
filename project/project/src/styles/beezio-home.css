@@ -190,13 +190,14 @@
   object-fit: contain;
   padding: 7px;
 }
-.hm-spotlight-product > span {
+.hm-spotlight-link { display: flex; flex-direction: column; flex: 1; }
+.hm-spotlight-product > span, .hm-spotlight-link > span {
   font-size: 12px;
   font-weight: 600;
   line-height: 1.5;
   margin: 11px 4px 4px;
 }
-.hm-spotlight-product > strong {
+.hm-spotlight-product > strong, .hm-spotlight-link > strong {
   font-size: 15px;
   margin: 0 4px;
 }
@@ -505,14 +506,14 @@
   background: #fff;
   border: 1px solid #e1e5e9;
 }
-.hm-store-card > img {
+.hm-store-card > img, .hm-featured-business-link > img {
   width: 100%;
   height: 205px;
   object-fit: contain;
   background: #faf9f5;
   object-position: center;
 }
-.hm-store-card > div {
+.hm-store-card > div, .hm-featured-business-link > div {
   padding: 22px;
 }
 .hm-store-card span {
@@ -531,7 +532,7 @@
   justify-content: space-between;
   font-size: 12px;
 }
-.hm-store-card > .hm-store-image-placeholder {
+.hm-store-card > .hm-store-image-placeholder, .hm-featured-business-link > .hm-store-image-placeholder {
   display: grid;
   min-height: 155px;
   place-items: center;
@@ -787,7 +788,7 @@
   .hm-spotlight-product {
     padding: 7px 7px 10px;
   }
-  .hm-spotlight-product > span {
+  .hm-spotlight-product > span, .hm-spotlight-link > span {
     font-size: 11px;
     margin-top: 7px;
   }
@@ -853,11 +854,11 @@
     display: grid;
     grid-template-columns: 42% 58%;
   }
-  .hm-store-card > img {
+  .hm-store-card > img, .hm-featured-business-link > img {
     height: 100%;
     min-height: 155px;
   }
-  .hm-store-card > div {
+  .hm-store-card > div, .hm-featured-business-link > div {
     padding: 20px 16px;
   }
   .hm-store-card h3 {
@@ -1237,13 +1238,17 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-.hm-single-feature > .hm-store-card {
+.hm-featured-business-link { display: block; min-width: 0; }
+.hm-single-feature .hm-featured-business-link {
+  flex: 1;
   display: flex;
   align-items: center;
   min-width: 0;
 }
 
-.hm-single-feature > .hm-store-card > :is(img, .hm-store-image-placeholder) {
+.hm-single-feature > .hm-featured-share-card { display: flex; align-items: center; }
+.hm-single-feature > .hm-featured-share-card > aside { padding-bottom: 0; flex: 0 0 auto; }
+.hm-single-feature .hm-featured-business-link > :is(img, .hm-store-image-placeholder) {
   width: clamp(88px, 22vw, 180px);
   height: 104px;
   min-height: 0;
@@ -1276,7 +1281,7 @@
   .hm-activity-horizontal .hm-activity-actions button {
     min-width: 44px;
   }
-  .hm-single-feature > .hm-store-card > div:last-child {
+  .hm-single-feature .hm-featured-business-link > div:last-child {
     padding: 10px 12px;
   }
 }

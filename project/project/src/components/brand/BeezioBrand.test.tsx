@@ -48,7 +48,7 @@ describe("Beezio public message and account boundaries", () => {
       "shopper",
     ]);
     const html = render(<HomePageBZO />);
-    expect(html).toContain("Beezio Marketplace and Directory");
+    expect(html).toContain("Explore your town");
     expect(html).toContain('aria-label="Search Beezio"');
     expect(html).toContain('aria-label="Shopping area"');
     expect(html.indexOf('aria-label="Search Beezio"')).toBeLessThan(html.indexOf("Start Your Free Business Page"));

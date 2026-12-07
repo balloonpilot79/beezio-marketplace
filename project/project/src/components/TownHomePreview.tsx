@@ -1,3 +1,7 @@
+import { TownSpecials, useTownSpecials } from './TownSpecials';
+import { LocalPromotions } from './BusinessPromotions';
+import { useTownFeatured } from '../hooks/useTownFeatured';
+import ActivityShareButton from './ActivityShareButton';
 import B2BTownPlacements from './B2BTownPlacements';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
@@ -39,8 +43,12 @@ export function TownHomeHighlights({ location, stores, offers, events, afterDeal
 export default function TownHomePreview({ location, afterDeals }: { location: DirectoryLocation; afterDeals?: ReactNode }) {
   const { stores, loading: storesLoading, error: storesError, retry } = usePublicStores();
   const fulfillment = useLocalFulfillment(location.zip);
-  const offers = useHomeLocalOffers(location, fulfillment);
-  const eventResults = useBusinessActivity('events', location.state);
+  const offers = useHomeLocalOffers(location, fulfillment, true);
+  const specials = useTownSpecials(location);
+  const featured = useTownFeatured(location, stores);
+  const hasDeals = offers.deals.length + offers.products.length > 0;
+  const showSpecials = Boolean(hasDeals || specials.active.length || specials.next);
+  const eventResults = useBusinessActivity('events', location.state, undefined, true, location.city);
   const events = eventResults.rows.filter(row => directoryPriority(row, location, null).rank === 0);
   const localStores = stores.filter(store => directoryPriority(store.directory, location, null).rank === 0).slice(0, 4);
   const market = publishedDirectoryMarket(location, import.meta.env.VITE_DIRECTORY_PILOT_MARKETS);
@@ -49,10 +57,14 @@ export default function TownHomePreview({ location, afterDeals }: { location: Di
   const dealsPath = withDirectoryLocation('/deals', location);
   const remaining = 4 - localStores.length;
 
-  return <section className="hm-page mt-6 border-t" aria-labelledby="town-home-preview">
-    <h2 className="mt-5 text-2xl font-bold" id="town-home-preview">What’s happening in {location.city}</h2>
+  return <section className="discovery-town-preview" aria-label={`Local highlights in ${location.city}`}>
+    {showSpecials && <TownSpecials city={location.city} state={location.state} specials={specials} home
+      native={hasDeals ? <HomeLocalOffers location={location} stores={stores} offers={offers} bare /> : undefined}
+      more={<Link className="hm-all-link" to={dealsPath}>See more deals</Link>} />}
+    <LocalPromotions featured={featured} />
+    <TownHomeHighlights location={location} stores={stores} offers={offers} events={events} skipDeals={showSpecials} />
     <B2BTownPlacements location={location} />
-    <TownHomeHighlights location={location} stores={stores} offers={offers} events={events} afterDeals={afterDeals} />
+    {afterDeals}
     {(offers.loading || eventResults.loading || storesLoading) &&
       <p className="my-3 text-sm" role="status">Loading local deals, events and businesses…</p>}
     {(offers.failed || eventResults.failed) &&
@@ -71,6 +83,7 @@ export default function TownHomePreview({ location, afterDeals }: { location: Di
             ? <Link className="bz-text-link" to={withDirectoryLocation(store.storePath, location)}>{store.name}</Link>
             : store.name}</h3>
           <p className="text-sm text-slate-600">{store.directory?.category}</p>
+          {store.storePath && <ActivityShareButton path={withDirectoryLocation(store.storePath, location)} title={store.name} />}
         </li>)}
       </ul>}
       {storesError && <button className="bz-text-link" type="button" onClick={retry}>Retry local business profiles</button>}

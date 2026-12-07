@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import ActivityShareButton from './ActivityShareButton';
 import { categoryLabel, listingPath, listingPrice, listingRoot, type Listing, type ListingKind } from '../../shared/classifiedListings';
 
 type CardListing = Pick<Listing, 'id' | 'kind' | 'category' | 'title' | 'details' | 'featured_paid' | 'featured_until' |
@@ -12,9 +13,10 @@ export function ClassifiedCard({ item, href, image }: { item: CardListing } & Ca
     ? [details.year, details.mileage && Number(details.mileage).toLocaleString('en-US') + ' mi']
     : [details.acreage && details.acreage + ' acres', details.bedrooms && details.bedrooms + ' beds', details.sqft && details.sqft + ' sq ft'];
   const sponsored = item.featured_paid && item.featured_until && Date.parse(item.featured_until) > Date.now();
+  const path = href ?? listingPath(item.kind, item.id);
   return <article className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900">
-    <Link className="block h-full hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-600"
-      to={href ?? listingPath(item.kind, item.id)}>
+    <Link className="block hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-600"
+      to={path}>
       {image ?? <img className="aspect-[16/10] w-full bg-slate-100 object-cover" src={item.photos[0]} alt="" loading="lazy" decoding="async" />}
       <div className="space-y-0.5 p-2.5 sm:p-3">
         {sponsored && <p className="text-xs font-semibold text-amber-900">Sponsored</p>}
@@ -26,6 +28,7 @@ export function ClassifiedCard({ item, href, image }: { item: CardListing } & Ca
         {item.availability === 'pending' && <p className="text-xs font-semibold text-amber-900">Pending</p>}
       </div>
     </Link>
+    <div className="px-2.5 pb-2.5 sm:px-3 sm:pb-3"><ActivityShareButton path={path} title={item.title} /></div>
   </article>;
 }
 

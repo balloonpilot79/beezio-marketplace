@@ -1,9 +1,20 @@
+import DiscoveryHeader from '../components/DiscoveryHeader';
+import TownDiscoveryHeading from '../components/TownDiscoveryHeading';
+import { LocalPromotions } from '../components/BusinessPromotions';
+import { EventSections } from '../components/BusinessEvents';
+import EditorialLocalEvents from '../components/EditorialLocalEvents';
+import { useBusinessActivity } from '../hooks/useBusinessActivity';
+import { usePublicStores } from '../hooks/usePublicStores';
+import { useTownFeatured } from '../hooks/useTownFeatured';
+import { sameSpecialTown } from '../utils/townSpecials';
+import { withDirectoryLocation } from '../utils/directoryLocation';
 import { TownSpecials, useTownSpecials } from '../components/TownSpecials';
 import { specialTime } from '../utils/townSpecials';
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import type { PublicStore } from '../hooks/usePublicStores';
 import PublicLayout from '../components/layout/PublicLayout';
+import ActivityShareButton from '../components/ActivityShareButton';
 import ShareAndEarn from '../components/ShareAndEarn';
 import TownMapBusinesses from '../components/TownMapBusinesses';
 import { readTownDirectorySnapshot } from '../utils/openStreetMapDirectory';
@@ -41,7 +52,12 @@ export default function TownDirectoryPage() {
   const snapshot = current?.market === market ? current.data : undefined;
   const validTown = snapshot?.market.state === town?.state;
   const townName = validTown && snapshot?.market.name?.trim() ? snapshot.market.name.trim() : town?.city || '';
-  const specials = useTownSpecials(town ? { city: townName, state: town.state } : null);
+  const location = town ? { city: townName, state: town.state, zip: '' } : null;
+  const specials = useTownSpecials(location);
+  const { stores } = usePublicStores(Boolean(town));
+  const featured = useTownFeatured(location, stores);
+  const { rows: eventRows } = useBusinessActivity('events', town?.state, undefined, Boolean(town), townName);
+  const events = eventRows.filter(event => sameSpecialTown(event, location));
   const stateCode = town?.state;
   useEffect(() => {
     if (!townName || !stateCode) return;
@@ -50,8 +66,8 @@ export default function TownDirectoryPage() {
     return () => { document.title = before; };
   }, [townName, stateCode]);
 
-  if (!town) return <PublicLayout><h1 className="text-2xl font-bold">Town not found</h1>
-    <Link className="underline" to="/stores">Browse the business directory</Link></PublicLayout>;
+  if (!town) return <><DiscoveryHeader /><PublicLayout><h1 className="text-2xl font-bold">Town not found</h1>
+    <Link className="underline" to="/stores">Browse the business directory</Link></PublicLayout></>;
 
   const data = readTownPowerhouseSpotlight(validTown ? snapshot?.spotlight : undefined, market, now);
   const otherKinds = spotlightKinds.filter(kind => kind !== 'deals');
@@ -62,15 +78,14 @@ export default function TownDirectoryPage() {
   const ref = params.get('ref');
   if (ref && /^[A-Za-z0-9_-]{1,64}$/.test(ref)) join.set('ref', ref);
 
-  return <PublicLayout contentClassName="space-y-8">
-    <header className="rounded-2xl border border-amber-200 bg-amber-50 p-5 sm:p-8">
-      <p className="font-semibold">Beezio local business directory</p>
-      <h1 className="text-3xl font-bold sm:text-5xl">{townName}, {town.state}</h1>
-      <p className="mt-3">Find nearby businesses and current listings from this town.</p>
-      <div className="mt-4"><ShareAndEarn targetPath={town.path} title={`Beezio in ${townName}, ${town.state}`} /></div>
-    </header>
+  return <div className="hm-page discovery-page">
+    <DiscoveryHeader area={location} />
+    <div className="hm-wrap">
+    <TownDiscoveryHeading place={`${townName}, ${town.state}`}
+      changePath={withDirectoryLocation('/home?changeLocation=1', location)}
+      actions={<ShareAndEarn targetPath={town.path} title={`Beezio in ${townName}, ${town.state}`} />} />
 
-    <TownSpecials city={townName} state={town.state} specials={specials}
+    <TownSpecials city={townName} state={town.state} specials={specials} home
       native={data.rows.deals.length ? <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {data.rows.deals.map(card => <li key={card.id} className="min-w-0 overflow-hidden rounded-xl border bg-white">
           <Link className="block px-3 pb-3 pt-2" to={card.href + '?' + area}>
@@ -80,10 +95,15 @@ export default function TownDirectoryPage() {
             {card.ends && <p className="text-sm text-slate-600">Ends <time dateTime={new Date(card.ends).toISOString()}>{specialTime(card.ends)}</time></p>}
             <span className="text-sm font-semibold underline">View offer</span>
           </Link>
+          <div className="px-3 pb-3"><ActivityShareButton path={card.href + '?' + area} title={card.title} /></div>
         </li>)}
       </ul> : undefined}
       more={<Link className="font-semibold underline" to={'/deals?' + area}>See more deals</Link>} />
 
+    <LocalPromotions featured={featured} />
+    <EventSections rows={events} stores={stores} location={location} home />
+    <EditorialLocalEvents location={location} businessEvents={events} home />
+    <div className="space-y-6 py-4">
     <nav aria-label="Browse local deals by category" className="flex flex-wrap gap-2">
       {Object.entries(localDealLabels).map(([tag, label]) =>
         <Link className="inline-flex min-h-11 items-center rounded-lg border px-3 font-semibold underline"
@@ -103,6 +123,7 @@ export default function TownDirectoryPage() {
               <span className="block break-words font-semibold">{card.title}</span>
               {card.price && <span className="block text-sm">{listingPrice(card.price)}</span>}
             </Link>
+            <div className="px-3 pb-3"><ActivityShareButton path={card.href + '?' + area} title={card.title} /></div>
           </li>)}
         </ul>
       </div>)}
@@ -134,5 +155,7 @@ export default function TownDirectoryPage() {
     </section>
 
 
-  </PublicLayout>;
+    </div>
+    </div>
+  </div>;
 }

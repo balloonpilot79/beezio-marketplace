@@ -1,3 +1,4 @@
+import { TownSpecials, useTownSpecials } from '../components/TownSpecials';
 import { localDealLabels, readLocalDealTag } from '../../shared/localDealTags';
 import { categorizedTownDeals, forLocalDealTag } from '../utils/taggedLocalDeals';
 import FollowBusinessButton from '../components/FollowBusinessButton';
@@ -21,6 +22,8 @@ export default function DirectDealsPage() {
   const [params] = useSearchParams();
   const { user, profile } = useAuth();
   const location = useShoppingArea(params, user ? profile : null);
+  const town = location?.city ? { city: location.city, state: location.state } : null;
+  const specials = useTownSpecials(town);
   const activity = useBusinessActivity('deals', location?.state);
   const { stores } = usePublicStores();
   const tag = location?.city ? readLocalDealTag(params.get('tag')) : undefined;
@@ -47,13 +50,14 @@ export default function DirectDealsPage() {
             to={withDirectoryLocation(key ? '/deals?tag=' + key : '/deals', location)}>{label}</Link>)}
       </nav>}
       {location?.city && <div className="mt-4"><FollowBusinessButton city={location.city} state={location.state} /></div>}
+      {town && !tag && <div className="mt-8"><TownSpecials {...town} specials={specials} /></div>}
       {localDeals.length > 0 && <section className="mt-8 space-y-4">
         <h2 className="text-2xl font-bold">Today’s deals</h2>
         <BusinessActivityCards rows={localDeals} stores={stores} location={location} />
       </section>}
       {error ? <p role="alert" className="mt-8">Couldn’t load deals. <button className="underline" onClick={retry}>Try again</button></p> :
         !visibleOffers ? <p role="status" className="mt-8">Loading deals…</p> :
-        !visibleOffers.length ? localDeals.length || activity.loading ? null : <p className="mt-8 text-slate-600">
+        !visibleOffers.length ? localDeals.length || activity.loading || (!tag && (specials.active.length || specials.next)) ? null : <p className="mt-8 text-slate-600">
           {activity.failed ? 'Couldn’t load today’s deals.' : location?.city ? `No active deals${tag ? ' under ' + localDealLabels[tag] : ''} in ${location.city} right now.` : 'There are no active direct deals right now.'}
         </p> :
         <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

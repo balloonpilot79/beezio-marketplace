@@ -17,6 +17,10 @@ export type TownSpecial = {
   ends: number;
 };
 
+export function townSpecialPath(id: string, area: Area) {
+  return '/deals/local/' + encodeURIComponent(id) + '?' + new URLSearchParams({ city: area.city, state: area.state });
+}
+
 const MAX_FEATURED = 4;
 const cityKey = (value: string) => value.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
 
@@ -40,11 +44,10 @@ const secureUrl = (value: unknown) => {
   } catch { return false; }
 };
 
-export function selectTownSpecials(input: unknown, area: Area | null, now = Date.now()) {
-  const result: { active: TownSpecial[]; next: TownSpecial | undefined } = { active: [], next: undefined };
-  if (!input || typeof input !== 'object' || !area?.city) return result;
+function readTownSpecials(input: unknown, area: Area | null, now: number): TownSpecial[] {
+  if (!input || typeof input !== 'object' || !area?.city) return [];
   const feed = input as { version?: unknown; offers?: unknown };
-  if (feed.version !== 1 || !Array.isArray(feed.offers)) return result;
+  if (feed.version !== 1 || !Array.isArray(feed.offers)) return [];
   const visible: TownSpecial[] = [];
   const seen = new Set<string>();
   for (const row of feed.offers) {
@@ -64,6 +67,16 @@ export function selectTownSpecials(input: unknown, area: Area | null, now = Date
       availabilityLabel: label(row.availabilityLabel, 160) ? row.availabilityLabel : undefined, starts, ends,
     });
   }
+  return visible;
+}
+
+export function findTownSpecial(input: unknown, area: Area | null, id: string, now = Date.now()) {
+  return readTownSpecials(input, area, now).find(row => row.id === id);
+}
+
+export function selectTownSpecials(input: unknown, area: Area | null, now = Date.now()) {
+  const result: { active: TownSpecial[]; next: TownSpecial | undefined } = { active: [], next: undefined };
+  const visible = readTownSpecials(input, area, now);
   const audienceOrder = (a: TownSpecial, b: TownSpecial) => Number(a.audience === 'resident-only') - Number(b.audience === 'resident-only');
   result.active = visible.filter(row => row.starts <= now).sort((a, b) => audienceOrder(a, b) || a.ends - b.ends).slice(0, MAX_FEATURED);
   if (!result.active.length) result.next = visible.filter(row => row.starts > now).sort((a, b) => a.starts - b.starts)[0];

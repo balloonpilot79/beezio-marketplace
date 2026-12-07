@@ -2,10 +2,13 @@ import { useState } from 'react';
 import { Share2 } from 'lucide-react';
 import { SEARCH_ORIGIN } from '../../shared/searchMetadata';
 
-export default function ActivityShareButton({ path, title, compact = false, copyOnly = false, onShare }: { path: string; title: string; compact?: boolean; copyOnly?: boolean; onShare?: () => void }) {
+type ShareTarget = { path: string; externalUrl?: never } | { path?: never; externalUrl: string };
+
+export default function ActivityShareButton({ path, externalUrl, title, compact = false, copyOnly = false, onShare }: ShareTarget &
+  { title: string; compact?: boolean; copyOnly?: boolean; onShare?: () => void }) {
   const [message, setMessage] = useState('');
   const [showLink, setShowLink] = useState(false);
-  const url = SEARCH_ORIGIN + path;
+  const url = externalUrl ?? SEARCH_ORIGIN + path;
 
   async function share() {
     setMessage('');
@@ -16,7 +19,7 @@ export default function ActivityShareButton({ path, title, compact = false, copy
         onShare?.();
         return;
       } catch (error) {
-        if (error instanceof Error && error.name === 'AbortError') return;
+        if (error && typeof error === 'object' && 'name' in error && error.name === 'AbortError') return;
       }
     }
     try {

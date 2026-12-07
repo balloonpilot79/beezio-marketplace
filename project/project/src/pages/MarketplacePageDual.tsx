@@ -1,3 +1,4 @@
+import DiscoveryHeader from '../components/DiscoveryHeader';
 import { DIGITAL_COMMERCE_ENABLED } from '../../shared/digitalCommerce';
 import LocalTaggedDeals from '../components/LocalTaggedDeals';
 import { useDirectoryCoordinates } from '../hooks/useDirectoryCoordinates';
@@ -32,6 +33,7 @@ interface ProductProfile {
 interface MarketplaceProduct {
   id: string;
   fulfillment?: OfferFulfillment;
+  pickup_mode?: string | null;
   business_location?: DirectoryLocation;
   local_seller_type?: 'individual' | 'business' | null;
   title: string;
@@ -333,9 +335,12 @@ const MarketplacePageDual: React.FC = () => {
     const offer = product.fulfillment;
     if (townShop) return isTownRetailProduct(product, area);
     if (scope === 'nationwide') {
-      return !offer || ['shipping', 'digital', 'both'].includes(offer.kind);
+      return product.pickup_mode !== 'pickup' && (!offer || ['shipping', 'digital', 'both'].includes(offer.kind));
     }
     if (!offer || !area) return false;
+    if (offer.kind === 'pickup' || offer.kind === 'restaurant') {
+      return scope === 'local' && matchesOfferArea(offer, area, 'local');
+    }
     if (matchesOfferArea(offer, area, scope)) return true;
     if (scope !== 'local' || offer.kind === 'service') return false;
     const region = 'region' in offer ? offer.region :
@@ -459,33 +464,33 @@ const MarketplacePageDual: React.FC = () => {
   const showShelves = !townShop && !merchandiseFilter && selectedCategory === 'All' && !searchTerm.trim() && sortBy === 'featured';
 
   return (
-    <div className="bz-public marketplace-page min-h-screen bg-[#f7f8f8]" ref={root}>
-      <section className="border-b border-amber-200 bg-[#fff8df] text-[#101820]">
-        <div className="mx-auto max-w-7xl px-3 py-6 sm:px-6 sm:py-8 lg:px-8">
-          <p className="bz-eyebrow">The Beezio marketplace</p>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-4xl">{townShop ? area?.city ? `Shop Local in ${area.city}` : "Shop Local" : "Find something you’ll love."}</h1>
+    <div className="bz-public marketplace-page discovery-page min-h-screen" ref={root}>
+      <DiscoveryHeader area={area} showSearch={false} showArea />
+      <section className="discovery-hero discovery-market-hero">
+        <div className="mx-auto max-w-7xl">
+          <h1>Marketplace</h1>
           <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-600 sm:text-base">
             {townShop ? 'Shop products from local businesses and visit their Beezio storefronts.' :
-              'Discover products from independent sellers and buy right here on Beezio. Just shopping? No business account needed.'}
+              'Shop local finds or browse nationwide.'}
           </p>
           <nav className="mt-3 flex flex-wrap gap-4 text-sm font-semibold underline underline-offset-4">
-            <Link to={withDirectoryLocation('/stores', area)}>Browse Beezio stores</Link>
+            <Link to={withDirectoryLocation('/stores', area)}>Beezio stores</Link>
+            <Link to={withDirectoryLocation('/real-estate', area)}>Real Estate</Link>
+            <Link to={withDirectoryLocation('/vehicles', area)}>Dealerships</Link>
             {townShop && <><Link to={withDirectoryLocation('/deals', area)}>Direct Deals</Link><Link to="/marketplace?area=nationwide">Shop nationwide</Link></>}
           </nav>
           <div className="mt-4 flex flex-wrap items-end gap-3">
-            <nav aria-label="Shop by area or listing type" className="flex flex-wrap gap-2">
-              {([['local', 'Local Town'], ['state', 'Statewide'], ['nationwide', 'National']] as const).map(([value, label]) =>
+            <nav aria-label="Shop by area" className="discovery-market-scopes">
+              {([['local', 'Local'], ['state', 'Statewide'], ['nationwide', 'Nationwide']] as const).map(([value, label]) =>
                 <button key={value} type="button" aria-pressed={scope === value}
-                  className={'min-h-11 rounded-lg border px-3 font-semibold ' + (scope === value ? 'bg-amber-200' : 'bg-white')}
+                  className={'discovery-button ' + (scope === value ? 'discovery-gold' : '')}
                   onClick={() => {
                     const next = new URLSearchParams(searchParams);
                     next.set('area', value);
                     next.delete('seller_type');
-                    next.delete('town_shop');
+                    if (value !== 'local') next.delete('town_shop');
                     setSearchParams(next);
                   }}>{label}</button>)}
-              <Link className="inline-flex min-h-11 items-center rounded-lg border bg-white px-3 font-semibold" to={withDirectoryLocation('/real-estate', area)}>Real Estate</Link>
-              <Link className="inline-flex min-h-11 items-center rounded-lg border bg-white px-3 font-semibold" to={withDirectoryLocation('/vehicles', area)}>Dealerships</Link>
             </nav>
             {scope !== 'nationwide' && !townShop && <label className="grid gap-1 text-sm font-semibold">Seller type
               <select className="min-h-11 rounded-lg border bg-white px-3" value={sellerType} onChange={event => {
@@ -501,7 +506,6 @@ const MarketplacePageDual: React.FC = () => {
                 <option value="business">Local businesses</option>
               </select>
             </label>}
-            <Link to={withDirectoryLocation('/?changeLocation=1', area)} className="min-h-11 py-3 text-sm font-semibold underline">{area?.city ? `Change area · ${area.city}, ${area.state}` : 'Choose town or ZIP'}</Link>
             {import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true' &&
               <Link to="/sell-local" className="min-h-11 py-3 text-sm font-semibold underline">Sell an item locally</Link>}
           </div>
@@ -518,7 +522,7 @@ const MarketplacePageDual: React.FC = () => {
           )}
         </div>
       </section>
-      <section id="categories" className="scroll-mt-28 border-b border-slate-200 bg-white shadow-sm md:sticky md:top-[6.375rem] md:z-20">
+      <section id="categories" className="discovery-market-catalog scroll-mt-12 border-b border-slate-200 bg-white md:sticky md:top-0 md:z-20">
         <div className="mx-auto max-w-7xl px-3 py-3 sm:px-6 sm:py-5 lg:px-8">
           <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
             <div className="relative flex-1">

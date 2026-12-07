@@ -1,3 +1,4 @@
+import ActivityShareButton from './ActivityShareButton';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { withDirectoryLocation, type DirectoryLocation } from '../utils/directoryLocation';
@@ -37,6 +38,7 @@ export default function B2BTownPlacements({ location, show = 'placements', busin
           <p className="text-xs font-semibold text-slate-600">{p.label}</p>
           <Link className="font-semibold underline" to={withDirectoryLocation(p.href, location)}>{p.title}</Link>
           <p className="text-sm">{p.business}</p>
+          <ActivityShareButton path={withDirectoryLocation(p.href, location)} title={p.title} />
         </li>)}
       </ul>
     </section>}
@@ -47,6 +49,7 @@ export default function B2BTownPlacements({ location, show = 'placements', busin
           {b.badge && <p className="text-xs font-semibold text-amber-900">{b.badge}</p>}
           <Link className="font-semibold underline" to={'/local-business/' + encodeURIComponent(b.id)}>{b.name}</Link>
           {b.category && <p className="text-sm text-slate-600">{b.category}</p>}
+          <ActivityShareButton path={'/local-business/' + encodeURIComponent(b.id)} title={b.name} />
         </li>)}
       </ul>
     </section>}

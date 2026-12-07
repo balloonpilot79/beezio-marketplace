@@ -1,3 +1,4 @@
+import ActivityShareButton from './ActivityShareButton';
 import { Link } from 'react-router-dom';
 import { useEffect, useMemo, useState } from 'react';
 import { directoryCategories, type DirectoryCategory, type DirectoryMarket } from '../../shared/directoryPilot';
@@ -86,6 +87,9 @@ export default function TownMapBusinesses({ market, stores, city, state, categor
           const website = listingWebsite(business.website);
           const phone = listingPhone(business.phone);
           const claimedPath = claimedStorePaths?.get(business.id);
+          const listingPath = `/directory/${market.slice(-2)}/${market.slice(0, -3)}/${business.id}?` + new URLSearchParams({
+            category: business.category, page: String(business.page),
+          });
           return <li key={business.id} className="rounded-xl border border-slate-200 bg-white p-3">
             <h4 className="font-semibold">{business.name}</h4>
             <p className="mt-1 text-sm text-slate-600"><Link className="underline" to={directoryLink(business.category)}>{directoryCategories[business.category]}</Link> · {city}, {state}</p>
@@ -97,9 +101,8 @@ export default function TownMapBusinesses({ market, stores, city, state, categor
                 ? claimedPath ? <Link className="font-semibold underline" to={claimedPath}>Visit business</Link>
                   : <span className="text-slate-600">Claimed on Beezio</span>
                 : <Link className="font-semibold underline" aria-label={`Claim this business: ${business.name}`}
-                to={`/directory/${market.slice(-2)}/${market.slice(0, -3)}/${business.id}?` + new URLSearchParams({
-                  category: business.category, page: String(business.page),
-                })}>Claim This Business Free</Link>}
+                to={listingPath}>Claim This Business Free</Link>}
+              <ActivityShareButton path={claimedPath || listingPath} title={business.name} />
             </div>
           </li>;
         })}

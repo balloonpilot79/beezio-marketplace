@@ -1,3 +1,6 @@
+import DiscoveryHeader from '../components/DiscoveryHeader';
+import TownDiscoveryHeading from '../components/TownDiscoveryHeading';
+import ActivityShareButton from '../components/ActivityShareButton';
 import { TownSpecials, useTownSpecials } from '../components/TownSpecials';
 import LocalBusinessUpdates, { useLocalBusinessUpdates } from '../components/LocalBusinessUpdates';
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -31,7 +34,7 @@ import { LocalPromotions, useFeaturedBusinesses } from '../components/BusinessPr
 import { useBusinessActivity } from "../hooks/useBusinessActivity";
 import { useDirectoryCoordinates } from "../hooks/useDirectoryCoordinates";
 import { withDirectoryLocation, directoryPriority, type DirectoryLocation } from "../utils/directoryLocation";
-import { TownCategoryNav, TownMarketIntro, type TownCategory } from "../components/TownMarketIntro";
+import { TownCategoryNav, type TownCategory } from "../components/TownMarketIntro";
 import TownMapBusinesses from "../components/TownMapBusinesses";
 import { publishedDirectoryMarket } from "../../shared/directoryPilot";
 import HomeShoppingHeader from "../components/HomeShoppingHeader";
@@ -203,7 +206,7 @@ export default function HomePageBZO() {
   const citySpecials = Boolean(location?.city);
   const offers = useHomeLocalOffers(location, fulfillment, citySpecials);
   const specials = useTownSpecials(location);
-  const eventResults = useBusinessActivity('events', location?.state);
+  const eventResults = useBusinessActivity('events', location?.state, undefined, Boolean(location?.city), location?.city);
   const events = location ? eventResults.rows.filter(row => directoryPriority(row, location, null).rank === 0) : [];
   const featuredClassified = useHomeClassifiedListings({ location, coordinates });
   const localProperties = useLocalClassifiedListings('property', location);
@@ -289,9 +292,10 @@ export default function HomePageBZO() {
   ).slice(0, 2), [stores, visit]);
 
   return (
-    <div className="hm-page" ref={root}>
+    <div className="hm-page discovery-page" ref={root}>
+      <DiscoveryHeader area={location} showSearch={false} />
       <div className="hm-wrap">
-        <HomeShoppingHeader
+        <HomeShoppingHeader title={null}
           onSearch={query => navigate(shoppingPath(location ? 'local' : 'nationwide', query))}
           locationControl={<button ref={locationButton} className="hm-local-location" type="button"
             aria-expanded={showAreaEditor} aria-controls="hm-area-editor" aria-disabled={locationPending}
@@ -355,19 +359,17 @@ export default function HomePageBZO() {
             <Link to={shoppingPath('nationwide')}>Nationwide</Link>
           </>}
         />
-        <TownMarketIntro place={areaName || 'Beezio Marketplace and Directory'}
-          deals={townCategoryPaths.deals} directory={directoryPath}
-          photo={townMedia?.photo_url ? { url: townMedia.photo_url, alt: townMedia.photo_alt } : undefined} />
+        <TownDiscoveryHeading place={areaName || 'Explore your town'} changePath={withDirectoryLocation('/home?changeLocation=1', location)} />
         {citySpecials && location && <TownSpecials city={location.city} state={location.state} specials={specials} home
           native={offers.deals.length + offers.products.length > 0
             ? <HomeLocalOffers location={location} stores={stores} offers={offers} bare /> : undefined}
           more={<Link className="hm-all-link" to={townCategoryPaths.deals}>See more deals</Link>} />}
         {citySpecials && <LocalPromotions featured={featuredTownBusinesses} />}
+        <TownHomeHighlights location={location} stores={stores} offers={offers} events={events} skipDeals={citySpecials} />
         <TownCategoryNav live pathFor={category => townCategoryPaths[category]} />
         {directoryMarket && emptyDirectoryMarket !== directoryMarket && <div className="mx-auto max-w-7xl px-4 py-2 text-sm">
           <Link className="bz-text-link" to={`/directory/${directoryMarket.slice(-2)}/${directoryMarket.slice(0, -3)}`}>Browse the {location?.city || 'town'} directory and featured offers</Link>
         </div>}
-        <TownHomeHighlights location={location} stores={stores} offers={offers} events={events} skipDeals={citySpecials} />
         {recreation.length > 0 && <section className="hm-shop" aria-labelledby="hm-recreation-heading">
           <div className="hm-section-heading">
             <h2 id="hm-recreation-heading">Things to Do</h2>
@@ -422,7 +424,10 @@ export default function HomePageBZO() {
                       </div>
                     </>;
                     return store.storePath
-                      ? <Link key={store.slug} to={withDirectoryLocation(store.storePath, location)} className="hm-store-card">{content}</Link>
+                      ? <article key={store.slug} className="hm-store-card">
+                        <Link to={withDirectoryLocation(store.storePath, location)} className="hm-featured-business-link">{content}</Link>
+                        <aside className="px-3 pb-3"><ActivityShareButton path={withDirectoryLocation(store.storePath, location)} title={store.name} /></aside>
+                      </article>
                       : <div key={store.listingId} className="hm-store-card">{content}</div>;
                   })}
                 </div>
@@ -439,13 +444,15 @@ export default function HomePageBZO() {
                   <h3 className="mb-3 text-lg font-bold">{title}</h3>
                   <div className="hm-spotlight-grid">
                     {items.map(({ product }) => (
-                      <Link key={product.id} to={`/product/${encodeURIComponent(product.id)}`} state={backState}
-                        className="hm-spotlight-product">
+                      <article key={product.id} className="hm-spotlight-product">
+                        <Link className="hm-spotlight-link" to={`/product/${encodeURIComponent(product.id)}`} state={backState}>
                         <div className="hm-spotlight-image"><ProductImage product={product} /></div>
                         <span className="hm-spotlight-title">{product.title}</span>
                         <strong>{money(product.price)}</strong>
                         <span>{product.businessLocation?.city}, {product.businessLocation?.state}</span>
-                      </Link>
+                        </Link>
+                        <div className="mt-2"><ActivityShareButton path={`/product/${encodeURIComponent(product.id)}`} title={product.title} /></div>
+                      </article>
                     ))}
                   </div>
                 </div>
@@ -576,13 +583,16 @@ export default function HomePageBZO() {
             {storesLoading && <p role="status">Loading stores…</p>}
             <div className="hm-store-grid">
               {discoveryStores.map((store) => (
-                <Link key={store.slug} to={store.storePath!} className="hm-store-card">
+                <article key={store.slug} className="hm-store-card">
+                <Link to={store.storePath!} className="hm-featured-business-link">
                   <StoreThumbnail images={store.thumbnails} />
                   <div>
                     <h3>{store.name}</h3>
                     {store.description && <p>{store.description}</p>}
                   </div>
                 </Link>
+                <aside className="px-3 pb-3"><ActivityShareButton path={store.storePath!} title={store.name} /></aside>
+                </article>
               ))}
             </div>
           </section>

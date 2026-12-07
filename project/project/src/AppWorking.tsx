@@ -107,6 +107,8 @@ const BusinessLaunchAdminPage = lazy(() => import('./pages/BusinessLaunchAdminPa
 const TownHomepageAdminPage = lazy(() => import('./pages/TownHomepageAdminPage'));
 const FollowingDashboardPage = lazy(() => import('./pages/FollowingDashboardPage'));
 const BusinessCommunityPage = lazy(() => import('./pages/BusinessCommunityPage'));
+const CuratedEventPage = lazy(() => import('./pages/CuratedEventPage'));
+const CuratedOfferPage = lazy(() => import('./pages/CuratedOfferPage'));
 const TownDirectoryPage = lazy(() => import('./pages/TownDirectoryPage'));
 const DirectoryClaimPage = lazy(() => import('./pages/DirectoryClaimPage'));
 const DirectoryClaimsDashboard = lazy(() => import('./pages/DirectoryClaimsDashboard'));
@@ -513,7 +515,8 @@ const AppWorking: React.FC = () => {
     const [isMobileDashboardSubNavOpen, setIsMobileDashboardSubNavOpen] = useState(false);
     const isPrintView = location.pathname === '/business/invites' && new URLSearchParams(location.search).has('print');
     const frontEntry = isBeezioFrontDoor(location.pathname, location.search);
-    const compactHeader = frontEntry || /^\/(sell|earn)\/?$/.test(location.pathname);
+    const ownDiscoveryHeader = /^(?:\/|\/home\/?|\/(?:marketplace|products)\/?|\/directory\/[^/]+\/[^/]+\/?)$/.test(location.pathname);
+    const compactHeader = ownDiscoveryHeader || /^\/(sell|earn)\/?$/.test(location.pathname);
     const isTownHome = !frontEntry && (location.pathname === '/' || /^\/home\/?$/.test(location.pathname));
     const hidePlatformChrome = isPrintView || isStorefrontPath(location.pathname) || (hasStoredStorefrontScope() && (location.pathname === '/cart' || location.pathname.startsWith('/checkout')));
     const hideGlobalAuthModal =
@@ -636,8 +639,8 @@ const AppWorking: React.FC = () => {
 
     return (
       <div className={hidePlatformChrome ? 'min-h-screen' : 'min-h-screen bg-bzo-gradient' + (isTownHome ? ' bz-town-shell' : '')}>
-        {!hidePlatformChrome && (
-          compactHeader ? <EntryHeader townStyle={frontEntry} /> : <GlobalHeaderBar />
+        {!hidePlatformChrome && !ownDiscoveryHeader && (
+          compactHeader ? <EntryHeader /> : <GlobalHeaderBar />
         )}
 
         {showPersistentDashboardSubNav && (
@@ -796,6 +799,7 @@ const AppWorking: React.FC = () => {
                     <Route path="/" element={<BeezioHomeEntry townHome={<HomePageBZO />} />} />
                     <Route path="/home" element={<HomePageBZO />} />
 <Route path="/events" element={<EventsPage />} />
+                    <Route path="/events/local/:id" element={<CuratedEventPage />} />
                     <Route path="/events/:id" element={<BusinessActivityPage kind="events" />} />
 <Route path="/business/promotions" element={<BusinessRoute><BusinessPromotions /></BusinessRoute>} />
 <Route path="/business/menu" element={<BusinessRoute><ManageMenu /></BusinessRoute>} />
@@ -822,6 +826,7 @@ const AppWorking: React.FC = () => {
                     <Route path="/earn" element={<FrontDoorPage />} />
                     <Route path="/affiliates/dashboard" element={<Navigate to="/business?section=affiliate" replace />} />
                     <Route path="/deals" element={<DirectDealsPage />} />
+                    <Route path="/deals/local/:id" element={<CuratedOfferPage />} />
                     <Route path="/deals/:id" element={<BusinessActivityPage kind="deals" />} />
                     <Route path="/following" element={<FollowedBusinessesPage />} />
                     <Route path="/business/claim" element={<DirectoryClaimPage />} />
