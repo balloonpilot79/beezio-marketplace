@@ -56,7 +56,7 @@ const SellerCompletePage: React.FC = () => {
         <section className="mb-12">
           <h2 className="text-3xl font-bold text-gray-900 mb-6">Simple pricing</h2>
           <div className="bg-white rounded-lg shadow-sm border p-8">
-            <p className="text-gray-700">Enter just three amounts: your seller ask, the affiliate payout, and the shipping cost. You receive 100% of your ask plus shipping, and the affiliate receives 100% of the payout you set on a completed sale.</p>
+            <p className="text-gray-700">Set your item price, shipping, and any optional affiliate commission. Review the listing’s buyer price and what you keep on a direct or affiliate sale before publishing.</p>
             <p className="mt-4 text-gray-700">Beezio calculates the customer price automatically. Listing products and joining are free.</p>
           </div>
         </section>

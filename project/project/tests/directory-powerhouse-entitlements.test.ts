@@ -83,3 +83,24 @@ describe('directory Powerhouse database gate', () => {
     expect(await allowed(growth)).toBe(true);
   });
 });
+
+it('keeps standard listings free after a claim without granting paid benefits or weakening ownership', async () => {
+  await db.exec(`
+    alter table products enable row level security;
+    create policy test_owned_products on products to authenticated
+      using (seller_id = auth.uid()) with check (seller_id = auth.uid());
+  `);
+  await db.exec(readFileSync(new URL('../supabase/migrations/20261208132400_free_marketplace_catalog_for_directory_sellers.sql', import.meta.url), 'utf8'));
+  await db.exec('set role authenticated');
+  try {
+    expect(await allowed()).toBe(false);
+    expect(await allowed(free)).toBe(true);
+    await db.query('insert into products(seller_id) values ($1)', [free]);
+    expect(await allowed(pending)).toBe(true);
+    await db.query('insert into products(seller_id) values ($1)', [pending]);
+    await expect(db.query('insert into products(seller_id) values ($1)', [free])).rejects.toThrow(/row-level security/);
+    await expect(db.query('select public.has_directory_powerhouse($1)', [free])).rejects.toThrow(/permission denied/);
+  } finally { await db.exec('reset role'); }
+  expect((await db.query('select public.has_directory_powerhouse($1) as paid', [free])).rows).toEqual([{paid:false}]);
+  expect((await db.query('select public.has_directory_powerhouse($1) as paid', [growth])).rows).toEqual([{paid:true}]);
+});

@@ -42,11 +42,11 @@ const SellerProductFormPage: React.FC<{ localListing?: boolean }> = ({ localList
   }
   if (user && catalog?.owner !== user.id) return <p className="p-8" role="status">Checking catalog access…</p>;
   if (user && catalog?.access !== 'allowed') return <section className="mx-auto max-w-2xl space-y-4 p-8">
-    <h1 className="text-2xl font-bold">{catalog?.access === 'locked' ? 'Unlock your full product catalog' : 'Could not check catalog access'}</h1>
+    <h1 className="text-2xl font-bold">{catalog?.access === 'locked' ? 'Product publishing isn’t ready for this account' : 'Could not check catalog access'}</h1>
     <p>{catalog?.access === 'locked'
-      ? 'Your directory profile stays free. To publish products from a claimed business, verify ownership and activate Growth or Dominance.'
+      ? 'You don’t need a paid plan to open a standard marketplace store. If you’re already signed in, refresh and try again.'
       : 'Refresh this page to try again. Existing listings and orders are not affected.'}</p>
-    <Link className="bz-button bz-button-gold" to="/business/claims">View my directory plan</Link>
+    <Link className="bz-button" to="/business?tab=products">Back to products</Link>
   </section>;
   return (
     <div className="min-h-screen bg-[#faf9f5] py-4 sm:py-6">

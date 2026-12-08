@@ -1,3 +1,4 @@
+import { allocateLifetimeReferralRewardsV2, priceMarketplaceItemV2 } from '../../shared/marketplaceSaleV2';
 import { BUYER_REFERRER_REWARD_USD } from '../../shared/referralBonus';
 import { getSmallOrderPlatformReallocation } from '../../shared/referralBonus';
 import {
@@ -30,6 +31,8 @@ export type PayPalOrderItemForLedger = {
 };
 
 export type BuildPayPalLedgerPlanInput = {
+  /** Load from the trusted order snapshot, never from a checkout request. */
+  pricingVersion?: 'marketplace-item-v2';
   orderId: string;
   orderNumber?: string | null;
   currency: string;
@@ -147,6 +150,11 @@ const sameProfileId = (left: string | null | undefined, right: string | null | u
 
 export function buildPayPalLedgerPlan(input: BuildPayPalLedgerPlanInput): PayPalLedgerPlan {
   const items = Array.isArray(input.items) ? input.items : [];
+  const itemV2 = input.pricingVersion === 'marketplace-item-v2';
+  if (itemV2 && input.currency.toUpperCase() !== 'USD') throw new RangeError('Item pricing v2 requires USD');
+  const externalV2Affiliate = itemV2 && Boolean(input.partnerId) && input.affiliateSource === 'external' &&
+    !sameProfileId(input.sellerId, input.partnerId);
+  const sellerInfluencerId = String(input.sellerInfluencerId || '').trim() || null;
   const paypalPercent = Math.max(0, Number(input.paypalPercent ?? 0.0399) || 0.0399);
   const paypalFixed = Math.max(0, Number(input.paypalFixed ?? 0.6) || 0.6);
   let askTotal = 0;
@@ -179,8 +187,32 @@ export function buildPayPalLedgerPlan(input: BuildPayPalLedgerPlanInput): PayPal
 
     const sellerProductLine = round2(ask * quantity);
     const shippingReserveLine = round2(shippingReserveUnit * quantity);
-    const sellerLine = round2(sellerProductLine + shippingReserveLine);
-    const partnerLine = round2(
+    if (itemV2 && (isTestItem || !Number.isFinite(explicitAffiliatePayout) ||
+        !Number.isFinite(explicitPlatformFee) || !Number.isFinite(explicitPayPalAllowance) ||
+        explicitAffiliatePayout < 0 || explicitPlatformFee < 0 || explicitPayPalAllowance < 0 ||
+        ask <= 0 || listingUnit <= 0)) {
+      throw new RangeError('V2 pricing requires a complete eligible item snapshot');
+    }
+    const v2 = itemV2 ? priceMarketplaceItemV2({
+      itemPriceCents: Math.round(ask * 100),
+      sellerAffiliateOfferCents: Math.round(explicitAffiliatePayout * 100),
+      eligibleAffiliateSale: externalV2Affiliate,
+    }) : null;
+    if (v2 && Math.round(explicitPlatformFee * 100) !== v2.platformFeeCents) {
+      throw new RangeError('V2 item platform fee does not match the saved tier');
+    }
+    if (v2 && Math.round(finalAdvertisedUnit * 100) !==
+        v2.buyerPriceBeforeProcessingShippingAndTaxCents + Math.round((shippingReserveUnit + explicitPayPalAllowance) * 100)) {
+      throw new RangeError('V2 item total does not match the saved price');
+    }
+    const v2Rewards = v2 ? allocateLifetimeReferralRewardsV2({
+      itemPriceCents: Math.round(ask * 100),
+      qualifyingPlatformFeeCents: v2.platformFeeCents,
+      eligibleSellerReferral: Boolean(input.sellerId && sellerInfluencerId),
+      eligibleBuyerReferral: Boolean(buyerReferrerId),
+    }) : null;
+    const sellerLine = round2(sellerProductLine + shippingReserveLine - (v2 ? v2.affiliatePayoutCents / 100 * quantity : 0));
+    const partnerLine = v2 ? v2.affiliatePayoutCents / 100 * quantity : round2(
       (Number.isFinite(explicitAffiliatePayout)
         ? Math.max(0, explicitAffiliatePayout)
         : ask * partnerRate) * quantity
@@ -192,7 +224,7 @@ export function buildPayPalLedgerPlan(input: BuildPayPalLedgerPlanInput): PayPal
             ? Math.max(0, explicitPlatformFee) * quantity
             : (computeLegacyBeezioPlatformFee(ask) + getSmallOrderPlatformReallocation(ask)) * quantity)
     );
-    const influencerPerSlotLine = round2(
+    const influencerPerSlotLine = v2Rewards ? v2Rewards.sellerReferralPayoutCents / 100 * quantity : round2(
       isTestItem
         ? TEST_ITEM_INFLUENCER_FEE * quantity
         : (Number.isFinite(explicitInfluencerAllocation)
@@ -229,12 +261,12 @@ export function buildPayPalLedgerPlan(input: BuildPayPalLedgerPlanInput): PayPal
       seller_line_total: sellerLine,
       partner_line_total: partnerLine,
       beezio_fee_gross_line_total: beezioFeeGrossLine,
-      buyer_referral_line_total: buyerReferrerId && !isTestItem && beezioFeeGrossLine >= buyerRewardPerItem * quantity
+      buyer_referral_line_total: v2Rewards ? v2Rewards.buyerReferralPayoutCents / 100 * quantity : buyerReferrerId && !isTestItem && beezioFeeGrossLine >= buyerRewardPerItem * quantity
         ? round2(buyerRewardPerItem * quantity)
         : 0,
       paypal_processing_allowance_line_total: paypalAllowanceLine,
       influencer_bonus_per_slot_line_total: influencerPerSlotLine,
-      influencer_bonus_line_total: round2(influencerPerSlotLine * 2),
+      influencer_bonus_line_total: v2 ? 0 : round2(influencerPerSlotLine * 2),
     };
   });
 
@@ -242,8 +274,7 @@ export function buildPayPalLedgerPlan(input: BuildPayPalLedgerPlanInput): PayPal
     listingSubtotal = round2(Number(input.subtotalListing));
   }
 
-  const sellerInfluencerId = String(input.sellerInfluencerId || '').trim() || null;
-  const partnerInfluencerId = String(input.partnerInfluencerId || '').trim() || null;
+  const partnerInfluencerId = itemV2 ? null : String(input.partnerInfluencerId || '').trim() || null;
   const sellerInfluencerEligible = Boolean(input.sellerId) && Boolean(sellerInfluencerId);
   const partnerInfluencerEligible = Boolean(input.partnerId) && Boolean(partnerInfluencerId);
   const sellerInfluencerTotal = sellerInfluencerEligible ? influencerBonusPoolPerSlot : 0;
@@ -251,7 +282,7 @@ export function buildPayPalLedgerPlan(input: BuildPayPalLedgerPlanInput): PayPal
   const buyerReferralTotal = round2(lineSnapshots.reduce((total, line) => total + line.buyer_referral_line_total, 0));
   const businessReferralTotal = round2(sellerInfluencerTotal + partnerInfluencerTotal);
   const influencerTotal = round2(businessReferralTotal + buyerReferralTotal);
-  const influencerReserveTotal = round2(influencerBonusPoolPerSlot * 2);
+  const influencerReserveTotal = itemV2 ? 0 : round2(influencerBonusPoolPerSlot * 2);
   const unusedInfluencerReserveTotal = round2(Math.max(influencerReserveTotal - businessReferralTotal, 0));
   const hasBothInfluencerSources = sellerInfluencerEligible && partnerInfluencerEligible;
   const selectedInfluencerSource = hasBothInfluencerSources
@@ -277,18 +308,18 @@ export function buildPayPalLedgerPlan(input: BuildPayPalLedgerPlanInput): PayPal
     ? round2(actualPayPalFee)
     : round2(totalCharged * paypalPercent + paypalFixed);
   const beezioFeeGrossTotal = round2(platformFeeGrossTotal);
-  const beezioFeeNetTotal = round2(beezioFeeGrossTotal - buyerReferralTotal);
+  const beezioFeeNetTotal = round2(beezioFeeGrossTotal - buyerReferralTotal - (itemV2 ? sellerInfluencerTotal : 0));
   const sellerSelfSale = sameProfileId(input.sellerId, input.partnerId);
   const affiliatePayoutPaidTotal = input.partnerId ? partnerTotal : 0;
   const affiliatePayoutRetainedTotal = input.partnerId ? 0 : partnerTotal;
-  const sellerEarningsTotal = round2(askTotal + shippingReserveTotal + extraShipping + (sellerSelfSale ? partnerTotal : 0));
+  const sellerEarningsTotal = round2(askTotal + shippingReserveTotal + extraShipping + (sellerSelfSale ? partnerTotal : 0) - (itemV2 ? affiliatePayoutPaidTotal : 0));
   const partnerEarningsTotal = sellerSelfSale ? 0 : affiliatePayoutPaidTotal;
   const processorAllowanceRemainder = round2(paypalAllowanceTotal - paypalFeeEstimate);
   const pricingRoundingRemainder = round2(
     listingSubtotal + (separateShipping ? Number(input.shippingAmount || 0) : 0) -
       askTotal -
       shippingReserveTotal -
-      partnerTotal -
+      (itemV2 ? 0 : partnerTotal) -
       influencerReserveTotal -
       platformFeeGrossTotal -
       paypalAllowanceTotal
@@ -354,7 +385,8 @@ export function buildPayPalLedgerPlan(input: BuildPayPalLedgerPlanInput): PayPal
         beezio_operating_profit: beezioProfitTotal,
         paypal_fee_estimate: paypalFeeEstimate,
         payee_breakdown: payeeBreakdown,
-        influencer_bonus_pool_total: round2(influencerBonusPoolPerSlot * 2),
+        influencer_bonus_pool_total: influencerReserveTotal,
+        ...(itemV2 ? { pricing_version: input.pricingVersion } : {}),
         influencer_bonus_paid_total: businessReferralTotal,
         buyer_referral_total: buyerReferralTotal,
         buyer_referrer_id: buyerReferralTotal > 0 ? buyerReferrerId : null,
@@ -595,7 +627,7 @@ export function buildPayPalLedgerPlan(input: BuildPayPalLedgerPlanInput): PayPal
         `selected_influencer_id=${selectedInfluencerId || 'none'}`,
         `seller_influencer_id=${sellerInfluencerId || 'none'}`,
         `partner_influencer_id=${partnerInfluencerId || 'none'}`,
-        `influencer_bonus_pool_total=${round2(influencerBonusPoolPerSlot * 2).toFixed(2)}`,
+        `influencer_bonus_pool_total=${influencerReserveTotal.toFixed(2)}`,
         `influencer_bonus_paid_total=${businessReferralTotal.toFixed(2)}`,
         `buyer_referral_total=${buyerReferralTotal.toFixed(2)}`,
         `influencer_bonus_retained_total=${unusedInfluencerReserveTotal.toFixed(2)}`,

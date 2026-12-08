@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { poweredByBeezioUrl } from '../utils/shareAndEarnLinks';
 
-export default function PoweredByBeezioBadge({ ownerId, className = '', children = 'Powered by Beezio • List your business free or earn 50% referring local shops →' }: {
+export default function PoweredByBeezioBadge({ ownerId, className = '', children = 'Powered by Beezio • List your business free or explore ways to earn →' }: {
   ownerId?: string;
   className?: string;
   children?: ReactNode;

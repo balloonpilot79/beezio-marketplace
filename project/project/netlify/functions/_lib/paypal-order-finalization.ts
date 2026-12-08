@@ -1,3 +1,4 @@
+import { MARKETPLACE_ITEM_PRICING_V2 } from '../../../shared/marketplaceSaleV2';
 import { resolveLifetimeAffiliate } from './lifetimeAffiliate';
 import { loadAmbassadorProfile } from './ambassador-eligibility';
 import { getPayoutHoldDays } from './env';
@@ -224,7 +225,7 @@ function applyLegacyLedgerFallbacks(params: {
   orderRow?: any;
 }) {
   const { plan, existingLedger, orderRow } = params;
-  if (!existingLedger && !orderRow) return plan;
+  if (orderRow?.marketplace_pricing_version === MARKETPLACE_ITEM_PRICING_V2 || (!existingLedger && !orderRow)) return plan;
 
   const roundAmount = (value: unknown) => round2(Number(value || 0));
   const existingPartner = roundAmount(existingLedger?.partner_earnings);
@@ -707,6 +708,9 @@ export async function finalizePayPalOrderPayment(params: {
       'platform_fee',
       'processing_fee_amount',
       'source',
+      'marketplace_pricing_version',
+      'marketplace_seller_referrer_id',
+      'marketplace_buyer_referrer_id',
     ],
     'id',
     orderId
@@ -739,8 +743,9 @@ export async function finalizePayPalOrderPayment(params: {
   const sellerSelfSale = sameProfileId(rawPartnerId, sellerId) ||
     (sameProfileId(sellerId, buyerId) && orderSource === 'seller_self_sale');
   const partnerId = sellerSelfSale ? sellerId : (sameProfileId(rawPartnerId, buyerId) ? null : rawPartnerId);
-  let buyerReferrerId: string | null = null;
-  if (buyerId && orderRow.created_at && String(orderRow.currency || 'USD').toUpperCase() === 'USD') {
+  const itemPricingV2 = orderRow.marketplace_pricing_version === MARKETPLACE_ITEM_PRICING_V2;
+  let buyerReferrerId: string | null = itemPricingV2 ? orderRow.marketplace_buyer_referrer_id || null : null;
+  if (!itemPricingV2 && buyerId && orderRow.created_at && String(orderRow.currency || 'USD').toUpperCase() === 'USD') {
     const { data: referral, error } = await supabaseAdmin.from('influencer_referrals')
       .select('influencer_profile_id')
       .eq('recruited_profile_id', buyerId)
@@ -756,8 +761,8 @@ export async function finalizePayPalOrderPayment(params: {
       buyerReferrerId = legacy;
     }
   }
-  const sellerRecruiterInfluencerIdRaw = await resolveRecruiterInfluencerId(supabaseAdmin, sellerId, 'seller');
-  const partnerRecruiterInfluencerIdRaw = await resolveRecruiterInfluencerId(supabaseAdmin, partnerId, 'affiliate');
+  const sellerRecruiterInfluencerIdRaw = itemPricingV2 ? orderRow.marketplace_seller_referrer_id || null : await resolveRecruiterInfluencerId(supabaseAdmin, sellerId, 'seller');
+  const partnerRecruiterInfluencerIdRaw = itemPricingV2 ? null : await resolveRecruiterInfluencerId(supabaseAdmin, partnerId, 'affiliate');
   const sellerRecruiterInfluencerId = sameProfileId(sellerRecruiterInfluencerIdRaw, buyerId) ? null : sellerRecruiterInfluencerIdRaw;
   const partnerRecruiterInfluencerId = sameProfileId(partnerRecruiterInfluencerIdRaw, buyerId) ? null : partnerRecruiterInfluencerIdRaw;
   const explicitInfluencerIdRaw = String((orderRow as any)?.influencer_id || '').trim() || null;
@@ -771,7 +776,7 @@ export async function finalizePayPalOrderPayment(params: {
   partnerInfluencerId = partnerRecruiterInfluencerId || null;
   // A saved seller recruiter must not also fill an unclaimed affiliate slot.
   // Having an influencer role alone does not mean the affiliate recruited itself.
-  if (explicitInfluencerId && !sellerInfluencerId && !partnerInfluencerId) {
+  if (!itemPricingV2 && explicitInfluencerId && !sellerInfluencerId && !partnerInfluencerId) {
     if (partnerId && !partnerInfluencerId) {
       partnerInfluencerId = explicitInfluencerId;
     } else if (!sellerInfluencerId) {
@@ -791,6 +796,7 @@ export async function finalizePayPalOrderPayment(params: {
 
   const plan = normalizePlanHoldReleaseAt(stripBuyerCommissionRoles(applyLegacyLedgerFallbacks({
     plan: buildPayPalLedgerPlan({
+      ...(itemPricingV2 ? { pricingVersion: MARKETPLACE_ITEM_PRICING_V2 } : {}),
       orderId,
       orderNumber: String((orderRow as any)?.order_number || '').trim() || null,
       currency: String((orderRow as any)?.currency || 'USD').toUpperCase(),

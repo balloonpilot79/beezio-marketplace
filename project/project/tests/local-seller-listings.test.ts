@@ -53,6 +53,14 @@ it('keeps a personal pickup listing saleable without a store and prevents a seco
       .toEqual([{ stock_quantity: 1, track_inventory: true, vendor_managed_stock: true, pickup_mode: 'pickup' }]);
     expect((await db.query('select local_listing_city from buyer_products')).rows).toEqual([{ local_listing_city: 'Ottumwa' }]);
 
+    const scopeMigration = readFileSync('supabase/migrations/20261208103652_product_marketplace_distribution.sql', 'utf8');
+    await db.exec(scopeMigration);
+    expect((await db.query('select distribution_scope from buyer_products')).rows).toEqual([{ distribution_scope: null }]);
+    await expect(db.exec("update products set distribution_scope='unknown'")).rejects.toThrow(/products_valid_distribution_scope/);
+    await db.exec("update products set distribution_scope='local'");
+    expect((await db.query('select distribution_scope from buyer_products')).rows).toEqual([{ distribution_scope: 'local' }]);
+
+
     await db.exec(`
       insert into orders values ('${order}'), ('${competingOrder}');
       insert into order_items values ('${order}', '${listing}', null, 1), ('${competingOrder}', '${listing}', null, 1);

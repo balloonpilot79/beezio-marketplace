@@ -131,6 +131,15 @@ const reply = (body: any, status = 200) => new Response(JSON.stringify(body), { 
 describe('PayPal payment evidence', () => {
   beforeEach(() => vi.stubGlobal('fetch', vi.fn()));
   afterEach(() => vi.unstubAllGlobals());
+  it('does not submit a capture if the approved order total does not match the saved price', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(reply({
+      status: 'APPROVED', purchase_units: [{ amount: { value: '34.75', currency_code: 'USD' } }],
+    }));
+    await expect(new PayPalProvider().captureOrder('ORDER', 'stable-key', { total: 34.74, currency: 'USD' }))
+      .rejects.toMatchObject({ code: 'PAYPAL_AMOUNT_MISMATCH' });
+    expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(fetch).mock.calls[0][1]?.method).toBe('GET');
+  });
   it('requires a completed capture and uses the supplied retry identifier', async () => {
     vi.mocked(fetch).mockResolvedValueOnce(reply({ status: 'APPROVED' })).mockResolvedValueOnce(reply(completed));
     expect((await new PayPalProvider().captureOrder('ORDER', 'stable-key')).providerCaptureId).toBe('CAPTURE');

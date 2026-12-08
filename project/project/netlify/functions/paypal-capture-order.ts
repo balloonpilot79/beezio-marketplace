@@ -1,3 +1,4 @@
+import { MARKETPLACE_ITEM_PRICING_V2, matchesMarketplacePayment } from '../../shared/marketplaceSaleV2';
 import { orderEmailNotification, resolveSaleNotificationEmail } from './_lib/order-email-notification';
 import { loadPayPalCaptureOrder } from './_lib/paypal-capture-order-record';
 import { createHash } from 'node:crypto';
@@ -202,6 +203,9 @@ export const handler: Handler = async (event) => {
     if (orderError) return json(500, { error: orderError.message, code: 'ORDER_LOOKUP_FAILED' });
     const orderId = (orderRow as any)?.id ? String((orderRow as any).id) : null;
     if (!orderId) return json(404, { error: 'Order not found for that provider_order_id' });
+    const itemPricingV2 = orderRow.marketplace_pricing_version === MARKETPLACE_ITEM_PRICING_V2;
+    const expectedV2 = itemPricingV2 ? { total: Number(orderRow.total_charged), currency: String(orderRow.currency || 'USD') } : undefined;
+
 
     // Idempotency: only short-circuit when the full accounting mirror exists.
     // Production saw partial captures where payout_ledger existed but payout_snapshots did not,
@@ -428,7 +432,7 @@ export const handler: Handler = async (event) => {
     const provider = getPaymentProvider('paypal');
     let capture;
     try {
-      capture = await provider.captureOrder(providerOrderId, `bzo_${createHash('sha256').update(`capture:${orderId}`).digest('hex').slice(0, 32)}`);
+      capture = await provider.captureOrder(providerOrderId, `bzo_${createHash('sha256').update(`capture:${orderId}`).digest('hex').slice(0, 32)}`, expectedV2);
     } catch (error) {
       if (error instanceof PayPalProviderError) {
         if (restaurantWindow && error.code === 'PAYPAL_ORDER_VOIDED') {
@@ -455,6 +459,14 @@ export const handler: Handler = async (event) => {
       throw error;
     }
     const captureId = capture.providerCaptureId || null;
+    if (expectedV2) {
+      const captureMoney = capture.raw?.purchase_units?.flatMap((unit: any) => unit.payments?.captures || [])
+        .find((row: any) => row.id === captureId)?.amount;
+      if (!matchesMarketplacePayment(expectedV2.total, expectedV2.currency, captureMoney)) {
+        return json(409, { error: 'PayPal returned an amount that needs review. Payouts were not finalized.', code: 'CAPTURE_AMOUNT_MISMATCH' });
+      }
+    }
+
     const actualPayPalFeeAmount = Number(capture.paypalFeeAmount);
     const paypalFeeAmount = Number.isFinite(actualPayPalFeeAmount) && actualPayPalFeeAmount >= 0
       ? round2(actualPayPalFeeAmount)
@@ -628,6 +640,7 @@ export const handler: Handler = async (event) => {
     // Sellers fulfill their own orders. Payment capture must never place supplier
     // orders or dispatch customer information to an external fulfillment service.
 
+    const verifiedPayout = 'payout' in finalization ? finalization.payout : undefined;
     // Best-effort operational log for seller/partner/influencer visibility in admin diagnostics.
     try {
       await supabaseAdmin.from('integration_logs').insert({
@@ -643,9 +656,9 @@ export const handler: Handler = async (event) => {
           partner_id: (orderRow as any)?.partner_id ?? null,
           influencer_id: influencerPayoutId,
           subtotal_listing: listingSubtotal,
-          seller_ask_total: askTotal,
-          partner_total: partnerTotal,
-          influencer_total: influencerTotal,
+          seller_ask_total: itemPricingV2 ? verifiedPayout?.seller_ask_total : askTotal,
+          partner_total: itemPricingV2 ? verifiedPayout?.partner_total : partnerTotal,
+          influencer_total: itemPricingV2 ? verifiedPayout?.influencer_total : influencerTotal,
           influencer_seller_bonus_total: sellerBonusTotal,
           influencer_affiliate_bonus_total: affiliateBonusTotal,
           platform_fee_mode: platformFeeAllocationMode,
@@ -655,8 +668,8 @@ export const handler: Handler = async (event) => {
           low_price_paypal_allocated: lowPricePayPalAllocated,
           regular_paypal_allocated: regularPayPalAllocated,
           paypal_fee_source: paypalFeeAmount === null ? 'estimate' : 'paypal_capture',
-          beezio_fee_net: beezioFeeNetTotal,
-          beezio_profit: beezioProfit,
+          beezio_fee_net: itemPricingV2 ? verifiedPayout?.beezio_fee_net : beezioFeeNetTotal,
+          beezio_profit: itemPricingV2 ? verifiedPayout?.beezio_profit : beezioProfit,
           snapshot_finalized: true,
           finalization_idempotent: finalization.idempotent,
         },
@@ -857,7 +870,7 @@ export const handler: Handler = async (event) => {
       await sendPayeeSaleAlert({
         profileId: String((orderRow as any)?.seller_id || '').trim() || null,
         role: 'SELLER',
-        payoutAmount: askTotal,
+        payoutAmount: itemPricingV2 ? Number(verifiedPayout?.seller_ask_total || 0) : askTotal,
         label: 'Seller',
       });
     } catch (sellerEmailErr) {

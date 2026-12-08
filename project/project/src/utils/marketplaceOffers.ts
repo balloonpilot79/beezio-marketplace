@@ -12,6 +12,7 @@ export type MarketplaceOffer = {
   category?: string;
   businessType?: string;
   fulfillment: OfferFulfillment;
+  distribution_scope?: unknown;
   commission?: { type: 'flat' | 'percent'; value: number };
 };
 

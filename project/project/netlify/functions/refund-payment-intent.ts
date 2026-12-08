@@ -231,10 +231,10 @@ export const handler: Handler = async (event) => {
           code: 'REFUND_TOTAL_UNAVAILABLE',
         });
       }
-      if (refundAmount > totalCharged + 0.01) {
+      if (Math.round(refundAmount * 100) > Math.round(totalCharged * 100)) {
         return json(400, { error: 'Refund amount cannot exceed the captured customer total.' });
       }
-      if (refundAmount < totalCharged - 0.01) {
+      if (Math.round(refundAmount * 100) < Math.round(totalCharged * 100)) {
         return json(409, {
           error: 'Partial refunds are paused until proportional payout reversals are enabled. Issue a full refund or resolve this order manually.',
           code: 'PARTIAL_REFUND_REQUIRES_PROPORTIONAL_REVERSAL',

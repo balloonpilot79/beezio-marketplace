@@ -1,3 +1,4 @@
+import { MARKETPLACE_ITEM_PRICING_V2 } from './marketplaceSaleV2';
 import { getProductShipping } from './productShipping';
 import { DOLLAR_CHECKOUT_TEST, isDollarCheckoutTest } from './dollarCheckoutTest';
 import { computeCustomerListingPrice, type SharedAffiliateCommissionType } from './customerPrice';
@@ -17,6 +18,7 @@ type ProductPricingLike = {
   id?: string | null;
   title?: string | null;
   price?: number | null;
+  marketplace_pricing_version?: string | null;
   calculated_customer_price?: number | null;
   seller_ask?: number | null;
   seller_amount?: number | null;
@@ -155,7 +157,9 @@ export function applyCanonicalProductPricing<T extends ProductPricingLike>(produ
   );
 
   const affiliate = resolveStoredAffiliateCommission(product);
-  const canonicalPrice = sellerAsk > 0
+  const canonicalPrice = product.marketplace_pricing_version === MARKETPLACE_ITEM_PRICING_V2
+    ? round2(Number(product.calculated_customer_price ?? product.price ?? 0))
+    : sellerAsk > 0
     ? computeCustomerListingPrice({
         sellerAsk,
         affiliateType: affiliate.type,

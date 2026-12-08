@@ -1,3 +1,4 @@
+import { matchesMarketplacePayment } from '../../../../shared/marketplaceSaleV2';
 import { PaymentProvider, ProviderCreateOrderInput, ProviderCreateOrderResult, ProviderCaptureOrderResult } from './PaymentProvider';
 import { getPayPalAccessToken, getPayPalBaseUrl, paypalRequestId, verifyPayPalWebhookSignature } from '../paypal';
 import { toAmountString } from '../money';
@@ -126,7 +127,7 @@ export class PayPalProvider implements PaymentProvider {
     return { providerOrderId, approveUrl, raw: data };
   }
 
-  async captureOrder(providerOrderId: string, requestId?: string): Promise<ProviderCaptureOrderResult> {
+  async captureOrder(providerOrderId: string, requestId?: string, expected?: { total: number; currency: string }): Promise<ProviderCaptureOrderResult> {
     const token = await getPayPalAccessToken();
     const baseUrl = await getPayPalBaseUrl();
 
@@ -144,6 +145,15 @@ export class PayPalProvider implements PaymentProvider {
         message: 'This PayPal order was voided. Please restart checkout.',
         statusCode: 409,
         code: 'PAYPAL_ORDER_VOIDED',
+      });
+    }
+    if (expected && (
+      existing.purchase_units?.length !== 1 ||
+      !matchesMarketplacePayment(expected.total, expected.currency, existing.purchase_units[0]?.amount)
+    )) {
+      throw new PayPalProviderError({
+        message: 'PayPal total does not match the saved order. Payment was not submitted.',
+        statusCode: 409, code: 'PAYPAL_AMOUNT_MISMATCH',
       });
     }
     const existingCapture = this.extractCaptureId(existing);

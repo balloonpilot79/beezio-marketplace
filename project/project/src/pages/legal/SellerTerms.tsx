@@ -1,3 +1,4 @@
+import { MARKETPLACE_ITEM_PRICING_COPY } from '../../../shared/marketplaceSaleV2';
 import React from 'react';
 import LegalPageLayout from './LegalPageLayout';
 
@@ -20,8 +21,13 @@ const SellerTerms: React.FC = () => (
     <section>
       <h2 className="text-xl font-semibold text-gray-900">3. Pricing and Commissions</h2>
       <ul className="list-disc list-inside space-y-2">
-        <li>Sellers enter their seller ask, affiliate payout, and shipping cost. Sellers receive 100% of their ask plus the shipping amount, and affiliates receive 100% of the specified payout on completed sales.</li>
-        <li>Beezio calculates buyer pricing automatically. Internal pricing allocations may change without reducing the seller ask or specified affiliate payout.</li>
+        <li>Sellers enter an item price, any optional affiliate commission, and shipping where applicable. Review the pricing terms shown for the listing and the order’s payout details.</li>
+        <li>Beezio calculates the displayed buyer price. Orders already placed use the pricing terms saved for that order.</li>
+        {import.meta.env.VITE_MARKETPLACE_ITEM_PRICING_V2 === 'true' && <>
+          <li>For listings using updated marketplace pricing: {MARKETPLACE_ITEM_PRICING_COPY.fee} {MARKETPLACE_ITEM_PRICING_COPY.buyer}</li>
+          <li>{MARKETPLACE_ITEM_PRICING_COPY.affiliate}</li>
+          <li>{MARKETPLACE_ITEM_PRICING_COPY.referral}</li>
+        </>}
       </ul>
     </section>
     <section>

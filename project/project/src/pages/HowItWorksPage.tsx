@@ -1,3 +1,4 @@
+import { MARKETPLACE_ITEM_PRICING_COPY } from '../../shared/marketplaceSaleV2';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Megaphone, ShoppingBag, Store } from 'lucide-react';
@@ -59,9 +60,17 @@ const HowItWorksPage: React.FC = () => {
             <li>✅ Free seller accounts</li>
             <li>✅ Free affiliate and referral accounts</li>
             <li>✅ No monthly fees / no listing fees</li>
-            <li>✅ One clear buyer price (fees + commissions included)</li>
-            <li>✅ Automated payout splits after checkout</li>
+            <li>✅ One upfront item price; shipping and applicable tax before payment</li>
+            <li>✅ Eligible earnings follow the payout policy</li>
           </ul>
+          {import.meta.env.VITE_MARKETPLACE_ITEM_PRICING_V2 === 'true' && (
+            <div className="mt-4 space-y-2 text-sm text-gray-700">
+              <p>On listings using updated marketplace pricing: {MARKETPLACE_ITEM_PRICING_COPY.fee}</p>
+              <p>{MARKETPLACE_ITEM_PRICING_COPY.buyer}</p>
+              <p>{MARKETPLACE_ITEM_PRICING_COPY.affiliate}</p>
+              <p>{MARKETPLACE_ITEM_PRICING_COPY.referral}</p>
+            </div>
+          )}
         </section>
 
         <section className="bzo-marketing-band rounded-3xl p-6 md:p-8">

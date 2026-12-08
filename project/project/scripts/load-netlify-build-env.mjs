@@ -16,6 +16,16 @@ for (const key of ['VITE_BEEZIO_LOCAL_PICKUP', 'VITE_BEEZIO_SERVICE_BOOKINGS', '
  const value = (variable?.values.find(v => v.context === 'production') || variable?.values.find(v => v.context === 'all'))?.value;
  if (value === 'true' || value === 'false') appendFileSync(process.env.GITHUB_ENV, key + '=' + value + '\n');
 }
+const productionValue = key => {
+ const values = variables.find(v => v.key === key)?.values;
+ return (values?.find(v => v.context === 'production') || values?.find(v => v.context === 'all'))?.value;
+};
+const itemPricingBrowser = productionValue('VITE_MARKETPLACE_ITEM_PRICING_V2') === 'true';
+const itemPricingCheckout = productionValue('BEEZIO_MARKETPLACE_ITEM_PRICING_V2') === 'true';
+if (itemPricingBrowser !== itemPricingCheckout) {
+ throw new Error('Marketplace item pricing must be enabled or disabled for the browser and checkout together.');
+}
+appendFileSync(process.env.GITHUB_ENV, 'VITE_MARKETPLACE_ITEM_PRICING_V2=' + itemPricingBrowser + '\n');
 const directoryMarkets = variables.find(v => v.key === 'VITE_DIRECTORY_PILOT_MARKETS');
 const marketList = (directoryMarkets?.values.find(v => v.context === 'production') ||
  directoryMarkets?.values.find(v => v.context === 'all'))?.value;

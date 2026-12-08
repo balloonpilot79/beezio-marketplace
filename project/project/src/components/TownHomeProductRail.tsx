@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { allowsProductDistribution } from '../../shared/marketplaceDistribution';
 import type { OfferFulfillment } from '../../shared/marketplaceOffers';
 import { isPublicMarketplaceProduct } from '../../shared/publicProductVisibility';
 import { useDirectoryCoordinates } from '../hooks/useDirectoryCoordinates';
@@ -10,6 +11,7 @@ import { formatMoneyDisplay } from '../utils/moneyDisplay';
 
 type PreviewProduct = Parameters<typeof getBuyerFacingProductPrice>[0] & {
   id: string; title: string; images?: string[]; image?: string; fulfillment?: OfferFulfillment;
+  distribution_scope?: unknown;
   business_location?: DirectoryLocation; local_seller_type?: string; is_digital?: boolean; catalog_preview?: boolean;
   stock_quantity?: number | null; total_inventory?: number | null; in_stock?: boolean; track_inventory?: boolean;
 };
@@ -63,15 +65,17 @@ function rankProduct(row: PreviewProduct, area: DirectoryLocation | null, coordi
     const inPickupArea = area && area.state === delivery.state && (delivery.zipCodes.length
       ? delivery.zipCodes.includes(area.zip)
       : Boolean(area.city && delivery.city && area.city.trim().toLowerCase() === delivery.city.trim().toLowerCase()));
-    if (inPickupArea) return { scope: 'local' as const, rank: 0, distance: 0, label: 'Local pickup available' };
+    if (inPickupArea && allowsProductDistribution(row.distribution_scope, { city: delivery.city, state: delivery.state, zip: delivery.zipCodes[0] }, area, 'local')) return { scope: 'local' as const, rank: 0, distance: 0, label: 'Local pickup available' };
     if (delivery.kind === 'pickup') return null;
   } else if (delivery.kind !== 'shipping') {
     return null;
   }
   const origin = ('region' in delivery ? delivery.region : undefined) ||
     (row.local_seller_type === 'business' ? row.business_location : undefined);
+  const scope = productScope(origin, area);
+  if (!allowsProductDistribution(row.distribution_scope, origin, area, scope === 'statewide' ? 'state' : scope)) return null;
   const priority = directoryPriority(origin, area, coordinates);
-  return { ...priority, scope: productScope(origin, area), label: origin?.city && origin.state
+  return { ...priority, scope, label: origin?.city && origin.state
     ? 'Ships from ' + origin.city + ', ' + origin.state : 'Shipping available' };
 }
 

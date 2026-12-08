@@ -112,7 +112,7 @@ const HomePage: React.FC = () => {
             <div style={{ textAlign: 'center' }}>
               <div style={{ fontSize: '36px', fontWeight: 'bold', color: '#ea580c', marginBottom: '8px' }}>0%</div>
               <div style={{ fontSize: '18px', fontWeight: '600', color: '#374151', marginBottom: '8px' }}>Platform Fees</div>
-              <p style={{ color: '#6b7280' }}>Keep 100% of your profits</p>
+              <p style={{ color: '#6b7280' }}>See what you earn before you list</p>
             </div>
             <div style={{ textAlign: 'center' }}>
               <div style={{ fontSize: '36px', fontWeight: 'bold', color: '#ea580c', marginBottom: '8px' }}>∞</div>

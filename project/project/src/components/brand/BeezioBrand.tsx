@@ -14,7 +14,7 @@ import { Link } from "react-router-dom";
 export const websiteBenefits = [
   "Free custom websites for sellers and affiliates",
   "Your design, your branding, your product collection",
-  "No monthly fees. No listing fees. No seller fees.",
+  "Free to open a basic store. No monthly or listing fee for the basic store.",
 ];
 
 export const pricingExplanation =

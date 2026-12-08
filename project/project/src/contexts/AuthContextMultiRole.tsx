@@ -635,7 +635,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     lastAuthHydrationAttemptRef.current = { userId, at: now };
     const hydrationPromise = (async () => {
       applyFallbackProfile(authUser);
-      setLoading(false);
+      // Wait for initial role hydration before protected routes decide whether
+      // a signed-in account has a store. The fallback may still say "buyer".
       console.log(`AuthContext: ${label} - fetching profile for:`, userId);
 
       let nextProfile: any = null;

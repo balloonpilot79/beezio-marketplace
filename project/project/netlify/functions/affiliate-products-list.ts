@@ -213,7 +213,7 @@ const handler: Handler = async (event) => {
 
     if (productIds.length) {
       let selectFields =
-        'id,title,name,description,price,seller_ask,seller_amount,seller_ask_price,seller_id,commission_rate,affiliate_commission_rate,commission_type,affiliate_commission_type,flat_commission_amount,affiliate_commission_value,category,image_url,images,stock_quantity,total_inventory,in_stock,track_inventory,is_digital,is_active,is_promotable,affiliate_enabled,status,created_at';
+        'id,title,name,description,price,marketplace_pricing_version,calculated_customer_price,seller_ask,seller_amount,seller_ask_price,seller_id,commission_rate,affiliate_commission_rate,commission_type,affiliate_commission_type,flat_commission_amount,affiliate_commission_value,category,image_url,images,stock_quantity,total_inventory,in_stock,track_inventory,is_digital,is_active,is_promotable,affiliate_enabled,status,created_at';
       let productRows: any[] = [];
 
       for (let attempt = 0; attempt < 16; attempt++) {

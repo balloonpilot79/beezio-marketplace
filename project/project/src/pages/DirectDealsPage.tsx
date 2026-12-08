@@ -8,6 +8,7 @@ import { useShoppingArea } from '../hooks/useShoppingArea';
 import { usePublicStores } from '../hooks/usePublicStores';
 import { useBusinessActivity } from '../hooks/useBusinessActivity';
 import { directoryPriority, withDirectoryLocation } from '../utils/directoryLocation';
+import { allowsProductDistribution } from '../../shared/marketplaceDistribution';
 import { matchesOfferArea } from '../../shared/marketplaceOffers';
 import ActivityShareButton from '../components/ActivityShareButton';
 import BusinessActivityCards from '../components/BusinessActivityCards';
@@ -29,7 +30,18 @@ export default function DirectDealsPage() {
   const tag = location?.city ? readLocalDealTag(params.get('tag')) : undefined;
   const tagged = location?.city && tag ? forLocalDealTag(categorizedTownDeals(location, activity.rows, offers ?? [], stores), tag) : null;
   const localDeals = (tagged?.posts ?? activity.rows.filter(row => !location?.city || directoryPriority(row, location, null).rank === 0)).slice(0, 100);
-  const visibleOffers = offers ? tagged?.products ?? offers.filter(offer => !location?.city || matchesOfferArea(offer.fulfillment, location, 'local')) : undefined;
+  const activeOffers = offers?.filter(offer => {
+    const fulfillment = offer.fulfillment;
+    const origin = 'region' in fulfillment ? fulfillment.region :
+      { city: fulfillment.city, state: fulfillment.state, zip: fulfillment.zipCodes[0] };
+    return !offer.distribution_scope || allowsProductDistribution(
+      offer.distribution_scope, origin, location, location?.city ? 'local' : 'nationwide',
+      fulfillment.kind === 'pickup' || fulfillment.kind === 'restaurant',
+    );
+  });
+  const visibleOffers = activeOffers ? (tagged?.products ?? activeOffers.filter(
+    offer => !location?.city || matchesOfferArea(offer.fulfillment, location, 'local')
+  )).filter(offer => activeOffers.some(active => active.id === offer.id)) : undefined;
   return (
     <PublicLayout>
       {location?.city && <p className="bz-eyebrow">{location.city}, {location.state}</p>}

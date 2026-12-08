@@ -33,6 +33,6 @@ export type ProviderCaptureOrderResult = {
 export interface PaymentProvider {
   name: PaymentProviderName;
   createOrder(input: ProviderCreateOrderInput): Promise<ProviderCreateOrderResult>;
-  captureOrder(providerOrderId: string, requestId?: string): Promise<ProviderCaptureOrderResult>;
+  captureOrder(providerOrderId: string, requestId?: string, expected?: { total: number; currency: string }): Promise<ProviderCaptureOrderResult>;
   verifyWebhookSignature?(args: { headers: Record<string, string | undefined>; rawBody: string }): Promise<boolean>;
 }

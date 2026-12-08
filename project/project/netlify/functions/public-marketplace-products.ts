@@ -116,6 +116,7 @@ const handler: Handler = async (event) => {
       'direct_marketplace_listing',
       'local_listing_city',
       'local_listing_standalone',
+      'distribution_scope',
       'price',
       'calculated_customer_price',
       'seller_ask',
@@ -189,6 +190,9 @@ const handler: Handler = async (event) => {
       (product: any) => isPublicMarketplaceProduct(product) && isLiveMarketplaceProduct(product)
     );
 
+    if (!storesOnly && !offerView && !shoppingView) {
+      candidates = candidates.filter(product => product.distribution_scope == null || product.distribution_scope === 'nationwide');
+    }
     if (offerView) {
       candidates = candidates.filter(product => !affiliateView || getOfferCommission(product));
       const bookable = await Promise.all(candidates.map(async product => {
@@ -357,6 +361,7 @@ const handler: Handler = async (event) => {
         category: publicRow.category,
         description: publicRow.description,
         seller: publicSellerName,
+        distribution_scope: raw.distribution_scope,
         ...(directDealsView && directory?.category ? { businessType: directory.category } : {}),
         fulfillment: offerFulfillment(raw, directory, sellerRegion),
         ...(affiliateView ? { commission: getOfferCommission(raw), created_at: raw.created_at } : {}),

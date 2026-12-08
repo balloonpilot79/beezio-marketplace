@@ -1072,7 +1072,7 @@ const EnhancedSellerDashboard: React.FC<EnhancedSellerDashboardProps> = ({
           <div className="rounded-xl border border-blue-200 bg-blue-50 p-5">
             <h2 className="text-lg font-semibold text-gray-900">Seller payout rule</h2>
             <p className="mt-2 text-sm text-gray-700">
-              You keep <strong>100% of your seller ask</strong> when the order clears. Beezio platform fees are built into the buyer price and are not taken out of your seller ask.
+              Review your payout breakdown for each sale. On listings using seller-funded affiliate commissions, you only pay the commission on a qualifying affiliate sale.
             </p>
           </div>
           <div className="rounded-xl border border-amber-200 bg-amber-50 p-5">

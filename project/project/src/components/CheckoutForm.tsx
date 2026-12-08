@@ -674,6 +674,15 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
     }
   };
 
+  const [marketplaceQuote, setMarketplaceQuote] = useState<{
+    fingerprint: string; shipping: number; tax: number; total: number; currency: string;
+  } | null>(null);
+  const marketplaceQuoteRef = useRef(marketplaceQuote);
+  const reviewMarketplaceQuote = (quote: typeof marketplaceQuote) => {
+    marketplaceQuoteRef.current = quote;
+    setMarketplaceQuote(quote);
+  };
+
   const createPayPalOrder = async (paymentMethod: 'paypal' | 'card') => {
     let pendingPayment = recoveryOrderId;
     try { pendingPayment = localStorage.getItem('beezio-pending-paypal-payment') || pendingPayment; } catch { /* use in-memory state */ }
@@ -682,6 +691,12 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
     setError(null);
     try {
       const payload = await buildOrderPayload();
+      const fingerprint = JSON.stringify(payload);
+      const reviewed = marketplaceQuoteRef.current;
+      if (reviewed?.fingerprint === fingerprint) {
+        payload.cart.shipping_amount = reviewed.shipping;
+        payload.cart.tax_amount = reviewed.tax;
+      } else if (reviewed) reviewMarketplaceQuote(null);
 
       const {data: sessionData} = await supabase.auth.getSession();
       const response = await fetch('/api/paypal/create-order', {
@@ -693,6 +708,12 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
         const code = String((data as any)?.code || '').trim();
+        if (code === 'REVIEW_MARKETPLACE_TOTAL' && data.quote &&
+            [data.quote.shipping, data.quote.tax, data.quote.total].every(value => Number.isFinite(value) && value >= 0)) {
+          reviewMarketplaceQuote({ fingerprint, shipping: data.quote.shipping, tax: data.quote.tax, total: data.quote.total,
+            currency: payload.cart.currency });
+          throw new Error('The delivery or tax total changed. Review the total below and choose your payment method again to accept it.');
+        }
         if (code === 'PAYMENTS_PAUSED') {
           throw new Error('Payments are temporarily unavailable. Please check back soon.');
         }
@@ -1001,6 +1022,7 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
           storefront_scope: it.storefrontScope ?? null,
           qty: it.quantity,
           unit_price: it.sellerAsk ?? it.price,
+          displayed_unit_price: getOrderCartUnitPrice(it, normalizedItems),
         })),
         shipping_amount: shippingTotal,
         tax_amount: taxAmount,
@@ -1015,6 +1037,7 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
         referrer_id: null,
         source: orderSource,
         campaign: null,
+        affiliate_link_code: localStorage.getItem('affiliate_referral_code') || null,
         seller_self_sale: sellerSelfSale,
       },
       customer: {
@@ -1370,6 +1393,12 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
             <a className="px-2 py-2 text-center underline" href={`/checkout/success?token=${encodeURIComponent(recoveryOrderId)}`}>Open payment recovery</a>
             <a className="px-2 py-2 text-center underline" href={`mailto:support@beezio.co?subject=${encodeURIComponent(`Payment verification: ${recoveryOrderId}`)}`}>Contact support</a>
           </div>
+        </div>
+      )}
+      {marketplaceQuote && (
+        <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
+          <p className="font-semibold">Review updated total: {marketplaceQuote.currency} {marketplaceQuote.total.toFixed(2)}</p>
+          <p>Shipping {marketplaceQuote.shipping.toFixed(2)} · Tax {marketplaceQuote.tax.toFixed(2)}. No payment has been submitted for this quote.</p>
         </div>
       )}
       {error && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900">{error}</div>}

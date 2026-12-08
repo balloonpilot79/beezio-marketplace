@@ -214,7 +214,7 @@ export const handler: Handler = async (event) => {
       }
     })();
 
-    const fullUrl = `${baseTargetUrl}?ref=${encodeURIComponent(publicToken)}&code=${encodeURIComponent(publicToken)}&${utm}`;
+    const fullUrl = `${baseTargetUrl}?ref=${encodeURIComponent(publicToken)}&code=${encodeURIComponent(internalLinkCode)}&${utm}`;
 
     const insertPayload: any = {
       affiliate_id: profileId,

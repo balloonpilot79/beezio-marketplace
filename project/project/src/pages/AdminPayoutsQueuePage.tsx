@@ -2663,7 +2663,7 @@ export default function AdminPayoutsQueuePage() {
         <h2 className="text-lg font-semibold text-gray-900">Beezio payout rules</h2>
         <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-4">
           <div className="rounded-lg border border-white/80 bg-white p-4 text-sm text-gray-700">
-            Sellers keep <strong>100% of their seller ask</strong> after the order clears.
+            Seller payouts use the terms saved on each order, including any applicable affiliate commission.
           </div>
           <div className="rounded-lg border border-white/80 bg-white p-4 text-sm text-gray-700">
             Affiliates receive the full commission amount configured on the product.
@@ -2955,7 +2955,7 @@ export default function AdminPayoutsQueuePage() {
           <div className="rounded-xl border border-white/80 bg-white p-4">
             <div className="text-sm font-semibold text-gray-900">Pricing and fee rules</div>
             <div className="mt-2 space-y-2 text-sm text-gray-700">
-              <p>Seller sets the product price basis and keeps 100% of the ask amount they entered.</p>
+              <p>Seller earnings follow the pricing terms saved on the order. Check the payout breakdown for any affiliate commission and shipping.</p>
               <p>Seller also chooses the affiliate commission for that product, and the affiliate receives 100% of that configured commission.</p>
               <p>Current pricing is calculated from the seller ask. Historical orders retain their recorded allocations.</p>
               <MarketplaceFeeRules />

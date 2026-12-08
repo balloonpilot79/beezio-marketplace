@@ -132,6 +132,7 @@ describe('Beezio public entry', () => {
   it('limits the 50% promise to qualifying subscription payments', () => {
     const html = render('/earn');
     expect(html).toContain('qualifying subscription payments');
+    expect(html).not.toContain('Earn 50%');
     expect(html).toContain('href="/signup?role=influencer"');
     expect(html).toContain('href="/signup?role=affiliate"');
     expect(html).not.toContain('every sale');

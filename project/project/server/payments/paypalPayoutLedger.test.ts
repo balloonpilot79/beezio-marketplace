@@ -179,3 +179,63 @@ describe('minimum fee after a buyer referral', () => {
     expect(Math.round(plan.moneyEntries.reduce((sum,row)=>sum+row.netAmount,0)*100)/100).toBe(quote.finalAdvertisedPrice);
   });
 });
+
+describe('candidate item-fee order snapshots', () => {
+  const makeV2 = (affiliate: boolean) => ({
+    ...makeInput(),
+    pricingVersion: 'marketplace-item-v2' as const,
+    partnerId: affiliate ? 'affiliate-1' : null,
+    affiliateSource: affiliate ? 'external' as const : 'beezio' as const,
+    buyerReferrerId: 'buyer-referrer',
+    subtotalListing: 34.74,
+    paypalFeeAmount: 1.99,
+    items: [{
+      id: 'item-1', quantity: 1, seller_ask_amount: 30, partner_rate: 0,
+      affiliate_payout_amount: 4, computed_listing_price: 34.74,
+      platform_fee_amount: 2.75, paypal_processing_allowance: 1.99, product_title: 'Physical item',
+    }],
+  });
+
+  it('reconciles a direct and an affiliate sale to the same amount charged', () => {
+    const direct = buildPayPalLedgerPlan(makeV2(false));
+    const affiliate = buildPayPalLedgerPlan(makeV2(true));
+    expect(direct.aggregate).toMatchObject({
+      sellerEarnings: 30, partnerEarnings: 0, beezioFeeGross: 2.75, beezioFeeNet: 1.25, beezioProfit: 1.25,
+    });
+    expect(affiliate.aggregate).toMatchObject({
+      sellerEarnings: 26, partnerEarnings: 4, beezioFeeGross: 2.75, beezioFeeNet: 1.25, beezioProfit: 1.25,
+    });
+    for (const plan of [direct, affiliate]) {
+      expect(plan.payees[0].snapshot.total_charged).toBe(34.74);
+      expect(plan.moneyEntries.reduce((sum, entry) => sum + Math.round(entry.netAmount * 100), 0)).toBe(3474);
+      expect(plan.payees.find(payee => payee.payeeUserId === 'influencer-1')?.amount).toBe(1);
+      expect(plan.payees.find(payee => payee.payeeUserId === 'buyer-referrer')?.amount).toBe(0.5);
+      expect(plan.payees.find(payee => payee.payeeUserId === 'influencer-2')).toBeUndefined();
+    }
+  });
+
+  it('uses the seller price, not the higher checkout price, for each reward on a mixed-tier order', () => {
+    const input = makeV2(false);
+    input.paypalFeeAmount = 0;
+    input.items = [
+      { ...input.items[0], id: 'lower', quantity: 2, seller_ask_amount: 14.99, computed_listing_price: 17.74,
+        affiliate_payout_amount: 0, paypal_processing_allowance: 0 },
+      { ...input.items[0], id: 'regular', seller_ask_amount: 15, computed_listing_price: 17.75,
+        affiliate_payout_amount: 0, paypal_processing_allowance: 0 },
+    ];
+    input.subtotalListing = 53.23;
+    const plan = buildPayPalLedgerPlan(input);
+    expect(plan.aggregate).toMatchObject({ beezioFeeGross: 8.25, beezioFeeNet: 5.25, influencerEarnings: 3 });
+    expect(plan.payees.find(payee => payee.payeeUserId === 'influencer-1')?.amount).toBe(2);
+    expect(plan.payees.find(payee => payee.payeeUserId === 'buyer-referrer')?.amount).toBe(1);
+    expect(plan.payees[0].snapshot.total_charged).toBe(53.23);
+  });
+
+  it('rejects stale or incomplete item snapshots instead of falling back to legacy fees', () => {
+    const input = makeV2(false);
+    input.items[0].platform_fee_amount = 2;
+    expect(() => buildPayPalLedgerPlan(input)).toThrow('platform fee');
+    delete (input.items[0] as Partial<typeof input.items[0]>).platform_fee_amount;
+    expect(() => buildPayPalLedgerPlan(input)).toThrow('complete eligible');
+  });
+});

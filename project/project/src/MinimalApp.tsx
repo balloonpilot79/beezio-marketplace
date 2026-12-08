@@ -2795,7 +2795,7 @@ const HomePage: React.FC = () => {
               Welcome to <span className="bg-gradient-to-r from-yellow-600 to-amber-600 bg-clip-text text-transparent">Beezio.co</span>
             </h1>
             <p className="text-xl text-gray-700 mb-8 max-w-3xl mx-auto leading-relaxed">
-              The transparent marketplace where sellers keep 100% of their price, 
+              The local marketplace where sellers set their item price,
               affiliates earn fair commissions, and buyers see exactly where every dollar goes.
             </p>
             
@@ -2837,7 +2837,7 @@ const HomePage: React.FC = () => {
               <h3 className="text-xl font-semibold text-gray-900 mb-3">Sellers List Products</h3>
               <p className="text-gray-600">
                 Set your desired price and choose how much commission to offer affiliates. 
-                You keep 100% of your asking price.
+                Review what you earn before listing.
               </p>
             </div>
 

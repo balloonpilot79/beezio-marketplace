@@ -2,8 +2,8 @@
   "/": {
     "title": "Beezio Marketplace and Directory",
     "heading": "Shop Local, Sell Everywhere.",
-    "description": "Shop near home or nationwide, list a local business for free, or earn through qualifying referrals.",
-    "links": [["Shop Local & National", "/marketplace"], ["List & Sell Free", "/sell"], ["Earn 50% Referrals", "/earn"]]
+    "description": "Find local deals and services, shop near home or nationwide, or open a free seller or affiliate store.",
+    "links": [["Shop Local & National", "/marketplace"], ["List & Sell Free", "/sell"], ["Earn with Beezio", "/earn"]]
   },
   "/sellers": {
     "title": "Open a Free Online Store for Sellers | Beezio",

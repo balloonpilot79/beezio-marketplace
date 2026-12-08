@@ -1,3 +1,4 @@
+import { MARKETPLACE_ITEM_PRICING_V2 } from '../../shared/marketplaceSaleV2';
 import { isDollarCheckoutTest } from '../../shared/dollarCheckoutTest';
 import type { Handler } from '@netlify/functions';
 import { createSupabaseAdmin } from './_lib/supabase';
@@ -169,6 +170,7 @@ export const handler: Handler = async (event) => {
       'picked_up_at',
       'total_amount',
       'total_charged',
+      'marketplace_pricing_version',
       'currency',
       'tax_amount',
       'tracking_number',
@@ -315,6 +317,7 @@ export const handler: Handler = async (event) => {
     const mayViewInternalOrderData =
       isAdminRequest || Boolean(sellerProfileId && ownerIdSet.has(sellerProfileId));
 
+    const itemPricingV2 = orderRow.marketplace_pricing_version === MARKETPLACE_ITEM_PRICING_V2;
     const items = rawItems.map((item) => {
       const quantity = Math.max(1, Number(item?.quantity || 1));
       const price = Number(item?.price || item?.computed_listing_price || 0) || 0;
@@ -376,7 +379,7 @@ export const handler: Handler = async (event) => {
           ),
           applied_affiliate_rate: appliedAffiliateRate,
           applied_affiliate_commission_amount: Number(
-            ((fixedAffiliatePayout || sellerAskAmount * appliedAffiliateRate) * quantity).toFixed(2)
+            ((itemPricingV2 ? (appliedAffiliateRate > 0 ? fixedAffiliatePayout : 0) : (fixedAffiliatePayout || sellerAskAmount * appliedAffiliateRate)) * quantity).toFixed(2)
           ),
           platform_percent_at_purchase: Math.max(0, Number(item?.platform_percent_at_purchase || 0) || 0),
         } : {}),
@@ -479,6 +482,7 @@ export const handler: Handler = async (event) => {
         provider_capture_id: String(orderRow.provider_capture_id || '').trim() || null,
         total_amount: Number(orderRow.total_amount || 0) || 0,
         total_charged: Number(orderRow.total_charged || 0) || null,
+        ...(itemPricingV2 ? { pricing_version: MARKETPLACE_ITEM_PRICING_V2 } : {}),
         tax_amount: orderRow.tax_amount == null ? null : Number(orderRow.tax_amount),
         currency: String(orderRow.currency || 'USD').trim().toUpperCase(),
         status: String(orderRow.status || '').trim() || 'completed',
@@ -517,7 +521,8 @@ export const handler: Handler = async (event) => {
           configured_affiliate_commission_total: configuredAffiliateCommissionTotal,
           applied_affiliate_commission_total: appliedAffiliateCommissionTotal,
           influencer_earnings: Number(payoutLedger?.influencer_earnings || 0) || 0,
-          seller_influencer_earnings: Number(sellerInfluencerEarnings.toFixed(2)) || 0,
+          seller_influencer_earnings: itemPricingV2 ? Number(influencerBonusPaidTotal) : Number(sellerInfluencerEarnings.toFixed(2)) || 0,
+          ...(itemPricingV2 ? { buyer_referral_earnings: Number(primarySnapshot?.buyer_referral_total || 0) } : {}),
           affiliate_influencer_earnings: Number(affiliateInfluencerEarnings.toFixed(2)) || 0,
           beezio_fee_gross: Number(payoutLedger?.beezio_fee_gross || 0) || 0,
           beezio_fee_net: beezioKeptTotal,

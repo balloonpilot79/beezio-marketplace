@@ -22,6 +22,7 @@ import { extractUsStateFromLocation } from '../utils/locationMatching';
 import { isNewListing, orderDiscoveryProducts, shuffleCatalog } from '../utils/catalogRotation';
 import { useCatalogVisit } from '../hooks/useCatalogVisit';
 import { fetchMarketplaceCatalog } from '../utils/marketplaceCatalog';
+import { allowsProductDistribution, type ProductDistributionScope } from '../../shared/marketplaceDistribution';
 import { isTownRetailProduct } from '../utils/townDirectory';
 import { getBuyerFacingProductPrice } from '../utils/buyerPrice';
 
@@ -33,6 +34,7 @@ interface ProductProfile {
 interface MarketplaceProduct {
   id: string;
   fulfillment?: OfferFulfillment;
+  distribution_scope?: ProductDistributionScope | null;
   pickup_mode?: string | null;
   business_location?: DirectoryLocation;
   local_seller_type?: 'individual' | 'business' | null;
@@ -94,7 +96,7 @@ type CategoryRow = {
 const PAGE_SIZE = 160;
 const MARKETPLACE_FETCH_TIMEOUT_MS = 12000;
 const MARKETPLACE_SELECT_FIELDS =
-  'id,title,item_condition,merchandise_types,direct_marketplace_listing,affiliate_enabled,description,price,calculated_customer_price,shipping_price,shipping_cost,source_platform,source,is_digital,category,category_id,images,seller_id,created_at,is_active,is_promotable,status,pickup_mode,pickup_state,pickup_zip,local_listing_city';
+  'id,title,item_condition,merchandise_types,direct_marketplace_listing,affiliate_enabled,description,price,calculated_customer_price,shipping_price,shipping_cost,source_platform,source,is_digital,category,category_id,images,seller_id,created_at,is_active,is_promotable,status,pickup_mode,pickup_state,pickup_zip,local_listing_city,distribution_scope';
 
 const CATEGORY_KEYWORDS: Array<{ category: string; keywords: string[] }> = [
   { category: 'Electronics', keywords: ['microphone', 'usb', 'keyboard', 'speaker', 'charger', 'camera', 'phone', 'tablet', 'laptop', 'tech', 'wireless', 'led', 'headphone'] },
@@ -333,6 +335,9 @@ const MarketplacePageDual: React.FC = () => {
   const scopedProducts = useMemo(() => productsWithCategory.filter(product => {
     if (sellerType && product.local_seller_type !== sellerType) return false;
     const offer = product.fulfillment;
+    const pickupOnly = product.pickup_mode === 'pickup' || offer?.kind === 'pickup' || offer?.kind === 'restaurant';
+    const origin = product.business_location || (offer && ('region' in offer ? offer.region : { city: offer.city, state: offer.state, zip: offer.zipCodes[0] }));
+    if (!allowsProductDistribution(product.distribution_scope, origin, area, scope, pickupOnly)) return false;
     if (townShop) return isTownRetailProduct(product, area);
     if (scope === 'nationwide') {
       return product.pickup_mode !== 'pickup' && (!offer || ['shipping', 'digital', 'both'].includes(offer.kind));
@@ -341,6 +346,7 @@ const MarketplacePageDual: React.FC = () => {
     if (offer.kind === 'pickup' || offer.kind === 'restaurant') {
       return scope === 'local' && matchesOfferArea(offer, area, 'local');
     }
+    if (product.distribution_scope && (offer.kind === 'shipping' || offer.kind === 'both')) return true;
     if (matchesOfferArea(offer, area, scope)) return true;
     if (scope !== 'local' || offer.kind === 'service') return false;
     const region = 'region' in offer ? offer.region :

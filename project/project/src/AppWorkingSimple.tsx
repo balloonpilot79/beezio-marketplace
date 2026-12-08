@@ -103,7 +103,7 @@ const HomePage: React.FC = () => {
             <div className="text-center">
               <div className="text-4xl font-bold text-orange-600 mb-2">0%</div>
               <div className="text-gray-700 font-semibold">Platform Fees</div>
-              <p className="text-gray-600 mt-2">Keep 100% of your profits</p>
+              <p className="text-gray-600 mt-2">See what you earn before you list</p>
             </div>
             <div className="text-center">
               <div className="text-4xl font-bold text-orange-600 mb-2">∞</div>
@@ -481,7 +481,7 @@ const SellersPage: React.FC = () => {
           <div className="bg-white p-6 rounded-lg shadow-md text-center">
             <div className="text-4xl font-bold text-orange-600 mb-2">0%</div>
             <h3 className="text-lg font-semibold mb-2">Platform Fees</h3>
-            <p className="text-gray-600">Keep 100% of your profits. No hidden fees, no commissions.</p>
+            <p className="text-gray-600">See what you earn before you list, including any optional affiliate commission.</p>
           </div>
           <div className="bg-white p-6 rounded-lg shadow-md text-center">
             <div className="text-4xl font-bold text-orange-600 mb-2">∞</div>

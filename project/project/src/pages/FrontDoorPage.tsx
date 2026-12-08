@@ -1,3 +1,4 @@
+import { MARKETPLACE_ITEM_PRICING_COPY } from '../../shared/marketplaceSaleV2';
 import { lazy, Suspense, type ReactNode } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { claimPlans } from '../../shared/directoryClaim';
@@ -32,7 +33,7 @@ export function EntryHeader({ townStyle = false }: { townStyle?: boolean } = {})
       <Link to="/" className="inline-flex min-h-11 items-center gap-2 font-bold"><img src="/bumblebee.svg" alt="" className="h-7 w-7" />Beezio</Link>
       <Link to="/marketplace" className="inline-flex min-h-11 items-center">Shop</Link>
       <Link to="/sell" className="inline-flex min-h-11 items-center">Sell</Link>
-      <Link to="/earn" className="inline-flex min-h-11 items-center">Earn 50%</Link>
+      <Link to="/earn" className="inline-flex min-h-11 items-center">Earn</Link>
       <Link to={user ? '/account' : '/auth/login'} className="inline-flex min-h-11 items-center font-semibold sm:ml-auto">{user ? 'Dashboard' : 'Sign In'}</Link>
     </nav>
   </header>;
@@ -47,13 +48,16 @@ export default function FrontDoorPage() {
       <p className="my-4 text-lg text-slate-700">Choose what you want to share. It’s free to get started.</p>
       <div className="grid gap-4 sm:grid-cols-2">
         <section className="bz-panel space-y-3 p-5">
-          <h2 className="text-xl font-bold">Promote products</h2>
-          <p>Share products as a Beezio affiliate and earn the product commission on qualifying sales you refer.</p>
+          <h2 className="text-xl font-bold">Open a free affiliate store</h2>
+          <p>Add eligible products from Beezio sellers to your free affiliate store. Earn on qualifying sales you bring in; the seller fulfills the order.</p>
           <Link className="bz-button bz-button-outline" to={user ? '/affiliates' : '/signup?role=affiliate'}>{user ? 'Explore product promotion' : 'Sign up to promote products'}</Link>
         </section>
         <section className="bz-panel space-y-3 p-5">
           <h2 className="text-xl font-bold">Refer businesses</h2>
-          <p>Earn 50% on qualifying subscription payments when a business you refer pays for Growth or Dominance, including qualifying renewals.</p>
+          <p>Referral rewards apply only to qualifying payments under the applicable program terms.</p>
+          {import.meta.env.VITE_MARKETPLACE_ITEM_PRICING_V2 === 'true' &&
+            <p>{MARKETPLACE_ITEM_PRICING_COPY.referral} Free listings do not earn a payout.</p>}
+          <p className="text-sm text-slate-600">The separate business subscription program uses its own rules for qualifying subscription payments.</p>
           <p className="text-sm text-slate-600">Free claims and outside transactions don’t pay this commission. Payout rules and holds apply.</p>
           <Link className="bz-button bz-button-gold" to={user ? '/business/invites' : '/signup?role=influencer'}>Get My Referral Link</Link>
         </section>
@@ -65,7 +69,7 @@ export default function FrontDoorPage() {
   if (pathname === '/sell' || pathname === '/sell/') {
     const picks = [
       ['Local Business Directory', '/stores?scope=local', 'Find and claim your existing business for free.'],
-      ['Product Storefront', '/sellers', 'See how storefronts and product selling work.'],
+      ['Free seller store', '/sellers', 'Open a free store and list your own products. Choose whether affiliates can promote them.'],
       ['Real Estate', user ? '/business/listings?kind=property' : '/signup?intent=sell', 'Start a business account or manage your property listings.'],
       ['Auto Dealership', user ? '/business/listings?kind=vehicle' : '/signup?intent=sell', 'Start a business account or manage your vehicle listings.'],
     ] as const;
@@ -117,7 +121,7 @@ function TownFrontDoor() {
     <div className="hm-wrap">
       <section className="discovery-hero discovery-home-hero" aria-labelledby="discovery-home-title">
         <h1 id="discovery-home-title">Shop Local, Sell Everywhere.</h1>
-        <p>Find local deals and products near you.</p>
+        <p>Find local deals, products, and services near you.</p>
         <div className="discovery-cta-row">
           <Link className="discovery-button discovery-gold" to={local.shop}>Shop local deals and products</Link>
           <Link className="discovery-button" to="/sell">List your business free</Link>

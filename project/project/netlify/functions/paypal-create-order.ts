@@ -1,3 +1,5 @@
+import { MARKETPLACE_ITEM_PRICING_V2, marketplaceAdvertisedItemPriceV2, marketplaceItemFeeCents } from '../../shared/marketplaceSaleV2';
+import { resolveLifetimeAffiliate } from './_lib/lifetimeAffiliate';
 import { DIGITAL_COMMERCE_ENABLED, DIGITAL_COMMERCE_PAUSED } from '../../shared/digitalCommerce';
 import { loadRetailFeeWaiverSellerIds, retailSellerKey } from './_lib/retailFeeWaiver';
 import { parseRestaurantWindow } from '../../shared/restaurantWindow';
@@ -76,6 +78,9 @@ const PRODUCT_SELECT_COLUMNS = [
   'vendor_sku',
   'source_url',
   'affiliate_enabled',
+  'marketplace_pricing_version',
+  'calculated_customer_price',
+  'has_variants',
   'price',
   'seller_ask',
   'seller_amount',
@@ -507,6 +512,7 @@ type CartLineItem = {
   storefront_scope?: string | null;
   qty: number;
   unit_price: number; // seller ask
+  displayed_unit_price?: number; // checked against trusted quote, never used to set price
 };
 
 type CreateOrderBody = {
@@ -523,6 +529,7 @@ type CreateOrderBody = {
     buyer_id?: string | null;
     affiliate_id?: string | null;
     referrer_id?: string | null;
+    affiliate_link_code?: string | null;
     storefront_id?: string | null;
     store_id?: string | null;
     source?: string | null;
@@ -891,6 +898,29 @@ export const handler: Handler = async (event) => {
     }
 
     const checkoutProducts = Array.from(productMap.values());
+    const itemPricingV2 = checkoutProducts.some(product => product.marketplace_pricing_version === MARKETPLACE_ITEM_PRICING_V2);
+    if (itemPricingV2) {
+      if (process.env.BEEZIO_MARKETPLACE_ITEM_PRICING_V2 !== 'true') {
+        return json(503, { error: 'Checkout is temporarily paused for this item. No payment was created.' });
+      }
+      if (currency !== 'USD' || lineItems.some(line => Boolean(line.variant_id)) ||
+          checkoutProducts.some(product => product.marketplace_pricing_version !== MARKETPLACE_ITEM_PRICING_V2 ||
+            product.is_digital || product.has_variants || product.service_details || product.restaurant_special ||
+            isTestItemTitle(product.title) || isDollarCheckoutTest(product.id) || isCJProduct(product)) ||
+          sellerRetailFeeWaiver) {
+        return json(409, { error: 'Check out these items separately. This order mixes pricing or fulfillment types.' });
+      }
+      const header = extractAuthHeader(event as any);
+      if (header) {
+        const { data, error } = await supabaseAdmin.auth.getUser(header.replace(/^Bearer /i, ''));
+        if (error || !data.user) return json(401, { error: 'Sign in again before checking out.' });
+        const verified = await resolveProfileId(supabaseAdmin, data.user.id);
+        if (buyerId && buyerId !== verified) return json(403, { error: 'Buyer account does not match your session.' });
+        buyerId = verified;
+      } else {
+        buyerId = null;
+      }
+    }
     const restaurantSpecial = checkoutProducts.some(product => product.restaurant_special === true);
     const hasRestaurantWindow = restaurantSpecial && checkoutProducts.some(product => product.restaurant_window != null);
     let restaurantBuyerUserId: string | null = null;
@@ -968,7 +998,37 @@ export const handler: Handler = async (event) => {
     if (!taxResolution) return json(409, { error: 'Online payment is not available in this service area yet.' });
 
     const placementAffiliateId = await resolvePlacedStorefrontAffiliate(supabaseAdmin, resolvedStorefrontId, Array.from(productMap.keys()), sellerId);
-    if (placementAffiliateId) rawPartnerId = await resolveAffiliateProfileId(supabaseAdmin, placementAffiliateId);
+    if (itemPricingV2) {
+      // Only saved product links and recorded storefront placements qualify.
+      const linkCode = String(body?.context?.affiliate_link_code || '').trim();
+      let linkedAffiliateId: string | null = null;
+      if (productMap.size === 1 && /^[A-Za-z0-9_-]{1,80}$/.test(linkCode)) {
+        const [productId] = productMap.keys();
+        const { data, error } = await supabaseAdmin.from('affiliate_links')
+          .select('affiliate_id').eq('product_id', productId).eq('link_code', linkCode).eq('is_active', true).maybeSingle();
+        if (error) return json(503, { error: 'Unable to verify that product link. No payment was created.' });
+        if (data?.affiliate_id && !sameProfileId(data.affiliate_id, sellerId)) linkedAffiliateId = data.affiliate_id;
+      }
+      let enrolledAffiliateId: string | null = null;
+      if (!placementAffiliateId && resolvedOrderSource === 'affiliate_storefront' && resolvedStorefrontProfileId) {
+        const owner = await resolveAffiliateProfileId(supabaseAdmin, resolvedStorefrontProfileId);
+        if (owner && !sameProfileId(owner, sellerId)) {
+          const ids = Array.from(productMap.keys());
+          const { data, error } = await supabaseAdmin.from('affiliate_products').select('product_id')
+            .eq('affiliate_id', owner).eq('is_active', true).in('product_id', ids);
+          if (error) return json(503, { error: 'Unable to verify that affiliate store. No payment was created.' });
+          const enrolled = new Set((data || []).map(row => String(row.product_id)));
+          if (ids.every(id => enrolled.has(id))) enrolledAffiliateId = owner;
+        }
+      }
+      const verified = placementAffiliateId || enrolledAffiliateId || linkedAffiliateId;
+      rawPartnerId = verified ? await resolveAffiliateProfileId(supabaseAdmin, verified) : null;
+      if (!rawPartnerId && resolvedOrderSource === 'affiliate_storefront') {
+        return json(409, { error: 'This affiliate offer could not be verified. Reopen the product from the affiliate store.' });
+      }
+    } else if (placementAffiliateId) {
+      rawPartnerId = await resolveAffiliateProfileId(supabaseAdmin, placementAffiliateId);
+    }
     const sellerSelfSale = sameProfileId(buyerId, sellerId) ||
       isSellerStorefrontSale(sellerId, resolvedStorefrontId, resolvedStorefrontProfileId);
     const partnerId = sellerSelfSale ? sellerId : (sameProfileId(rawPartnerId, buyerId) ? null : rawPartnerId);
@@ -985,6 +1045,22 @@ export const handler: Handler = async (event) => {
     const rawInfluencerId = explicitReferrerProfileId || null;
     const influencerId = sameProfileId(rawInfluencerId, buyerId) ? null : rawInfluencerId;
     const hasInfluencerSlot = Boolean(influencerId || inferredPartnerInfluencerId || inferredSellerInfluencerId);
+    const marketplaceTermsAt = new Date().toISOString();
+    let marketplaceBuyerReferrerId: string | null = null;
+    let marketplaceSellerReferrerId: string | null = null;
+    if (itemPricingV2 && !sameProfileId(buyerId, sellerId)) {
+      marketplaceSellerReferrerId = sameProfileId(sellerRecruiterInfluencerId, sellerId) ? null : sellerRecruiterInfluencerId;
+      if (buyerId) {
+        const { data, error } = await supabaseAdmin.from('influencer_referrals')
+          .select('influencer_profile_id').eq('recruited_profile_id', buyerId).eq('recruited_role', 'buyer')
+          .lte('created_at', marketplaceTermsAt).maybeSingle();
+        if (error) return json(503, { error: 'Unable to verify the buyer referral. No payment was created.' });
+        const permanent = await resolveLifetimeAffiliate(supabaseAdmin, buyerId, marketplaceTermsAt);
+        const prior = data?.influencer_profile_id || null;
+        marketplaceBuyerReferrerId = permanent || (await loadAmbassadorProfile(supabaseAdmin, prior) ? prior : null);
+        if (sameProfileId(marketplaceBuyerReferrerId, buyerId)) marketplaceBuyerReferrerId = null;
+      }
+    }
 
     const cjCostMap = new Map<string, any>();
     const canonicalProductIds = Array.from(new Set(Array.from(tokenToProduct.values()).map((p: any) => String(p?.id || '').trim()).filter(Boolean)));
@@ -1167,7 +1243,7 @@ export const handler: Handler = async (event) => {
           ? roundRate(storedVariantAffiliatePayout / ask)
           : resolveAffiliateCommissionRate(prod, ask, defaultPartnerPercent)
         : 0;
-      const partnerRate = partnerId ? configuredAffiliateRate : 0;
+      const partnerRate = partnerId && (!itemPricingV2 || !sellerSelfSale) ? configuredAffiliateRate : 0;
       const influencerRate = 0;
       const affiliatePayoutUnit = affiliateEnabled
         ? hasVariantAffiliatePayout
@@ -1189,7 +1265,30 @@ export const handler: Handler = async (event) => {
         )
       ));
 
-      const unitPricing = isDollarCheckoutTest(productId)
+      let v2Quote: ReturnType<typeof marketplaceAdvertisedItemPriceV2> | null = null;
+      if (itemPricingV2) {
+        if (affiliatePayoutUnit > ask || !Number.isFinite(affiliatePayoutUnit)) {
+          return json(409, { error: 'The seller needs to review the commission for this item.' });
+        }
+        v2Quote = marketplaceAdvertisedItemPriceV2({
+          itemPriceCents: Math.round(ask * 100),
+          processingAllowanceBasisPoints: Math.round(paypalPct * 10_000),
+          processingAllowanceFixedCents: Math.round(paypalFixed * 100),
+        });
+        if (Math.round(Number(li.displayed_unit_price) * 100) !== v2Quote.advertisedItemPriceCents) {
+          return json(409, { error: 'Your cart shows an older price. Reopen the listing and check the total before paying.' });
+        }
+        if (Math.round(Number(prod.calculated_customer_price) * 100) !==
+            v2Quote.advertisedItemPriceCents + Math.round(shippingReserveUnit * 100)) {
+          return json(409, { error: 'The published price or delivery option changed. Review the listing before paying.' });
+        }
+      }
+      const unitPricing = v2Quote ? {
+        finalAdvertisedPrice: round2(v2Quote.advertisedItemPriceCents / 100 + shippingReserveUnit),
+        platformFee: marketplaceItemFeeCents(Math.round(ask * 100)) / 100,
+        influencerAllocation: 0,
+        paypalProcessingAllowance: v2Quote.processingAllowanceCents / 100,
+      } : isDollarCheckoutTest(productId)
         ? DOLLAR_CHECKOUT_TEST
         : testItem
         ? {
@@ -1650,6 +1749,12 @@ export const handler: Handler = async (event) => {
     // Shipping is computed from trusted catalog values above, never the client total.
 
     const totalCharged = round2(subtotalListing + shippingAmount + taxAmount);
+    if (itemPricingV2 && (Math.round(Number(body.cart.shipping_amount) * 100) !== Math.round(shippingAmount * 100) ||
+        Math.round(Number(body.cart.tax_amount) * 100) !== Math.round(taxAmount * 100))) {
+      return json(409, { code: 'REVIEW_MARKETPLACE_TOTAL', error: 'Review the updated delivery and tax total before paying.',
+        quote: { shipping: shippingAmount, tax: taxAmount, total: totalCharged, currency } });
+    }
+
 
     if (!computedItems.length || subtotalListing <= 0) {
       return json(400, { error: 'Unable to compute listing price for cart' });
@@ -1692,6 +1797,10 @@ export const handler: Handler = async (event) => {
           .trim();
         const missing = extractMissingColumnName(message);
         if (missing) {
+          const optionalV2Columns = table === 'orders'
+            ? ['referrer_id', 'source', 'seller_self_sale', 'campaign']
+            : ['affiliate_commission_percent_at_purchase', 'platform_percent_at_purchase', 'external_product_id', 'external_variant_id'];
+          if (itemPricingV2 && !optionalV2Columns.includes(missing)) break;
           if (Array.isArray(attemptPayload)) {
             attemptPayload = attemptPayload.map((row) => {
               const clone = { ...row };
@@ -1707,7 +1816,7 @@ export const handler: Handler = async (event) => {
           }
           continue;
         }
-        if (message.toLowerCase().includes('invalid input value for enum')) {
+        if (!itemPricingV2 && message.toLowerCase().includes('invalid input value for enum')) {
           const enumFields = ['status', 'payment_status'];
           let removed = false;
           if (Array.isArray(attemptPayload)) {
@@ -1817,6 +1926,11 @@ export const handler: Handler = async (event) => {
       source: effectiveOrderSource,
       seller_self_sale: sellerSelfSale,
       campaign: orderCampaign,
+      ...(itemPricingV2 ? {
+        marketplace_pricing_version: MARKETPLACE_ITEM_PRICING_V2,
+        marketplace_seller_referrer_id: marketplaceSellerReferrerId,
+        marketplace_buyer_referrer_id: marketplaceBuyerReferrerId,
+      } : {}),
       currency,
       status: 'created',
       payment_status: 'unpaid',
@@ -2054,6 +2168,7 @@ export const handler: Handler = async (event) => {
       subtotal_listing: subtotalListing,
       shipping: shippingAmount,
       tax: taxAmount,
+      ...(itemPricingV2 ? { pricing_version: MARKETPLACE_ITEM_PRICING_V2 } : {}),
       total_charged: totalCharged,
     });
   } catch (e: any) {

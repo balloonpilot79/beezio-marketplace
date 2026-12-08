@@ -1,6 +1,6 @@
 export const claimPlans = {
-  free: { name: 'Free', price: 0, features: ['Basic directory profile and contact link', 'Standard map placement', 'No credit card required'] },
-  growth: { name: 'Growth', price: 29, features: ['Everything in Free', 'Full storefront with unlimited products', 'Featured placement eligibility', 'Bulk property and vehicle inventory import', 'Automated Daily Town Deal eligibility'] },
+  free: { name: 'Free', price: 0, features: ['Basic directory profile and contact link', 'Free marketplace storefront', 'Standard map placement', 'No credit card required'] },
+  growth: { name: 'Growth', price: 29, features: ['Everything in Free', 'Featured placement eligibility', 'Bulk property and vehicle inventory import', 'Automated Daily Town Deal eligibility'] },
   dominance: { name: 'Dominance', price: 99, features: ['Everything in Growth', 'Verified badge after business verification', 'Top-of-Town placement eligibility'] },
 } as const;
 

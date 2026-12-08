@@ -156,7 +156,7 @@ const SellerGuide: React.FC = () => {
                   </div>
                 </div>
                 <div className="mt-4 p-3 bg-green-50 rounded-lg">
-                  <p className="text-green-800 text-sm font-medium">✅ You receive 100% of your ask plus shipping. Affiliates receive 100% of the payout you set. Beezio calculates the customer price automatically.</p>
+                  <p className="text-green-800 text-sm font-medium">Beezio shows the customer price and your expected proceeds before you publish. Check the pricing terms shown for the listing, including any optional affiliate commission.</p>
                 </div>
               </div>
             </div>
