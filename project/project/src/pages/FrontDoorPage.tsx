@@ -128,7 +128,7 @@ function TownFrontDoor() {
       {area?.city && <Suspense fallback={<p className="mt-4 text-sm" role="status">Loading local highlights…</p>}>
         <TownHomePreview key={`${area.state}:${area.city}`} location={area} />
       </Suspense>}
-      <TownLinks area={area} />
+      <TownLinks area={area} productRail />
       <Link className="discovery-text-link" to={local.town}>{area?.city ? `Explore ${area.city}` : 'Choose your town'}</Link>
     </div>
   </div>;

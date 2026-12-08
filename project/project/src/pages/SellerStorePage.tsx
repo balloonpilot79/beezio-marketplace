@@ -1,6 +1,7 @@
 import DiscoveryHeader from '../components/DiscoveryHeader';
 import { DIGITAL_COMMERCE_ENABLED } from '../../shared/digitalCommerce';
 import ShareAndEarn from '../components/ShareAndEarn';
+import ActivityShareButton from '../components/ActivityShareButton';
 import PoweredByBeezioBadge from '../components/PoweredByBeezioBadge';
 import { trackFollowActivity } from '../lib/businessFollows';
 import StorefrontLoading from '../components/storefront/StorefrontLoading';
@@ -1184,6 +1185,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
       )}
       
       {standardDiscovery ? <DiscoveryHeader area={directoryInfo ? { ...directoryInfo, zip: directoryInfo.zip || "" } : null} /> : <><CompactStoreHeader name={displayStoreName} logoUrl={effectiveStoreLogoUrl} homePath={storeHomePath} inverse={hasEditorialBrand} accentColor={hasEditorialBrand ? editorialAccentColor : primaryColor} label={houseBrandIdentity?.headerLabel || ''} onContact={showContactButton ? () => { trackInquiry(); setContactModal(true); } : undefined} />
+        {storeRouteId && <div className="mx-auto max-w-[1440px] px-4 pt-2 lg:hidden"><ActivityShareButton path={publicStoreSharePath} title={`${displayStoreName} store`} /></div>}
       <header
         className="hidden lg:block sticky top-0 z-40 border-b shadow-sm backdrop-blur"
         style={hasEditorialBrand
@@ -1256,6 +1258,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
             </div>
 
             <div className="flex flex-wrap items-center justify-end gap-2">
+              {storeRouteId && <ActivityShareButton path={publicStoreSharePath} title={`${displayStoreName} store`} />}
               <a
                 href="#products"
                 className="inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition-opacity hover:opacity-90"
@@ -1317,6 +1320,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
           {directoryInfo?.phone && <p className="text-sm">{directoryInfo.phone}</p>}
           <div className="discovery-store-actions">
             {products.length > 0 && <a className="discovery-button discovery-gold" href="#products">Shop products</a>}
+            {storeRouteId && <ActivityShareButton path={publicStoreSharePath} title={`${displayStoreName} store`} />}
             {followSlug && <FollowBusinessButton slug={followSlug} name={displayStoreName} compact />}
             {directoryInfo?.website && <a className="discovery-button" href={directoryInfo.website} onClick={trackInquiry} target="_blank" rel="noopener noreferrer">Website or booking</a>}
             {directoryInfo?.phone && <a className="discovery-button" href={'tel:' + directoryInfo.phone} onClick={trackInquiry}>Call business</a>}

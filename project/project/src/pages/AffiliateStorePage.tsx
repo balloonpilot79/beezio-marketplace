@@ -1,4 +1,5 @@
 import ShareAndEarn from '../components/ShareAndEarn';
+import ActivityShareButton from '../components/ActivityShareButton';
 import FollowBusinessButton from '../components/FollowBusinessButton';
 import CompactStoreHeader from '../components/storefront/CompactStoreHeader';
 import { isPublicAffiliateProduct } from '../../shared/publicProductVisibility';
@@ -600,6 +601,7 @@ const AffiliateStorePage: React.FC<AffiliateStorePageProps> = ({ affiliateId: pr
       }}
     >
       <CompactStoreHeader name={storeName} logoUrl={storeLogoUrl} homePath={storeHomePath} accentColor={primaryColor} onContact={() => setContactModal(true)} />
+        {storeRouteId && <div className="mx-auto max-w-6xl px-4 pt-2 lg:hidden"><ActivityShareButton path={publicStoreSharePath} title={`${storeName} store`} /></div>}
       {storeSettings?.subdomain && <div className="mx-auto max-w-6xl px-4 py-3"><div className="rounded-xl border bg-white p-4"><FollowBusinessButton slug={storeSettings.subdomain} name={storeName} /></div></div>}
       <header className="hidden lg:block sticky top-0 z-40 border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur">
         <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center gap-4 justify-between">
@@ -659,6 +661,7 @@ const AffiliateStorePage: React.FC<AffiliateStorePageProps> = ({ affiliateId: pr
           </div>
 
           <div className="flex flex-wrap items-center justify-end gap-2">
+              {storeRouteId && <ActivityShareButton path={publicStoreSharePath} title={`${storeName} store`} />}
             <a
               href="#products"
               className="flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 transition-colors"

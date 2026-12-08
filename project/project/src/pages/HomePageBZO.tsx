@@ -150,7 +150,7 @@ export default function HomePageBZO() {
       <TownDiscoveryHeading place={place} changePath="/home?changeLocation=1"
         locationControl={<button className="town-change-link" type="button" onClick={toggleLocation}>Change location</button>} />
       {location?.city && <TownHomePreview key={`${location.state}:${location.city}`} location={location} />}
-      <TownLinks area={location} />
+      <TownLinks area={location} productRail />
     </div>
   </div>;
 }

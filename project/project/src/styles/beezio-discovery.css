@@ -126,3 +126,7 @@
 .discovery-town-page .hm-stores-section .hm-section-heading { align-items:flex-start; }
 .discovery-town-page .hm-single-feature .hm-featured-business-link > img { object-fit:contain; }
 .discovery-town-page .hm-activity-horizontal img.hm-activity-flyer { object-fit:cover; }
+
+@media (max-width: 550px) {
+  .town-main-links .town-nationwide-link { flex-basis: 100%; }
+}

@@ -87,7 +87,7 @@ export default function TownDirectoryPage() {
       changePath={withDirectoryLocation('/home?changeLocation=1', location)} />
     {!showDirectory && <>
       <TownHomePreview key={market} location={location} fallbackDeals={fallbackDeals} />
-      <TownLinks area={location} directoryPath={town.path + '?' + directoryParams} share={<>
+      <TownLinks area={location} productRail directoryPath={town.path + '?' + directoryParams} share={<>
         <ActivityShareButton compact path={town.path} title={`Beezio in ${townName}, ${town.state}`} />
         <ShareAndEarn targetPath={town.path} title={`Beezio in ${townName}, ${town.state}`} />
       </>} />
