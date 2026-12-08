@@ -2,6 +2,9 @@ import { SEARCH_ORIGIN } from '../../shared/searchMetadata';
 import { safePostAuthPath } from './storefrontScope';
 
 const taggedKeys = new Set(['ref', 'affiliate', 'ambassador', 'uid', 'code', 'link', 'recruit', 'influencer', 'ic', 'promo']);
+import { AFFILIATE_WORKSPACE } from './businessNavigation';
+
+const privateAffiliatePath = /^\/affiliate\/(?:dashboard|products|sign-in)(?:[/?#]|$)/i;
 const disallowedShareDestination = /^\/(?:api|\.netlify|auth|admin|business|dashboard|account|checkout|cart|signup)(?:[/?#]|$)/i;
 
 export function publicShareIdentity(value: unknown): string {
@@ -11,7 +14,7 @@ export function publicShareIdentity(value: unknown): string {
 
 export function publicSharePath(path: string): string | null {
   const safePath = safePostAuthPath(path);
-  if (!safePath || disallowedShareDestination.test(safePath)) return null;
+  if (!safePath || disallowedShareDestination.test(safePath) || privateAffiliatePath.test(safePath)) return null;
   try {
     const target = new URL(safePath, SEARCH_ORIGIN);
     if (target.origin !== SEARCH_ORIGIN || disallowedShareDestination.test(target.pathname)) return null;
@@ -50,13 +53,17 @@ export function poweredByBeezioUrl(ownerId?: string): string {
   return SEARCH_ORIGIN + '/sell' + (params.size ? '?' + params : '');
 }
 
+export function signupContinuationPath(path: string) {
+  return path === AFFILIATE_WORKSPACE ? AFFILIATE_WORKSPACE : publicSharePath(path);
+}
+
 const SIGNUP_SHARE_RETURN_KEY = 'beezio-signup-share-return:';
 const SIGNUP_SHARE_RETURN_MS = 48 * 60 * 60 * 1000;
 
 /** Make email confirmation work across browser tabs without changing its token or redirect URL. */
 export function rememberSignupShareReturn(userId: string, path: string) {
   const id = publicShareIdentity(userId);
-  const safe = publicSharePath(path);
+  const safe = signupContinuationPath(path);
   if (!id || !safe) return;
   try {
     globalThis.localStorage.setItem(SIGNUP_SHARE_RETURN_KEY + id, JSON.stringify({ path: safe, until: Date.now() + SIGNUP_SHARE_RETURN_MS }));
@@ -70,7 +77,7 @@ export function pendingSignupShareReturn(userId: string): string | null {
   if (!id) return null;
   try {
     const item = JSON.parse(globalThis.localStorage.getItem(SIGNUP_SHARE_RETURN_KEY + id) || 'null');
-    return typeof item?.path === 'string' && item.until > Date.now() ? publicSharePath(item.path) : null;
+    return typeof item?.path === 'string' && item.until > Date.now() ? signupContinuationPath(item.path) : null;
   } catch {
     return null;
   }

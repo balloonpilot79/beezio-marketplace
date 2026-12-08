@@ -1,12 +1,23 @@
 import { describe, expect, it } from "vitest";
 import {
+  affiliateWorkspacePath,
   businessPath,
   legacyDashboardTarget,
   showBusinessNavigation,
 } from "./businessNavigation";
+import { publicSharePath, signupContinuationPath } from "./shareAndEarnLinks";
 import { safePostAuthPath } from "./storefrontScope";
 
 describe("business and shopping navigation", () => {
+  it("limits affiliate workspace tabs and keeps private paths out of public sharing", () => {
+    expect(affiliateWorkspacePath("products")).toBe("/affiliate/dashboard?tab=products");
+    expect(affiliateWorkspacePath("store-builder")).toBe("/affiliate/dashboard?tab=store-customization");
+    expect(affiliateWorkspacePath("promotions")).toBe("/affiliate/dashboard");
+    expect(publicSharePath("/affiliate/dashboard")).toBeNull();
+    expect(publicSharePath("/affiliate/products")).toBeNull();
+    expect(signupContinuationPath("/affiliate/dashboard")).toBe("/affiliate/dashboard");
+    expect(signupContinuationPath("https://lookalike.example/affiliate/dashboard")).toBeNull();
+  });
   it.each(["seller", "affiliate", "influencer"])(
     "preserves %s when changing website tabs",
     (role) => {

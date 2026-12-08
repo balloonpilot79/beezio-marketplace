@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowRight, Globe, MapPin, Store } from "lucide-react";
+import { ArrowRight, Globe, MapPin, ShoppingBag, Store } from "lucide-react";
 import PublicLayout from "../components/layout/PublicLayout";
 import RecruitInviteNotice, { useRecruitInvite } from "../components/RecruitInviteNotice";
 import { useAuth } from "../contexts/AuthContextMultiRole";
@@ -15,15 +15,21 @@ const signupPaths = [
   },
   {
     intent: "sell",
-    title: "Open a free online store",
+    title: "Business Owner",
     description: "Customize a storefront, list your products, and sell locally or ship nationwide. Choose which products affiliates can promote.",
     icon: Store,
   },
   {
     intent: "earn",
-    title: "I want to earn",
+    title: "Affiliate",
     description: "Pick products from Beezio sellers and earn a commission on qualifying sales you bring in.",
     icon: Globe,
+  },
+  {
+    intent: "buyer",
+    title: "Shopper",
+    description: "Shop local or nationwide, save products, and manage orders.",
+    icon: ShoppingBag,
   },
 ];
 
@@ -41,17 +47,19 @@ export default function JoinPage() {
           How do you want to start on Beezio?
         </h1>
         <p className="mx-auto mt-4 max-w-xl text-center leading-7 text-slate-600">
-          Use one account for a free business directory page, a free online store, or both.
+          Choose how you want to use Beezio. You can shop with your account even if you also sell or promote products.
         </p>
         <RecruitInviteNotice invite={invite} />
-        <div className="mt-10 grid gap-5 sm:grid-cols-3">
+        <div className="mt-10 grid gap-5 sm:grid-cols-2">
           {signupPaths.map(({ intent, title, description, icon: Icon }) => {
             const next = new URLSearchParams({ intent });
             if (recruit?.trim()) next.set("recruit", recruit.trim());
             return (
               <Link
                 key={intent}
-                to={withDirectoryLocation(`/signup?${next}`, area)}
+                to={intent === "buyer"
+                  ? withRecruitCode(user ? "/account" : "/account/signup", recruit)
+                  : withDirectoryLocation(`/signup?${next}`, area)}
                 aria-labelledby={`signup-${intent}-title`}
                 aria-describedby={`signup-${intent}-description`}
                 className="bz-panel flex flex-col p-7 transition-shadow hover:shadow-lg"
@@ -74,7 +82,9 @@ export default function JoinPage() {
           {!user && (
             <p>
               Already have an account?{" "}
-              <Link to="/auth/login" className="bz-text-link">Sign in</Link>
+              <Link to="/auth/login?audience=business&next=%2Fbusiness" className="bz-text-link">Business owner sign in</Link>
+              <span aria-hidden="true"> · </span><Link to="/affiliate/sign-in" className="bz-text-link">Affiliate sign in</Link>
+              <span aria-hidden="true"> · </span><Link to="/account/login" className="bz-text-link">Shopper sign in</Link>
             </p>
           )}
         </div>

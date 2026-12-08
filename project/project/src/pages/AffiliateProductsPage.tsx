@@ -33,7 +33,7 @@ export default function AffiliateProductsPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8">
-      <Link to="/business?section=affiliate" className="bz-text-link">Back to Affiliate Tools</Link>
+      <Link to="/affiliate/dashboard" className="bz-text-link">Back to Affiliate Tools</Link>
       <h1 className="mt-3 text-3xl font-bold">Find affiliate offers</h1>
       <p className="mt-2 text-slate-600">Find commission offers and share a tracked link. Check the pickup location, service area, or shipping before you share.</p>
       <form className="my-4 flex flex-wrap items-end gap-3" key={params.toString()} onSubmit={event => {

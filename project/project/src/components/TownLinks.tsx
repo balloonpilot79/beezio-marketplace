@@ -16,9 +16,23 @@ export default function TownLinks({ area, directoryPath, share, productRail = fa
   const recruit = params.get('recruit') || params.get('influencer') || params.get('ic');
   const claim = withDirectoryLocation(canManage ? '/business/community' : withRecruitCode('/signup?intent=community', recruit), area);
   const sell = withDirectoryLocation(canManage ? '/store-builder' : withRecruitCode('/signup?intent=sell', recruit), area);
+  const addProduct = withDirectoryLocation(canManage ? '/business/products/add' : withRecruitCode('/seller/signup', recruit), area);
   const path = (id: string) => localFrontDoorCategoryPath(id, area, query) || '/home?changeLocation=1';
   const nationwide = localFrontDoorScopePath('nationwide', area, query);
-  return <nav className="town-quick-links" aria-label="Explore the town">
+  return <>
+    <section aria-label="Sell on Beezio" className="my-3 rounded-xl border border-amber-200 bg-amber-50 p-3 sm:p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h2 className="text-base font-bold text-slate-950">{area?.city ? `Got something to sell in ${area.city}?` : 'Got something to sell?'}</h2>
+          <p className="text-sm text-slate-700">List your own products free. Sell locally or ship to a wider market.</p>
+        </div>
+        <Link className="discovery-button discovery-gold" to={addProduct}>{canManage ? 'Add a product' : 'Sell Here'}</Link>
+      </div>
+      <p className="mt-2 text-sm text-slate-700">
+        Earn on qualifying product promotions or referrals. <Link className="font-semibold underline" to="/earn">See ways to earn</Link>
+      </p>
+    </section>
+    <nav className="town-quick-links" aria-label="Explore the town">
     <div className="town-main-links">
       <Link className="discovery-button discovery-gold" to={path('shop')}>Shop local</Link>
       <Link className="discovery-button" to={directoryPath || path('directory')}>Business directory</Link>
@@ -38,5 +52,5 @@ export default function TownLinks({ area, directoryPath, share, productRail = fa
       {share && <div className="town-share-footer">{share}</div>}
       {moreOpen && area?.city && <B2BTownPlacements key={area.state + area.city} location={area} />}
     </details>
-  </nav>;
+  </nav></>;
 }

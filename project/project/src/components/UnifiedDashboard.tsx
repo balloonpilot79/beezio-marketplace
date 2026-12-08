@@ -337,6 +337,7 @@ const UnifiedDashboard: React.FC<UnifiedDashboardProps> = ({ initialSellerTab, i
   const showRecruiterInviteBar = Boolean(
     recruiterInviteLink &&
       activeSection === 'seller' &&
+      (!businessOnly || businessSectionForShell === 'influencer') &&
       sellerTab !== 'influencer-promo' &&
       sellerTab !== 'single-product'
   );
@@ -408,7 +409,7 @@ const UnifiedDashboard: React.FC<UnifiedDashboardProps> = ({ initialSellerTab, i
             <div className="rounded-2xl border border-slate-200 bg-[#faf9f5] p-5">
               <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-700">Beezio Business Center</p>
+                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-700">My Business</p>
                   <h1 className="mt-1 text-2xl font-bold text-slate-900">{sellerDashboardCopy.title}</h1>
                   <p className="mt-1 max-w-2xl text-sm text-slate-600">
                     Your websites, products, promotions, referrals, and earnings live here. Personal purchases and order support live in Shopper Account.
@@ -419,7 +420,7 @@ const UnifiedDashboard: React.FC<UnifiedDashboardProps> = ({ initialSellerTab, i
                     <button
                       key={role}
                       type="button"
-                      onClick={() => navigate(businessBasePath + '?section=' + role)}
+                      onClick={() => navigate(role === 'affiliate' ? '/affiliate/dashboard' : businessBasePath + '?section=' + role)}
                       className={businessSectionForShell === role ? 'rounded-lg bg-slate-900 px-3 py-2 text-sm font-semibold text-white' : 'rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50'}
                     >
                       {role === 'seller' ? 'Seller' : role === 'affiliate' ? 'Affiliate' : 'Referral partner'}
@@ -428,9 +429,7 @@ const UnifiedDashboard: React.FC<UnifiedDashboardProps> = ({ initialSellerTab, i
                   <Link to="/account" className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
                     Shopper Account
                   </Link>
-                  {businessRoleOptions.includes('affiliate') && (
-                    <Link to="/affiliate/products" className="rounded-lg bg-amber-400 px-3 py-2 text-sm font-bold text-slate-950">Find affiliate offers</Link>
-                  )}
+                  <Link to="/account?tab=ambassador" className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700">Refer &amp; Earn</Link>
                   <Link to="/marketplace" className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
                     Shop public Marketplace
                   </Link>
@@ -452,9 +451,9 @@ const UnifiedDashboard: React.FC<UnifiedDashboardProps> = ({ initialSellerTab, i
                 <span><span className="block text-xs font-medium text-slate-500">Product sharing toolkit</span>Product Links, QR & Posts</span>
                 <span aria-hidden="true">→</span>
               </Link>
-              <Link to="/business/invites"
+              <Link to="/business/promotions"
                 className="flex min-h-16 items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-900">
-                <span><span className="block text-xs font-medium text-slate-500">Referral sharing toolkit</span>My Referral Links & Print Kit</span>
+                <span><span className="block text-xs font-medium text-slate-500">Your business promotions</span>Advertise in selected towns</span>
                 <span aria-hidden="true">→</span>
               </Link>
             </div>

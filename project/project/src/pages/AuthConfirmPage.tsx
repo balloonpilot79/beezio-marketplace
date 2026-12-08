@@ -1,4 +1,4 @@
-import { clearSignupShareReturn, pendingSignupShareReturn, publicSharePath } from '../utils/shareAndEarnLinks';
+import { clearSignupShareReturn, pendingSignupShareReturn, signupContinuationPath } from '../utils/shareAndEarnLinks';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CheckCircle2, Loader2, Mail, XCircle } from 'lucide-react';
@@ -71,7 +71,7 @@ const AuthConfirmPage: React.FC = () => {
   }, []);
 
   const pendingUserId = String(storedPayload?.userId || '').trim();
-  const shareReturn = authParams.get('flow') === 'signup' ? publicSharePath(authParams.get('share_next') || '') : null;
+  const shareReturn = authParams.get('flow') === 'signup' ? signupContinuationPath(authParams.get('share_next') || '') : null;
 
   const completePendingSignupWithoutSession = async () => {
     if (!pendingUserId || !storedPayload?.email) {

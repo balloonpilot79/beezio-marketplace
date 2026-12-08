@@ -13,6 +13,7 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
   const businessAccount = hasBusinessAccountAccess(userRoles, profile?.primary_role, profile?.role);
   const params = new URLSearchParams(location.search);
   const next = String(params.get("next") || "").trim();
+  const affiliateSignIn = next === "/affiliate/dashboard";
   const audience =
     params.get("audience") === "buyer" ||
     /^\/(account|cart|checkout)([/?]|$)/.test(next)
@@ -27,13 +28,15 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
   // Do not race it with an effect when the auth context changes after submit.
   return (
     <PublicLayout>
-      <h1 className="sr-only">Sign in to Beezio</h1>
+      <h1 className={affiliateSignIn ? "mx-auto max-w-lg px-4 pt-4 text-xl font-bold text-slate-950" : "sr-only"}>
+        {affiliateSignIn ? "Affiliate sign in" : "Sign in to Beezio"}
+      </h1>
       <AuthModal
         isOpen
         mode="login"
         audience={audience}
         returnTo={next}
-        allowAudienceSwitch
+        allowAudienceSwitch={!affiliateSignIn}
         presentation="page"
         onClose={() => navigate("/")}
       />

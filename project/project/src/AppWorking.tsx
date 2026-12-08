@@ -50,7 +50,7 @@ const StoreBuilderPage = lazy(() => import('./pages/StoreBuilderPage'));
 const SharedProductCollectionPage = lazy(() => import('./pages/SharedProductCollectionPage'));
 const PromoteProductToolsPage = lazy(() => import('./pages/PromoteProductToolsPage'));
 const InfluencerToolsPage = lazy(() => import('./pages/InfluencerToolsPage'));
-const AffiliateDashboardPage = lazy(() => import('./pages/AffiliateDashboardPage'));
+const AffiliateWorkspacePage = lazy(() => import('./pages/AffiliateWorkspacePage'));
 const CheckoutPage = lazy(() => import('./pages/CheckoutPage'));
 const CheckoutSuccessPage = lazy(() => import('./pages/CheckoutSuccessPage'));
 const CheckoutCancelPage = lazy(() => import('./pages/CheckoutCancelPage'));
@@ -571,7 +571,7 @@ const AppWorking: React.FC = () => {
       (activeDashboardSection === 'buyer' || buyerOnlyDashboard);
 
     const businessDashboardSubNav = [
-      { id: 'products', label: 'Products', icon: Package, description: 'Add your products and manage promoted marketplace items' },
+      { id: 'products', label: 'Products', icon: Package, description: 'Manage products your business sells' },
       { id: 'orders', label: 'Orders', icon: ShoppingCart, description: 'Review sales, shipping, and fulfillment status' },
       { id: 'store-customization', label: 'Your Website', icon: Store, description: 'Design your free website, branding, collections, and custom pages' },
       { id: 'single-product', label: 'Single Product', icon: ExternalLink, description: 'Create focused single-item promotions' },
@@ -656,7 +656,7 @@ const AppWorking: React.FC = () => {
                   </div>
                   <div className="flex shrink-0 flex-wrap justify-end gap-2">
                     <Link to="/store-builder" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#101820] px-3 text-xs font-bold text-[#ffcb05]">Customize My Store</Link>
-                    {dashboardCanBrowseAffiliateOffers && <Link to="/affiliate/products" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#ffcb05] px-3 text-xs font-bold text-[#101820]">Affiliate offers</Link>}
+                    {dashboardCanBrowseAffiliateOffers && <Link to="/affiliate/dashboard" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-amber-400 bg-white px-3 text-xs font-bold text-[#101820]">Affiliate Tools</Link>}
                     {activeDashboardSection === 'seller' && (isAdminDashboardUser || normalizedAccountRoles.includes('seller')) && <Link to="/business/products/add" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-amber-400 bg-white px-3 text-xs font-bold text-[#101820]">+ Product</Link>}
                   </div>
                 </div>
@@ -669,7 +669,7 @@ const AppWorking: React.FC = () => {
                 </nav>
                 <nav aria-label="Website and promotion quick links" className="mt-2 grid grid-cols-2 gap-2">
                   <Link to="/store-builder" className="flex min-h-14 items-center justify-center rounded-lg bg-[#101820] px-2 py-2 text-center text-xs font-bold text-[#ffcb05]">Customize My Store</Link>
-                  <Link to="/business/invites" className="flex min-h-14 items-center justify-center rounded-lg border border-amber-300 bg-white px-2 py-2 text-center text-xs font-bold text-slate-900">Referral Invite & Print Tools</Link>
+                  <Link to="/account?tab=ambassador" className="flex min-h-14 items-center justify-center rounded-lg border border-amber-300 bg-white px-2 py-2 text-center text-xs font-bold text-slate-900">Refer &amp; Earn</Link>
                 </nav>
                 <button type="button" onClick={() => setIsMobileDashboardSubNavOpen((current) => !current)} className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 text-xs font-semibold text-slate-700" aria-expanded={isMobileDashboardSubNavOpen} aria-controls="business-more-sections">More business tools<ChevronDown className={`h-4 w-4 ${isMobileDashboardSubNavOpen ? 'rotate-180' : ''}`} /></button>
                 {isMobileDashboardSubNavOpen && (
@@ -705,7 +705,7 @@ const AppWorking: React.FC = () => {
                 })}
                 </nav>
                 <div className="flex shrink-0 items-center gap-2 border-l border-[#d6ab00] pl-3">
-                  {dashboardCanBrowseAffiliateOffers && <Link to="/affiliate/products" className="inline-flex items-center whitespace-nowrap rounded-md bg-[#101820] px-3 py-2 text-sm font-semibold text-[#ffcb05]">Affiliate offers</Link>}
+                  {dashboardCanBrowseAffiliateOffers && <Link to="/affiliate/dashboard" className="inline-flex items-center whitespace-nowrap rounded-md border bg-white px-3 py-2 text-sm font-semibold text-slate-950">Affiliate Tools</Link>}
                   {activeDashboardSection === 'seller' && (isAdminDashboardUser || normalizedAccountRoles.includes('seller')) && <Link
                     to={dashboardBasePath + '/products/add'}
                     className="inline-flex items-center gap-2 whitespace-nowrap rounded-md bg-[#101820] px-3 py-2 text-sm font-semibold text-[#ffcb05] hover:bg-[#26313f]"
@@ -828,7 +828,7 @@ const AppWorking: React.FC = () => {
                     <Route path="/referrals" element={<AmbassadorPage />} />
                     <Route path="/sell" element={<FrontDoorPage />} />
                     <Route path="/earn" element={<FrontDoorPage />} />
-                    <Route path="/affiliates/dashboard" element={<Navigate to="/business?section=affiliate" replace />} />
+                    <Route path="/affiliates/dashboard" element={<Navigate to="/affiliate/dashboard" replace />} />
                     <Route path="/deals" element={<DirectDealsPage />} />
                     <Route path="/deals/local/:id" element={<CuratedOfferPage />} />
                     <Route path="/deals/:id" element={<BusinessActivityPage kind="deals" />} />
@@ -882,7 +882,8 @@ const AppWorking: React.FC = () => {
                     <Route path="/affiliate/signup" element={<SignUpPage defaultIntent="earn" />} />
                     <Route path="/affiliate-signup" element={<SignUpPage defaultIntent="earn" />} />
                     <Route path="/affiliate/products" element={<BusinessRoute affiliateOnly><AffiliateProductsPage /></BusinessRoute>} />
-                    <Route path="/affiliate/dashboard" element={<AffiliateDashboardPage />} />
+                    <Route path="/affiliate/sign-in" element={<Navigate to="/auth/login?audience=business&next=%2Faffiliate%2Fdashboard" replace />} />
+                    <Route path="/affiliate/dashboard" element={<BusinessRoute affiliateOnly><AffiliateWorkspacePage /></BusinessRoute>} />
                     <Route path="/store-builder" element={<BusinessRoute><StoreBuilderPage /></BusinessRoute>} />
                     <Route path="/business/promote" element={<BusinessRoute><PromoteProductToolsPage /></BusinessRoute>} />
                     <Route path="/business/invites" element={<BusinessRoute><InfluencerToolsPage /></BusinessRoute>} />

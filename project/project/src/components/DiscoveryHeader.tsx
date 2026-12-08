@@ -12,13 +12,15 @@ export default function DiscoveryHeader({ area = null, showSearch = true, showAr
 }) {
   const { user } = useAuth();
   const { getTotalItems } = useCart();
-  const { search } = useLocation();
+  const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const count = getTotalItems();
+  const home = area?.city ? withDirectoryLocation('/home', area) : '/';
+  const signIn = '/auth/login?' + new URLSearchParams({ audience: 'buyer', next: pathname + search });
 
   return <header className="discovery-header">
     <nav className="discovery-header-inner" aria-label="Main navigation">
-      <Link className="discovery-wordmark" to="/"><span aria-hidden="true">B</span>Beezio</Link>
+      <Link className="discovery-wordmark" aria-label="Beezio home" to={home}><span aria-hidden="true">B</span>Beezio</Link>
       {showSectionLinks && <div className="discovery-header-links">
         <Link to={withDirectoryLocation('/marketplace', area)}>Shop</Link>
         <Link to="/sell">Sell</Link>
@@ -36,8 +38,9 @@ export default function DiscoveryHeader({ area = null, showSearch = true, showAr
           <input type="search" name="q" aria-label="Search Beezio products" placeholder="Search products…" maxLength={100} />
         </form>}
       <b className="discovery-header-actions">
+        <Link className="px-1" to={home}>Home</Link>
         <Link aria-label={count ? `Cart, ${count} items` : 'Cart'} to="/cart"><ShoppingCart size={19} aria-hidden="true" />{count > 0 && <small>{count}</small>}</Link>
-        <Link aria-label={user ? 'My account' : 'Sign in'} to={user ? '/account' : '/auth/login'}><UserRound size={20} aria-hidden="true" /></Link>
+        <Link aria-label={user ? 'My account' : 'Sign in'} to={user ? '/account' : signIn}><UserRound size={20} aria-hidden="true" /></Link>
       </b>
     </nav>
   </header>;

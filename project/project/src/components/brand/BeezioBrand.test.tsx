@@ -80,10 +80,10 @@ describe("Beezio public message and account boundaries", () => {
   it("explains directory and store signup and preserves referral credit for shoppers too", () => {
     const html = render(<JoinPage />, "/join?recruit=example");
     expect(html).toContain("List my business locally");
-    expect(html).toContain("Open a free online store");
-    expect(html).toContain("one account for a free business directory page, a free online store, or both");
+    expect(html).toContain(">Business Owner</h2>");
+    expect(html).toContain(">Shopper</h2>");
     expect(html).toContain('href="/signup?intent=community&amp;recruit=example"');
-    expect(html).toContain("I want to earn");
+    expect(html).toContain(">Affiliate</h2>");
     expect(html).toContain('href="/signup?intent=sell&amp;recruit=example"');
     expect(html).toContain('href="/signup?intent=earn&amp;recruit=example"');
     expect(html).toContain('href="/account/signup?recruit=example"');
@@ -96,6 +96,14 @@ describe("Beezio public message and account boundaries", () => {
         expect(html).toContain(`/signup?intent=${intent}&amp;recruit=example&amp;city=Ottumwa&amp;state=IA&amp;zip=52501`);
       }
     }
+  });
+  it("shows the town seller invitation before the shopping links, without a private affiliate link", () => {
+    const html = render(<HomePageBZO />, "/?city=Daytona%20Beach&state=FL");
+    expect(html).toContain("Got something to sell in Daytona Beach?");
+    expect(html).toContain("Sell Here");
+    expect(html).toContain('href="/seller/signup?city=Daytona+Beach&amp;state=FL"');
+    expect(html.indexOf("Got something to sell")).toBeLessThan(html.indexOf("Shop local</a>"));
+    expect(html).not.toContain('href="/affiliate/dashboard"');
   });
   it("sends signed-in sellers to their directory and store tools", () => {
     state.user = { id: "seller", email: "seller@example.invalid" };

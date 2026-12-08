@@ -1,4 +1,5 @@
 import { businessOnboardingReturn } from '../utils/businessBillingClient';
+import { AFFILIATE_WORKSPACE } from "../utils/businessNavigation";
 import { publicSharePath, rememberSignupShareReturn } from '../utils/shareAndEarnLinks';
 import { setPostAuthPath } from '../utils/storefrontScope';
 import JoinPage from "./JoinPage";
@@ -100,7 +101,7 @@ function BusinessSignupForm({ intent, recruit, area, claimPath, shareReturn }: {
   const communityPath = claimPath || withDirectoryLocation("/business/community", area);
   const communityLoginPath = "/auth/login?" + new URLSearchParams({ audience: "business", next: communityPath });
   const businessLoginPath = shareReturn ? "/auth/login?" + new URLSearchParams({ audience: "business", next: shareReturn })
-    : isCommunitySignup ? communityLoginPath : isLocalSignup ? "/auth/login?audience=business&next=%2Fsell-local" : "/auth/login?audience=business";
+    : isCommunitySignup ? communityLoginPath : isLocalSignup ? "/auth/login?audience=business&next=%2Fsell-local" : intent === "earn" ? "/affiliate/sign-in" : "/auth/login?audience=business&next=%2Fbusiness";
   const isInfluencerSignup = intent === "ambassador";
   const isAffiliateSignup = intent === "earn";
   const urlInfluencer = recruit.trim();
@@ -391,7 +392,7 @@ function BusinessSignupForm({ intent, recruit, area, claimPath, shareReturn }: {
             email: formData.email,
             email_sent: "1",
           });
-          const authReturn = shareReturn || businessOnboardingReturn(claimPath || "");
+          const authReturn = shareReturn || (isAffiliateSignup ? AFFILIATE_WORKSPACE : businessOnboardingReturn(claimPath || ""));
           if (authReturn) {
             rememberSignupShareReturn(result.user.id, authReturn);
             verifyParams.set("share_next", authReturn);
@@ -490,6 +491,8 @@ function BusinessSignupForm({ intent, recruit, area, claimPath, shareReturn }: {
             console.log("✅ Sign up complete! Navigating to dashboard...");
             if (shareReturn) {
               navigate(shareReturn);
+            } else if (isAffiliateSignup) {
+              navigate(AFFILIATE_WORKSPACE);
             } else if (isLocalSignup) {
               navigate("/sell-local");
             } else if (isCommunitySignup) {
@@ -614,7 +617,7 @@ function BusinessSignupForm({ intent, recruit, area, claimPath, shareReturn }: {
             <div className="flex flex-col sm:flex-row gap-3">
               <button
                 onClick={() =>
-                  navigate(shareReturn || (isCommunitySignup ? communityPath : shouldOnboard ? "/onboarding" : "/business"))
+                  navigate(shareReturn || (isAffiliateSignup ? AFFILIATE_WORKSPACE : isCommunitySignup ? communityPath : shouldOnboard ? "/onboarding" : "/business"))
                 }
                 className="inline-flex items-center justify-center px-5 py-3 rounded-lg bg-amber-500 text-black font-semibold hover:bg-amber-600 transition-colors"
               >

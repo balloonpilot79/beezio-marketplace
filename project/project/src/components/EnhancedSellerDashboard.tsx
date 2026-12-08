@@ -853,7 +853,7 @@ const EnhancedSellerDashboard: React.FC<EnhancedSellerDashboardProps> = ({
       category: product.category || undefined,
     }));
 
-    const roleProducts = mode === 'affiliate' ? promotedProducts : [...ownProducts, ...promotedProducts];
+    const roleProducts = mode === 'affiliate' ? promotedProducts : ownProducts;
 
     return roleProducts
       .filter((product) => {
@@ -1191,12 +1191,16 @@ const EnhancedSellerDashboard: React.FC<EnhancedSellerDashboardProps> = ({
             <p className="mt-2 text-gray-600">{description}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link to={'/store-builder'} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#101820] px-4 py-2 text-sm font-bold text-[#ffcb05]"><Settings className="h-4 w-4" />Build My Store</Link>
-            {import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true' &&
-              <Link to="/sell-local" className="inline-flex min-h-11 items-center rounded-lg border border-amber-400 px-4 text-sm font-bold">Sell an item locally</Link>}
-            <Link to="/business/products/add" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#ffcb05] px-4 py-2 text-sm font-bold text-[#101820]">+ Add product</Link>
-            <Link to="/marketplace" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700">Find products to promote</Link>
-            <Link to={storePath} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700"><ExternalLink className="h-4 w-4" />View store</Link>
+            {mode === 'affiliate' ? <>
+              <Link to="/affiliate/dashboard?tab=store-customization" className="inline-flex min-h-11 items-center rounded-lg bg-[#101820] px-4 text-sm font-bold text-[#ffcb05]">Customize my affiliate store</Link>
+              <Link to="/affiliate/products" className="inline-flex min-h-11 items-center rounded-lg border bg-white px-4 text-sm font-semibold">Find affiliate offers</Link>
+            </> : <>
+              <Link to="/store-builder" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#101820] px-4 text-sm font-bold text-[#ffcb05]"><Settings className="h-4 w-4" />Build My Store</Link>
+              {import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true' && <Link to="/sell-local" className="inline-flex min-h-11 items-center rounded-lg border border-amber-400 px-4 text-sm font-bold">Sell an item locally</Link>}
+              <Link to="/business/products/add" className="inline-flex min-h-11 items-center rounded-lg bg-[#ffcb05] px-4 text-sm font-bold text-[#101820]">+ Add product</Link>
+              <Link to="/business/promotions" className="inline-flex min-h-11 items-center rounded-lg border bg-white px-4 text-sm font-semibold">Advertise</Link>
+              <Link to={storePath} className="inline-flex min-h-11 items-center gap-2 rounded-lg border bg-white px-4 text-sm font-semibold"><ExternalLink className="h-4 w-4" />View store</Link>
+            </>}
           </div>
         </div>
 
@@ -1228,7 +1232,7 @@ const EnhancedSellerDashboard: React.FC<EnhancedSellerDashboardProps> = ({
                       <p className="mt-1 text-sm text-gray-700">
                         {mode === 'affiliate'
                           ? 'Only products you selected from the marketplace appear here.'
-                          : 'Sell your own products or promote marketplace products from one list.'}
+                          : 'List and manage the products your business sells.'}
                       </p>
                     </div>
                     <div className="flex flex-col gap-2 sm:flex-row">
@@ -1242,11 +1246,11 @@ const EnhancedSellerDashboard: React.FC<EnhancedSellerDashboardProps> = ({
                         </Link>
                       ) : null}
                       <Link
-                        to="/marketplace"
+                        to={mode === 'affiliate' ? '/affiliate/products' : '/business/promotions'}
                         className="inline-flex items-center justify-center gap-2 rounded-lg border border-orange-300 bg-white px-4 py-2 text-sm font-semibold text-orange-800 hover:bg-orange-50"
                       >
                         <ShoppingCart className="h-4 w-4" />
-                        Promote Products
+                        {mode === 'affiliate' ? 'Find affiliate offers' : 'Advertise'}
                       </Link>
                     </div>
                   </div>
@@ -1261,13 +1265,13 @@ const EnhancedSellerDashboard: React.FC<EnhancedSellerDashboardProps> = ({
                   />
                   <SellerActionCard
                     icon={PackagePlus}
-                    title="Promote Products"
-                    text="Pick marketplace products, add them to your store, and earn when they sell."
-                    to="/marketplace"
-                    cta="Promote Products"
+                    title="Advertise Your Business"
+                    text="Choose towns to show your business offers and daily deals."
+                    to="/business/promotions"
+                    cta="Choose advertising towns"
                   />
                 </div> : null}
-                <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+                <div className="grid grid-cols-1 gap-6">
                   {mode === 'seller' ? <div className="min-w-0 rounded-xl border bg-white p-5">
                     <div className="mb-4 flex items-center justify-between gap-3">
                       <div>
@@ -1285,7 +1289,7 @@ const EnhancedSellerDashboard: React.FC<EnhancedSellerDashboardProps> = ({
                       onRemove={removeSellerProduct}
                     />
                   </div> : null}
-                  <div className={`min-w-0 rounded-xl border bg-white p-5 ${mode === 'affiliate' ? 'xl:col-span-2' : ''}`}>
+                  {mode === 'affiliate' && <div className="min-w-0 rounded-xl border bg-white p-5">
                     <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                       <div>
                         <h3 className="text-lg font-semibold text-gray-900">Products You Promote</h3>
@@ -1303,7 +1307,7 @@ const EnhancedSellerDashboard: React.FC<EnhancedSellerDashboardProps> = ({
                       onCopyLink={copyAffiliateProductLink}
                       onUnlist={unlistAffiliateProduct}
                     />
-                  </div>
+                  </div>}
                 </div>
                 {mode === 'seller' ? <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
                   <div className="rounded-xl border bg-white p-5 shadow-sm">
@@ -1582,7 +1586,7 @@ const ProductList = ({
     return (
       <div className="rounded-lg border border-dashed p-8 text-center">
         <div className="font-semibold text-gray-900">No products for sale yet.</div>
-        <p className="mt-1 text-sm text-gray-500">Click Sell a Product when the item is yours. Marketplace products you promote show in the promotion column.</p>
+        <p className="mt-1 text-sm text-gray-500">Click Sell a Product to list your own inventory.</p>
       </div>
     );
   }

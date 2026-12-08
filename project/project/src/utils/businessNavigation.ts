@@ -1,3 +1,14 @@
+export const AFFILIATE_WORKSPACE = "/affiliate/dashboard";
+const affiliateTabs = ["overview", "products", "store-customization", "single-product"] as const;
+export function readAffiliateWorkspaceTab(tab: unknown) {
+  return affiliateTabs.find(key => key === tab) ??
+    (tab === "store" || tab === "store-builder" ? "store-customization" : "overview");
+}
+export function affiliateWorkspacePath(tab?: unknown) {
+  const selected = readAffiliateWorkspaceTab(tab);
+  return AFFILIATE_WORKSPACE + (selected === "overview" ? "" : "?tab=" + selected);
+}
+
 const sections = ["seller", "affiliate", "influencer"];
 
 export function businessPath(section: string, tab?: string) {

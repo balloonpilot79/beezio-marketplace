@@ -1,7 +1,10 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 import UnifiedDashboard from './UnifiedDashboard';
+import { getNormalizedAccountRoles } from '../utils/accountRoles';
+import { canAccessCJImport } from '../utils/cjImportAccess';
+import { affiliateWorkspacePath } from '../utils/businessNavigation';
 import type { SellerDashboardTab } from './EnhancedSellerDashboard';
 
 interface DashboardProps {
@@ -10,7 +13,7 @@ interface DashboardProps {
 
 const Dashboard: React.FC<DashboardProps> = ({ mode = 'legacy' }) => {
   const isBusinessMode = mode === 'business';
-  const { user, loading: authLoading, userRoles } = useAuth();
+  const { user, profile, loading: authLoading, userRoles } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const { section } = useParams<{ section?: string }>();
@@ -109,6 +112,14 @@ const Dashboard: React.FC<DashboardProps> = ({ mode = 'legacy' }) => {
     );
   }
 
+  const roles = getNormalizedAccountRoles(userRoles, profile?.role, profile?.primary_role);
+  const canSell = roles.includes('seller') || roles.includes('admin') || canAccessCJImport(user?.email || profile?.email || '');
+  if (user && !authLoading && isBusinessMode && !canSell && initialSection !== 'influencer' && roles.includes('affiliate')) {
+    return <Navigate to={affiliateWorkspacePath(new URLSearchParams(location.search).get('tab'))} replace />;
+  }
+  if (user && isBusinessMode && initialSection === 'affiliate') {
+    return <Navigate to={affiliateWorkspacePath(new URLSearchParams(location.search).get('tab'))} replace />;
+  }
   // Show dashboard if we have a user
   if (user) {
     return (
