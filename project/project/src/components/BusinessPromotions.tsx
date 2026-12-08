@@ -1,3 +1,5 @@
+import PromotionMarketPicker from './PromotionMarketPicker';
+import { MAX_PROMOTION_TOWN_DAYS, promotionWindows, type PromotionMarket } from '../utils/promotionMarkets';
 import { activityPath } from '../../shared/publicBusinessActivity';
 import ActivityShareButton from './ActivityShareButton';
 import BusinessListStatus from './BusinessListStatus';
@@ -71,6 +73,7 @@ export default function BusinessPromotions() {
   );
   const [kind, setKind] = useState<Placement>('daily_deal');
   const [days, setDays] = useState(1);
+  const [markets,setMarkets] = useState<PromotionMarket[]>([]);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const retry = useRef<{ fingerprint: string; id: string }>();
@@ -79,6 +82,8 @@ export default function BusinessPromotions() {
   const included = kind === 'featured';
   const count = kind === 'daily_deal' ? days : 1;
   const total = count * (rate?.price_cents || 0);
+  const geoLaunch = kind === 'daily_deal' && rate?.fees_waived === true;
+  const geoReady = !geoLaunch || (markets.length > 0 && count * markets.length <= MAX_PROMOTION_TOWN_DAYS);
   const adId = params.get('ad');
   const returned = params.get('paypal');
 
@@ -99,7 +104,7 @@ export default function BusinessPromotions() {
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!user || !allowed || busy || !rate || (included && !canFeature)) return;
+    if (!user || !allowed || busy || !rate || !geoReady || (included && !canFeature)) return;
     const form = new FormData(event.currentTarget);
     const value = (key: string) => String(form.get(key) || '').trim();
     const start = new Date(value('start'));
@@ -135,13 +140,12 @@ export default function BusinessPromotions() {
       }
 
       const duration = rate.duration_days * day;
-      const { error } = await supabase.from('business_promotions').insert(Array.from({ length: count }, (_, index) => ({
-        ...details, owner_user_id: user.id,
-        starts_at: new Date(+start + index * duration).toISOString(),
-        ends_at: new Date(+start + (index + 1) * duration).toISOString(),
+      const windows = promotionWindows(geoLaunch ? markets : [{ key: 'single', city: details.city, state: details.state, zip: details.zip }], +start, count, duration);
+      const { error } = await supabase.from('business_promotions').insert(windows.map(window => ({
+        ...details, ...window, owner_user_id: user.id,
       })));
       if (error) throw error;
-      setMessage(included ? 'Featured placement scheduled with your membership.' : 'Promotion scheduled free of charge.');
+      setMessage(included ? 'Featured placement scheduled with your membership.' : `Promotion scheduled in ${markets.length} town${markets.length===1?'':'s'} free of charge.`);
       await load();
     } catch (error) {
       const problem = (error as Error).message;
@@ -243,17 +247,22 @@ export default function BusinessPromotions() {
         <input className="mt-1" type="checkbox" name="beezio_exclusive" />
         <span><strong>Only on Beezio</strong><br />Check this if customers can get this exact offer only through Beezio. Include how to claim it in the offer details.</span>
       </label>}
-      <label>City<input className={inputClass} name="city" required maxLength={100} /></label>
-      <label>State<input className={inputClass} name="state" required pattern="[A-Za-z]{2}" /></label>
-      <label>ZIP<input className={inputClass} name="zip" required pattern="[0-9]{5}" /></label>
+      {geoLaunch ? <>
+        <PromotionMarketPicker value={markets} onChange={setMarkets} />
+        {count * markets.length > MAX_PROMOTION_TOWN_DAYS && <p role="alert">Select fewer towns or days (maximum 100 town-days).</p>}
+      </> : <>
+        <label>City<input className={inputClass} name="city" required maxLength={100} /></label>
+        <label>State<input className={inputClass} name="state" required pattern="[A-Za-z]{2}" /></label>
+        <label>ZIP<input className={inputClass} name="zip" required pattern="[0-9]{5}" /></label>
+      </>}
       <label>Start (device local time)<input className={inputClass} name="start" type="datetime-local" required /></label>
       <ImageUploader label="Promotion photo" currentImageUrl={photo} onImageUpload={setPhoto} folderPath={`${user?.id}/promotions`} aspectRatio="banner" />
       {preview.title && <section aria-label="Promotion preview" className="rounded-lg border bg-slate-50 p-3">
         <h2 className="mb-2 font-semibold">Preview</h2>
         {photo && <img src={photo} alt="" className="mb-3 aspect-[16/9] w-full max-w-md rounded-lg object-cover" />}
-        <p className="font-bold">{preview.title}</p><p>{preview.description}</p><p>{preview.city} {preview.state}</p>
+        <p className="font-bold">{preview.title}</p><p>{preview.description}</p><p>{geoLaunch ? markets.map(town=>`${town.city}, ${town.state}`).join(' · ') : `${preview.city || ''} ${preview.state || ''}`}</p>
       </section>}
-      <button disabled={busy || !rate || (included && !canFeature)} className={buttonClass}>
+      <button disabled={busy || !rate || !geoReady || (included && !canFeature)} className={buttonClass}>
         {included ? 'Schedule included Featured placement' : rate?.fees_waived ? 'Schedule free promotion' : rate ? 'Continue to PayPal' : 'Loading advertising rates…'}
       </button>
     </form>}

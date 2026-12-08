@@ -323,7 +323,9 @@ const BusinessRoute = ({ children, affiliateOnly = false }: { children: React.Re
   const roles = getNormalizedAccountRoles(userRoles, profile?.primary_role, profile?.role);
   const isAdmin = roles.includes('admin') || canAccessCJImport(user.email || profile?.email || '');
 
-  if (affiliateOnly && !roles.includes('affiliate')) return <Navigate to="/marketplace" replace />;
+  if (affiliateOnly && !roles.includes('affiliate')) {
+    return <Navigate to={isAdmin || hasBusinessAccountAccess(roles) ? '/business' : '/account'} replace />;
+  }
 
   if (!isAdmin && !hasBusinessAccountAccess(roles)) {
     return <Navigate to="/account" replace />;
@@ -549,6 +551,7 @@ const AppWorking: React.FC = () => {
     const customerAccountPath = `/account${tabParam ? `?tab=${encodeURIComponent(tabParam)}` : ''}`;
     const normalizedAccountRoles = getNormalizedAccountRoles(userRoles, profile?.primary_role, profile?.role);
     const buyerOnlyDashboard = Boolean(user && isBuyerOnlyAccount(normalizedAccountRoles));
+    const dashboardCanBrowseAffiliateOffers = normalizedAccountRoles.includes('affiliate');
     const isDashboardPath = location.pathname.startsWith('/dashboard') || location.pathname.startsWith('/business');
     const isProductEditorRoute =
       location.pathname === '/dashboard/products/add' ||
@@ -653,7 +656,8 @@ const AppWorking: React.FC = () => {
                   </div>
                   <div className="flex shrink-0 flex-wrap justify-end gap-2">
                     <Link to="/store-builder" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#101820] px-3 text-xs font-bold text-[#ffcb05]">Customize My Store</Link>
-                    <Link to="/business/products/add" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#ffcb05] px-3 text-xs font-bold text-[#101820]">+ Product</Link>
+                    {dashboardCanBrowseAffiliateOffers && <Link to="/affiliate/products" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#ffcb05] px-3 text-xs font-bold text-[#101820]">Affiliate offers</Link>}
+                    {activeDashboardSection === 'seller' && (isAdminDashboardUser || normalizedAccountRoles.includes('seller')) && <Link to="/business/products/add" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-amber-400 bg-white px-3 text-xs font-bold text-[#101820]">+ Product</Link>}
                   </div>
                 </div>
                 <nav aria-label="Business sections" className="mt-3 grid grid-cols-4 gap-1">
@@ -701,18 +705,19 @@ const AppWorking: React.FC = () => {
                 })}
                 </nav>
                 <div className="flex shrink-0 items-center gap-2 border-l border-[#d6ab00] pl-3">
-                  <Link
+                  {dashboardCanBrowseAffiliateOffers && <Link to="/affiliate/products" className="inline-flex items-center whitespace-nowrap rounded-md bg-[#101820] px-3 py-2 text-sm font-semibold text-[#ffcb05]">Affiliate offers</Link>}
+                  {activeDashboardSection === 'seller' && (isAdminDashboardUser || normalizedAccountRoles.includes('seller')) && <Link
                     to={dashboardBasePath + '/products/add'}
                     className="inline-flex items-center gap-2 whitespace-nowrap rounded-md bg-[#101820] px-3 py-2 text-sm font-semibold text-[#ffcb05] hover:bg-[#26313f]"
                   >
                     Add product
-                  </Link>
+                  </Link>}
                   <Link to="/store-builder" className="inline-flex items-center gap-2 whitespace-nowrap rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800">Customize My Store</Link>
                   <Link
                     to="/marketplace"
                     className="inline-flex items-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-sm font-semibold text-[#101820] hover:bg-[#ffef9f]"
                   >
-                    Open Marketplace
+                    Shop public Marketplace
                   </Link>
                 </div>
               </div>

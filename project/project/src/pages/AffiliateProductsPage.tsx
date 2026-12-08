@@ -11,7 +11,7 @@ import { formatMoneyDisplay } from '../utils/moneyDisplay';
 import { resolveProductImageFromList } from '../utils/imageHelpers';
 import { describeOfferFulfillment } from '../utils/marketplaceOffers';
 
-type Scope = 'local' | 'state' | 'nationwide';
+type Scope = 'all' | 'local' | 'state' | 'nationwide';
 
 export default function AffiliateProductsPage() {
   const { user, profile } = useAuth();
@@ -19,20 +19,21 @@ export default function AffiliateProductsPage() {
   const { isProductSelected, removeProduct, generateAffiliateLink } = useAffiliate();
   const [params, setParams] = useSearchParams();
   const location = useShoppingArea(params, profile);
-  const [scope, setScope] = useState<Scope | null>(null);
-  const activeScope = scope || (location ? 'local' : 'nationwide');
+  const [scope, setScope] = useState<Scope>('all');
+  const activeScope = scope;
   const [search, setSearch] = useState('');
   const [busy, setBusy] = useState('');
   const [actionMessage, setActionMessage] = useState('');
   const query = search.trim().toLowerCase();
   const visibleOffers = offers?.filter(offer =>
-    matchesOfferArea(offer.fulfillment, location || {}, activeScope) &&
+    (offer.commission?.value ?? 0) > 0 &&
+    (activeScope === 'all' || matchesOfferArea(offer.fulfillment, location || {}, activeScope)) &&
     [offer.title, offer.seller, offer.category].some(value => value?.toLowerCase().includes(query))
   );
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8">
-      <Link to="/business" className="bz-text-link">Business dashboard</Link>
+      <Link to="/business?section=affiliate" className="bz-text-link">Back to Affiliate Tools</Link>
       <h1 className="mt-3 text-3xl font-bold">Find affiliate offers</h1>
       <p className="mt-2 text-slate-600">Find commission offers and share a tracked link. Check the pickup location, service area, or shipping before you share.</p>
       <form className="my-4 flex flex-wrap items-end gap-3" key={params.toString()} onSubmit={event => {
@@ -64,6 +65,7 @@ export default function AffiliateProductsPage() {
         </label>
         <label className="grid text-sm font-medium">Browse
           <select className="min-h-11 rounded border px-2" value={activeScope} onChange={event => setScope(event.target.value as Scope)}>
+            <option value="all">All eligible offers</option>
             <option value="local" disabled={!location}>Local</option>
             <option value="state" disabled={!location}>Statewide</option>
             <option value="nationwide">Nationwide</option>

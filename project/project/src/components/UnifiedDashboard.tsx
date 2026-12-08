@@ -428,8 +428,11 @@ const UnifiedDashboard: React.FC<UnifiedDashboardProps> = ({ initialSellerTab, i
                   <Link to="/account" className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
                     Shopper Account
                   </Link>
+                  {businessRoleOptions.includes('affiliate') && (
+                    <Link to="/affiliate/products" className="rounded-lg bg-amber-400 px-3 py-2 text-sm font-bold text-slate-950">Find affiliate offers</Link>
+                  )}
                   <Link to="/marketplace" className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
-                    Marketplace
+                    Shop public Marketplace
                   </Link>
                 </div>
               </div>
