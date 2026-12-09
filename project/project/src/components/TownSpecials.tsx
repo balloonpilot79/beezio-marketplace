@@ -1,7 +1,7 @@
 import { Tag } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { trackSpecialOutbound } from '../lib/shoppingAnalytics';
-import { findTownSpecial, selectTownSpecials, specialTime, townSpecialPath, type TownSpecial } from '../utils/townSpecials';
+import { findTownSpecial, holidaySpecialOrder, selectTownSpecials, specialTime, townSpecialPath, type TownSpecial } from '../utils/townSpecials';
 import ActivityShareButton from './ActivityShareButton';
 
 type Area = { city: string; state: string };
@@ -105,7 +105,7 @@ export function TownSpecials({ city, state, specials, native, more, home = false
   const { active, next } = specials;
   const isUpcoming = !active.length && !native;
   const shown = isUpcoming ? (next ? [next] : []) : home
-    ? [...active].sort((a, b) => Number(Boolean(artwork[b.id])) - Number(Boolean(artwork[a.id]))).slice(0, native ? 1 : 2)
+    ? [...active].sort((a, b) => holidaySpecialOrder(a, b) || Number(Boolean(artwork[b.id])) - Number(Boolean(artwork[a.id]))).slice(0, native ? 1 : 2)
     : active;
   if (!shown.length && !native) return null;
   return <section id="town-specials" aria-labelledby="town-specials-title" className={home ? 'hm-shop' : 'space-y-3'}>

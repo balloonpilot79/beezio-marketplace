@@ -13,6 +13,7 @@ export type TownSpecial = {
   sourceUrl: string;
   availabilityLabel?: string;
   audience?: 'resident-only';
+  campaign?: 'holiday';
   starts: number;
   ends: number;
 };
@@ -63,6 +64,7 @@ function readTownSpecials(input: unknown, area: Area | null, now: number): TownS
     visible.push({
       id: row.id, title: row.title, merchant: row.merchant, description: row.description, priceLabel: row.priceLabel,
       startsAt: row.startsAt, endsAt: row.endsAt, timezone: row.timezone, sourceUrl: row.sourceUrl,
+      campaign: row.campaign === 'holiday' ? 'holiday' : undefined,
       audience: row.audience === 'resident-only' ? 'resident-only' : undefined,
       availabilityLabel: label(row.availabilityLabel, 160) ? row.availabilityLabel : undefined, starts, ends,
     });
@@ -74,11 +76,14 @@ export function findTownSpecial(input: unknown, area: Area | null, id: string, n
   return readTownSpecials(input, area, now).find(row => row.id === id);
 }
 
+export const holidaySpecialOrder = (a: TownSpecial, b: TownSpecial) =>
+  Number(b.campaign === 'holiday') - Number(a.campaign === 'holiday');
+
 export function selectTownSpecials(input: unknown, area: Area | null, now = Date.now()) {
   const result: { active: TownSpecial[]; next: TownSpecial | undefined } = { active: [], next: undefined };
   const visible = readTownSpecials(input, area, now);
   const audienceOrder = (a: TownSpecial, b: TownSpecial) => Number(a.audience === 'resident-only') - Number(b.audience === 'resident-only');
-  result.active = visible.filter(row => row.starts <= now).sort((a, b) => audienceOrder(a, b) || a.ends - b.ends).slice(0, MAX_FEATURED);
+  result.active = visible.filter(row => row.starts <= now).sort((a, b) => audienceOrder(a, b) || holidaySpecialOrder(a, b) || a.ends - b.ends).slice(0, MAX_FEATURED);
   if (!result.active.length) result.next = visible.filter(row => row.starts > now).sort((a, b) => a.starts - b.starts)[0];
   return result;
 }
