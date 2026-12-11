@@ -166,7 +166,10 @@ Object.assign(cityData, {
  ['winterfest','Ottumwa WinterFest','103 Church St.','Dec. 11–13 · Central time','Ice skating and a weekend vendor market. Check the organizer for daily hours.','https://www.gopip.org/events/ottumwa-winterfest','2026-12-13T21:00:00-06:00'],
  ['hometown-market','Hometown Christmas Craft & Vendor Event','Bridge View Center','Sat, Dec. 19 · 9 a.m.–3 p.m. CT','Free entry to the craft and vendor market.','https://www.bridgeviewcenter.com/events/hometown_christmas_craft_vendor_event_2026_12_19/','2026-12-19T15:00:00-06:00']
  ]),
- 'pella': extraTown('Pella','IA','pella','Franklin Street, Pella','Franklin_Street,_Pella,_Iowa.jpg','Paul VanDerWerf','CC BY 2.0','https://creativecommons.org/licenses/by/2.0/',[],[
+ 'pella': extraTown('Pella','IA','pella','Franklin Street, Pella','Franklin_Street,_Pella,_Iowa.jpg','Paul VanDerWerf','CC BY 2.0','https://creativecommons.org/licenses/by/2.0/',[
+ ['pella-flatbreads','West Side Social','Half-price flatbreads','Half price','Pella · Tuesdays','Every Tuesday; dine in or use FLATBREADTUESDAY for carryout.','https://www.westsidesocialpella.com/menu','2026-12-28T00:00:00-06:00'],
+ ['pella-dollar-wings','West Side Social','$1 wings on Sundays','$1 each','Pella · Sundays','Dine-in only. Wings are sold in orders of five; see the menu for options.','https://www.westsidesocialpella.com/menu','2026-12-28T00:00:00-06:00']
+ ],[
  ['pajamas-pancakes','Pajamas & Pancakes','Pella Opera House','Sat, Dec. 19 · 8:30–10:30 a.m. CT','Tickets: $12 for children under 12 and $6 for accompanying adults.','https://pellaoperahouse.org/event/pajamas-and-pancakes-2026/','2026-12-19T10:30:00-06:00']
  ]),
  'des-moines': extraTown('Des Moines','IA','des-moines','Des Moines skyline','DesMoinesIowaSkyline.jpg','JoshWest.com','CC BY 3.0','https://creativecommons.org/licenses/by/3.0/',[
@@ -177,12 +180,16 @@ Object.assign(cityData, {
  ['christkindlmarket','Christkindlmarket Des Moines','Principal Park','Dec. 11–13 · Central time','Free admission. Friday and Saturday 11 a.m.–9 p.m.; Sunday 11 a.m.–5 p.m.','https://christkindlmarketdsm.com/about/2026-dates-and-times/','2026-12-13T17:00:00-06:00'],
  ['dome-holidays','Dome for the Holidays','Greater Des Moines Botanical Garden','Sat, Dec. 12 · 5–9 p.m. CT','Evening lights inside the conservatory. Check ticket prices and availability with the garden.','https://dmbotanicalgarden.com/event/dome-for-the-holidays-12-12-26/','2026-12-12T21:00:00-06:00']
  ]),
- 'oskaloosa': extraTown('Oskaloosa','IA','oskaloosa','Oskaloosa City Park bandstand','The_Oskaloosa_City_Park_Band_Stand.jpeg','Boscophotos','CC BY-SA 3.0','https://creativecommons.org/licenses/by-sa/3.0/',[],[
+ 'oskaloosa': extraTown('Oskaloosa','IA','oskaloosa','Oskaloosa City Park bandstand','The_Oskaloosa_City_Park_Band_Stand.jpeg','Boscophotos','CC BY-SA 3.0','https://creativecommons.org/licenses/by-sa/3.0/',[
+ ['oskaloosa-monday-pizza','Breadeaux Pizza','$9.99 large one-topping pizza','$9.99','Oskaloosa · Mondays','The Oskaloosa shop lists this price on its Monday ordering menu. Confirm fees and availability when ordering.','https://slicelife.com/restaurants/ia/oskaloosa/52577/breadeaux-pizza-oskaloosa/menu','2026-12-29T00:00:00-06:00']
+ ],[
  ['painting-with-lights','Painting with Lights','City Square Park','Nightly · 4:45–11 p.m. CT','Walk through downtown’s holiday lights. Check the Chamber’s page for updates.','https://www.mahaskachamber.org/blog/painting_with_lights/','2026-12-31T23:00:00-06:00'],
  ['collector-show','Collector and Vendor Show','Penn Central Mall','Sat, Dec. 19 · 10 a.m.–3 p.m. CT','Browse local vendors and collectibles.','https://www.mahaskachamber.org/calendar/view/mo/2026-12/','2026-12-19T15:00:00-06:00'],
  ['holiday-train','Holiday Train Rides','Oskaloosa','Tue, Dec. 22 · 5–7 p.m. CT','See the Chamber calendar for details.','https://www.mahaskachamber.org/calendar/view/mo/2026-12/','2026-12-22T19:00:00-06:00']
  ]),
- 'knoxville': extraTown('Knoxville','IA','knoxville','Marion County Courthouse, Knoxville','Marion_county_courthouse.jpg','EvilAleccat','CC BY-SA 4.0','https://creativecommons.org/licenses/by-sa/4.0/',[],[
+ 'knoxville': extraTown('Knoxville','IA','knoxville','Marion County Courthouse, Knoxville','Marion_county_courthouse.jpg','EvilAleccat','CC BY-SA 4.0','https://creativecommons.org/licenses/by-sa/4.0/',[
+ ['knoxville-specialty-pizza','Domino’s Knoxville','$9.99 each for select medium specialty pizzas','$9.99 each','Knoxville · 711 W. Pleasant St.','Choose the Mix & Match specialty pizza offer. Check the Knoxville store for availability and final price; delivery fees may apply.','https://pizza.dominos.com/iowa/knoxville/711-w-pleasant-st','2026-12-28T00:00:00-06:00']
+ ],[
  ['teen-ornaments','Teen DIY Giveaway Ornaments','Knoxville Public Library','Sat, Dec. 12 · 12:30 p.m. CT','Check the library’s December calendar for the craft activity.','https://www.knoxville.lib.ia.us/application/files/5917/9511/9380/2026_CALENDAR_2.pdf#page=1','2026-12-13T00:00:00-06:00'],
  ['wreaths-across-america','Wreaths Across America','Graceland Cemetery','Sat, Dec. 19 · noon CT','See the organizer for venue details and volunteer information.','https://www.wreathsacrossamerica.org/pages/16064/Overview/?relatedId=42832','2026-12-20T00:00:00-06:00']
  ]),

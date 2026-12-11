@@ -31,6 +31,7 @@ const marketTitle = (kind: ListingKind) => kind === 'property' ? 'Real Estate Ma
 export function ClassifiedMarketplace({ kind }: { kind: ListingKind }) {
   const [params, setParams] = useSearchParams();
   const location = readDirectoryLocation(params);
+  const selectedState = location?.state || normalizeUsState(params.get('state') || '');
   const { stores, loading: storesLoading, error: storesError } = usePublicStores();
   const market = publishedDirectoryMarket(location, import.meta.env.VITE_DIRECTORY_PILOT_MARKETS);
   const business = params.get('business') || '';
@@ -89,7 +90,17 @@ export function ClassifiedMarketplace({ kind }: { kind: ListingKind }) {
         <LocalTaggedDeals location={location} tag={kind === 'property' ? 'real-estate' : 'vehicles'} stores={stores} />}
       {loading && <p role="status">Loading listings…</p>}
       {failed && <p role="alert">Listings couldn’t be loaded. Refresh to try again.</p>}
-      {!loading && !failed && !listings.length && <p>No listings match these filters.</p>}
+      {!loading && !failed && !listings.length && (kind === 'property' && !business && !params.get('q') && !params.get('category') && !params.get('county') ? (
+        <section className="space-y-3 rounded-xl border bg-white p-4" aria-labelledby="empty-property-listings">
+          <h2 id="empty-property-listings" className="text-xl font-semibold">No properties listed on Beezio{location?.city ? ` in ${location.city}` : ''} yet</h2>
+          <p className="text-slate-600">Local real estate offices in the directory are not homes for sale. Agents and brokerages can add and manage their own listings on Beezio.</p>
+          <div className="flex flex-wrap gap-3">
+            {selectedState === 'IA' ? <a className={button} href="https://www.iowarealty.com/realestate/search" target="_blank" rel="noopener noreferrer">Search Iowa Realty (external)</a> : location?.city && location.state && <Link className={button} to={'/real-estate?state=' + encodeURIComponent(location.state)}>Search statewide</Link>}
+            <Link className={button} to={withDirectoryLocation('/stores?category=real-estate', location)}>Find local real estate offices</Link>
+            <Link className={button + ' bg-amber-400'} to="/sell">List a property</Link>
+          </div>
+        </section>
+      ) : <p>No listings match these filters.</p>)}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {listings.slice(0, pageSize).map(item => <ClassifiedCard key={item.id} item={item} href={withDirectoryLocation(listingPath(kind, item.id), location)} />)}
       </div>

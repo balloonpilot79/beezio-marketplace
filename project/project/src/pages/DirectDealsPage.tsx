@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { currentNationalCoupons } from '../components/daytonaMarket.js';
+import { currentNationalCoupons, currentReviewedTown } from '../components/daytonaMarket.js';
 import { TownSpecials, useTownSpecials } from '../components/TownSpecials';
 import { localDealLabels, readLocalDealTag } from '../../shared/localDealTags';
 import { categorizedTownDeals, forLocalDealTag } from '../utils/taggedLocalDeals';
@@ -42,6 +42,8 @@ export default function DirectDealsPage() {
   const activity = useBusinessActivity('deals', location?.state);
   const { stores } = usePublicStores();
   const tag = location?.city ? readLocalDealTag(params.get('tag')) : undefined;
+  const reviewedTown = town && (!tag || tag === 'restaurants') ? currentReviewedTown(town.city, town.state) : null;
+  const editorialOffers = reviewedTown?.localDeals ?? [];
   const tagged = location?.city && tag ? forLocalDealTag(categorizedTownDeals(location, activity.rows, offers ?? [], stores), tag) : null;
   const localDeals = (tagged?.posts ?? activity.rows.filter(row => !location?.city || directoryPriority(row, location, null).rank === 0)).slice(0, 100);
   const activeOffers = offers?.filter(offer => {
@@ -76,6 +78,22 @@ export default function DirectDealsPage() {
             to={withDirectoryLocation(key ? '/deals?tag=' + key : '/deals', location)}>{label}</Link>)}
       </nav>}
       {location?.city && <div className="mt-4"><FollowBusinessButton city={location.city} state={location.state} /></div>}
+      {reviewedTown && editorialOffers.length > 0 && <section className="mt-8" aria-labelledby="reviewed-town-offers">
+        <h2 id="reviewed-town-offers" className="text-2xl font-bold">Local Deals in {town?.city}</h2>
+        <p className="mt-1 text-sm text-slate-600">These offers come from the businesses. Use the offer at the business, not through Beezio checkout.</p>
+        <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {editorialOffers.map(offer => <li key={offer.id} className="bz-panel p-4">
+            <p className="font-semibold text-slate-700">{offer.merchant}</p>
+            <h3 className="text-xl font-bold">{offer.offer}</h3>
+            <p className="mt-1 text-sm font-medium">{offer.sub}</p>
+            <p className="my-2 text-sm text-slate-600">{offer.terms}</p>
+            <div className="flex flex-wrap items-center gap-3">
+              <a className="bz-text-link inline-flex min-h-11 items-center" href={offer.url} target="_blank" rel="noopener noreferrer">See business offer</a>
+              <ActivityShareButton compact path={reviewedTown.path + '?offer=' + encodeURIComponent(offer.id)} title={offer.offer} />
+            </div>
+          </li>)}
+        </ul>
+      </section>}
       {(!tag || coupon) && nationalCoupons.length > 0 && <section className="mt-8" aria-labelledby="national-coupons">
         <h2 id="national-coupons" className="text-2xl font-bold">National Fast-Food Deals</h2>
         <p className="mt-1 text-sm text-slate-600">Check your location before ordering. These offers aren’t sold through Beezio.</p>
@@ -104,7 +122,7 @@ export default function DirectDealsPage() {
       </section>}
       {error ? <p role="alert" className="mt-8">Couldn’t load deals. <button className="underline" onClick={retry}>Try again</button></p> :
         !visibleOffers ? <p role="status" className="mt-8">Loading deals…</p> :
-        !visibleOffers.length ? localDeals.length || activity.loading || (!tag && (specials.active.length || specials.next)) ? null : <p className="mt-8 text-slate-600">
+        !visibleOffers.length ? editorialOffers.length || localDeals.length || activity.loading || (!tag && (specials.active.length || specials.next)) ? null : <p className="mt-8 text-slate-600">
           {activity.failed ? 'Couldn’t load today’s deals.' : location?.city ? `No active deals${tag ? ' under ' + localDealLabels[tag] : ''} in ${location.city} right now.` : 'There are no active direct deals right now.'}
         </p> :
         <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
