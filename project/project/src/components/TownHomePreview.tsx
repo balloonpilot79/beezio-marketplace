@@ -1,6 +1,6 @@
 import { CalendarDays } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { TownSpecials, useTownSpecials } from './TownSpecials';
 import { LocalPromotions } from './BusinessPromotions';
 import { useTownFeatured } from '../hooks/useTownFeatured';
@@ -12,7 +12,15 @@ import BusinessActivityCards from './BusinessActivityCards';
 import { EditorialEventCard, selectEditorialEvents } from './EditorialLocalEvents';
 import { publicActivityPhoto } from '../utils/localActivity';
 import { sameSpecialTown } from '../utils/townSpecials';
+import { isUpcomingBusinessEvent } from '../utils/upcomingBusinessEvents';
+import { currentReviewedTown } from './daytonaMarket.js';
+import { townHomepageBusinesses } from '../utils/townHomepageMedia';
+import ActivityShareButton from './ActivityShareButton';
 import '../styles/beezio-home.css';
+
+const cardStyle = "min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white p-3";
+const gridStyle = "grid gap-2 sm:grid-cols-2";
+const titleKey = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 function TownEventImage({ src, className }: { src?: string | null; className: string }) {
   const [failed, setFailed] = useState(false);
@@ -30,28 +38,92 @@ export default function TownHomePreview({ location, fallbackDeals }: {
   const specials = useTownSpecials(location);
   const featured = useTownFeatured(location, stores);
   const { rows } = useBusinessActivity('events', location.state, undefined, true, location.city);
-  const events = rows.filter(row => sameSpecialTown(row, location) && Number.isFinite(Date.parse(row.starts_at)));
-  const editorial = selectEditorialEvents(location, events);
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const reviewed = currentReviewedTown(location.city, location.state, now);
+  const reviewedEvents = reviewed?.upcoming.slice(0, 2) || [];
+  const reviewedTitles = new Set(reviewed?.upcoming.map(event => titleKey(event.title)));
+  const events = rows.filter(row => sameSpecialTown(row, location) && isUpcomingBusinessEvent(row, now) && !reviewedTitles.has(titleKey(row.title)));
+  const editorial = selectEditorialEvents(location, events, now).filter(row => !reviewedTitles.has(titleKey(row.title))
+    && Date.parse(row.startsAt) >= now);
   const eventPreviews = [
     ...events.map(row => ({ kind: 'business' as const, date: row.starts_at, row })),
     ...editorial.map(row => ({ kind: 'editorial' as const, date: row.startsAt, row })),
-  ].sort((a,b) => Date.parse(a.date)-Date.parse(b.date)).slice(0,2);
-  const dealsPath = withDirectoryLocation('/deals', location);
-  const eventPath = withDirectoryLocation('/events', location);
+  ].sort((a,b) => Date.parse(a.date)-Date.parse(b.date)).slice(0, 2 - reviewedEvents.length);
+  const dealsPath = reviewed?.localDeals.length ? reviewed.path + '?feed=deals' : withDirectoryLocation('/deals', location);
+  const eventPath = reviewed?.upcoming.length ? reviewed.path + '?feed=events' : withDirectoryLocation('/events', location);
+  const directoryPath = reviewed ? reviewed.path + '?view=directory#businesses' : withDirectoryLocation('/stores?scope=local', location);
+  const promoted = new Set(featured.slice(0, 2).map(item => titleKey(item.store.name)));
+  const localStores = townHomepageBusinesses(stores, location).filter((store): store is typeof store & { storePath: string } => !!store.storePath && !promoted.has(titleKey(store.name))).slice(0, 2);
+  const names = new Set([...promoted, ...localStores.map(store => titleKey(store.name))]);
+  const localBusinesses = reviewed?.townBusinesses.filter(place => !names.has(titleKey(place.name))).slice(0, 2 - localStores.length) || [];
   const native = offers.deals.length ? { ...offers, deals: offers.deals.slice(0,1), products: [] } :
     { ...offers, products: offers.products.slice(0,1) };
   const hasNative = native.deals.length + native.products.length > 0;
   return <div className="discovery-town-preview" aria-label={`Local highlights in ${location.city}`}>
-    <TownSpecials city={location.city} state={location.state} specials={specials} home
+    {reviewed && reviewed.localDeals.length > 0 && <section className="hm-shop" aria-labelledby="reviewed-local-deals">
+      <div className="hm-section-heading">
+        <h2 id="reviewed-local-deals">Local Deals &amp; Specials</h2>
+        <Link className="hm-all-link" to={dealsPath}>See more deals</Link>
+      </div>
+      <div className={gridStyle}>
+        {reviewed.localDeals.slice(0, 2).map(deal => <article key={deal.id} className={cardStyle}>
+          <p className="text-sm font-semibold text-slate-700">{deal.merchant}</p>
+          <h3 className="font-bold">{deal.offer}{deal.art.startsWith('$') && !deal.offer.includes(deal.art) ? ' · ' + deal.art : ''}</h3>
+          <p className="text-sm text-slate-700">{deal.sub}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <a className="bz-text-link inline-flex min-h-11 items-center" href={deal.url} target="_blank" rel="noopener noreferrer">See official offer</a>
+            <ActivityShareButton compact path={reviewed.path + '?offer=' + encodeURIComponent(deal.id)} title={deal.offer} />
+          </div>
+        </article>)}
+      </div>
+      {(hasNative || fallbackDeals) && <details className="mt-2"><summary className="min-h-11 cursor-pointer py-3 font-semibold">Deals posted on Beezio</summary>
+        {hasNative ? <HomeLocalOffers location={location} stores={stores} offers={native} bare /> : fallbackDeals}
+      </details>}
+    </section>}
+    {!reviewed?.localDeals.length && <TownSpecials city={location.city} state={location.state} specials={specials} home
       native={hasNative ? <HomeLocalOffers location={location} stores={stores} offers={native} bare /> : fallbackDeals}
-      more={<Link className="hm-all-link" to={dealsPath}>See more deals</Link>} />
+      more={<Link className="hm-all-link" to={dealsPath}>See more deals</Link>} />}
     <LocalPromotions featured={featured.slice(0, 2)} />
-    {eventPreviews.length > 0 && <section className="hm-shop hm-events-section town-event-preview" aria-labelledby="town-upcoming">
+    {localStores.length + localBusinesses.length > 0 && <section className="hm-shop" aria-labelledby="town-local-businesses">
+      <div className="hm-section-heading">
+        <h2 id="town-local-businesses">Local businesses</h2>
+        <Link className="hm-all-link" to={directoryPath}>Browse businesses</Link>
+      </div>
+      <div className={gridStyle}>
+        {localStores.map(store => <article key={store.slug} className={cardStyle}>
+          {(store.cover || store.image) && <img src={store.cover || store.image || undefined} alt="" loading="lazy"
+            className="mb-2 aspect-video w-full rounded-lg object-cover" />}
+          <h3 className="font-bold">{store.name}</h3>
+          <p className="text-sm text-slate-700">{store.directory?.category || location.city}</p>
+          <Link className="bz-text-link inline-flex min-h-11 items-center" to={withDirectoryLocation(store.storePath, location)}>View storefront</Link>
+        </article>)}
+        {localBusinesses.map(place => <article key={place.id} className={cardStyle}>
+          {place.pic && <img src={'/daytona-market/' + place.pic + '.webp'} alt="" loading="lazy"
+            className="mb-2 aspect-video w-full rounded-lg object-cover" />}
+          <h3 className="font-bold">{place.name}</h3>
+          <p className="text-sm text-slate-700">{place.desc}</p>
+          <a className="bz-text-link inline-flex min-h-11 items-center" href={place.url} target="_blank" rel="noopener noreferrer">Visit business</a>
+        </article>)}
+      </div>
+    </section>}
+    {eventPreviews.length + reviewedEvents.length > 0 && <section className="hm-shop hm-events-section town-event-preview" aria-labelledby="town-upcoming">
       <div className="hm-section-heading">
         <h2 id="town-upcoming">Upcoming Events</h2>
         <Link className="hm-all-link" to={eventPath}>See more events</Link>
       </div>
       <div className="town-editorial-events">
+        {reviewed && reviewedEvents.map(row => <article key={row.id} className={cardStyle}>
+          <h3 className="font-bold">{row.title}</h3>
+          <p className="text-sm text-slate-700">{row.place} · {row.when}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <a className="bz-text-link inline-flex min-h-11 items-center" href={row.url} target="_blank" rel="noopener noreferrer">Event details</a>
+            <ActivityShareButton compact path={reviewed.path + '?event=' + encodeURIComponent(row.id)} title={row.title} />
+          </div>
+        </article>)}
         {eventPreviews.map(item => item.kind === 'business'
           ? <BusinessActivityCards key={`business:${item.row.id}`} rows={[item.row]} stores={stores} location={location} home horizontal events
               imageFor={(row, className) => {

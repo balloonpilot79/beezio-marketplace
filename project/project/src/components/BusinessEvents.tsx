@@ -1,3 +1,4 @@
+import { isUpcomingBusinessEvent } from '../utils/upcomingBusinessEvents';
 import FollowBusinessButton from './FollowBusinessButton';
 import BusinessListStatus from './BusinessListStatus';
 import '../styles/business-events.css';
@@ -34,7 +35,7 @@ export function EventSections({ rows, stores, location, home = false, loading, f
   home?: boolean; loading?: boolean; failed?: boolean; communityOnly?: boolean; only?: 'upcoming-events' | 'community-events';
 }) {
   return eventSections.filter(section => (!only || section.id === only) && (!communityOnly || section.community)).map(section => {
-    const events = rows.filter(row => (row.event_type === 'community') === section.community).slice(0, home ? 4 : 100);
+    const events = rows.filter(row => isUpcomingBusinessEvent(row) && (row.event_type === 'community') === section.community).slice(0, home ? 4 : 100);
     if (!events.length && (home || rows.length)) return null;
     return <section key={section.id} className={home ? 'hm-shop hm-events-section' : 'hm-shop hm-events-section mb-8'} aria-labelledby={section.id}>
       <div className="hm-section-heading">
@@ -56,7 +57,7 @@ function EventDiscovery({ location, stores, coordinates, communityOnly }: {
 }) {
   const [scope, setScope] = useState<'local' | 'nearby' | 'state'>('local');
   const { rows, loading, failed } = useBusinessActivity('events', location?.state);
-  const relevant = communityOnly ? rows.filter(row => row.event_type === 'community') : rows;
+  const relevant = rows.filter(row => isUpcomingBusinessEvent(row) && (!communityOnly || row.event_type === 'community'));
   const events = !location || !location.city || scope === 'state' ? relevant :
     getLocalActivity(relevant, location, coordinates, relevant.length)
       .filter(event => directoryPriority(event, location, coordinates).rank <= (scope === 'nearby' ? 1 : 0));

@@ -170,6 +170,7 @@ Object.assign(cityData, {
  ['pajamas-pancakes','Pajamas & Pancakes','Pella Opera House','Sat, Dec. 19 · 8:30–10:30 a.m. CT','Tickets: $12 for children under 12 and $6 for accompanying adults.','https://pellaoperahouse.org/event/pajamas-and-pancakes-2026/','2026-12-19T10:30:00-06:00']
  ]),
  'des-moines': extraTown('Des Moines','IA','des-moines','Des Moines skyline','DesMoinesIowaSkyline.jpg','JoshWest.com','CC BY 3.0','https://creativecommons.org/licenses/by/3.0/',[
+ ['court-avenue-pizza','Court Avenue Restaurant & Brewing Co.','Half-price pizza','Half price','Downtown Des Moines · Mon–Fri, 3–6 p.m. CT','Available during happy hour at 309 Court Ave. Check with the restaurant for holiday hours.','https://www.courtavebrew.com/','2026-12-20T00:00:00-06:00'],
  ['dam-pub-sangria','The Dam Pub','Half-price sangria on Sundays','Half price','Des Moines · Sundays, 10 a.m.–10 p.m.','Sunday brunch is 10 a.m.–2 p.m. See the venue’s specials.','https://dampubdsm.com/des-moines-the-dam-pub-happy-hours-specials','2026-12-20T00:00:00-06:00'],
  ['lift-martinis','The Lift','$6 martinis at happy hour','$6','Des Moines · Sun–Thu, 5–7 p.m.','The bar also lists $1 off draft beer during happy hour.','https://www.dmlift.com/','2026-12-20T00:00:00-06:00']
  ],[
@@ -209,6 +210,30 @@ const editorialEvent=([id,title,place,when,desc,url,until])=>({id,title,place,wh
 export const currentNationalCoupons=(now=Date.now())=>nationalCoupons.map(editorialDeal).filter(d=>now<Date.parse(d.until));
 const eventId=x=>x.id||x.title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 
+// Both town entry points use the same reviewed local content and expiration dates.
+export function currentReviewedTown(city, state, now=Date.now()) {
+ const key=city.trim().toLowerCase().replace(/\s+/g,'-');
+ if(!Object.hasOwn(cityData,key)) return null;
+ const cfg=cityData[key];
+ if((cfg.state||'FL')!==state) return null;
+ const isDaytona=key==='daytona-beach';
+ const cityDeals=cfg.extra.deals.map(editorialDeal).filter(d=>now<Date.parse(d.until));
+ const existing=(isDaytona?deals:[]).filter(d=>now<Date.parse(d.until||d.reviewBy));
+ const localDeals=isDaytona?[...existing.slice(0,1),...cityDeals,...existing.slice(1)]:cityDeals;
+ const upcoming=[...(isDaytona?events:[]),...cfg.extra.events.map(editorialEvent)]
+  .filter(e=>now<Date.parse(e.until)).sort((a,b)=>Date.parse(a.until)-Date.parse(b.until))
+  .map(e=>({...e,id:eventId(e)}));
+ const standing={
+  'ottumwa':[['godfreys','Godfrey’s Ale House','Ottumwa restaurant with a game-day menu.','https://www.godfreysalehouse.com/'],['country-kitchen','Café by Country Kitchen','Breakfast and lunch on Quincy Avenue.','https://countrykitchenrestaurants.com/ottumwa-ia/']],
+  'des-moines':[['court-avenue','Court Avenue Restaurant & Brewing Co.','Local brewpub serving lunch and dinner on Court Avenue.','https://www.courtavebrew.com/']],
+  'orlando':[['sushi-saint','Sushi Saint Downtown','Downtown Orlando hand roll bar.','https://www.sushisaint.com/downtown'],['tutu-tango','Café Tu Tu Tango','Small plates and local art on International Drive.','https://cafetututango.com/']],
+ }[key]||[];
+ const offers=cityDeals.map(d=>({id:d.id,name:d.merchant,where:city,desc:d.offer,cats:['food'],tags:[d.kind],icon:'food',url:d.url,label:'See business offer'}));
+ const always=standing.map(([id,name,desc,url])=>({id,name,where:city,desc,cats:['food'],tags:['Dining'],icon:'food',url}));
+ const townBusinesses=isDaytona?places:[...new Map([...offers,...always].map(p=>[p.name,p])).values()];
+ return {key,path:'/directory/'+state.toLowerCase()+'/'+key,localDeals,upcoming,townBusinesses};
+}
+
 export function mountDaytona(host, {preview=false,assetBase='./',now=Date.now(),town='daytona-beach',platformDeals=[]}={}) {
  const key=Object.hasOwn(cityData,town)?town:'daytona-beach';
  const cfg=cityData[key];const city=cfg.name;const isDaytona=key==='daytona-beach';
@@ -240,14 +265,10 @@ export function mountDaytona(host, {preview=false,assetBase='./',now=Date.now(),
  const marketCard=(g)=>`<article class="market-item"><div class="item-art ${g.style}" aria-hidden="true">${g.pic?`<img src="${pic(g.pic)}" alt="" width="600" height="390" loading="lazy">`:`<span>${icon(g.art)}</span><i>${g.topic==='Shop'?'DAYTONA FIND':g.topic==='Eat'?'LOCAL MENU':g.topic==='Hire'?'LOCAL SERVICE':'GO EXPLORE'}</i>`}${g.caption?`<small class="shot-caption">${g.caption}</small>`:''}</div><div class="item-info"><p class="item-merchant">${g.shop}</p><h3>${g.name}</h3><p class="item-area">${g.area}</p><p>${g.note}</p><div class="item-price">${g.price||'See business for details'}</div><div class="item-actions"><a class="text-link" href="${live(g.url)}">${g.action}</a><button class="save-item" type="button" data-save="${g.id}" aria-pressed="${saved.has(g.id)}" aria-label="${saved.has(g.id)?'Remove':'Save'} ${g.name}">${icon('heart')} ${saved.has(g.id)?'Saved':'Save'}</button>${shareButton(g.name,g.url)}</div></div></article>`;
  const featured=(row, image, alt)=>`<article class="featured"><img src="${pic(image)}" alt="${safe(alt)}" loading="lazy" width="700" height="420"><div class="feature-body"><span class="flag">${row.id==='hilton'?'WEDDING VENUE':'THINGS TO DO'}</span><h3>${row.name}</h3><p>${row.desc}</p><a class="text-link" href="${live(row.url)}">${row.label}</a></div></article>`;
  const card=(p)=>`<article class="listing"><div class="symbol ${p.cats[0]}">${icon(p.icon)}</div><div><p class="location">${p.where}</p><h4>${p.name}</h4><p>${p.desc}</p> ${smallGoods(p)?`<div class="item-shelf"><strong>What you can get</strong>${smallGoods(p)}</div>`:''}<div class="tags">${p.tags.map(t=>`<span>${t}</span>`).join('')}</div><a class="text-link" href="${live(p.url)}">${p.label||'Visit official website'}</a> ${shareButton(p.name,p.url)}</div></article>`;
- const cityDeals=cfg.extra.deals.map(editorialDeal).filter(d=>now<Date.parse(d.until));
- const activeDeals=(isDaytona?deals:[]).filter(d=>now<Date.parse(d.until||d.reviewBy));
+ const {localDeals,upcoming:activeEvents,townBusinesses}=currentReviewedTown(city,state,now);
  const liveDeals=platformDeals.filter(d=>d&&/^\/deals\/[0-9a-f-]{36}$/i.test(d.href)&&Number.isFinite(d.ends)&&d.ends>now).map(d=>({id:'beezio-'+d.id,merchant:'Beezio local listing',offer:d.title,art:'Local deal',kind:'On Beezio',theme:'gold',merchArt:'tag',sub:city+' · On Beezio',terms:'See the Beezio listing for terms and availability.',url:'https://beezio.co'+d.href,image:d.image,native:true}));
  const nationalDeals=currentNationalCoupons(now);
- const localDeals=isDaytona?[...activeDeals.slice(0,1),...cityDeals,...activeDeals.slice(1)]:cityDeals;
  const displayDeals=[...liveDeals,...localDeals.slice(0,2),...nationalDeals.slice(0,1),...localDeals.slice(2),...nationalDeals.slice(1)];
- const activeEvents=[...(isDaytona?events:[]),...cfg.extra.events.map(editorialEvent)].filter(e=>now<Date.parse(e.until)).sort((a,b)=>Date.parse(a.until)-Date.parse(b.until));
- const townBusinesses=isDaytona?places:[...new Map(cityDeals.map(d=>[d.merchant,{id:d.id,name:d.merchant,where:city,desc:d.offer,cats:['food'],tags:[d.kind],icon:'food',url:d.url,label:'See business offer'}])).values()];
  root.innerHTML=`<link rel="stylesheet" href="${cssURL}">
  <section class="market" aria-label="Beezio ${safe(city)} market">
  ${preview?'<div class="preview-note">PRIVATE PREVIEW <span>Live Beezio is unchanged.</span></div>':''}
@@ -411,6 +432,11 @@ export function mountDaytona(host, {preview=false,assetBase='./',now=Date.now(),
   if(!jump.closest('.business-menu')){target.scrollIntoView({block:'start'});target.focus({preventScroll:true});}
   if(preview)history.replaceState(null,'','#'+(g?.id||jump.dataset.section));
  });
+ const requestedFeed=new URLSearchParams(location.search).get('feed');
+ if(requestedFeed==='deals'||requestedFeed==='events'){
+  feedMode=requestedFeed==='deals'?'Deals':'Events';renderFeed();
+  requestAnimationFrame(()=>{const target=root.getElementById('daytona-feed');target.scrollIntoView({block:'start'});target.focus({preventScroll:true});});
+ }
  const directEvent=new URLSearchParams(location.search).get('event');if(directEvent&&activeEvents.some(x=>eventId(x)===directEvent))requestAnimationFrame(()=>showEvent(directEvent));
  const directOffer=new URLSearchParams(location.search).get('offer');if(directOffer&&displayDeals.some(x=>x.id===directOffer))requestAnimationFrame(()=>showDeal(directOffer));
  const initial=location.hash.slice(1);

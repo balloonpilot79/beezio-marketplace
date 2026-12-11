@@ -1,7 +1,7 @@
 import { renderToPipeableStream, renderToStaticMarkup } from 'react-dom/server';
 import { PassThrough } from 'node:stream';
 import { Route, Routes, StaticRouter } from 'react-router-dom';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import FrontDoorPage, { BeezioHomeEntry, EntryHeader } from './FrontDoorPage';
 import { localFrontDoorCategoryPath, localFrontDoorOptions, localFrontDoorScopePath } from '../utils/localFrontDoorRouting';
 import { SEARCH_APP_ROUTES } from '../../shared/searchMetadata';
@@ -10,7 +10,8 @@ vi.mock('../contexts/AuthContextMultiRole', () => ({ useAuth: () => ({ user: nul
 
 const local = vi.hoisted(() => ({ area: null as null | { city: string; state: string; zip: string }, approximate: false }));
 vi.mock('../hooks/useResolvedShoppingArea', () => ({ useResolvedShoppingArea: () => local }));
-afterEach(() => { local.area = null; local.approximate = false; });
+beforeEach(() => { vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-11T13:52:00Z')); });
+afterEach(() => { local.area = null; local.approximate = false; vi.restoreAllMocks(); });
 
 const townFeeds = vi.hoisted(() => {
   const activity = {
@@ -102,7 +103,7 @@ describe('Beezio public entry', () => {
     local.area = { city: 'Ottumwa', state: 'IA', zip: '52501' };
     const html = await renderWithHighlights();
     for (const text of ['Shop local deals and products', 'Local Deals &amp; Specials', 'Christmas Tree Cake Blitz',
-      'Upcoming Events', 'Jingle Bell Bash', 'Ottumwa WinterFest',
+      'Upcoming Events', 'Ottumwa WinterFest', 'Godfrey’s Ale House', 'Local businesses',
       "Christian&#x27;s Ice Cream", 'Business directory']) {
       expect(html).toContain(text);
     }
@@ -114,10 +115,21 @@ describe('Beezio public entry', () => {
     expect(deals).toBeLessThan(featured);
     expect(featured).toBeLessThan(events);
     expect(html).not.toContain('Earn 50% Referrals');
-    expect(html).not.toContain('Local businesses in Ottumwa');
+    expect(html).not.toContain('Jingle Bell Bash'); // Already started, even with an incorrectly late end.
     expect(html).not.toContain('Out-of-town shop');
     expect(html).not.toContain('Not an Ottumwa event');
     expect(html).toContain('href="/stores?scope=local&amp;city=Ottumwa&amp;state=IA&amp;zip=52501"');
+  });
+  it('shows a verified Des Moines offer and business on the landing page', async () => {
+    local.area = { city: 'Des Moines', state: 'IA', zip: '50309' };
+    const html = await renderWithHighlights();
+    for (const text of ['Half-price pizza', 'Court Avenue Restaurant', 'Local businesses', 'Christkindlmarket Des Moines']) {
+      expect(html).toContain(text);
+    }
+    for (const path of ['?feed=deals', '?feed=events', '?view=directory#businesses']) {
+      expect(html).toContain('/directory/ia/des-moines' + path);
+    }
+    expect(html).not.toContain('Ottumwa WinterFest');
   });
   it('routes new sellers to free directory onboarding and existing specialist workflows', () => {
     const html = render('/sell');
