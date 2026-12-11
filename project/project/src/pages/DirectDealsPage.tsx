@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { currentNationalCoupons } from '../components/daytonaMarket.js';
 import { TownSpecials, useTownSpecials } from '../components/TownSpecials';
 import { localDealLabels, readLocalDealTag } from '../../shared/localDealTags';
 import { categorizedTownDeals, forLocalDealTag } from '../utils/taggedLocalDeals';
@@ -21,6 +23,18 @@ import { describeOfferFulfillment } from '../utils/marketplaceOffers';
 export default function DirectDealsPage() {
   const { offers, error, retry } = useMarketplaceOffers('direct-deals');
   const [params] = useSearchParams();
+  const [shared, setShared] = useState('');
+  const coupon = params.get('coupon');
+  const nationalCoupons = currentNationalCoupons();
+  async function shareCoupon(id: string, title: string) {
+    const url = new URL('/deals', window.location.origin);
+    url.searchParams.set('coupon', id);
+    const text = title + '\n\nCome to Beezio. Shop Local, Sell Everywhere.';
+    try {
+      if (navigator.share) await navigator.share({ title, text, url: url.href });
+      else { await navigator.clipboard.writeText(text + '\n' + url.href); setShared(id); }
+    } catch (error) { if (!(error instanceof Error && error.name === 'AbortError')) setShared('unavailable'); }
+  }
   const { user, profile } = useAuth();
   const location = useShoppingArea(params, user ? profile : null);
   const town = location?.city ? { city: location.city, state: location.state } : null;
@@ -62,6 +76,27 @@ export default function DirectDealsPage() {
             to={withDirectoryLocation(key ? '/deals?tag=' + key : '/deals', location)}>{label}</Link>)}
       </nav>}
       {location?.city && <div className="mt-4"><FollowBusinessButton city={location.city} state={location.state} /></div>}
+      {(!tag || coupon) && nationalCoupons.length > 0 && <section className="mt-8" aria-labelledby="national-coupons">
+        <h2 id="national-coupons" className="text-2xl font-bold">National Fast-Food Deals</h2>
+        <p className="mt-1 text-sm text-slate-600">Check your location before ordering. These offers aren’t sold through Beezio.</p>
+        {coupon && !nationalCoupons.some(offer => offer.id === coupon) && <p className="mt-2">That offer is no longer listed. Here’s what’s available now.</p>}
+        <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {[...nationalCoupons].sort((a, b) => Number(b.id === coupon) - Number(a.id === coupon)).map(offer => (
+            <li id={'coupon-' + offer.id} key={offer.id} className="bz-panel p-4">
+              <p className="font-semibold text-slate-700">{offer.merchant}</p>
+              <h3 className="text-xl font-bold">{offer.offer}</h3>
+              <p className="my-2 text-sm text-slate-600">{offer.terms}</p>
+              <div className="flex flex-wrap items-center gap-3">
+                <a className="bz-text-link inline-flex min-h-11 items-center" href={offer.url}>View official offer</a>
+                <button type="button" className="min-h-11 rounded-md border px-3" onClick={() => void shareCoupon(offer.id, offer.offer + ' at ' + offer.merchant)}>
+                  {shared === offer.id ? 'Copied' : 'Share deal'}
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+        {shared === 'unavailable' && <p role="status" className="mt-2">Couldn’t share this deal from your browser.</p>}
+      </section>}
       {town && !tag && <div className="mt-8"><TownSpecials {...town} specials={specials} /></div>}
       {localDeals.length > 0 && <section className="mt-8 space-y-4">
         <h2 className="text-2xl font-bold">Today’s deals</h2>

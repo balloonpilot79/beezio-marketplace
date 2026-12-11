@@ -1,3 +1,4 @@
+import DaytonaMarket, { isPilotTown } from '../components/DaytonaMarket';
 import TownHomePreview from '../components/TownHomePreview';
 import TownLinks from '../components/TownLinks';
 import DiscoveryHeader from '../components/DiscoveryHeader';
@@ -62,6 +63,10 @@ export default function TownDirectoryPage() {
   const directoryParams = new URLSearchParams(params);
   directoryParams.set('view', 'directory');
   const data = readTownPowerhouseSpotlight(validTown ? snapshot?.spotlight : undefined, market, now);
+  if (isPilotTown(city, town.state) && !showDirectory) {
+    const dealKeys = data.rows.deals.map(card => card.id + ':' + (card.ends ?? 0) + ':' + card.title).join('|');
+    return <DaytonaMarket key={city + '|' + dealKeys} town={city} deals={data.rows.deals} />;
+  }
   const otherKinds = spotlightKinds.filter(kind => kind !== 'deals');
   const populated = otherKinds.some(kind => data.rows[kind].length);
   const area = new URLSearchParams({ city: townName, state: town.state });

@@ -14,15 +14,15 @@ function render(url: string) {
 }
 
 it('serves a town-specific entry point and does not fabricate a spotlight when absent', () => {
-  const html = render('/directory/ia/ottumwa?ref=LOCAL123');
-  expect(html).toContain('Ottumwa, IA');
+  const html = render('/directory/ia/fairfield?ref=LOCAL123');
+  expect(html).toContain('Fairfield, IA');
   expect(html).not.toContain('Featured Town Offers');
   expect(html).toContain('aria-label="Search Beezio products"');
   expect(html).not.toContain('town-specials-title');
   expect(html).not.toContain('Browse the local business directory');
   expect(html).not.toContain('Shop the nationwide marketplace');
-  expect(html).toContain('href="/directory/ia/ottumwa?ref=LOCAL123&amp;view=directory"');
-  expect(html).toContain('href="/directory/ia/ottumwa"');
+  expect(html).toContain('href="/directory/ia/fairfield?ref=LOCAL123&amp;view=directory"');
+  expect(html).toContain('href="/directory/ia/fairfield"');
   expect(html).not.toContain('$50');
 
 });
@@ -38,4 +38,21 @@ it('keeps the full browse and claim route available when requested', () => {
 
 it('fails closed for malformed town paths', () => {
   expect(render('/directory/bad/ottumwa')).toContain('Town not found');
+});
+
+
+it('uses the feed on each approved route, and never for the wrong state', () => {
+  expect(render('/directory/fl/daytona-beach')).toContain('data-daytona-market');
+  expect(render('/directory/fl/daytona-beach?view=directory')).not.toContain('data-daytona-market');
+  expect(render('/directory/fl/daytona-beach#businesses')).not.toContain('data-daytona-market');
+  expect(render('/directory/fl/orlando')).toContain('data-town="orlando"');
+  expect(render('/directory/fl/tampa')).toContain('data-town="tampa"');
+  expect(render('/directory/fl/tampa?view=directory')).not.toContain('data-daytona-market');
+  expect(render('/directory/fl/orlando?event=polar-express')).toContain('data-town="orlando"');
+  expect(render('/directory/fl/fort-lauderdale')).not.toContain('data-daytona-market');
+  for (const [state, city] of [['ia','ottumwa'],['ia','pella'],['ia','des-moines'],['ia','oskaloosa'],['ia','knoxville'],['mn','minneapolis']]) {
+    expect(render('/directory/' + state + '/' + city)).toContain('data-town="' + city + '"');
+  }
+  expect(render('/directory/ia/minneapolis')).not.toContain('data-daytona-market');
+  expect(render('/directory/tn/knoxville')).not.toContain('data-daytona-market');
 });

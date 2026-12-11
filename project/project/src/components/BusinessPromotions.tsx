@@ -71,7 +71,7 @@ export default function BusinessPromotions() {
   const { rows, loading, error: loadError, reload: load } = useOwnedBusinessList<Promotion>(
     allowed ? user?.id : undefined, 'business_promotions', fields, 'starts_at', false,
   );
-  const [kind, setKind] = useState<Placement>('daily_deal');
+  const [kind, setKind] = useState<Placement>(() => params.get('placement') === 'featured' ? 'featured' : 'daily_deal');
   const [days, setDays] = useState(1);
   const [markets,setMarkets] = useState<PromotionMarket[]>([]);
   const [message, setMessage] = useState('');
@@ -251,8 +251,8 @@ export default function BusinessPromotions() {
         <PromotionMarketPicker value={markets} onChange={setMarkets} />
         {count * markets.length > MAX_PROMOTION_TOWN_DAYS && <p role="alert">Select fewer towns or days (maximum 100 town-days).</p>}
       </> : <>
-        <label>City<input className={inputClass} name="city" required maxLength={100} /></label>
-        <label>State<input className={inputClass} name="state" required pattern="[A-Za-z]{2}" /></label>
+        <label>City<input className={inputClass} name="city" defaultValue={(params.get('city') || '').trim().slice(0, 100)} required maxLength={100} /></label>
+        <label>State<input className={inputClass} name="state" defaultValue={/^[a-z]{2}$/i.test(params.get('state') || '') ? params.get('state')!.toUpperCase() : ''} required pattern="[A-Za-z]{2}" /></label>
         <label>ZIP<input className={inputClass} name="zip" required pattern="[0-9]{5}" /></label>
       </>}
       <label>Start (device local time)<input className={inputClass} name="start" type="datetime-local" required /></label>
