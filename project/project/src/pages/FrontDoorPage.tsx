@@ -70,7 +70,7 @@ export default function FrontDoorPage() {
     const picks = [
       ['Local Business Directory', '/stores?scope=local', 'Find and claim your existing business for free.'],
       ['Free seller store', '/sellers', 'Open a free store and list your own products. Choose whether affiliates can promote them.'],
-      ['Real Estate', user ? '/business/listings?kind=property' : '/signup?intent=sell', 'Start a business account or manage your property listings.'],
+      ['Real Estate', user ? '/business/listings?kind=property' : '/signup?intent=sell', 'List local properties free with a verified real estate business account.'],
       ['Auto Dealership', user ? '/business/listings?kind=vehicle' : '/signup?intent=sell', 'Start a business account or manage your vehicle listings.'],
     ] as const;
     return <PublicLayout contentClassName="max-w-5xl">

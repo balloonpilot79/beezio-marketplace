@@ -362,7 +362,7 @@ export default function ManageClassifiedListings() {
         {(Object.keys(kindName) as ListingKind[]).map(value => <button key={value} className={buttonClass + ' aria-pressed:bg-amber-300'} aria-pressed={kind === value}
           onClick={() => { setKind(value); setEditor(undefined); setAnalytics(''); setPage(0); setMessage(''); }}>{kindName[value]}</button>)}
       </div>
-      {data && <p>{data.config.fees_enabled ? 'Advertising credit balance · ' + listingPrice(data.balance) : 'Advertising fees are waived during launch.'}</p>}
+      {data && <p>{kind === 'property' ? 'Standard property listings and your business page are free. Published listings require verification and review.' : data.config.fees_enabled ? 'Advertising credit balance · ' + listingPrice(data.balance) : 'Advertising fees are waived during launch.'}</p>}
       {message && <p role="status">{message}</p>}
       {error && <p role="alert">Couldn’t load advertising listings. <button className="underline" onClick={reload}>Try again</button></p>}
       {!data && !error && <p role="status">Loading your listings…</p>}
@@ -390,7 +390,7 @@ export default function ManageClassifiedListings() {
             <button className={buttonClass} aria-expanded={analytics === item.id} onClick={() => setAnalytics(analytics === item.id ? '' : item.id)}>Analytics</button>
           </div>
           {analytics === item.id && <ListingAnalytics id={item.id} />}
-          {data.config.fees_enabled && verification?.status === 'verified' && <AdvertisingAuthorization item={item} config={data.config} />}
+          {kind === 'vehicle' && data.config.fees_enabled && verification?.status === 'verified' && <AdvertisingAuthorization item={item} config={data.config} />}
           {kind === 'property' && publicListing && item.availability === 'available' && item.address && <OpenHouse listing={item} />}
         </section>;
       })}
