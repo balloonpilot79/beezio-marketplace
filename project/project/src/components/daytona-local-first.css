@@ -1,0 +1,19 @@
+.db-pilot{--db-ink:#161610;--db-line:#e6e0d2;--db-paper:#fffbec;color:var(--db-ink);margin:0 0 1.25rem}
+.db-panel{border:1px solid #ecd78f;border-radius:1.25rem;padding:clamp(.95rem,3vw,1.65rem);background:linear-gradient(146deg,#fff7d9,#fffdf6 64%)}
+.db-eyebrow{font-size:.7rem;font-weight:800;letter-spacing:.13em;color:#644a02}
+.db-intro h2{font-size:clamp(1.55rem,4vw,2.4rem);font-weight:850;letter-spacing:-.037em;line-height:1.08;margin:.28rem 0 .45rem;color:var(--db-ink)}
+.db-intro p{margin:0 0 1rem;color:#443d2f;line-height:1.38;font-size:.96rem}
+.db-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}
+.db-card{display:flex;flex-direction:column;min-width:0;border:1px solid var(--db-line);border-radius:.85rem;background:#fff;padding:clamp(.7rem,2.4vw,1rem)}
+.db-badge{display:flex;align-items:center;gap:.33rem;align-self:flex-start;padding:.24rem .46rem;border-radius:.4rem;background:#ffefbd;font-size:.72rem;font-weight:750;line-height:1.15}
+.db-card-market .db-badge,.db-card-parade .db-badge{background:#eee9ff;color:#442971}
+.db-card h3{font-size:clamp(.93rem,2.6vw,1.16rem);font-weight:800;line-height:1.24;margin:.6rem 0 .38rem}
+.db-time,.db-place{font-size:.79rem;line-height:1.32;margin:0 0 .32rem;color:#4c4538}.db-time{font-weight:650}
+.db-card a,.db-secondary{font-size:.79rem;font-weight:750;display:flex;gap:.26rem;align-items:center;text-decoration:underline;text-underline-offset:.19em}
+.db-card a{margin-top:auto;padding-top:.42rem;width:fit-content;color:#352700;min-height:2rem}.db-card a svg,.db-secondary svg{flex:none}
+.db-categories{margin:1.05rem 0 .3rem}.db-categories h2{font-size:1.18rem;font-weight:800;margin:0 0 .62rem;letter-spacing:-.02em}.db-categories>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.52rem}
+.db-categories>div a{display:flex;align-items:center;gap:.48rem;min-height:2.85rem;padding:.45rem .59rem;border:1px solid var(--db-line);border-radius:.65rem;background:#fff;font-size:.81rem;font-weight:750;line-height:1.2}
+.db-categories a svg{flex:none}.db-categories>div a svg:last-child{margin-left:auto;color:#6b5531}.db-categories>div a:hover,.db-categories>div a:focus-visible{background:var(--db-paper)}
+.db-secondary{margin-top:.8rem;min-height:2.5rem}
+@media(min-width:760px){.db-cards,.db-categories>div{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:350px){.db-card a{overflow-wrap:anywhere}.db-categories>div a{padding:.45rem}.db-categories>div a svg:last-child{display:none}}
