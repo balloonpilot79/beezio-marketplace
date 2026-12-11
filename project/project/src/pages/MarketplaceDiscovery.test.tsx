@@ -4,9 +4,9 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import MarketplacePage from './MarketplacePageDual';
 import { getBuyerFacingProductPrice } from '../utils/buyerPrice';
-const catalog = vi.hoisted(() => ({ fetch: vi.fn() }));
+const catalog = vi.hoisted(() => ({ fetch: vi.fn(), auth: { user: null as null | { id: string }, profile: null, userRoles: [] as string[] } }));
 vi.mock('../utils/marketplaceCatalog', () => ({ fetchMarketplaceCatalog: catalog.fetch }));
-vi.mock('../contexts/AuthContextMultiRole', () => ({ useAuth: () => ({ user: null, profile: null, userRoles: [] }) }));
+vi.mock('../contexts/AuthContextMultiRole', () => ({ useAuth: () => catalog.auth }));
 vi.mock('../lib/supabase', () => ({ supabase: { from: () => ({ select: () => ({ eq: () => ({ order: () => ({ abortSignal: async () => ({ data: [] }) }) }) }) }) } }));
 vi.mock('../components/ProductCard', () => ({ default: ({ product }: any) => <article data-price={getBuyerFacingProductPrice(product)}>{product.title}</article> }));
 vi.mock('../components/MarketplaceShelf', () => ({ default: () => null }));
@@ -14,6 +14,9 @@ const digital = { id: 'download', title: 'Printable shirt pattern', price: 10, i
   is_active: true, status: 'active', direct_marketplace_listing: true, affiliate_enabled: false, track_inventory: false };
 const physical = { ...digital, id: 'shirt', title: 'Storm Chaser T-Shirt', is_digital: false };
 beforeEach(() => {
+  catalog.fetch.mockReset();
+  catalog.auth.user = null;
+  catalog.auth.userRoles = [];
   vi.stubGlobal('window', { setTimeout, clearTimeout });
   vi.stubGlobal('sessionStorage', { setItem: vi.fn() });
 });
@@ -59,6 +62,18 @@ describe('digital marketplace discovery', () => {
     expect(JSON.stringify(view.toJSON())).not.toContain('No products found.');
     act(() => view.unmount());
   });
+});
+
+it('uses only the shopper catalog on a legacy business-view link, even for an affiliate', async () => {
+  catalog.auth.user = { id: 'signed-in-affiliate' };
+  catalog.auth.userRoles = ['affiliate'];
+  catalog.fetch.mockResolvedValue([physical]);
+  let view: any;
+  await act(async () => { view = create(<MemoryRouter initialEntries={['/marketplace?view=business&q=shirt']}><MarketplacePage /></MemoryRouter>); });
+  expect(view.root.findByType('article').children.join('')).toBe(physical.title);
+  for (const args of catalog.fetch.mock.calls) expect(args[1]).toBe('shopping');
+  expect(JSON.stringify(view.toJSON())).not.toMatch(/Business tools|Open Affiliate Marketplace|Top Commission/);
+  act(() => view.unmount());
 });
 
 describe('local marketplace seller types', () => {

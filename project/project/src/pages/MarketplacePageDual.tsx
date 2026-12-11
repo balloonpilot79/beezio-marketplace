@@ -17,7 +17,6 @@ import MarketplaceShelf from '../components/MarketplaceShelf';
 import '../styles/marketplace.css';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 import { supabase } from '../lib/supabase';
-import { getBusinessAccountRoles } from '../utils/accountRoles';
 import { extractUsStateFromLocation } from '../utils/locationMatching';
 import { isNewListing, orderDiscoveryProducts, shuffleCatalog } from '../utils/catalogRotation';
 import { useCatalogVisit } from '../hooks/useCatalogVisit';
@@ -75,7 +74,7 @@ interface MarketplaceProduct {
   created_at?: string;
 }
 
-type SortOption = 'featured' | 'price-low' | 'price-high' | 'commission-high' | 'commission-low' | 'popular' | 'newest';
+type SortOption = 'featured' | 'price-low' | 'price-high' | 'popular' | 'newest';
 
 type BrowseFilters = {
   viewMode: 'grid' | 'list';
@@ -125,14 +124,6 @@ const slugify = (value: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
 
-const getCommissionScore = (product: MarketplaceProduct) => {
-  const rawType = String(product.affiliate_commission_type || product.commission_type || 'percentage').toLowerCase();
-  if (rawType === 'flat' || rawType === 'flat_rate') {
-    return Number(product.affiliate_payout_amount ?? product.affiliate_commission_value ?? product.flat_commission_amount ?? 0);
-  }
-  return Number(product.affiliate_commission_value ?? product.commission_rate ?? product.affiliate_commission_rate ?? 0);
-};
-
 const isDigitalMarketplaceProduct = (product: MarketplaceProduct) => {
   if (product.is_digital === true) return true;
   const categorySignals = [
@@ -165,12 +156,8 @@ const normalizeMarketplaceRows = (rows: any[]) =>
       } as MarketplaceProduct;
     });
 
-const fetchMarketplaceRows = async (signal: AbortSignal, affiliate: boolean) => {
+const fetchMarketplaceRows = async (signal: AbortSignal) => {
   try {
-    if (affiliate) {
-      const { data } = await supabase.auth.getSession();
-      if (data.session?.access_token) return await fetchMarketplaceCatalog(signal, 'affiliate-shopping', data.session.access_token);
-    }
     return await fetchMarketplaceCatalog(signal, 'shopping');
   } catch (error) {
     if (signal.aborted) throw error;
@@ -223,7 +210,7 @@ const phoneCatalogSnapshot = () => typeof window !== 'undefined' && Boolean(wind
 const desktopCatalogSnapshot = () => false;
 
 const MarketplacePageDual: React.FC = () => {
-  const { user, profile, currentRole, userRoles } = useAuth();
+  const { user, profile } = useAuth();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const { area } = useResolvedShoppingArea(searchParams, user ? profile : null);
@@ -250,21 +237,6 @@ const MarketplacePageDual: React.FC = () => {
     filtersByVisit.set(visit, { viewMode, searchTerm, merchandiseFilter, selectedCategory, sortBy });
   }, [visit, viewMode, searchTerm, merchandiseFilter, selectedCategory, sortBy]);
 
-  const businessRoles = getBusinessAccountRoles(userRoles, profile?.primary_role, profile?.role, currentRole);
-  const canUseBusinessView = Boolean(user?.id) && businessRoles.includes('affiliate');
-  // Shopper pricing is the default, including for users with affiliate access.
-  const businessView = canUseBusinessView && searchParams.get('view') === 'business';
-  const isAffiliateViewer = businessView && businessRoles.includes('affiliate');
-  const affiliateRef = isAffiliateViewer ? (profile?.id || user?.id || null) : null;
-  const affiliateUid = isAffiliateViewer ? (user?.id || affiliateRef) : null;
-
-  const selectBusinessView = (selected: boolean) => {
-    const nextParams = new URLSearchParams(searchParams);
-    if (selected) nextParams.set('view', 'business');
-    else nextParams.set('view', 'buyer');
-    setSearchParams(nextParams);
-    setSortBy('featured');
-  };
   const viewerState = useMemo(() => extractUsStateFromLocation((profile as any)?.location || ''), [profile]);
 
   useEffect(() => {
@@ -286,7 +258,7 @@ const MarketplacePageDual: React.FC = () => {
       setLoading(true);
       setError(null);
       try {
-        const rows = await fetchMarketplaceRows(controller.signal, businessView);
+        const rows = await fetchMarketplaceRows(controller.signal);
         if (!isMounted) return;
         const normalizedRows = normalizeMarketplaceRows(rows as any[]);
         setProducts(normalizedRows);
@@ -329,7 +301,7 @@ const MarketplacePageDual: React.FC = () => {
       window.clearTimeout(timeoutId);
       controller.abort();
     };
-  }, [refreshKey, businessView]);
+  }, [refreshKey]);
 
   const categoryById = useMemo(() => new Map(categoryRows.map((row) => [row.id, row])), [categoryRows]);
 
@@ -422,10 +394,6 @@ const MarketplacePageDual: React.FC = () => {
           return a.buyerFacingPrice - b.buyerFacingPrice;
         case 'price-high':
           return b.buyerFacingPrice - a.buyerFacingPrice;
-        case 'commission-high':
-          return businessView ? getCommissionScore(b) - getCommissionScore(a) : 0;
-        case 'commission-low':
-          return businessView ? getCommissionScore(a) - getCommissionScore(b) : 0;
         case 'newest':
           return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
         case 'popular':
@@ -436,7 +404,7 @@ const MarketplacePageDual: React.FC = () => {
     });
 
     return filtered;
-  }, [scopedProducts, searchTerm, selectedCategory, sortBy, viewerState, visit, merchandiseFilter, businessView]);
+  }, [scopedProducts, searchTerm, selectedCategory, sortBy, viewerState, visit, merchandiseFilter]);
 
   const shelfRows = useMemo(() => {
     const buckets = new Map<string, MarketplaceProduct[]>();
@@ -465,21 +433,12 @@ const MarketplacePageDual: React.FC = () => {
     [scopedProducts, visit]
   );
 
-  const needsPromotingProducts = useMemo(
-    () => orderDiscoveryProducts(
-      scopedProducts.filter((product) => product.is_promotable !== false),
-      visit,
-      'visit',
-    ).slice(0, 12),
-    [scopedProducts, visit]
-  );
-
   const selectedCategoryLabel = selectedCategory === 'All'
     ? 'All Products'
     : categoryLabelBySlug.get(selectedCategory) || selectedCategory;
 
   const onPhone = useSyncExternalStore(subscribeToPhoneCatalog, phoneCatalogSnapshot, desktopCatalogSnapshot);
-  const phoneShopper = onPhone && !businessView;
+  const phoneShopper = onPhone;
   const resultKey = JSON.stringify([scope, townShop, area?.city, area?.state, sellerType, searchTerm, merchandiseFilter, selectedCategory, sortBy]);
   const [phoneLimit, setPhoneLimit] = useState(() => phoneCountsByVisit.get(visit));
   const currentLimit = phoneLimit?.key === resultKey ? phoneLimit.count : PHONE_BATCH_SIZE;
@@ -548,17 +507,6 @@ const MarketplacePageDual: React.FC = () => {
             {import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true' &&
               <Link to="/sell-local" className="min-h-11 py-3 text-sm font-semibold underline">Sell an item locally</Link>}
           </div>
-          {canUseBusinessView && (
-            <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="Marketplace view">
-              <button type="button" className="rounded-lg border px-3 py-2 aria-pressed:bg-slate-900 aria-pressed:text-white" aria-pressed={!businessView} onClick={() => selectBusinessView(false)}>
-                Shop
-              </button>
-              <button type="button" className="rounded-lg border px-3 py-2 aria-pressed:bg-slate-900 aria-pressed:text-white" aria-pressed={businessView} onClick={() => selectBusinessView(true)}>
-                Business tools
-              </button>
-              {businessView && <Link to="/affiliate/products" className="font-semibold text-[#0f6cbf] hover:underline">Open Affiliate Marketplace</Link>}
-            </div>
-          )}
         </div>
       </section>
       <section id="categories" className="discovery-market-catalog scroll-mt-12 border-b border-slate-200 bg-white md:sticky md:top-0 md:z-20">
@@ -587,8 +535,6 @@ const MarketplacePageDual: React.FC = () => {
                 <option value="newest">Newest</option>
                 <option value="price-low">Price: Low to High</option>
                 <option value="price-high">Price: High to Low</option>
-                {businessView && <option value="commission-high">Commission: High to Low</option>}
-                {businessView && <option value="commission-low">Commission: Low to High</option>}
               </select>
               <button
                 type="button"
@@ -690,17 +636,6 @@ const MarketplacePageDual: React.FC = () => {
                 >
                   High Price
                 </button>
-                {businessView && (
-                  <button
-                    onClick={() => {
-                      setSortBy('commission-high');
-                      setMobileFiltersOpen(false);
-                    }}
-                    className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-2 text-xs font-semibold transition ${sortBy === 'commission-high' ? 'border-[#131921] bg-[#131921] text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-[#ffcb05] hover:text-[#131921]'}`}
-                  >
-                    Top Commission
-                  </button>
-                )}
               </div>
               {phoneShopper && <nav aria-label="More ways to shop" className="marketplace-phone-more-links flex flex-wrap">
                 {moreShoppingLinks}
@@ -748,14 +683,6 @@ const MarketplacePageDual: React.FC = () => {
             >
               High Price
             </button>
-            {businessView && (
-              <button
-                onClick={() => setSortBy('commission-high')}
-                className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-2 text-xs font-semibold transition sm:px-4 sm:text-sm ${sortBy === 'commission-high' ? 'border-[#131921] bg-[#131921] text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-[#ffcb05] hover:text-[#131921]'}`}
-              >
-                Top Commission
-              </button>
-            )}
           </div>
         </div>
       </section>
@@ -842,9 +769,6 @@ const MarketplacePageDual: React.FC = () => {
                         key={`new-${product.id}`}
                         product={product as any}
                         viewMode="grid"
-                        businessView={businessView}
-                        affiliateRef={affiliateRef}
-                        affiliateUid={affiliateUid}
                         compact
                       />
                     ))}
@@ -852,39 +776,6 @@ const MarketplacePageDual: React.FC = () => {
               </section>
             )}
 
-            {businessView && needsPromotingProducts.length > 0 && (
-              <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5">
-                <div className="mb-3 flex items-start justify-between gap-3">
-                  <div>
-                    <h2 className="text-lg font-bold text-slate-900 sm:text-2xl">Products That Need Promoting</h2>
-                    <p className="text-sm text-slate-500">Explore a rotating selection of products you can promote</p>
-                  </div>
-                  <button
-                    onClick={() => {
-                      setSortBy('commission-high');
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-300 px-3 py-2 text-xs sm:text-sm font-semibold text-slate-700 transition hover:border-[#ffcb05] hover:bg-amber-50"
-                  >
-                    Top commissions
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
-                </div>
-                <MarketplaceShelf label="Products That Need Promoting">
-                    {needsPromotingProducts.map((product) => (
-                      <ProductCard
-                        key={`promote-${product.id}`}
-                        product={product as any}
-                        viewMode="grid"
-                        businessView={businessView}
-                        affiliateRef={affiliateRef}
-                        affiliateUid={affiliateUid}
-                        compact
-                      />
-                    ))}
-                </MarketplaceShelf>
-              </section>
-            )}
 
             {shelfRows.map((row) => (
               <section key={row.slug} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5">
@@ -910,9 +801,6 @@ const MarketplacePageDual: React.FC = () => {
                         key={product.id}
                         product={product as any}
                         viewMode="grid"
-                        businessView={businessView}
-                        affiliateRef={affiliateRef}
-                        affiliateUid={affiliateUid}
                         compact
                       />
                     ))}
@@ -929,9 +817,6 @@ const MarketplacePageDual: React.FC = () => {
                 key={product.id}
                 product={product as any}
                 viewMode={viewMode}
-                businessView={businessView}
-                affiliateRef={affiliateRef}
-                affiliateUid={affiliateUid}
                 compact={viewMode === 'grid'}
                 phoneShopper={phoneShopper}
               />;
