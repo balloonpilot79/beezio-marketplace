@@ -95,7 +95,7 @@ export function ClassifiedMarketplace({ kind }: { kind: ListingKind }) {
           <h2 id="empty-property-listings" className="text-xl font-semibold">No properties listed on Beezio{location?.city ? ` in ${location.city}` : ''} yet</h2>
           <p className="text-slate-600">Local real estate offices in the directory are not homes for sale. Agents and brokerages can add and manage their own listings on Beezio.</p>
           <div className="flex flex-wrap gap-3">
-            {selectedState === 'IA' ? <a className={button} href="https://www.redfin.com/state/Iowa" target="_blank" rel="noopener noreferrer">Browse Iowa homes on Redfin (external)</a> : location?.city && location.state && <Link className={button} to={'/real-estate?state=' + encodeURIComponent(location.state)}>Search statewide</Link>}
+            {selectedState !== 'IA' && location?.city && location.state && <Link className={button} to={'/real-estate?state=' + encodeURIComponent(location.state)}>Search statewide</Link>}
             <Link className={button} to={withDirectoryLocation('/stores?category=real-estate', location)}>Find local real estate offices</Link>
             <Link className={button + ' bg-amber-400'} to="/sell">List a property</Link>
           </div>
