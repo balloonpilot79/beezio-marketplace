@@ -1,3 +1,4 @@
+import { isMarketplaceOrderPricingV3 } from '../../shared/marketplaceOrderV3';
 import { MARKETPLACE_ITEM_PRICING_V2, matchesMarketplacePayment } from '../../shared/marketplaceSaleV2';
 import { queueOwnerAlert,dispatchOwnerAlerts } from './_lib/owner-alerts';
 import type { Handler } from '@netlify/functions';
@@ -89,23 +90,27 @@ export const handler: Handler = async (event) => {
         if (orderLookup.error) throw new Error(orderLookup.error.message);
         const orderRow = orderLookup.data as any;
         const beezioOrderId = (orderRow as any)?.id ? String((orderRow as any).id) : null;
-        if (beezioOrderId && orderRow.marketplace_pricing_version === MARKETPLACE_ITEM_PRICING_V2) {
+        if (beezioOrderId && (orderRow.marketplace_pricing_version === MARKETPLACE_ITEM_PRICING_V2 || isMarketplaceOrderPricingV3(orderRow.marketplace_pricing_version))) {
           // A partial PayPal refund may arrive as CAPTURE.REFUNDED. Do not
           // reverse the entire sale unless the signed event proves the total.
           const refundedMoney = resource?.seller_payable_breakdown?.total_refunded_amount || resource?.amount;
           if (!matchesMarketplacePayment(Number(orderRow.total_charged), String(orderRow.currency || 'USD'), refundedMoney)) {
-            if (!/^(refunded|canceled|cancelled)$/i.test(String(orderRow.payment_status || ''))) {
-              const { error } = await supabaseAdmin.from('orders')
-                .update({ payment_status: 'refund_pending', dispute_status: 'OPEN' } as any)
-                .eq('id', beezioOrderId).not('payment_status', 'in', '(refunded,canceled,cancelled)');
-              if (error) throw new Error(error.message);
-              for (const table of ['payout_ledger', 'payout_snapshots']) {
-                const { error: holdError } = await supabaseAdmin.from(table)
-                  .update({ status: 'ON_HOLD_DISPUTE' } as any).eq('order_id', beezioOrderId)
-                  .in('status', ['PENDING_HOLD', 'READY_TO_PAY']);
-                if (holdError) throw new Error(holdError.message);
-              }
-            }
+            const cumulative = eventType === 'PAYMENT.CAPTURE.REFUNDED' &&
+              String(resource?.status || '').toUpperCase() === 'COMPLETED'
+              ? resource?.seller_payable_breakdown?.total_refunded_amount : null;
+            const amount = cumulative && /^\d{1,10}(\.\d{1,2})?$/.test(String(cumulative.value))
+              ? Number(cumulative.value) : null;
+            const currency = /^[A-Z]{3}$/.test(String(cumulative?.currency_code || ''))
+              ? String(cumulative.currency_code) : null;
+            const { error } = await supabaseAdmin.rpc('hold_marketplace_refund_for_review', {
+              p_order_id: beezioOrderId,
+              p_provider_event_id: eventId,
+              p_capture_id: captureId,
+              p_refund_id: eventType === 'PAYMENT.CAPTURE.REFUNDED' ? String(resource?.id || '') : null,
+              p_reported_amount: amount,
+              p_reported_currency: currency,
+            });
+            if (error) throw new Error(error.message);
             return json(200, { ok: true, refund_needs_review: true });
           }
         }

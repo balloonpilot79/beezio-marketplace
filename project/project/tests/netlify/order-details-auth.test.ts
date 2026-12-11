@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const state = vi.hoisted(() => ({
   authHeader: '',
   admin: false,
+  feeCents: undefined as number | null | undefined,
   ownerIds: ['random-profile'],
 }));
 
@@ -20,10 +21,12 @@ const order = {
 
 const db = {
   from: (table: string) => ({
-    select: () => ({
+    select: (fields: string) => ({
       eq: () => ({
         maybeSingle: async () => ({
-          data: table === 'orders' ? order : null,
+          data: table === 'orders' ? { ...order, marketplace_pricing_version:'marketplace-order-v3', marketplace_order_processing_cents:92,
+            ...(fields.split(',').includes('marketplace_order_platform_fee_cents') ? { marketplace_order_platform_fee_cents:state.feeCents } : {}),
+          } : null,
           error: null,
         }),
       }),
@@ -67,6 +70,7 @@ describe('order-details access control', () => {
   beforeEach(() => {
     state.authHeader = '';
     state.admin = false;
+    state.feeCents = undefined;
     state.ownerIds = ['random-profile'];
   });
 
@@ -80,4 +84,16 @@ describe('order-details access control', () => {
     const result: any = await invoke();
     expect(result.statusCode).toBe(403);
   });
+  it.each([[0, 0], [300, 3], [null, 3], [undefined, 3]])(
+    'returns the saved platform fee (%s cents) without charging a waived order',
+    async (feeCents, dollars) => {
+      state.authHeader = 'Bearer owner-token';
+      state.ownerIds = ['buyer-profile'];
+      state.feeCents = feeCents;
+      const response: any = await invoke();
+      expect(response.statusCode).toBe(200);
+      expect(JSON.parse(response.body).order.platform_order_fee).toBe(dollars);
+    },
+  );
+
 });

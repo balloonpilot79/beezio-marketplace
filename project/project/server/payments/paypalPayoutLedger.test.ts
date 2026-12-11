@@ -239,3 +239,56 @@ describe('candidate item-fee order snapshots', () => {
     expect(() => buildPayPalLedgerPlan(input)).toThrow('complete eligible');
   });
 });
+
+describe('candidate order-fee snapshots', () => {
+  const order = {
+    ...makeInput(),
+    pricingVersion: 'marketplace-order-v3' as const,
+    affiliateSource: 'external' as const,
+    partnerId: 'affiliate-1',
+    buyerReferrerId: 'buyer-referrer',
+    subtotalListing: 75.25,
+    shippingAmount: 0,
+    taxAmount: 0,
+    orderProcessingAllowanceCents: 225,
+    paypalFeeAmount: 2.25,
+    items: [{
+      id: 'item-a', quantity: 3, seller_ask_amount: 20, partner_rate: 0.1,
+      affiliate_payout_amount: 2, computed_listing_price: 20,
+      platform_fee_amount: 0, paypal_processing_allowance: 0, product_title: 'Physical item',
+    }, {
+      id: 'item-b', quantity: 1, seller_ask_amount: 10, partner_rate: 0,
+      affiliate_payout_amount: 0, computed_listing_price: 10,
+      platform_fee_amount: 0, paypal_processing_allowance: 0, product_title: 'Second physical item',
+    }],
+  };
+
+  it('books one fee and two once-per-order referrals, preserving the seller-funded commission', () => {
+    const plan = buildPayPalLedgerPlan(order);
+    expect(plan.aggregate).toMatchObject({
+      sellerEarnings: 64, partnerEarnings: 6, influencerEarnings: 1.5,
+      beezioFeeGross: 3, beezioFeeNet: 1.5, beezioProfit: 1.5,
+    });
+    expect(plan.moneyEntries.filter(e => e.payeeType === 'influencer').map(e => [e.orderItemId, e.netAmount]))
+      .toEqual([[null, 1], [null, 0.5]]);
+    expect(plan.moneyEntries.reduce((sum, e) => sum + Math.round(e.netAmount * 100), 0)).toBe(7525);
+    expect(plan.payees[0].snapshot.total_charged).toBe(75.25);
+    expect(buildPayPalLedgerPlan(order)).toEqual(plan);
+  });
+
+  it('settles an immutable fee waiver without taking referral money from the seller', () => {
+    const waived = { ...order, orderPlatformFeeCents: 0, subtotalListing: 72.25 };
+    const plan = buildPayPalLedgerPlan(waived);
+    expect(plan.aggregate).toMatchObject({ sellerEarnings: 64, partnerEarnings: 6, influencerEarnings: 1.5,
+      beezioFeeGross: 0, beezioFeeNet: -1.5, beezioProfit: -1.5 });
+    expect(plan.moneyEntries.reduce((sum, e) => sum + Math.round(e.netAmount * 100), 0)).toBe(7225);
+    expect(buildPayPalLedgerPlan(waived)).toEqual(plan);
+    expect(() => buildPayPalLedgerPlan({ ...waived, orderPlatformFeeCents: 100 })).toThrow('platform fee');
+  });
+
+  it('refuses an unpaid order, item fee or mismatching saved amount', () => {
+    expect(() => buildPayPalLedgerPlan({ ...order, providerCaptureId: null })).toThrow('Incomplete');
+    expect(() => buildPayPalLedgerPlan({ ...order, subtotalListing: 75.26 })).toThrow('reconcile');
+    expect(() => buildPayPalLedgerPlan({ ...order, items: [{ ...order.items[0], platform_fee_amount: 3 }] })).toThrow('unit snapshot');
+  });
+});

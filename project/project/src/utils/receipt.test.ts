@@ -38,4 +38,11 @@ describe('downloadable receipts', () => {
     expect(html).not.toContain('Business payment breakdown');
     expect(html).not.toContain('Platform fee included');
   });
+  it('shows a waived order fee and the actual amount paid', () => {
+    const html = renderReceiptHtml({ ...order, totalAmount:22.92, platformOrderFee:0 });
+    expect(html).toContain('Beezio order fee $0.00');
+    expect(html).not.toContain('Beezio order fee $3.00');
+    expect(html).toContain('Total Paid: $22.92');
+  });
+
 });

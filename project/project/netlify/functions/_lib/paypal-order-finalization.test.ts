@@ -113,6 +113,10 @@ function createSupabaseMock(seed?: Partial<Record<string, any[]>>) {
         return { data: row?.referrer ?? null, error: null };
       }
       rpcCalls.push({ fn, payload });
+      if (fn === 'resolve_founding_purchase_attribution') {
+        const row = (store.founding_attribution_fixture || []).find(candidate => candidate.order === payload.p_order_id);
+        return { data: row?.referrer ?? null, error: row?.error ?? null };
+      }
       if (fn === 'record_paypal_order_finalization') {
         store.payout_ledger.push({
           id: 'ledger-1',
@@ -346,4 +350,66 @@ it('uses pre-order permanent buyer attribution without changing seller or produc
   expect(payload.p_snapshots.some((row: any) => ['later-click', 'legacy-agent'].includes(row.payee_user_id))).toBe(false);
   expect(payload.p_ledger_totals.seller_earnings).toBe(36);
   expect(payload.p_ledger_totals.partner_earnings).toBe(5);
+});
+
+describe('a founding purchase through the PayPal finalizer', () => {
+  const paidAt = '2026-12-09T02:03:00Z';
+  const order = {id:'order',buyer_id:'buyer',seller_id:'seller',partner_id:'affiliate',currency:'USD',
+    marketplace_pricing_version:'marketplace-order-v3',marketplace_order_processing_cents:200,
+    marketplace_seller_referrer_id:'seller-agent',founding_auto_attribution_v1:true,
+    payment_provider:'PAYPAL',provider_order_id:'paypal',status:'created',payment_status:'unpaid',
+    subtotal_listing:45,total_charged:45,shipping_amount:0,tax_amount:0};
+  const item = {id:'line',order_id:'order',product_id:'catalog-item',quantity:2,
+    seller_ask_amount:20,computed_listing_price:20,affiliate_payout_amount:2,shipping_reserve_amount:0,
+    platform_fee_amount:0,paypal_processing_allowance:0,product_title_snapshot:'Physical product'};
+  it('routes verified first capture evidence, paying the first order and separate seller referrer once', async () => {
+    const db=createSupabaseMock({orders:[{...order}],order_items:[item],
+      founding_attribution_fixture:[{order:'order',referrer:'seller'}]});
+    await finalizePayPalOrderPayment({supabaseAdmin:db,orderId:'order',providerOrderId:'paypal',
+      providerCaptureId:'verified-capture',paidAt,paypalFeeAmount:2,completedCaptureEvidence:{amount:45,currency:'USD'}});
+    expect(db.rpcCalls.find(call=>call.fn==='resolve_founding_purchase_attribution')?.payload).toEqual({
+      p_order_id:'order',p_provider_order_id:'paypal',p_capture_id:'verified-capture',p_paid_at:paidAt,
+      p_capture_amount:45,p_capture_currency:'USD',
+    });
+    expect(db.store.order_money_ledger.filter(row=>row.payee_type==='influencer')
+      .map(row=>[row.payee_id,row.net_amount])).toEqual([['seller',1],['seller-agent',0.5]]);
+    expect(db.store.order_money_ledger.find(row=>row.payee_type==='affiliate')?.net_amount).toBe(4);
+    const count=db.store.order_money_ledger.length;
+    await finalizePayPalOrderPayment({supabaseAdmin:db,orderId:'order',providerOrderId:'paypal',
+      providerCaptureId:'verified-capture',paidAt,paypalFeeAmount:2});
+    expect(db.store.order_money_ledger).toHaveLength(count);
+  });
+  it('keeps an existing signup-link buyer referrer separate from the seller referral on one V3 capture', async () => {
+    const db=createSupabaseMock({orders:[{...order,marketplace_buyer_referrer_id:'signup-referrer'}],order_items:[item],
+      founding_attribution_fixture:[{order:'order',referrer:'signup-referrer'}]});
+    const params={supabaseAdmin:db,orderId:'order',providerOrderId:'paypal',providerCaptureId:'signup-link-capture',paidAt,
+      paypalFeeAmount:2,completedCaptureEvidence:{amount:45,currency:'USD'}};
+    await finalizePayPalOrderPayment(params);
+    await finalizePayPalOrderPayment(params);
+    expect(db.store.order_money_ledger.filter(row=>row.payee_type==='influencer')
+      .map(row=>[row.payee_id,row.net_amount])).toEqual([['signup-referrer',1],['seller-agent',0.5]]);
+  });
+  it('reconciles a zero-fee capture using its saved quote, with Beezio funding referrals', async () => {
+    const db=createSupabaseMock({orders:[{...order,marketplace_order_platform_fee_cents:0,subtotal_listing:42,total_charged:42}],
+      order_items:[item],founding_attribution_fixture:[{order:'order',referrer:'seller'}]});
+    await finalizePayPalOrderPayment({supabaseAdmin:db,orderId:'order',providerOrderId:'paypal',
+      providerCaptureId:'verified-waived-capture',paidAt,paypalFeeAmount:2,completedCaptureEvidence:{amount:42,currency:'USD'}});
+    expect(db.store.order_money_ledger.find(row=>row.payee_type==='beezio')).toMatchObject({gross_amount:0,net_amount:-1.5});
+    expect(db.store.order_money_ledger.filter(row=>row.payee_type==='influencer').map(row=>row.net_amount)).toEqual([1,0.5]);
+    expect(db.store.order_money_ledger.reduce((sum,row)=>sum+Math.round(row.net_amount*100),0)).toBe(4200);
+  });
+  it('fails before any accounting writes if payment evidence cannot be validated', async () => {
+    const db=createSupabaseMock({orders:[{...order}],order_items:[item],
+      founding_attribution_fixture:[{order:'order',error:{message:'Matching capture required'}}]});
+    await expect(finalizePayPalOrderPayment({supabaseAdmin:db,orderId:'order',providerOrderId:'paypal',
+      providerCaptureId:'unverified-capture',paidAt})).rejects.toThrow('Matching capture required');
+    expect(db.rpcCalls.filter(call=>call.fn==='record_paypal_order_finalization')).toHaveLength(0);
+    expect(db.store.order_money_ledger).toHaveLength(0);
+  });
+  it('does not invoke the new resolver for v3 orders frozen without the opt-in marker', async () => {
+    const db=createSupabaseMock({orders:[{...order,founding_auto_attribution_v1:false}],order_items:[item]});
+    await finalizePayPalOrderPayment({supabaseAdmin:db,orderId:'order',providerOrderId:'paypal',
+      providerCaptureId:'verified-capture',paidAt,paypalFeeAmount:2});
+    expect(db.rpcCalls.filter(call=>call.fn==='resolve_founding_purchase_attribution')).toHaveLength(0);
+  });
 });

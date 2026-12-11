@@ -31,5 +31,6 @@ export async function recoverCompletedPayPalPayment({ supabaseAdmin, resource }:
   return finalizePayPalOrderPayment({
     supabaseAdmin, orderId: order.id, providerOrderId, providerCaptureId: captureId,
     paypalFeeAmount: Number.isFinite(fee) && fee >= 0 ? fee : null, paidAt,
+    completedCaptureEvidence: { amount, currency: String(resource?.amount?.currency_code || '') },
   });
 }

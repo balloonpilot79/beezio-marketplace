@@ -1,3 +1,4 @@
+import { isMarketplaceOrderPricingV3 } from '../../shared/marketplaceOrderV3';
 import { MARKETPLACE_ITEM_PRICING_V2, matchesMarketplacePayment } from '../../shared/marketplaceSaleV2';
 import { orderEmailNotification, resolveSaleNotificationEmail } from './_lib/order-email-notification';
 import { loadPayPalCaptureOrder } from './_lib/paypal-capture-order-record';
@@ -203,7 +204,7 @@ export const handler: Handler = async (event) => {
     if (orderError) return json(500, { error: orderError.message, code: 'ORDER_LOOKUP_FAILED' });
     const orderId = (orderRow as any)?.id ? String((orderRow as any).id) : null;
     if (!orderId) return json(404, { error: 'Order not found for that provider_order_id' });
-    const itemPricingV2 = orderRow.marketplace_pricing_version === MARKETPLACE_ITEM_PRICING_V2;
+    const itemPricingV2 = (orderRow.marketplace_pricing_version === MARKETPLACE_ITEM_PRICING_V2 || isMarketplaceOrderPricingV3(orderRow.marketplace_pricing_version));
     const expectedV2 = itemPricingV2 ? { total: Number(orderRow.total_charged), currency: String(orderRow.currency || 'USD') } : undefined;
 
 
@@ -459,12 +460,14 @@ export const handler: Handler = async (event) => {
       throw error;
     }
     const captureId = capture.providerCaptureId || null;
+    let completedCaptureEvidence: { amount: number; currency: string } | undefined;
     if (expectedV2) {
       const captureMoney = capture.raw?.purchase_units?.flatMap((unit: any) => unit.payments?.captures || [])
         .find((row: any) => row.id === captureId)?.amount;
       if (!matchesMarketplacePayment(expectedV2.total, expectedV2.currency, captureMoney)) {
         return json(409, { error: 'PayPal returned an amount that needs review. Payouts were not finalized.', code: 'CAPTURE_AMOUNT_MISMATCH' });
       }
+      completedCaptureEvidence = { amount: Number(captureMoney.value), currency: String(captureMoney.currency_code) };
     }
 
     const actualPayPalFeeAmount = Number(capture.paypalFeeAmount);
@@ -635,6 +638,7 @@ export const handler: Handler = async (event) => {
       providerCaptureId: captureId,
       paypalFeeAmount,
       paidAt,
+      completedCaptureEvidence,
     });
 
     // Sellers fulfill their own orders. Payment capture must never place supplier

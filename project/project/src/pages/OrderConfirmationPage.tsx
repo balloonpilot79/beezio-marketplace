@@ -41,6 +41,9 @@ interface Order {
   total_amount: number;
   total_charged?: number | null;
   tax_amount?: number | null;
+  platform_order_fee?: number | null;
+  processing_allowance?: number | null;
+  shipping_amount?: number | null;
   currency?: string;
   status: string;
   payment_status?: string | null;
@@ -219,6 +222,9 @@ export default function OrderConfirmationPage() {
       checkoutTest: order.checkout_test,
       totalAmount: orderTotal,
       taxAmount,
+      platformOrderFee: order.platform_order_fee,
+      processingAllowance: order.processing_allowance,
+      shippingAmount: order.shipping_amount,
       feeSummary: order.fee_summary,
       items: order.items.map((item) => ({
         title: item.title,
@@ -351,6 +357,13 @@ export default function OrderConfirmationPage() {
 
             {/* Total */}
             <div className="border-t-2 border-gray-200 pt-4">
+              {([
+                ['Beezio order fee', order.platform_order_fee],
+                ['Payment processing allowance', order.processing_allowance],
+                ['Shipping', order.shipping_amount],
+              ] as const).map(([label, amount]) => amount == null ? null : <div key={label} className="mb-2 flex justify-between text-sm text-gray-700">
+                <span>{label}</span><span>{receiptMoney(amount)}</span>
+              </div>)}
               {taxAmount != null && <div className="mb-2 flex justify-between text-sm text-gray-700">
                 <span>Sales tax</span><span>{receiptMoney(taxAmount)}</span>
               </div>}

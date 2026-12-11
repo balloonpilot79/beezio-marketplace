@@ -676,6 +676,7 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
 
   const [marketplaceQuote, setMarketplaceQuote] = useState<{
     fingerprint: string; shipping: number; tax: number; total: number; currency: string;
+    subtotal?: number; platformFee?: number; processing?: number;
   } | null>(null);
   const marketplaceQuoteRef = useRef(marketplaceQuote);
   const reviewMarketplaceQuote = (quote: typeof marketplaceQuote) => {
@@ -693,6 +694,8 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
       const payload = await buildOrderPayload();
       const fingerprint = JSON.stringify(payload);
       const reviewed = marketplaceQuoteRef.current;
+      const reviewedOrderTotal = reviewed?.fingerprint === fingerprint && reviewed.platformFee !== undefined
+        ? reviewed.total : undefined;
       if (reviewed?.fingerprint === fingerprint) {
         payload.cart.shipping_amount = reviewed.shipping;
         payload.cart.tax_amount = reviewed.tax;
@@ -702,7 +705,7 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
       const response = await fetch('/api/paypal/create-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(sessionData.session?.access_token ? {Authorization: `Bearer ${sessionData.session.access_token}`} : {}) },
-        body: JSON.stringify({ ...payload, payment_method: paymentMethod }),
+        body: JSON.stringify({ ...payload, cart: { ...payload.cart, reviewed_order_total: reviewedOrderTotal }, payment_method: paymentMethod }),
       });
 
       const data = await response.json().catch(() => ({}));
@@ -711,8 +714,11 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
         if (code === 'REVIEW_MARKETPLACE_TOTAL' && data.quote &&
             [data.quote.shipping, data.quote.tax, data.quote.total].every(value => Number.isFinite(value) && value >= 0)) {
           reviewMarketplaceQuote({ fingerprint, shipping: data.quote.shipping, tax: data.quote.tax, total: data.quote.total,
-            currency: payload.cart.currency });
-          throw new Error('The delivery or tax total changed. Review the total below and choose your payment method again to accept it.');
+            currency: payload.cart.currency,
+            ...(Number.isFinite(data.quote.subtotal) && Number.isFinite(data.quote.platform_fee) && Number.isFinite(data.quote.processing)
+              ? { subtotal: data.quote.subtotal, platformFee: data.quote.platform_fee, processing: data.quote.processing } : {}),
+          });
+          throw new Error('Review the order breakdown below and choose your payment method again to accept it.');
         }
         if (code === 'PAYMENTS_PAUSED') {
           throw new Error('Payments are temporarily unavailable. Please check back soon.');
@@ -1398,6 +1404,10 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
       {marketplaceQuote && (
         <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
           <p className="font-semibold">Review updated total: {marketplaceQuote.currency} {marketplaceQuote.total.toFixed(2)}</p>
+          {marketplaceQuote.platformFee !== undefined && <p>
+            Merchandise {marketplaceQuote.subtotal?.toFixed(2)} · Beezio order fee {marketplaceQuote.platformFee.toFixed(2)}
+            {' · '}Processing {marketplaceQuote.processing?.toFixed(2)}
+          </p>}
           <p>Shipping {marketplaceQuote.shipping.toFixed(2)} · Tax {marketplaceQuote.tax.toFixed(2)}. No payment has been submitted for this quote.</p>
         </div>
       )}

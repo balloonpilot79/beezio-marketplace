@@ -1,3 +1,5 @@
+import { readMarketplaceFeeForNewOrder } from './_lib/marketplaceFeePromotion';
+import { MARKETPLACE_ORDER_PRICING_V3, quoteMarketplacePurchase } from '../../shared/marketplaceOrderV3';
 import { MARKETPLACE_ITEM_PRICING_V2, marketplaceAdvertisedItemPriceV2, marketplaceItemFeeCents } from '../../shared/marketplaceSaleV2';
 import { resolveLifetimeAffiliate } from './_lib/lifetimeAffiliate';
 import { DIGITAL_COMMERCE_ENABLED, DIGITAL_COMMERCE_PAUSED } from '../../shared/digitalCommerce';
@@ -520,6 +522,7 @@ type CreateOrderBody = {
   digital_policy_version?: string;
   cart: {
     line_items: CartLineItem[];
+    reviewed_order_total?: number;
     shipping_amount: number;
     tax_amount: number;
     currency: string;
@@ -899,6 +902,10 @@ export const handler: Handler = async (event) => {
 
     const checkoutProducts = Array.from(productMap.values());
     const itemPricingV2 = checkoutProducts.some(product => product.marketplace_pricing_version === MARKETPLACE_ITEM_PRICING_V2);
+    // The new fee applies only to eligible marketplace purchases after explicit activation.
+    const orderPricingV3 = itemPricingV2 && process.env.BEEZIO_MARKETPLACE_ORDER_PRICING_V3 === 'true';
+    const pricingVersion = orderPricingV3 ? MARKETPLACE_ORDER_PRICING_V3 : MARKETPLACE_ITEM_PRICING_V2;
+    const foundingAutoAttribution = orderPricingV3 && process.env.BEEZIO_FOUNDING_PURCHASE_ATTRIBUTION_V1 === 'true';
     if (itemPricingV2) {
       if (process.env.BEEZIO_MARKETPLACE_ITEM_PRICING_V2 !== 'true') {
         return json(503, { error: 'Checkout is temporarily paused for this item. No payment was created.' });
@@ -1283,7 +1290,12 @@ export const handler: Handler = async (event) => {
           return json(409, { error: 'The published price or delivery option changed. Review the listing before paying.' });
         }
       }
-      const unitPricing = v2Quote ? {
+      const unitPricing = orderPricingV3 ? {
+        finalAdvertisedPrice: round2(ask + shippingReserveUnit),
+        platformFee: 0,
+        influencerAllocation: 0,
+        paypalProcessingAllowance: 0,
+      } : v2Quote ? {
         finalAdvertisedPrice: round2(v2Quote.advertisedItemPriceCents / 100 + shippingReserveUnit),
         platformFee: marketplaceItemFeeCents(Math.round(ask * 100)) / 100,
         influencerAllocation: 0,
@@ -1666,7 +1678,23 @@ export const handler: Handler = async (event) => {
     const shippingItems = applyShippingAllocations(computedItems, shippingLines);
     computedItems.splice(0, computedItems.length, ...shippingItems);
     const shippingAmount = round2(shippingLines.reduce((total, amount) => total + amount, 0));
-    const taxAmount = round2((subtotalListing + shippingAmount) * taxResolution.rate);
+    let orderFee: Awaited<ReturnType<typeof readMarketplaceFeeForNewOrder>> | undefined;
+    if (orderPricingV3) {
+      try { orderFee = await readMarketplaceFeeForNewOrder(supabaseAdmin); }
+      catch { return json(503,{error:'Marketplace pricing is unavailable. No payment was created.'}); }
+    }
+    const taxAmount = round2((subtotalListing + shippingAmount + (orderFee?.cents ?? 0) / 100) * taxResolution.rate);
+    const orderQuote = orderPricingV3 ? quoteMarketplacePurchase({
+      items: computedItems.map(item => ({ askCents: Math.round(item.ask * 100), quantity: item.quantity })),
+      processingBasisPoints: Math.round(paypalPct * 10_000),
+      processingFixedCents: Math.round(paypalFixed * 100),
+      shippingCents: Math.round(shippingAmount * 100),
+      taxCents: Math.round(taxAmount * 100),
+      platformFeeCents: orderFee?.cents,
+    }) : null;
+    if (orderQuote) {
+      subtotalListing = (orderQuote.itemsSubtotalCents + orderQuote.platformFeeCents + orderQuote.processingAllowanceCents) / 100;
+    }
 
     // SupplyLine Plus shipping is charged separately. Before
     // PayPal can charge the buyer, verify the exact VIDs against CJ's live freight
@@ -1749,6 +1777,15 @@ export const handler: Handler = async (event) => {
     // Shipping is computed from trusted catalog values above, never the client total.
 
     const totalCharged = round2(subtotalListing + shippingAmount + taxAmount);
+    // A flat-fee order always shows and acknowledges the server quote before creating a provider order.
+    if (orderQuote && (Math.round(Number(body.cart.reviewed_order_total) * 100) !== orderQuote.totalCents ||
+        Math.round(Number(body.cart.shipping_amount) * 100) !== orderQuote.shippingCents ||
+        Math.round(Number(body.cart.tax_amount) * 100) !== orderQuote.taxCents)) {
+      return json(409, { code: 'REVIEW_MARKETPLACE_TOTAL', error: 'Review the order fees and total before paying.',
+        quote: { subtotal: orderQuote.itemsSubtotalCents / 100, platform_fee: orderQuote.platformFeeCents / 100,
+          processing: orderQuote.processingAllowanceCents / 100,
+          shipping: shippingAmount, tax: taxAmount, total: orderQuote.totalCents / 100, currency } });
+    }
     if (itemPricingV2 && (Math.round(Number(body.cart.shipping_amount) * 100) !== Math.round(shippingAmount * 100) ||
         Math.round(Number(body.cart.tax_amount) * 100) !== Math.round(taxAmount * 100))) {
       return json(409, { code: 'REVIEW_MARKETPLACE_TOTAL', error: 'Review the updated delivery and tax total before paying.',
@@ -1769,6 +1806,19 @@ export const handler: Handler = async (event) => {
       unit_amount: { currency_code: currency, value: toAmountString(it.listingUnit) },
       category: productMap.get(it.productId)?.is_digital === true ? 'DIGITAL_GOODS' : 'PHYSICAL_GOODS',
     }));
+
+    if (orderQuote) {
+      for (const [name, value] of [['Beezio order fee', orderQuote.platformFeeCents], ['Payment processing allowance', orderQuote.processingAllowanceCents]] as const) {
+        if (value > 0) purchaseUnitItems.push({ name, quantity: '1',
+          unit_amount: { currency_code: currency, value: toAmountString(value / 100) }, category: 'DIGITAL_GOODS' });
+      }
+      const reportedCents = purchaseUnitItems.reduce((sum, item) =>
+        sum + Math.round(Number(item.unit_amount.value) * 100) * Number(item.quantity), 0);
+      if (reportedCents + orderQuote.shippingCents + orderQuote.taxCents !== orderQuote.totalCents ||
+          Math.round(totalCharged * 100) !== orderQuote.totalCents) {
+        throw new Error('Payment breakdown does not reconcile with the reviewed total');
+      }
+    }
 
     const extractMissingColumnName = (message: string): string | null => {
       const msg = String(message || '');
@@ -1927,7 +1977,10 @@ export const handler: Handler = async (event) => {
       seller_self_sale: sellerSelfSale,
       campaign: orderCampaign,
       ...(itemPricingV2 ? {
-        marketplace_pricing_version: MARKETPLACE_ITEM_PRICING_V2,
+        marketplace_pricing_version: pricingVersion,
+        ...(orderQuote ? { marketplace_order_processing_cents: orderQuote.processingAllowanceCents } : {}),
+        ...(orderFee?.snapshot ? { marketplace_order_platform_fee_cents: orderFee.cents } : {}),
+        ...(foundingAutoAttribution ? { founding_auto_attribution_v1: true } : {}),
         marketplace_seller_referrer_id: marketplaceSellerReferrerId,
         marketplace_buyer_referrer_id: marketplaceBuyerReferrerId,
       } : {}),
@@ -2168,7 +2221,7 @@ export const handler: Handler = async (event) => {
       subtotal_listing: subtotalListing,
       shipping: shippingAmount,
       tax: taxAmount,
-      ...(itemPricingV2 ? { pricing_version: MARKETPLACE_ITEM_PRICING_V2 } : {}),
+      ...(itemPricingV2 ? { pricing_version: pricingVersion } : {}),
       total_charged: totalCharged,
     });
   } catch (e: any) {

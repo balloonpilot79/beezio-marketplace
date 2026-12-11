@@ -1,3 +1,4 @@
+import { isMarketplaceOrderPricingV3, PLATFORM_FEE_PER_ORDER_CENTS } from '../../shared/marketplaceOrderV3';
 import { MARKETPLACE_ITEM_PRICING_V2 } from '../../shared/marketplaceSaleV2';
 import { isDollarCheckoutTest } from '../../shared/dollarCheckoutTest';
 import type { Handler } from '@netlify/functions';
@@ -171,8 +172,11 @@ export const handler: Handler = async (event) => {
       'total_amount',
       'total_charged',
       'marketplace_pricing_version',
+      'marketplace_order_processing_cents',
+      'marketplace_order_platform_fee_cents',
       'currency',
       'tax_amount',
+      'shipping_amount',
       'tracking_number',
       'tracking_url',
     ];
@@ -317,7 +321,7 @@ export const handler: Handler = async (event) => {
     const mayViewInternalOrderData =
       isAdminRequest || Boolean(sellerProfileId && ownerIdSet.has(sellerProfileId));
 
-    const itemPricingV2 = orderRow.marketplace_pricing_version === MARKETPLACE_ITEM_PRICING_V2;
+    const itemPricingV2 = (orderRow.marketplace_pricing_version === MARKETPLACE_ITEM_PRICING_V2 || isMarketplaceOrderPricingV3(orderRow.marketplace_pricing_version));
     const items = rawItems.map((item) => {
       const quantity = Math.max(1, Number(item?.quantity || 1));
       const price = Number(item?.price || item?.computed_listing_price || 0) || 0;
@@ -482,7 +486,12 @@ export const handler: Handler = async (event) => {
         provider_capture_id: String(orderRow.provider_capture_id || '').trim() || null,
         total_amount: Number(orderRow.total_amount || 0) || 0,
         total_charged: Number(orderRow.total_charged || 0) || null,
-        ...(itemPricingV2 ? { pricing_version: MARKETPLACE_ITEM_PRICING_V2 } : {}),
+        ...(itemPricingV2 ? { pricing_version: orderRow.marketplace_pricing_version } : {}),
+        ...(isMarketplaceOrderPricingV3(orderRow.marketplace_pricing_version) ? {
+          platform_order_fee: Number(orderRow.marketplace_order_platform_fee_cents ?? PLATFORM_FEE_PER_ORDER_CENTS) / 100,
+          shipping_amount: Number(orderRow.shipping_amount || 0),
+          processing_allowance: Number(orderRow.marketplace_order_processing_cents) / 100,
+        } : {}),
         tax_amount: orderRow.tax_amount == null ? null : Number(orderRow.tax_amount),
         currency: String(orderRow.currency || 'USD').trim().toUpperCase(),
         status: String(orderRow.status || '').trim() || 'completed',

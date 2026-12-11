@@ -1,3 +1,4 @@
+import { isMarketplaceOrderPricingV3 } from '../../../shared/marketplaceOrderV3';
 import { MARKETPLACE_ITEM_PRICING_V2 } from '../../../shared/marketplaceSaleV2';
 import { resolveLifetimeAffiliate } from './lifetimeAffiliate';
 import { loadAmbassadorProfile } from './ambassador-eligibility';
@@ -225,7 +226,7 @@ function applyLegacyLedgerFallbacks(params: {
   orderRow?: any;
 }) {
   const { plan, existingLedger, orderRow } = params;
-  if (orderRow?.marketplace_pricing_version === MARKETPLACE_ITEM_PRICING_V2 || (!existingLedger && !orderRow)) return plan;
+  if ((orderRow?.marketplace_pricing_version === MARKETPLACE_ITEM_PRICING_V2 || isMarketplaceOrderPricingV3(orderRow?.marketplace_pricing_version)) || (!existingLedger && !orderRow)) return plan;
 
   const roundAmount = (value: unknown) => round2(Number(value || 0));
   const existingPartner = roundAmount(existingLedger?.partner_earnings);
@@ -669,6 +670,8 @@ export async function finalizePayPalOrderPayment(params: {
   paypalFeeAmount?: number | null;
   paidAt?: string;
   forceRepair?: boolean;
+  /** Only a server-verified COMPLETED PayPal result may supply these amounts. */
+  completedCaptureEvidence?: { amount: number; currency: string };
 }) {
   const { supabaseAdmin, orderId, providerOrderId, providerCaptureId } = params;
 
@@ -709,6 +712,9 @@ export async function finalizePayPalOrderPayment(params: {
       'processing_fee_amount',
       'source',
       'marketplace_pricing_version',
+      'marketplace_order_processing_cents',
+      'marketplace_order_platform_fee_cents',
+      'founding_auto_attribution_v1',
       'marketplace_seller_referrer_id',
       'marketplace_buyer_referrer_id',
     ],
@@ -743,7 +749,7 @@ export async function finalizePayPalOrderPayment(params: {
   const sellerSelfSale = sameProfileId(rawPartnerId, sellerId) ||
     (sameProfileId(sellerId, buyerId) && orderSource === 'seller_self_sale');
   const partnerId = sellerSelfSale ? sellerId : (sameProfileId(rawPartnerId, buyerId) ? null : rawPartnerId);
-  const itemPricingV2 = orderRow.marketplace_pricing_version === MARKETPLACE_ITEM_PRICING_V2;
+  const itemPricingV2 = (orderRow.marketplace_pricing_version === MARKETPLACE_ITEM_PRICING_V2 || isMarketplaceOrderPricingV3(orderRow.marketplace_pricing_version));
   let buyerReferrerId: string | null = itemPricingV2 ? orderRow.marketplace_buyer_referrer_id || null : null;
   if (!itemPricingV2 && buyerId && orderRow.created_at && String(orderRow.currency || 'USD').toUpperCase() === 'USD') {
     const { data: referral, error } = await supabaseAdmin.from('influencer_referrals')
@@ -760,6 +766,20 @@ export async function finalizePayPalOrderPayment(params: {
     } else if (!sameProfileId(legacy, buyerId) && await loadAmbassadorProfile(supabaseAdmin, legacy)) {
       buyerReferrerId = legacy;
     }
+  }
+  const foundingAutoAttribution = isMarketplaceOrderPricingV3(orderRow.marketplace_pricing_version) &&
+    orderRow.founding_auto_attribution_v1 === true;
+  if (foundingAutoAttribution) {
+    const { data, error } = await supabaseAdmin.rpc('resolve_founding_purchase_attribution', {
+      p_order_id: orderId,
+      p_provider_order_id: providerOrderId,
+      p_capture_id: providerCaptureId,
+      p_paid_at: orderRow.paid_at || params.paidAt || null,
+      p_capture_amount: params.completedCaptureEvidence?.amount ?? null,
+      p_capture_currency: params.completedCaptureEvidence?.currency ?? null,
+    });
+    if (error) throw new Error(`Unable to verify founding purchase attribution: ${error.message}`);
+    buyerReferrerId = typeof data === 'string' && data !== buyerId ? data : null;
   }
   const sellerRecruiterInfluencerIdRaw = itemPricingV2 ? orderRow.marketplace_seller_referrer_id || null : await resolveRecruiterInfluencerId(supabaseAdmin, sellerId, 'seller');
   const partnerRecruiterInfluencerIdRaw = itemPricingV2 ? null : await resolveRecruiterInfluencerId(supabaseAdmin, partnerId, 'affiliate');
@@ -796,7 +816,11 @@ export async function finalizePayPalOrderPayment(params: {
 
   const plan = normalizePlanHoldReleaseAt(stripBuyerCommissionRoles(applyLegacyLedgerFallbacks({
     plan: buildPayPalLedgerPlan({
-      ...(itemPricingV2 ? { pricingVersion: MARKETPLACE_ITEM_PRICING_V2 } : {}),
+      ...(itemPricingV2 ? { pricingVersion: orderRow.marketplace_pricing_version } : {}),
+      ...(isMarketplaceOrderPricingV3(orderRow.marketplace_pricing_version) && orderRow.marketplace_order_processing_cents != null
+        ? { orderProcessingAllowanceCents: Number(orderRow.marketplace_order_processing_cents) } : {}),
+      ...(isMarketplaceOrderPricingV3(orderRow.marketplace_pricing_version) && orderRow.marketplace_order_platform_fee_cents != null
+        ? { orderPlatformFeeCents: Number(orderRow.marketplace_order_platform_fee_cents) } : {}),
       orderId,
       orderNumber: String((orderRow as any)?.order_number || '').trim() || null,
       currency: String((orderRow as any)?.currency || 'USD').toUpperCase(),

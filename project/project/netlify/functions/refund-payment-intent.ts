@@ -194,7 +194,14 @@ export const handler: Handler = async (event) => {
     ].filter(Boolean);
     if (!candidateIds.length) return json(400, { error: 'referenceId required' });
 
-    const refundAmount = Number(body?.amount);
+    const hasExplicitAmount = body?.amount !== undefined && body?.amount !== null;
+    const refundAmount = hasExplicitAmount ? body.amount : undefined;
+    if (refundAmount !== undefined && (
+      !Number.isFinite(refundAmount) || refundAmount <= 0 ||
+      refundAmount !== roundMoney(refundAmount)
+    )) {
+      return json(400, { error: 'Enter a positive refund amount with no more than two decimal places.' });
+    }
     const supabaseAdmin = createSupabaseAdmin();
 
     const profileId = admin.profileId || admin.userId;
@@ -224,7 +231,7 @@ export const handler: Handler = async (event) => {
     const providerCaptureId = normalize(order?.provider_capture_id);
     if (!providerCaptureId) return json(400, { error: 'Order is missing a PayPal capture reference' });
     const totalCharged = roundMoney(Number(order?.total_charged || 0));
-    if (Number.isFinite(refundAmount) && refundAmount > 0) {
+    if (refundAmount !== undefined && refundAmount > 0) {
       if (!(totalCharged > 0)) {
         return json(409, {
           error: 'The frozen order total is unavailable, so this refund cannot be calculated safely.',
@@ -255,13 +262,16 @@ export const handler: Handler = async (event) => {
 
     const paypalStatus = normalize(refund.status).toUpperCase();
     if (paypalStatus === 'PENDING') {
-      await supabaseAdmin.from('orders').update({ payment_status: 'refund_pending', dispute_status: 'OPEN', updated_at: new Date().toISOString() } as any).eq('id', String(order.id));
+      const { error: pendingError } = await supabaseAdmin.from('orders')
+        .update({ payment_status: 'refund_pending', dispute_status: 'OPEN', updated_at: new Date().toISOString() } as any)
+        .eq('id', String(order.id)).not('payment_status', 'in', '(refunded,canceled,cancelled)');
+      if (pendingError) throw pendingError;
       return json(202, {
         ok: true, action: 'refund_pending', refundId: refund.refundId, provider: 'paypal',
         message: 'Refund submitted to PayPal; payouts remain on hold until refund completion.',
       });
     }
-    if (paypalStatus !== 'COMPLETED') {
+    if (paypalStatus !== 'COMPLETED' || !refund.refundId) {
       return json(502, {
         error: 'PayPal did not confirm completion. The order and related payouts remain on hold.',
         code: 'PAYPAL_REFUND_NOT_COMPLETED',
@@ -294,7 +304,7 @@ export const handler: Handler = async (event) => {
           status: 'resolved',
           resolution_type: 'refund_full',
           resolution: normalize(body?.reason) || 'Refund issued',
-          refund_amount: Number.isFinite(refundAmount) && refundAmount > 0 ? roundMoney(refundAmount) : null,
+          refund_amount: refundAmount !== undefined && refundAmount > 0 ? roundMoney(refundAmount) : null,
           resolved_at: new Date().toISOString(),
           resolved_by: profileId,
           updated_at: new Date().toISOString(),
@@ -317,13 +327,13 @@ export const handler: Handler = async (event) => {
 
     await writeAuditLog({
       supabaseAdmin,
-      actor_user_id: profileId || String(user.id),
+      actor_user_id: profileId || admin.userId,
       action: 'refund_issued',
       entity_type: 'order',
       entity_id: String(order.id),
       details: {
         refund_id: refund.refundId,
-        refund_amount: Number.isFinite(refundAmount) && refundAmount > 0 ? roundMoney(refundAmount) : null,
+        refund_amount: refundAmount !== undefined && refundAmount > 0 ? roundMoney(refundAmount) : null,
         currency: normalize(order?.currency) || 'USD',
         buyer_id: normalize(order?.buyer_id) || null,
         seller_id: normalize(order?.seller_id) || null,

@@ -12,6 +12,7 @@ import {
   Link as LinkIcon,
   Truck,
 } from 'lucide-react';
+import FoundingReferralEnrollment from './FoundingReferralEnrollment';
 import EnhancedSellerDashboard, { type SellerDashboardTab } from './EnhancedSellerDashboard';
 import EnhancedBuyerDashboard, { type BuyerDashboardTab } from './EnhancedBuyerDashboard';
 import PlatformAdminDashboard from './PlatformAdminDashboard';
@@ -555,6 +556,9 @@ const UnifiedDashboard: React.FC<UnifiedDashboardProps> = ({ initialSellerTab, i
             subtitle="Review orders, receipts, saved products, and support"
           />
         )}
+        {activeSection === 'seller' && (!businessSectionForShell || businessSectionForShell === 'seller') &&
+          sellerTab === 'overview' && import.meta.env.VITE_BEEZIO_FOUNDING_ENROLLMENT_UI === 'true' &&
+          <FoundingReferralEnrollment />}
         {activeSection === 'seller' && (
           <EnhancedSellerDashboard
             key={`seller-${sellerTab}`}

@@ -56,6 +56,9 @@ type ReceiptOrder = {
   checkoutTest?: boolean;
   totalAmount: number;
   taxAmount?: number | null;
+  platformOrderFee?: number | null;
+  processingAllowance?: number | null;
+  shippingAmount?: number | null;
   feeSummary?: ReceiptFeeSummary;
   items: ReceiptItem[];
 };
@@ -173,6 +176,9 @@ export function renderReceiptHtml(order: ReceiptOrder): string {
       <tbody>${rows}</tbody>
     </table>
     <div class="totals">
+      ${order.platformOrderFee == null ? '' : `<p>Beezio order fee ${receiptMoney(order.platformOrderFee)}</p>`}
+      ${order.processingAllowance == null ? '' : `<p>Payment processing allowance ${receiptMoney(order.processingAllowance)}</p>`}
+      ${order.shippingAmount == null ? '' : `<p>Shipping ${receiptMoney(order.shippingAmount)}</p>`}
       ${taxAmount == null ? '' : `<p>Sales tax ${receiptMoney(taxAmount)}</p>`}
       <div class="total">Total Paid: ${receiptMoney(order.totalAmount)}</div>
     </div>
