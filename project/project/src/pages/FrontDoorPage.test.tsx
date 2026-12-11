@@ -37,7 +37,7 @@ vi.mock('../hooks/useBusinessActivity', () => ({
 vi.mock('../hooks/useMarketplaceOffers', () => ({ useMarketplaceOffers: () => ({ offers: [], error: false }) }));
 vi.mock('../components/ActivityShareButton', () => ({ default: () => null }));
 
-function renderWithHighlights() {
+function renderWithHighlights(location = "/") {
   return new Promise<string>((resolve, reject) => {
     const output = new PassThrough();
     const buffers: Buffer[] = [];
@@ -45,7 +45,7 @@ function renderWithHighlights() {
     output.on('end', () => resolve(Buffer.concat(buffers).toString().replaceAll("<!-- -->", "")));
     output.on('error', reject);
     const { pipe } = renderToPipeableStream(
-      <StaticRouter location="/"><BeezioHomeEntry townHome={<p>Town home</p>} /></StaticRouter>,
+      <StaticRouter location={location}><BeezioHomeEntry townHome={<p>Town home</p>} /></StaticRouter>,
       { onAllReady: () => { pipe(output); }, onError: reject },
     );
   });
@@ -65,7 +65,7 @@ describe('Beezio public entry', () => {
   });
   it('uses compact discovery navigation and keeps each local category destination', () => {
     local.area = { city: 'Ottumwa', state: 'IA', zip: '52501' };
-    const html = render('/');
+    const html = render('/#site-index');
     expect(html).toContain('discovery-header');
     expect(html).toContain('aria-label="Search Beezio products"');
     expect(html).toContain('id="discovery-home-title"');
@@ -92,16 +92,16 @@ describe('Beezio public entry', () => {
   it('shows the detected city and scopes the local links without sending the visitor away', () => {
     local.area = { city: 'Ottumwa', state: 'IA', zip: '52501' };
     local.approximate = true;
-    const html = render('/');
+    const html = render('/#site-index');
     expect(html).toContain('Ottumwa, IA');
     expect(html).toContain('Showing results near');
     expect(html).toContain('href="/home?city=Ottumwa&amp;state=IA&amp;zip=52501"');
     expect(html).toContain('href="/marketplace?area=local&amp;town_shop=1&amp;city=Ottumwa&amp;state=IA&amp;zip=52501"');
     expect(html).toContain('href="/home?changeLocation=1&amp;city=Ottumwa&amp;state=IA&amp;zip=52501"');
   });
-  it('loads real town sections at the root, not just a link to another page', async () => {
+  it('retains local highlights in the site-index fallback', async () => {
     local.area = { city: 'Ottumwa', state: 'IA', zip: '52501' };
-    const html = await renderWithHighlights();
+    const html = await renderWithHighlights("/#site-index");
     for (const text of ['Shop local deals and products', 'Local Deals &amp; Specials', 'Christmas Tree Cake Blitz',
       'Upcoming Events', 'Ottumwa WinterFest', 'Godfrey’s Ale House', 'Local businesses',
       "Christian&#x27;s Ice Cream", 'Business directory']) {
@@ -120,9 +120,9 @@ describe('Beezio public entry', () => {
     expect(html).not.toContain('Not an Ottumwa event');
     expect(html).toContain('href="/stores?scope=local&amp;city=Ottumwa&amp;state=IA&amp;zip=52501"');
   });
-  it('shows a verified Des Moines offer and business on the landing page', async () => {
+  it('retains verified Des Moines highlights in the site-index fallback', async () => {
     local.area = { city: 'Des Moines', state: 'IA', zip: '50309' };
-    const html = await renderWithHighlights();
+    const html = await renderWithHighlights("/#site-index");
     for (const text of ['Half-price pizza', 'Court Avenue Restaurant', 'Local businesses', 'Christkindlmarket Des Moines']) {
       expect(html).toContain(text);
     }
@@ -131,6 +131,16 @@ describe('Beezio public entry', () => {
     }
     expect(html).not.toContain('Ottumwa WinterFest');
   });
+  it.each([['Des Moines', 'IA', 'des-moines'], ['Daytona Beach', 'FL', 'daytona-beach']])(
+    'mounts the approved %s feed from the regular homepage',
+    async (city, state, slug) => {
+      local.area = { city, state, zip: '' };
+      local.approximate = true;
+      const html = await renderWithHighlights();
+      expect(html).toContain('data-town="' + slug + '"');
+      expect(html).not.toContain('discovery-home-title');
+    },
+  );
   it('routes new sellers to free directory onboarding and existing specialist workflows', () => {
     const html = render('/sell');
     expect(html).toContain('href="/signup?intent=community"');

@@ -60,7 +60,7 @@ describe("Beezio public message and account boundaries", () => {
     expect(html).not.toContain("fixed inset-x");
   });
   it("carries a chosen area into local and statewide shopping links", () => {
-    const html = render(<HomePageBZO />, "/?city=Ottumwa&state=IA&zip=52501");
+    const html = render(<HomePageBZO />, "/?city=Ottumwa&state=IA&zip=52501#site-index");
     expect(html).toContain("Ottumwa, IA");
     expect(html).toContain('/marketplace?area=local&amp;town_shop=1&amp;city=Ottumwa&amp;state=IA&amp;zip=52501');
     expect(html).toContain('/marketplace?area=state&amp;city=Ottumwa&amp;state=IA&amp;zip=52501');
@@ -91,14 +91,14 @@ describe("Beezio public message and account boundaries", () => {
   it("keeps a town and referral in both business onboarding paths", () => {
     const query = "?city=Ottumwa&state=IA&zip=52501&recruit=example";
     for (const [page, path] of [[<HomePageBZO />, "/"], [<JoinPage />, "/join"]] as const) {
-      const html = render(page, path + query);
+      const html = render(page, path + query + (path === "/" ? "#site-index" : ""));
       for (const intent of ["community", "sell"]) {
         expect(html).toContain(`/signup?intent=${intent}&amp;recruit=example&amp;city=Ottumwa&amp;state=IA&amp;zip=52501`);
       }
     }
   });
-  it("shows the town seller invitation before the shopping links, without a private affiliate link", () => {
-    const html = render(<HomePageBZO />, "/?city=Daytona%20Beach&state=FL");
+  it("shows the town seller invitation in the fallback without a private affiliate link", () => {
+    const html = render(<HomePageBZO />, "/?city=Daytona%20Beach&state=FL#site-index");
     expect(html).toContain("Got something to sell in Daytona Beach?");
     expect(html).toContain("Sell Here");
     expect(html).toContain('href="/seller/signup?city=Daytona+Beach&amp;state=FL"');
