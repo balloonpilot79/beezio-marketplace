@@ -67,9 +67,11 @@ export function ClassifiedMarketplace({ kind }: { kind: ListingKind }) {
         <Link to={withDirectoryLocation("/real-estate", location)} aria-current={kind === 'property' ? 'page' : undefined} className="underline">Real Estate</Link>
         <Link to={withDirectoryLocation("/vehicles", location)} aria-current={kind === 'vehicle' ? 'page' : undefined} className="underline">Vehicles</Link>
         {kind === 'vehicle' && <Link to={withDirectoryLocation("/stores", location)} className="underline">Business Directory</Link>}
+        {kind === 'vehicle' && <Link to={withDirectoryLocation("/local-plan?category=vehicles", location)} className="underline">Find local dealerships</Link>}
       </nav>
-      <h1 className="text-3xl font-bold sm:text-5xl">{kind === 'property' && location?.city ? `Homes & land in ${location.city}` : title}</h1>
+      <h1 className="text-3xl font-bold sm:text-5xl">{kind === 'property' && location?.city ? `Homes & land in ${location.city}` : kind === 'vehicle' && location?.city ? `Vehicles in ${location.city}` : title}</h1>
       {kind === 'property' && <p className="text-slate-600">Browse homes, land, and other local properties listed on Beezio. Contact the listing representative directly. Standard listings are free.</p>}
+      {kind === 'vehicle' && <p className="text-slate-600">Browse vehicles listed on Beezio. Contact the dealership directly to ask about availability or a test drive.</p>}
       <Link className="bz-button bz-button-outline" to={kind === 'property' ? '/business/listings?kind=property' : '/sell'}>{kind === 'property' ? 'List a property for free' : 'List vehicles or compare dealership plans'}</Link>
       {business && <Link className="underline" to={listingRoot(kind)}>Browse all businesses</Link>}
       <form key={kind + params.toString()} onSubmit={search} className="grid grid-cols-2 gap-3 rounded-xl border bg-white p-3 sm:grid-cols-4">

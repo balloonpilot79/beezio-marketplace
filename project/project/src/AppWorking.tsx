@@ -110,6 +110,7 @@ const BusinessCommunityPage = lazy(() => import('./pages/BusinessCommunityPage')
 const CuratedEventPage = lazy(() => import('./pages/CuratedEventPage'));
 const CuratedOfferPage = lazy(() => import('./pages/CuratedOfferPage'));
 const TownDirectoryPage = lazy(() => import('./pages/TownDirectoryPage'));
+const LocalPlanningPage = lazy(() => import('./pages/LocalPlanningPage'));
 const DirectoryClaimPage = lazy(() => import('./pages/DirectoryClaimPage'));
 const DirectoryClaimsDashboard = lazy(() => import('./pages/DirectoryClaimsDashboard'));
 const AdminDirectoryClaims = lazy(() => import('./pages/AdminDirectoryClaims'));
@@ -487,6 +488,7 @@ const AppWorking: React.FC = () => {
       'contact-support',
       'inbox',
       'messages',
+      'local-plan',
       'messaging-smoke',
       'write-review',
       'contact',
@@ -809,6 +811,7 @@ const AppWorking: React.FC = () => {
 <Route path="/business/menu" element={<BusinessRoute><ManageMenu /></BusinessRoute>} />
 <Route path="/business/events" element={<BusinessRoute><ManageEventsPage /></BusinessRoute>} />
                     <Route path="/business/listings" element={<BusinessRoute><ManageClassifiedListings /></BusinessRoute>} />
+                    <Route path="/local-plan" element={<LocalPlanningPage />} />
                     <Route path="/real-estate" element={<ClassifiedMarketplace kind="property" />} />
                     <Route path="/real-estate/:id" element={<ClassifiedDetail kind="property" />} />
                     <Route path="/vehicles" element={<ClassifiedMarketplace kind="vehicle" />} />

@@ -45,6 +45,7 @@ export default function TownLinks({ area, directoryPath, share, productRail = fa
         {localFrontDoorOptions.filter(([id]) => id !== 'shop' && id !== 'directory').map(([id,label]) =>
           <Link key={id} to={path(id)}>{label}</Link>)}
         {area?.state && <Link to={localFrontDoorScopePath('state', area, query)}>Shop statewide</Link>}
+        <Link to={withDirectoryLocation("/local-plan", area)}>Find businesses &amp; plan an event</Link>
         <Link to={claim}>{canManage ? 'Manage your directory page' : 'List or add your business free'}</Link>
         <Link to={sell}>{canManage ? 'Customize your online store' : 'Open a free store'}</Link>
         <Link to="/earn">Earn by promoting</Link>

@@ -1,3 +1,4 @@
+import { inferPlanning, listingSearch } from '../utils/localPlanning';
 const shareSignoff='Come to Beezio. Shop Local, Sell Everywhere.';
 const restaurantReviewPhotos={
  'Stones Throw': ['stones-venue-0','Food at Stones Throw','https://www.armatureworks.com/stones-throw/'],
@@ -245,6 +246,10 @@ export function mountDaytona(host, {preview=false,assetBase='./',now=Date.now(),
  const area=new URLSearchParams({city,state}).toString();
  const PATHS={...DAYTONA_PATHS,local:'https://beezio.co/marketplace?area=local&town_shop=1&'+area+'&utm_source=beezio_town&utm_medium=site&utm_campaign='+key,deal:'https://beezio.co/deals?'+area,homes:'https://beezio.co/real-estate?'+area,events:'https://beezio.co/events?'+area,town:publicTown+'?view=directory#businesses',list:'https://beezio.co/signup?intent=community&'+area,sell:'https://beezio.co/signup?intent=sell&'+area,earn:'https://beezio.co/earn?'+area,promotions:'https://beezio.co/business/promotions?'+area};
  const townSearch='https://beezio.co/home?changeLocation=1&'+area;
+ const planning=(params={})=>'https://beezio.co/local-plan?'+new URLSearchParams({city,state,...params});
+ const scopedSearchUrl=(target)=>{const url=new URL(target);const from=new URLSearchParams(location.search);
+  for(const k of ['ref','ambassador','recruit','influencer','ic']) {const v=from.get(k);if(v&&/^[A-Za-z0-9_-]{1,64}$/.test(v))url.searchParams.set(k,v);}
+  return url.href;};
  const townIndex='https://beezio.co/home#site-index';
  const addItem='https://beezio.co/business/products/add?'+area;
  const promoUrl=placement=>PATHS.promotions+'&placement='+placement;
@@ -279,11 +284,15 @@ export function mountDaytona(host, {preview=false,assetBase='./',now=Date.now(),
  <header class="bar"><a aria-label="Beezio home" class="logo" href="https://beezio.co/">${bee()} Beezio<span class="brand-label">LOCAL</span></a><div class="town-tools"><a class="locality" href="${live(townSearch)}">${icon('pin')} Change town or ZIP</a><a class="text-link town-index" href="${live(townIndex)}">All towns</a></div></header>
  <header class="feed-mast"><div class="feed-photo"><img src="${pic(cfg.photo)}" alt="${safe(cfg.caption)}" width="1480" height="987" fetchpriority="high"></div><div class="feed-welcome"><p class="kicker">BEEZIO · SHOP LOCAL</p><h1>${safe(city)}<span>.</span></h1><p>Find a deal, sell what you make, or earn by helping businesses reach shoppers.</p><div class="feed-top-actions"><a class="button primary" href="${live(PATHS.local)}">Shop Marketplace</a><a class="button ghost" href="#sell-a-product" data-section="sell-a-product">Sell an item</a><a class="button ghost" href="${live(PATHS.earn)}">Earn with Beezio</a><a class="button ghost" href="#promote" data-section="promote">Advertise locally</a></div></div></header>
  <div class="feed-sticky"><form class="town-search feed-search" role="search" data-town-search><label for="town-needle">Find it in ${safe(city)}</label><div><input type="search" id="town-needle" name="q" placeholder="Try wedding DJ, car detailing, or deals" autocomplete="off" required><button type="submit">Search</button></div></form>
- <nav class="feed-tabs" aria-label="Feed filters"><a class="market-tab" href="${live(PATHS.local)}">${icon('bag')} Marketplace</a><a class="market-tab" href="${live(PATHS.homes)}">Homes</a>${[['All','All'],['Deals','Daily Deals'],['Businesses','Local Businesses'],['Events','Events'],['Saved','Saved']].map(([key,label],i)=>`<button type="button" data-feed-tab="${key}" aria-pressed="${i===0}">${label}</button>`).join('')}</nav></div>
+ <nav class="feed-tabs" aria-label="Feed filters"><a class="market-tab" href="${live(PATHS.local)}">${icon('bag')} Marketplace</a><a class="market-tab" href="${live(PATHS.homes)}">Homes</a><a class="market-tab" href="${live('https://beezio.co/vehicles?'+area)}">Cars</a>${[['All','All'],['Deals','Daily Deals'],['Businesses','Local Businesses'],['Events','Events'],['Saved','Saved']].map(([key,label],i)=>`<button type="button" data-feed-tab="${key}" aria-pressed="${i===0}">${label}</button>`).join('')}</nav></div>
  <main class="wrap">
  <section class="market-door" aria-labelledby="market-door-heading"><div class="market-door-head"><div><p class="kicker">SHOP ON BEEZIO</p><h2 id="market-door-heading">Marketplace</h2><p>Shop local or browse items that ship nationwide.</p></div><a class="button primary" href="${live(PATHS.local)}">Shop ${safe(city)}</a></div>
  ${now<Date.parse('2026-12-13T18:00:00Z')?`<div class="market-sneak" aria-label="Featured items from the nationwide marketplace">${marketSamples.map(x=>`<a class="sneak-item" href="${live('https://beezio.co/product/'+x.id)}"><img src="${safe(x.image)}" width="220" height="145" loading="lazy" alt=""><span>${safe(x.title)}</span></a>`).join('')}</div>`:''}
  <a class="text-link" href="${live(PATHS.nationwide)}">Browse the nationwide marketplace</a></section>
+ <details class="feed-category-menu"><summary>Browse by business category</summary><div>
+ ${[['restaurants','Restaurants'],['retail','Shopping'],['services','Local services'],['automotive','Automotive'],['vehicles','Dealerships'],['things-to-do','Things to do']].map(([value,label])=>`<a class="button outline" href="${live(planning({category:value}))}">${label}</a>`).join('')}</div></details>
+ <details class="feed-category-menu"><summary>Plan a wedding, prom or birthday</summary><div>
+ ${[['wedding','Wedding'],['prom','Prom'],['birthday','Birthday'],['event','Other event']].map(([value,label])=>`<a class="button outline" href="${live(planning({plan:value}))}">${label} planner</a>`).join('')}</div></details>
  <section class="section search-results" id="town-search-results" aria-label="Search results" tabindex="-1" hidden><div class="section-header"><div><p class="kicker">FIND IT IN ${safe(city.toUpperCase())}</p><h2 data-search-heading>Search results</h2></div><button type="button" class="button outline" data-close-search>Clear search</button></div><div data-search-results aria-live="polite"></div></section>
  <section id="daytona-feed" class="feed-section" tabindex="-1" aria-label="${safe(city)} town feed">
  <div class="feed-topline"><div><p class="kicker">LOCAL DEALS · BUSINESSES · EVENTS</p><h2 data-feed-title>${safe(city)} Local</h2></div><a class="text-link" href="${live(PATHS.town)}">Full town directory</a></div>
@@ -350,6 +359,10 @@ export function mountDaytona(host, {preview=false,assetBase='./',now=Date.now(),
  const searchForm=root.querySelector('[data-town-search]');
  searchForm.addEventListener('submit',event=>{
   event.preventDefault();const query=searchForm.elements.q.value.trim().slice(0,100);if(!query)return;
+  const inventory=listingSearch(query);
+  if(!preview&&inventory){location.assign(scopedSearchUrl('https://beezio.co'+inventory+'?'+area));return;}
+  const intent=inferPlanning(query);
+  if(!preview&&(intent.plan||intent.primary)){location.assign(scopedSearchUrl(planning({q:query})));return;}
   const keys=[...new Set(tokens(query))];
   const results=(keys.length?searchIndex.map(item=>{
    const title=tokens(item.name+' '+item.context).join(' '), body=tokens(item.desc+' '+item.kind+' '+item.terms).join(' ');
@@ -358,6 +371,7 @@ export function mountDaytona(host, {preview=false,assetBase='./',now=Date.now(),
   }).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,10).map(a=>a[0]):[]);
   root.querySelector('[data-search-heading]').textContent='Results for “'+query+'”';
   root.querySelector('[data-search-results]').innerHTML=results.length?results.map(x=>`<article class="search-hit"><div><span class="mini-kicker">${safe(x.kind)} · ${safe(x.context)}</span><h3>${safe(x.name)}</h3><p>${safe(x.desc)}</p></div>${x.id?`<button class="button outline" type="button" data-jump-offer="${x.id}">See the deal</button>`:`<a class="button outline" href="${live(x.url)}">${safe(x.action)}</a>`}</article>`).join(''):`<p>No exact match in this town feed. Try a shorter search, <a href="${live(PATHS.town)}">browse the full town directory</a>, or <a href="${live(PATHS.local)}">search the marketplace</a>.</p>`;
+  if(!preview) root.querySelector('[data-search-results]').insertAdjacentHTML('beforeend', `<p><a class="text-link" href="${live(planning({q:query}))}">Search more local businesses or start a plan</a></p>`);
   searchSection.hidden=false;searchSection.scrollIntoView({block:'start'});searchSection.focus({preventScroll:true});
  });
  const shareDialog=root.querySelector('.share-dialog');

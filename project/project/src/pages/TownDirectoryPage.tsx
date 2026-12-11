@@ -1,3 +1,4 @@
+import { directoryCategories, isDirectoryCategory, type DirectoryCategory } from '../../shared/directoryPilot';
 import DaytonaMarket from '../components/DaytonaMarket';
 import { isPilotTown, pilotTowns, type PilotTown } from '../utils/pilotTowns';
 import TownHomePreview from '../components/TownHomePreview';
@@ -33,6 +34,7 @@ export default function TownDirectoryPage({ homeTown }: { homeTown?: PilotTown }
   const market = town?.market || '';
   const [now, setNow] = useState(Date.now);
   const [search, setSearch] = useState('');
+  const [category, setCategory] = useState<DirectoryCategory | undefined>();
   const [current, setCurrent] = useState<{ market: string; data?: TownSnapshot; failed?: boolean }>();
   useEffect(() => {
     if (!market || !import.meta.env.VITE_SUPABASE_URL) return;
@@ -102,7 +104,11 @@ export default function TownDirectoryPage({ homeTown }: { homeTown?: PilotTown }
     </>}
     {showDirectory && <div className="space-y-6 py-4">
     <Link className="discovery-text-link" to={town.path}>Back to town highlights</Link>
-    <div><Link className="discovery-text-link" to={withDirectoryLocation('/real-estate', location)}>Browse local properties in {townName}</Link></div>
+    <div className="flex flex-wrap gap-4">
+      <Link className="discovery-text-link" to={withDirectoryLocation('/real-estate', location)}>Browse local properties in {townName}</Link>
+      <Link className="discovery-text-link" to={withDirectoryLocation('/vehicles', location)}>Cars &amp; dealerships</Link>
+      <Link className="discovery-text-link" to={withDirectoryLocation('/local-plan', location)}>Find related businesses &amp; plan an event</Link>
+    </div>
 
     {populated && <section aria-labelledby="spotlight-heading" className="space-y-4">
       <h2 id="spotlight-heading" className="text-2xl font-bold">Featured Town Offers</h2>
@@ -138,7 +144,14 @@ export default function TownDirectoryPage({ homeTown }: { homeTown?: PilotTown }
           <input className="block min-h-11 w-full rounded-lg border px-3" type="search" value={search}
             onChange={event => setSearch(event.target.value)} />
         </label>
-        <TownMapBusinesses key={market} market={market} city={townName} state={town.state}
+        <label className="block max-w-md"><span className="block text-sm font-medium">Business category</span>
+          <select className="w-full min-h-11 rounded-lg border px-3" value={category || ''}
+            onChange={event => { const value = event.target.value; setCategory(isDirectoryCategory(value) ? value : undefined); }}>
+            <option value="">All categories</option>
+            {Object.entries(directoryCategories).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </select>
+        </label>
+        <TownMapBusinesses key={market + (category || '')} category={category} market={market} city={townName} state={town.state}
           query={search} stores={noRuntimeStores} preloadedPages={snapshot.pages} claimedStorePaths={data.claims} announceEmpty />
       </> : current?.market === market && current.failed
         ? <p>Could not load the town snapshot. Open the business directory to search.</p>

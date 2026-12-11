@@ -85,3 +85,8 @@
 .share-poster .beezio-share-signoff{margin:.72rem -.1rem 0;padding:.55rem .5rem;border-top:1px solid #d39c31;color:#ffda75;font-weight:900}
 
 .share-caption-preview{margin:.3rem 0 .52rem;font-size:.86rem}.share-caption-preview summary{cursor:pointer}.share-caption-preview textarea{margin-top:.32rem;width:100%;min-height:5rem;resize:vertical;padding:.42rem;font:inherit;border:1px solid #a8bacd;border-radius:.4rem;color:#162d48}
+/* Add discovery and planning without replacing the town feed. */
+.feed-category-menu{border:1px solid #e6dfd3;border-radius:.8rem;margin:.45rem 0;background:#fff}
+.feed-category-menu>summary{padding:.7rem .9rem;cursor:pointer;font-weight:750;color:#172c45;min-height:2.75rem}
+.feed-category-menu>div{display:flex;gap:.45rem;flex-wrap:wrap;padding:0 .65rem .65rem}
+.feed-category-menu .button{min-height:2.75rem;max-width:100%;white-space:normal}
