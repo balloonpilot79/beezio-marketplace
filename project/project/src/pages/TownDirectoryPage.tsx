@@ -1,4 +1,5 @@
-import DaytonaMarket, { isPilotTown } from '../components/DaytonaMarket';
+import DaytonaMarket from '../components/DaytonaMarket';
+import { isPilotTown, pilotTowns, type PilotTown } from '../utils/pilotTowns';
 import TownHomePreview from '../components/TownHomePreview';
 import TownLinks from '../components/TownLinks';
 import DiscoveryHeader from '../components/DiscoveryHeader';
@@ -21,11 +22,13 @@ type TownSnapshot = NonNullable<Awaited<ReturnType<typeof readTownDirectorySnaps
 const noRuntimeStores: PublicStore[] = [];
 const sectionLabels = { deals: 'Local deals', products: 'Local products', vehicles: 'Vehicles', properties: 'Real estate' };
 
-export default function TownDirectoryPage() {
-  const { state, city } = useParams();
+export default function TownDirectoryPage({ homeTown }: { homeTown?: PilotTown } = {}) {
+  const route = useParams();
+  const state = homeTown ? pilotTowns[homeTown][1] : route.state;
+  const city = homeTown || route.city;
   const [params] = useSearchParams();
   const { hash } = useLocation();
-  const showDirectory = params.get('view') === 'directory' || hash === '#businesses';
+  const showDirectory = !homeTown && (params.get('view') === 'directory' || hash === '#businesses');
   const town = townDirectoryIdentity(state, city);
   const market = town?.market || '';
   const [now, setNow] = useState(Date.now);

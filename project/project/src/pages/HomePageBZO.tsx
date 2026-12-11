@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { MapPin } from 'lucide-react';
 import DiscoveryHeader from '../components/DiscoveryHeader';
 import TownDiscoveryHeading from '../components/TownDiscoveryHeading';
@@ -10,12 +10,16 @@ import { browseShoppingArea, saveShoppingArea } from '../hooks/useShoppingArea';
 import { useResolvedShoppingArea } from '../hooks/useResolvedShoppingArea';
 import { localFrontDoorCategoryPath } from '../utils/localFrontDoorRouting';
 import { findShoppingAreas, getDeviceShoppingArea } from '../utils/homeShoppingArea';
+import { resolvePilotTown } from '../utils/pilotTowns';
 import type { DirectoryLocation } from '../utils/directoryLocation';
 import '../styles/beezio-home.css';
+
+const TownDirectoryPage = lazy(() => import('./TownDirectoryPage'));
 
 export default function HomePageBZO() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
+  const { hash } = useLocation();
   const { user, profile } = useAuth();
   const { area: location } = useResolvedShoppingArea(params, user ? profile : null);
   const showAreaEditor = params.get('changeLocation') === '1';
@@ -102,6 +106,10 @@ export default function HomePageBZO() {
     if (showAreaEditor) closeAreaEditor();
     else setEditLocation(true);
   }
+  const pilot = showAreaEditor || hash === '#site-index' ? undefined : resolvePilotTown(location?.city, location?.state);
+  if (pilot) return <Suspense fallback={<p className="p-4" role="status">Loading local highlights…</p>}>
+    <TownDirectoryPage key={pilot} homeTown={pilot} />
+  </Suspense>;
   return <div className="hm-page discovery-page discovery-town-page">
     <DiscoveryHeader area={location} showSectionLinks={false}
       locationControl={<button type="button" ref={locationButton} className="discovery-header-area"

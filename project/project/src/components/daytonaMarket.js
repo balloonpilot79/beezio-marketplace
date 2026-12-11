@@ -244,7 +244,7 @@ export function mountDaytona(host, {preview=false,assetBase='./',now=Date.now(),
  const publicTown='https://beezio.co/directory/'+state.toLowerCase()+'/'+key;
  const area=new URLSearchParams({city,state}).toString();
  const PATHS={...DAYTONA_PATHS,local:'https://beezio.co/marketplace?area=local&town_shop=1&'+area+'&utm_source=beezio_town&utm_medium=site&utm_campaign='+key,deal:'https://beezio.co/deals?'+area,homes:'https://beezio.co/real-estate?'+area,events:'https://beezio.co/events?'+area,town:publicTown+'?view=directory#businesses',list:'https://beezio.co/signup?intent=community&'+area,sell:'https://beezio.co/signup?intent=sell&'+area,earn:'https://beezio.co/earn?'+area,promotions:'https://beezio.co/business/promotions?'+area};
- const townSearch='https://beezio.co/home?changeLocation=1';
+ const townSearch='https://beezio.co/home?changeLocation=1&'+area;
  const townIndex='https://beezio.co/home#site-index';
  const addItem='https://beezio.co/business/products/add?'+area;
  const promoUrl=placement=>PATHS.promotions+'&placement='+placement;

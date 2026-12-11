@@ -2,17 +2,10 @@ import { useEffect, useRef } from 'react';
 import { mountDaytona } from './daytonaMarket.js';
 import type { SpotlightCard } from '../utils/townPowerhouseSpotlight';
 
-const towns = {
-  'daytona-beach': ['Daytona Beach', 'FL'], orlando: ['Orlando', 'FL'], tampa: ['Tampa', 'FL'],
-  ottumwa: ['Ottumwa', 'IA'], pella: ['Pella', 'IA'], 'des-moines': ['Des Moines', 'IA'],
-  oskaloosa: ['Oskaloosa', 'IA'], knoxville: ['Knoxville', 'IA'], minneapolis: ['Minneapolis', 'MN'],
-} as const;
-export type PilotTown = keyof typeof towns;
-export const isPilotTown = (city?: string, state?: string): city is PilotTown =>
-  city != null && Object.hasOwn(towns, city) && towns[city as PilotTown][1] === state;
+import { pilotTowns, type PilotTown } from '../utils/pilotTowns';
 
 export default function DaytonaMarket({ town, deals }: { town: PilotTown; deals: SpotlightCard[] }) {
-  const [name, state] = towns[town];
+  const [name, state] = pilotTowns[town];
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const host = ref.current;

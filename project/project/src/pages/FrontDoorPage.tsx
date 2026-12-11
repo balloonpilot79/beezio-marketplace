@@ -7,11 +7,13 @@ import { useAuth } from '../contexts/AuthContextMultiRole';
 import { useResolvedShoppingArea } from '../hooks/useResolvedShoppingArea';
 import { localFrontDoorLinks } from '../utils/localFrontDoorRouting';
 
+import { resolvePilotTown } from '../utils/pilotTowns';
 import TownLinks from '../components/TownLinks';
 import DiscoveryHeader from '../components/DiscoveryHeader';
 import '../styles/beezio-home.css';
 import '../styles/front-door.css';
 
+const TownDirectoryPage = lazy(() => import('./TownDirectoryPage'));
 const TownHomePreview = lazy(() => import('../components/TownHomePreview'));
 
 export function isBeezioFrontDoor(pathname: string, search: string) {
@@ -113,9 +115,14 @@ export default function FrontDoorPage() {
 function TownFrontDoor() {
   const { user, profile } = useAuth();
   const [searchParams] = useSearchParams();
+  const { hash } = useLocation();
   const { area, approximate } = useResolvedShoppingArea(searchParams, user ? profile : null);
   const search = searchParams.toString();
   const local = localFrontDoorLinks(area, search);
+  const pilot = hash === '#site-index' ? undefined : resolvePilotTown(area?.city, area?.state);
+  if (pilot) return <Suspense fallback={<p className="p-4" role="status">Loading local highlights…</p>}>
+    <TownDirectoryPage key={pilot} homeTown={pilot} />
+  </Suspense>;
   return <div className="hm-page discovery-page discovery-front">
     <DiscoveryHeader area={area} showSectionLinks={false} />
     <div className="hm-wrap">
