@@ -65,3 +65,15 @@ export function allocateMarketplacePurchaseReferrals({
     platformRetainedBeforeCostsCents: eligiblePaidPurchase ? marketplacePlatformFeeCents(savedFee) - buyerReferrerCents - sellerReferrerCents : 0,
   };
 }
+
+/** The published single-unit US price includes the ordinary order fee and
+ * processing, before delivery and tax. Multiple units still share one fee;
+ * any applied waiver is shown by the final server quote, not the listing. */
+export function marketplaceV3AdvertisedUnitCents(
+  askCents: number, processingBasisPoints: number, processingFixedCents: number,
+) {
+  return quoteMarketplacePurchase({
+    items: [{ askCents, quantity: 1 }],
+    processingBasisPoints, processingFixedCents, shippingCents: 0, taxCents: 0,
+  }).totalCents;
+}

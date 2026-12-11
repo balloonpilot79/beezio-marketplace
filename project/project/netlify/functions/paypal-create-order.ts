@@ -1,5 +1,5 @@
 import { readMarketplaceFeeForNewOrder } from './_lib/marketplaceFeePromotion';
-import { MARKETPLACE_ORDER_PRICING_V3, quoteMarketplacePurchase } from '../../shared/marketplaceOrderV3';
+import { MARKETPLACE_ORDER_PRICING_V3, quoteMarketplacePurchase, marketplaceV3AdvertisedUnitCents } from '../../shared/marketplaceOrderV3';
 import { MARKETPLACE_ITEM_PRICING_V2, marketplaceAdvertisedItemPriceV2, marketplaceItemFeeCents } from '../../shared/marketplaceSaleV2';
 import { resolveLifetimeAffiliate } from './_lib/lifetimeAffiliate';
 import { DIGITAL_COMMERCE_ENABLED, DIGITAL_COMMERCE_PAUSED } from '../../shared/digitalCommerce';
@@ -1282,11 +1282,16 @@ export const handler: Handler = async (event) => {
           processingAllowanceBasisPoints: Math.round(paypalPct * 10_000),
           processingAllowanceFixedCents: Math.round(paypalFixed * 100),
         });
-        if (Math.round(Number(li.displayed_unit_price) * 100) !== v2Quote.advertisedItemPriceCents) {
+        const advertisedUnitCents = orderPricingV3
+          ? marketplaceV3AdvertisedUnitCents(
+              Math.round(ask * 100), Math.round(paypalPct * 10_000), Math.round(paypalFixed * 100),
+            )
+          : v2Quote.advertisedItemPriceCents;
+        if (Math.round(Number(li.displayed_unit_price) * 100) !== advertisedUnitCents) {
           return json(409, { error: 'Your cart shows an older price. Reopen the listing and check the total before paying.' });
         }
         if (Math.round(Number(prod.calculated_customer_price) * 100) !==
-            v2Quote.advertisedItemPriceCents + Math.round(shippingReserveUnit * 100)) {
+            advertisedUnitCents + Math.round(shippingReserveUnit * 100)) {
           return json(409, { error: 'The published price or delivery option changed. Review the listing before paying.' });
         }
       }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allocateMarketplacePurchaseReferrals, quoteMarketplacePurchase } from './marketplaceOrderV3';
+import { allocateMarketplacePurchaseReferrals, marketplaceV3AdvertisedUnitCents, quoteMarketplacePurchase } from './marketplaceOrderV3';
 
 const config = { processingBasisPoints: 399, processingFixedCents: 60, shippingCents: 450, taxCents: 200 };
 describe('flat-fee marketplace purchase', () => {
@@ -53,4 +53,18 @@ describe('flat-fee marketplace purchase', () => {
     expect(() => quoteMarketplacePurchase({ ...config, items: [{ askCents: 0, quantity: 1 }] })).toThrow();
     expect(() => quoteMarketplacePurchase({ ...config, items: [{ askCents: 100, quantity: 1, sellerAffiliateCents: 101 }] })).toThrow();
   });
+});
+
+it('shows the live pilot single-item checkout price before delivery and tax', () => {
+  const askCents = 4540;
+  const shown = marketplaceV3AdvertisedUnitCents(askCents, 399, 60);
+  expect(shown).toBe(5104);
+  expect(shown).toBe(quoteMarketplacePurchase({
+    items: [{ askCents, quantity: 1 }], processingBasisPoints: 399,
+    processingFixedCents: 60, shippingCents: 0, taxCents: 0,
+  }).totalCents);
+  expect(quoteMarketplacePurchase({
+    items: [{ askCents, quantity: 2 }], processingBasisPoints: 399,
+    processingFixedCents: 60, shippingCents: 0, taxCents: 0,
+  }).totalCents).toBeLessThan(shown * 2);
 });
