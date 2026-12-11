@@ -70,6 +70,7 @@ interface Props {
   affiliateRef?: string | null;
   affiliateUid?: string | null;
   compact?: boolean;
+  phoneShopper?: boolean;
   businessView?: boolean;
   ctaMode?: 'marketplace' | 'storefront';
   forcePurchaseCtas?: boolean;
@@ -87,6 +88,7 @@ const CanonicalProductCard: React.FC<Props> = ({
   affiliateRef,
   affiliateUid,
   compact = false,
+  phoneShopper = false,
   businessView = false,
   ctaMode = 'marketplace',
   forcePurchaseCtas = false,
@@ -256,7 +258,11 @@ const CanonicalProductCard: React.FC<Props> = ({
     </Link>
   );
 
-  const shareActions = <ProductShareActions productId={String(product.id)} productUrl={productUrl} title={product.title} price={buyerPrice} businessView={showBusinessOptions} commission={showBusinessOptions ? affiliateAmount : 0} canPromote={isPublicAffiliateProduct(product)} />;
+  const productShare = <ProductShareActions productId={String(product.id)} productUrl={productUrl} title={product.title} price={buyerPrice} businessView={showBusinessOptions} commission={showBusinessOptions ? affiliateAmount : 0} canPromote={isPublicAffiliateProduct(product)} />;
+
+  const shareActions = phoneShopper
+    ? <details className="marketplace-phone-share"><summary aria-label={`Share ${product.title}`}>Share</summary>{productShare}</details>
+    : productShare;
 
   const purchaseButtons = purchaseVisible ? (
     <div className="flex w-full flex-col gap-2">
@@ -264,7 +270,7 @@ const CanonicalProductCard: React.FC<Props> = ({
         <ShoppingCart className="w-5 h-5 mr-2" />
         {outOfStock ? 'Out of Stock' : hasVariants ? 'Choose Options' : 'Add to Cart'}
       </button>
-      {!(compactMarketplace && requiresProductDetails) && <button type="button" onClick={handleBuyNow} disabled={outOfStock} className="w-full bg-gray-900 disabled:opacity-50 text-white rounded-xl py-3 font-medium">
+      {!phoneShopper && !(compactMarketplace && requiresProductDetails) && <button type="button" onClick={handleBuyNow} disabled={outOfStock} className="w-full bg-gray-900 disabled:opacity-50 text-white rounded-xl py-3 font-medium">
         {hasVariants ? 'Choose Options' : 'Buy Now'}
       </button>}
     </div>
@@ -296,7 +302,7 @@ const CanonicalProductCard: React.FC<Props> = ({
   ) : null;
 
   const content = viewMode === 'list' ? (
-    <div className="flex gap-5 p-5">
+    <div className="marketplace-card-list-body flex gap-5 p-5">
       <ProductLink className="w-32 shrink-0">
         <img {...commonImageProps} className="w-32 h-32 bg-white object-contain p-2 rounded-xl" />
       </ProductLink>
@@ -320,7 +326,7 @@ const CanonicalProductCard: React.FC<Props> = ({
         <div className="relative">
           <img {...commonImageProps} className={`${compact ? 'h-52' : 'h-56'} w-full bg-white object-contain p-2`} />
         </div>
-        <div className={compact ? 'p-3' : 'p-5'}>
+        <div className={compact ? 'marketplace-card-info p-3' : 'marketplace-card-info p-5'}>
           {promoterBadge && <div className="marketplace-badge mb-3">{promoterBadge}</div>}
           <h3 className={`${compact ? 'text-sm' : 'text-lg'} font-semibold text-gray-900 hover:text-purple-600 line-clamp-2`}>{product.title}</h3>
           <p className="text-sm text-gray-500 mt-1 truncate">by {product.profiles?.full_name || 'Seller'}</p>
@@ -333,18 +339,18 @@ const CanonicalProductCard: React.FC<Props> = ({
           {delivery}
         </div>
       </ProductLink>
-      <div className={compact ? 'p-3 pt-0' : 'p-5 pt-0'}>
+      <div className={compact ? 'marketplace-card-actions p-3 pt-0' : 'marketplace-card-actions p-5 pt-0'}>
         <div className="flex flex-col gap-2 [&>div]:w-full">{businessLink}{purchaseButtons}{storeButtons}{shareActions}</div>
-        <Link to={productUrl} state={productNavigationState} className={compactMarketplace ? "mt-1 min-h-11 text-gray-600 font-medium flex items-center justify-center" : "mt-2 w-full bg-gray-50 border border-gray-200 text-gray-700 rounded-xl py-3 font-medium flex items-center justify-center"}>
+        {(!phoneShopper || !purchaseVisible) && <Link to={productUrl} state={productNavigationState} className={compactMarketplace ? "mt-1 min-h-11 text-gray-600 font-medium flex items-center justify-center" : "mt-2 w-full bg-gray-50 border border-gray-200 text-gray-700 rounded-xl py-3 font-medium flex items-center justify-center"}>
           <ExternalLink className="w-4 h-4 mr-2" /> View Product
-        </Link>
+        </Link>}
         {!compactMarketplace && <button type="button" onClick={(e) => stop(e)} className="mt-2 text-sm text-gray-500 hover:text-red-500 flex items-center gap-1"><Heart className="w-4 h-4" /> Save</button>}
       </div>
     </div>
   );
 
   if (!isPublicStoreProduct(product)) return null;
-  return <div className={`${compactMarketplace ? 'marketplace-compact-card ' : ''}bg-white rounded-2xl shadow-sm hover:shadow-xl border border-gray-100 overflow-hidden transition-all duration-300`}>{content}</div>;
+  return <div className={`${compactMarketplace ? 'marketplace-compact-card ' : ''}${phoneShopper ? 'marketplace-phone-card ' : ''}bg-white rounded-2xl shadow-sm hover:shadow-xl border border-gray-100 overflow-hidden transition-all duration-300`}>{content}</div>;
 };
 
 export default CanonicalProductCard;

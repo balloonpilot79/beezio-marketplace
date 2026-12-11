@@ -28,3 +28,54 @@
 @media (min-width: 640px) {
   .marketplace-shelf-track > * { flex-basis: 208px; width: 208px; }
 }
+
+/* Keep only the essentials in view on a shopping phone; desktop shelves are unchanged. */
+@media (max-width: 639px) {
+  .marketplace-phone-shopper .discovery-market-hero {
+    padding: 7px 10px 8px;
+    margin: 5px auto 0;
+    width: calc(100% - 16px);
+  }
+  .marketplace-phone-shopper .discovery-market-hero h1 { font-size: clamp(1.4rem, 6vw, 1.75rem); line-height: 1.16; }
+  .marketplace-phone-shopper .marketplace-intro,
+  .marketplace-phone-shopper .marketplace-secondary-links,
+  .marketplace-phone-shopper .marketplace-quick-category,
+  .marketplace-phone-shopper .marketplace-mini-count,
+  .marketplace-phone-shopper .marketplace-desktop-merchandise { display: none; }
+  .marketplace-phone-shopper .marketplace-scope-row { margin-top: 5px; gap: 4px 8px; }
+  .marketplace-phone-shopper .discovery-market-scopes { width: 100%; }
+  .marketplace-phone-shopper .discovery-market-scopes button { min-height: 44px; padding-block: 5px; }
+  .marketplace-phone-shopper .discovery-market-catalog { margin-top: 2px; }
+  .marketplace-phone-shopper .discovery-market-catalog > div { padding: 6px 8px; }
+  .marketplace-phone-shopper .discovery-market-catalog > div > div:first-child { gap: 5px; }
+  .marketplace-phone-shopper input[type="search"],
+  .marketplace-phone-shopper .marketplace-sort,
+  .marketplace-phone-shopper .marketplace-open-filters { min-height: 44px; }
+  .marketplace-phone-shopper .discovery-market-catalog select { font-size: 16px; }
+  .marketplace-phone-shopper .marketplace-view-toggle { padding: 0; }
+  .marketplace-phone-shopper .marketplace-view-toggle button { width: 44px; min-height: 44px; display: grid; place-items: center; }
+  .marketplace-phone-shopper .marketplace-results { padding: 8px; }
+  .marketplace-phone-shopper .marketplace-result-count { margin-bottom: 6px; }
+  .marketplace-phone-shopper .marketplace-result-grid { gap: 8px; overflow-wrap: anywhere; }
+  .marketplace-phone-shopper .marketplace-loading-card { height: 180px; }
+  .marketplace-phone-shopper .marketplace-empty { padding: 16px 10px; }
+  .marketplace-phone-card { min-width: 0; border-radius: 12px; }
+  .marketplace-page .marketplace-phone-card.marketplace-compact-card img { aspect-ratio: 5 / 4; }
+  .marketplace-page .marketplace-phone-card.marketplace-compact-card h3 { min-height: 0; line-height: 1.25; font-size: .88rem; }
+  .marketplace-phone-card .marketplace-card-info { padding: 6px 8px; }
+  .marketplace-phone-card .marketplace-card-actions { padding: 0 8px 6px; }
+  .marketplace-phone-card .marketplace-card-info .text-2xl { font-size: 1.05rem; line-height: 1.25; }
+  .marketplace-phone-card .marketplace-card-actions > div { gap: 2px; }
+  .marketplace-phone-card .marketplace-card-list-body { padding: 8px; gap: 8px; }
+  .marketplace-phone-card .marketplace-card-list-body > a { width: 88px; }
+  .marketplace-phone-card .marketplace-card-list-body > a img { width: 88px; height: 88px; padding: 0; }
+  .marketplace-phone-share summary {
+    min-height: 44px; align-content: center; cursor: pointer; text-align: center;
+    font-size: .8125rem; font-weight: 600; text-decoration: underline; list-style: none;
+  }
+  .marketplace-phone-share summary::-webkit-details-marker { display: none; }
+  .marketplace-phone-share > div { margin: 0; padding: 6px; }
+  .marketplace-phone-share button { min-height: 44px; }
+}
+.marketplace-phone-more-links { gap: 0 14px; }
+.marketplace-phone-more-links a { display: inline-flex; align-items: center; min-height: 44px; font-size: .8125rem; font-weight: 650; text-decoration: underline; }

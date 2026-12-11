@@ -9,7 +9,7 @@ import { matchesMarketplaceSearch } from '../utils/marketplaceSearch';
 import { shoppingCategory } from "../utils/shoppingCategory";
 import { matchesMerchandiseFilter, MERCHANDISE_TYPES } from '../../shared/vendorListing';
 import { isPublicMarketplaceProduct } from '../../shared/publicProductVisibility';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ArrowRight, Grid, List, Search, SlidersHorizontal } from 'lucide-react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import ProductCard from '../components/ProductCard';
@@ -210,6 +210,17 @@ const resolveDerivedCategory = (product: MarketplaceProduct, categoryById: Map<s
 
   return 'Other';
 };
+
+const PHONE_CATALOG = '(max-width: 639px)';
+const PHONE_BATCH_SIZE = 24;
+const phoneCountsByVisit = new WeakMap<object, { key: string; count: number }>();
+function subscribeToPhoneCatalog(change: () => void) {
+  const query = window.matchMedia?.(PHONE_CATALOG);
+  query?.addEventListener?.('change', change);
+  return () => query?.removeEventListener?.('change', change);
+}
+const phoneCatalogSnapshot = () => typeof window !== 'undefined' && Boolean(window.matchMedia?.(PHONE_CATALOG).matches);
+const desktopCatalogSnapshot = () => false;
 
 const MarketplacePageDual: React.FC = () => {
   const { user, profile, currentRole, userRoles } = useAuth();
@@ -467,25 +478,47 @@ const MarketplacePageDual: React.FC = () => {
     ? 'All Products'
     : categoryLabelBySlug.get(selectedCategory) || selectedCategory;
 
-  const showShelves = !townShop && !merchandiseFilter && selectedCategory === 'All' && !searchTerm.trim() && sortBy === 'featured';
+  const onPhone = useSyncExternalStore(subscribeToPhoneCatalog, phoneCatalogSnapshot, desktopCatalogSnapshot);
+  const phoneShopper = onPhone && !businessView;
+  const resultKey = JSON.stringify([scope, townShop, area?.city, area?.state, sellerType, searchTerm, merchandiseFilter, selectedCategory, sortBy]);
+  const [phoneLimit, setPhoneLimit] = useState(() => phoneCountsByVisit.get(visit));
+  const currentLimit = phoneLimit?.key === resultKey ? phoneLimit.count : PHONE_BATCH_SIZE;
+  const renderedProducts = phoneShopper ? filteredProducts.slice(0, currentLimit) : filteredProducts;
+  const productResults = useRef<HTMLDivElement>(null);
 
-  return (
-    <div className="bz-public marketplace-page discovery-page min-h-screen" ref={root}>
-      <DiscoveryHeader area={area} showSearch={false} showArea />
-      <section className="discovery-hero discovery-market-hero">
-        <div className="mx-auto max-w-7xl">
-          <h1>Marketplace</h1>
-          <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-600 sm:text-base">
-            {townShop ? 'Shop products from local businesses and visit their Beezio storefronts.' :
-              'Shop local finds or browse nationwide.'}
-          </p>
-          <nav className="mt-3 flex flex-wrap gap-4 text-sm font-semibold underline underline-offset-4">
+  function showMoreProducts() {
+    const next = { key: resultKey, count: currentLimit + PHONE_BATCH_SIZE };
+    phoneCountsByVisit.set(visit, next);
+    setPhoneLimit(next);
+    requestAnimationFrame(() => {
+      const nextCard = productResults.current?.querySelectorAll<HTMLElement>('[data-discovery-product]')[currentLimit];
+      nextCard?.querySelector<HTMLElement>('a')?.focus();
+    });
+  }
+
+  const showShelves = !phoneShopper && !townShop && !merchandiseFilter && selectedCategory === 'All' && !searchTerm.trim() && sortBy === 'featured';
+
+  const moreShoppingLinks = <>
             <Link to={withDirectoryLocation('/stores', area)}>Beezio stores</Link>
             <Link to={withDirectoryLocation('/real-estate', area)}>Real Estate</Link>
             <Link to={withDirectoryLocation('/vehicles', area)}>Dealerships</Link>
             {townShop && <><Link to={withDirectoryLocation('/deals', area)}>Direct Deals</Link><Link to="/marketplace?area=nationwide">Shop nationwide</Link></>}
+  </>;
+
+  return (
+    <div className={`bz-public marketplace-page discovery-page min-h-screen${phoneShopper ? ' marketplace-phone-shopper' : ''}`} ref={root}>
+      <DiscoveryHeader area={area} showSearch={false} showArea />
+      <section className="discovery-hero discovery-market-hero">
+        <div className="mx-auto max-w-7xl">
+          <h1>Marketplace</h1>
+          <p className="marketplace-intro mt-3 max-w-3xl text-sm leading-6 text-slate-600 sm:text-base">
+            {townShop ? 'Shop products from local businesses and visit their Beezio storefronts.' :
+              'Shop local finds or browse nationwide.'}
+          </p>
+          <nav className="marketplace-secondary-links mt-3 flex flex-wrap gap-4 text-sm font-semibold underline underline-offset-4">
+            {moreShoppingLinks}
           </nav>
-          <div className="mt-4 flex flex-wrap items-end gap-3">
+          <div className="marketplace-scope-row mt-4 flex flex-wrap items-end gap-3">
             <nav aria-label="Shop by area" className="discovery-market-scopes">
               {([['local', 'Local'], ['state', 'Statewide'], ['nationwide', 'Nationwide']] as const).map(([value, label]) =>
                 <button key={value} type="button" aria-pressed={scope === value}
@@ -546,7 +579,8 @@ const MarketplacePageDual: React.FC = () => {
               <select
                 value={sortBy}
                 onChange={(event) => setSortBy(event.target.value as SortOption)}
-                className="min-w-0 rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-sm sm:px-4 sm:py-3"
+                aria-label="Sort products"
+                className="marketplace-sort min-w-0 rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-sm sm:px-4 sm:py-3"
               >
                 <option value="featured">Discover</option>
                 <option value="popular">Most Popular</option>
@@ -559,25 +593,25 @@ const MarketplacePageDual: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen((value) => !value)}
-                className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 md:hidden"
+                className="marketplace-open-filters inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 md:hidden"
                 aria-expanded={mobileFiltersOpen}
                 aria-controls="marketplace-mobile-filters"
               >
                 <SlidersHorizontal className="h-4 w-4" />
                 Filters
               </button>
-              <div className="flex justify-self-end rounded-2xl bg-slate-100 p-1">
+              <div className="marketplace-view-toggle flex justify-self-end rounded-2xl bg-slate-100 p-1">
                 <button
                   onClick={() => setViewMode('grid')}
                   className={`rounded-2xl p-2 transition ${viewMode === 'grid' ? 'bg-white shadow' : 'text-slate-500'}`}
-                  aria-label="Grid view"
+                  aria-label="Grid view" aria-pressed={viewMode === 'grid'}
                 >
                   <Grid className="h-4 w-4" />
                 </button>
                 <button
                   onClick={() => setViewMode('list')}
                   className={`rounded-2xl p-2 transition ${viewMode === 'list' ? 'bg-white shadow' : 'text-slate-500'}`}
-                  aria-label="List view"
+                  aria-label="List view" aria-pressed={viewMode === 'list'}
                 >
                   <List className="h-4 w-4" />
                 </button>
@@ -585,14 +619,14 @@ const MarketplacePageDual: React.FC = () => {
             </div>
           </div>
 
-          <div className="mt-2 flex items-center justify-between gap-3 text-xs text-slate-500 md:hidden">
+          <div className="marketplace-mini-count mt-2 flex items-center justify-between gap-3 text-xs text-slate-500 md:hidden">
             <span>
               {selectedCategory === 'All' ? 'All products' : selectedCategoryLabel}
             </span>
             <span>{filteredProducts.length} items</span>
           </div>
 
-          <label className="mt-3 block md:hidden">
+          <label className="marketplace-quick-category mt-3 block md:hidden">
             <span className="sr-only">Shop by category</span>
             <select value={selectedCategory} onChange={(event) => setSelectedCategory(event.target.value)} className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-base text-slate-900">
               <option value="All">All categories</option>
@@ -600,7 +634,7 @@ const MarketplacePageDual: React.FC = () => {
             </select>
           </label>
 
-          {merchandiseOptions.length > 0 && <label className="mt-2 grid gap-1 text-sm font-semibold">
+          {merchandiseOptions.length > 0 && <label className="marketplace-desktop-merchandise mt-2 grid gap-1 text-sm font-semibold">
             Merchandise
             <select className="min-h-11 rounded-xl border px-3" value={merchandiseFilter}
               onChange={(event) => setMerchandiseFilter(event.target.value)}>
@@ -629,6 +663,14 @@ const MarketplacePageDual: React.FC = () => {
                 </select>
               </div>
 
+              {phoneShopper && merchandiseOptions.length > 0 && <label className="grid gap-1 text-sm font-semibold">
+                Merchandise
+                <select className="min-h-11 rounded-xl border bg-white px-3 text-base" value={merchandiseFilter}
+                  onChange={(event) => setMerchandiseFilter(event.target.value)}>
+                  <option value="">All merchandise</option>
+                  {merchandiseOptions.map((filter) => <option key={filter}>{filter}</option>)}
+                </select>
+              </label>}
               <div className="flex gap-2 overflow-x-auto pb-1">
                 <button
                   onClick={() => {
@@ -660,6 +702,9 @@ const MarketplacePageDual: React.FC = () => {
                   </button>
                 )}
               </div>
+              {phoneShopper && <nav aria-label="More ways to shop" className="marketplace-phone-more-links flex flex-wrap">
+                {moreShoppingLinks}
+              </nav>}
             </div>
           )}
 
@@ -715,8 +760,8 @@ const MarketplacePageDual: React.FC = () => {
         </div>
       </section>
 
-      <section aria-label="Marketplace products" className="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-8 lg:px-8">
-        <div className="mb-4 flex flex-col gap-2 text-sm text-slate-600 sm:mb-6 sm:flex-row sm:items-center sm:justify-between">
+      <section aria-label="Marketplace products" className="marketplace-results mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-8 lg:px-8">
+        <div className="marketplace-result-count mb-4 flex flex-col gap-2 text-sm text-slate-600 sm:mb-6 sm:flex-row sm:items-center sm:justify-between">
           <span>
             {loading ? 'Loading products…' : error ? 'Products could not be loaded.' : <>Showing <strong>{filteredProducts.length}</strong> products
             {selectedCategory !== 'All' && ` in ${selectedCategoryLabel}`}</>}
@@ -733,7 +778,7 @@ const MarketplacePageDual: React.FC = () => {
         {loading && (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {Array.from({ length: 10 }).map((_, index) => (
-              <div key={index} className="h-72 animate-pulse rounded-2xl border border-slate-200 bg-white" />
+              <div key={index} className="marketplace-loading-card h-72 animate-pulse rounded-2xl border border-slate-200 bg-white" />
             ))}
           </div>
         )}
@@ -752,9 +797,11 @@ const MarketplacePageDual: React.FC = () => {
         )}
 
         {!loading && !error && filteredProducts.length === 0 && (
-          <div className="rounded-3xl border border-dashed border-amber-300 bg-white p-12 text-center">
+          <div className="marketplace-empty rounded-3xl border border-dashed border-amber-300 bg-white p-12 text-center">
             <h3 className="mb-3 text-xl font-semibold text-slate-900">{townShop && !searchTerm.trim() && selectedCategory === 'All' ? area?.city ? `No local retail products in ${area.city} yet.` : 'Choose a town to shop local.' : 'No products found.'}</h3>
-            <p className="mb-6 text-slate-600">Try clearing your search or switching categories.</p>
+            {townShop && !searchTerm.trim() && selectedCategory === 'All' && !merchandiseFilter
+              ? <Link to="/marketplace?area=nationwide" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#ffcb05] px-4 font-semibold text-slate-900">Shop nationwide</Link>
+              : <><p className="mb-4 text-slate-600">Try clearing your search or switching categories.</p>
             <button
               onClick={() => {
                 setSearchTerm('');
@@ -765,7 +812,7 @@ const MarketplacePageDual: React.FC = () => {
               className="rounded-full bg-[#ffcb05] px-6 py-3 font-semibold text-[#131921] transition hover:bg-[#f0b400]"
             >
               Reset filters
-            </button>
+            </button></>}
           </div>
         )}
 
@@ -876,8 +923,8 @@ const MarketplacePageDual: React.FC = () => {
         )}
 
         {!loading && filteredProducts.length > 0 && !showShelves && (
-          <div className={viewMode === 'grid' ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5' : 'space-y-4'}>
-            {filteredProducts.map(product => {
+          <><div ref={productResults} className={viewMode === 'grid' ? 'marketplace-result-grid grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5' : 'marketplace-result-list space-y-4'}>
+            {renderedProducts.map(product => {
               const card = <ProductCard
                 key={product.id}
                 product={product as any}
@@ -886,6 +933,7 @@ const MarketplacePageDual: React.FC = () => {
                 affiliateRef={affiliateRef}
                 affiliateUid={affiliateUid}
                 compact={viewMode === 'grid'}
+                phoneShopper={phoneShopper}
               />;
               return townShop && product.storefront_slug ? <div key={product.id} className="min-w-0 space-y-2">
                 {card}
@@ -895,6 +943,12 @@ const MarketplacePageDual: React.FC = () => {
               </div> : card;
             })}
           </div>
+          {phoneShopper && renderedProducts.length < filteredProducts.length && (
+            <div className="mt-4 text-center">
+              <button type="button" onClick={showMoreProducts} className="discovery-button discovery-gold">Show more products</button>
+              <p className="mt-1 text-sm text-slate-600" role="status">{renderedProducts.length} of {filteredProducts.length} products shown</p>
+            </div>
+          )}</>
         )}
       </section>
     </div>
