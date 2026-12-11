@@ -1,4 +1,3 @@
-import DaytonaLocalFirst from '../components/DaytonaLocalFirst';
 import TownHomePreview from '../components/TownHomePreview';
 import TownLinks from '../components/TownLinks';
 import DiscoveryHeader from '../components/DiscoveryHeader';
@@ -28,7 +27,6 @@ export default function TownDirectoryPage() {
   const showDirectory = params.get('view') === 'directory' || hash === '#businesses';
   const town = townDirectoryIdentity(state, city);
   const market = town?.market || '';
-  const isDaytonaPilot = town?.path === '/directory/fl/daytona-beach';
   const [now, setNow] = useState(Date.now);
   const [search, setSearch] = useState('');
   const [current, setCurrent] = useState<{ market: string; data?: TownSnapshot; failed?: boolean }>();
@@ -88,9 +86,8 @@ export default function TownDirectoryPage() {
     <TownDiscoveryHeading place={`${townName}, ${town.state}`}
       changePath={withDirectoryLocation('/home?changeLocation=1', location)} />
     {!showDirectory && <>
-      {isDaytonaPilot && <DaytonaLocalFirst area={location} directoryPath={town.path + '?' + directoryParams} query={params.toString()} now={now} />}
       <TownHomePreview key={market} location={location} fallbackDeals={fallbackDeals} />
-      <TownLinks area={location} productRail={!isDaytonaPilot} directoryPath={town.path + '?' + directoryParams} share={<>
+      <TownLinks area={location} productRail directoryPath={town.path + '?' + directoryParams} share={<>
         <ActivityShareButton compact path={town.path} title={`Beezio in ${townName}, ${town.state}`} />
         <ShareAndEarn targetPath={town.path} title={`Beezio in ${townName}, ${town.state}`} />
       </>} />

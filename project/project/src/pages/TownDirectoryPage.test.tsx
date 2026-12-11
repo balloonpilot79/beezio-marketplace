@@ -39,35 +39,3 @@ it('keeps the full browse and claim route available when requested', () => {
 it('fails closed for malformed town paths', () => {
   expect(render('/directory/bad/ottumwa')).toContain('Town not found');
 });
-
-it('puts verified local choices first for Daytona only and preserves the referral on internal links', () => {
-  vi.useFakeTimers();
-  vi.setSystemTime(new Date('2026-12-11T03:14:00Z'));
-  try {
-    const html = render('/directory/fl/daytona-beach?ref=LOCAL123');
-    expect(html).toContain('Worth a look in Daytona');
-    expect(html).toContain('Wonderland Artisan Market');
-    expect(html).toContain('Starts at 6 p.m. ET');
-    expect(html).toContain('Explore Daytona by category');
-    expect(html.indexOf('Worth a look in Daytona')).toBeLessThan(html.indexOf('Shop nationwide'));
-    expect(html).toContain('href="/deals?ref=LOCAL123&amp;city=Daytona+Beach&amp;state=FL"');
-    expect(html).not.toContain('Nationwide products');
-    expect(render('/directory/fl/orlando')).not.toContain('Worth a look in Daytona');
-    expect(render('/directory/fl/daytona-beach?view=directory')).not.toContain('Worth a look in Daytona');
-  } finally { vi.useRealTimers(); }
-});
-
-it('removes expired picks but leaves browsing open', () => {
-  vi.useFakeTimers();
-  vi.setSystemTime(new Date('2026-12-13T23:00:00Z'));
-  try {
-    const html = render('/directory/fl/daytona-beach');
-    expect(html).not.toContain('Wonderland Artisan Market');
-    expect(html).not.toContain('Daytona Beach Christmas Parade');
-    expect(html).toContain('Blue Flame');
-    vi.setSystemTime(new Date('2027-01-02T00:00:00Z'));
-    const after = render('/directory/fl/daytona-beach');
-    expect(after).not.toContain('Worth a look in Daytona');
-    expect(after).toContain('Explore Daytona by category');
-  } finally { vi.useRealTimers(); }
-});
