@@ -64,6 +64,12 @@ export default function TownHomePreview({ location, fallbackDeals }: {
     { ...offers, products: offers.products.slice(0,1) };
   const hasNative = native.deals.length + native.products.length > 0;
   return <div className="discovery-town-preview" aria-label={`Local highlights in ${location.city}`}>
+    <section className="hm-shop" aria-labelledby="town-local-homes">
+      <div className="hm-section-heading">
+        <h2 id="town-local-homes">Homes &amp; land in {location.city}</h2>
+        <Link className="hm-all-link" to={withDirectoryLocation('/real-estate', location)}>Browse local properties</Link>
+      </div>
+    </section>
     {reviewed && reviewed.localDeals.length > 0 && <section className="hm-shop" aria-labelledby="reviewed-local-deals">
       <div className="hm-section-heading">
         <h2 id="reviewed-local-deals">Local Deals &amp; Specials</h2>

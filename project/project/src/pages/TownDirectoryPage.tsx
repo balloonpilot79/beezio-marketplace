@@ -99,6 +99,7 @@ export default function TownDirectoryPage() {
     </>}
     {showDirectory && <div className="space-y-6 py-4">
     <Link className="discovery-text-link" to={town.path}>Back to town highlights</Link>
+    <div><Link className="discovery-text-link" to={withDirectoryLocation('/real-estate', location)}>Browse local properties in {townName}</Link></div>
 
     {populated && <section aria-labelledby="spotlight-heading" className="space-y-4">
       <h2 id="spotlight-heading" className="text-2xl font-bold">Featured Town Offers</h2>
