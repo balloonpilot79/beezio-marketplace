@@ -31,7 +31,6 @@ const marketTitle = (kind: ListingKind) => kind === 'property' ? 'Real Estate Ma
 export function ClassifiedMarketplace({ kind }: { kind: ListingKind }) {
   const [params, setParams] = useSearchParams();
   const location = readDirectoryLocation(params);
-  const selectedState = location?.state || normalizeUsState(params.get('state') || '');
   const { stores, loading: storesLoading, error: storesError } = usePublicStores();
   const market = publishedDirectoryMarket(location, import.meta.env.VITE_DIRECTORY_PILOT_MARKETS);
   const business = params.get('business') || '';
@@ -67,10 +66,10 @@ export function ClassifiedMarketplace({ kind }: { kind: ListingKind }) {
       <nav className="flex flex-wrap gap-4 text-sm font-semibold" aria-label="Listing marketplaces">
         <Link to={withDirectoryLocation("/real-estate", location)} aria-current={kind === 'property' ? 'page' : undefined} className="underline">Real Estate</Link>
         <Link to={withDirectoryLocation("/vehicles", location)} aria-current={kind === 'vehicle' ? 'page' : undefined} className="underline">Vehicles</Link>
-        <Link to={withDirectoryLocation("/stores", location)} className="underline">Business Directory</Link>
+        {kind === 'vehicle' && <Link to={withDirectoryLocation("/stores", location)} className="underline">Business Directory</Link>}
       </nav>
       <h1 className="text-3xl font-bold sm:text-5xl">{title}</h1>
-      <Link className="bz-button bz-button-outline" to="/sell">{kind === 'property' ? 'List properties or compare business plans' : 'List vehicles or compare dealership plans'}</Link>
+      <Link className="bz-button bz-button-outline" to={kind === 'property' ? '/business/listings?kind=property' : '/sell'}>{kind === 'property' ? 'List a property' : 'List vehicles or compare dealership plans'}</Link>
       {business && <Link className="underline" to={listingRoot(kind)}>Browse all businesses</Link>}
       <form key={kind + params.toString()} onSubmit={search} className="grid grid-cols-2 gap-3 rounded-xl border bg-white p-3 sm:grid-cols-4">
         <label className="col-span-2">Search<input className={input} name="q" defaultValue={params.get('q') || ''} maxLength={150} type="search" /></label>
@@ -86,19 +85,14 @@ export function ClassifiedMarketplace({ kind }: { kind: ListingKind }) {
         <label>County<input className={input} name="county" defaultValue={params.get('county') || ''} maxLength={100} /></label>
         <button className={button + ' self-end bg-amber-400'}>Search listings</button>
       </form>
-      {location?.city && !business && !page && !params.get('q') && !params.get('category') && !params.get('county') &&
-        <LocalTaggedDeals location={location} tag={kind === 'property' ? 'real-estate' : 'vehicles'} stores={stores} />}
+      {kind === 'vehicle' && location?.city && !business && !page && !params.get('q') && !params.get('category') && !params.get('county') &&
+        <LocalTaggedDeals location={location} tag="vehicles" stores={stores} />}
       {loading && <p role="status">Loading listings…</p>}
       {failed && <p role="alert">Listings couldn’t be loaded. Refresh to try again.</p>}
       {!loading && !failed && !listings.length && (kind === 'property' && !business && !params.get('q') && !params.get('category') && !params.get('county') ? (
         <section className="space-y-3 rounded-xl border bg-white p-4" aria-labelledby="empty-property-listings">
           <h2 id="empty-property-listings" className="text-xl font-semibold">No properties listed on Beezio{location?.city ? ` in ${location.city}` : ''} yet</h2>
-          <p className="text-slate-600">Local real estate offices in the directory are not homes for sale. Agents and brokerages can add and manage their own listings on Beezio.</p>
-          <div className="flex flex-wrap gap-3">
-            {selectedState !== 'IA' && location?.city && location.state && <Link className={button} to={'/real-estate?state=' + encodeURIComponent(location.state)}>Search statewide</Link>}
-            <Link className={button} to={withDirectoryLocation('/stores?category=real-estate', location)}>Find local real estate offices</Link>
-            <Link className={button + ' bg-amber-400'} to="/sell">List a property</Link>
-          </div>
+          <p className="text-slate-600">Homes, land, and other properties will appear here once their listings are published on Beezio.</p>
         </section>
       ) : <p>No listings match these filters.</p>)}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
@@ -108,7 +102,7 @@ export function ClassifiedMarketplace({ kind }: { kind: ListingKind }) {
         <button className={button} onClick={() => changePage(page - 1)} disabled={!page}>Previous</button>
         <button className={button} onClick={() => changePage(page + 1)} disabled={listings.length <= pageSize || page >= 4000}>Next</button>
       </nav>}
-      {market && location && !business && !storesLoading && !storesError && <TownMapBusinesses key={market + kind} market={market} stores={stores} city={location.city} state={location.state} category={kind === 'property' ? 'real-estate' : 'vehicles'} />}
+      {kind === 'vehicle' && market && location && !business && !storesLoading && !storesError && <TownMapBusinesses key={market + kind} market={market} stores={stores} city={location.city} state={location.state} category="vehicles" />}
     </div>
   </PublicLayout>;
 }
