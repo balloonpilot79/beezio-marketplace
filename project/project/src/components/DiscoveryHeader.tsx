@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { MapPin, Search, ShoppingCart, UserRound } from 'lucide-react';
+import { CircleDollarSign, MapPin, Search, ShoppingCart, UserRound } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 import { useCart } from '../contexts/CartContext';
@@ -24,7 +24,7 @@ export default function DiscoveryHeader({ area = null, showSearch = true, showAr
       {showSectionLinks && <div className="discovery-header-links">
         <Link to={withDirectoryLocation('/marketplace', area)}>Shop</Link>
         <Link to="/sell">Sell</Link>
-        <Link to="/earn">Earn</Link>
+        <Link className="discovery-earn-link" to="/earn" aria-label="Earn on Beezio">Earn</Link>
       </div>}
       {showArea && (locationControl || <Link className="discovery-header-area" to={withDirectoryLocation('/home?changeLocation=1', area)} aria-label={area?.city ? `Change location: ${area.city}, ${area.state}` : 'Choose your town or ZIP'}>
           <MapPin size={16} aria-hidden="true" /><span>{area?.city ? `${area.city}, ${area.state}` : 'Choose location'}</span>
@@ -39,6 +39,7 @@ export default function DiscoveryHeader({ area = null, showSearch = true, showAr
         </form>}
       <b className="discovery-header-actions">
         <Link className="px-1" to={home}>Home</Link>
+        {!showSectionLinks && <Link className="discovery-earn-link" to="/earn" aria-label="Earn on Beezio"><CircleDollarSign size={15} aria-hidden="true" />Earn</Link>}
         <Link aria-label={count ? `Cart, ${count} items` : 'Cart'} to="/cart"><ShoppingCart size={19} aria-hidden="true" />{count > 0 && <small>{count}</small>}</Link>
         <Link aria-label={user ? 'My account' : 'Sign in'} to={user ? '/account' : signIn}><UserRound size={20} aria-hidden="true" /></Link>
       </b>

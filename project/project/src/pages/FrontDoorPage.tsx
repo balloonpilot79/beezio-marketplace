@@ -1,10 +1,11 @@
-import { MARKETPLACE_ITEM_PRICING_COPY } from '../../shared/marketplaceSaleV2';
+import { ArrowRight, Megaphone, Store } from 'lucide-react';
 import { lazy, Suspense, type ReactNode } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { claimPlans } from '../../shared/directoryClaim';
 import PublicLayout from '../components/layout/PublicLayout';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 import { useResolvedShoppingArea } from '../hooks/useResolvedShoppingArea';
+import { getNormalizedAccountRoles } from '../utils/accountRoles';
 import { localFrontDoorLinks } from '../utils/localFrontDoorRouting';
 
 import { resolvePilotTown } from '../utils/pilotTowns';
@@ -35,7 +36,7 @@ export function EntryHeader({ townStyle = false }: { townStyle?: boolean } = {})
       <Link to="/" className="inline-flex min-h-11 items-center gap-2 font-bold"><img src="/bumblebee.svg" alt="" className="h-7 w-7" />Beezio</Link>
       <Link to="/marketplace" className="inline-flex min-h-11 items-center">Shop</Link>
       <Link to="/sell" className="inline-flex min-h-11 items-center">Sell</Link>
-      <Link to="/earn" className="inline-flex min-h-11 items-center">Earn</Link>
+      <Link to="/earn" className="inline-flex min-h-11 items-center rounded-lg bg-amber-100 px-3 font-bold">Earn on Beezio</Link>
       <Link to={user ? '/account' : '/auth/login'} className="inline-flex min-h-11 items-center font-semibold sm:ml-auto">{user ? 'Dashboard' : 'Sign In'}</Link>
     </nav>
   </header>;
@@ -43,29 +44,44 @@ export function EntryHeader({ townStyle = false }: { townStyle?: boolean } = {})
 
 export default function FrontDoorPage() {
   const { pathname } = useLocation();
-  const { user } = useAuth();
+  const { user, profile, userRoles } = useAuth();
   if (pathname === '/earn' || pathname === '/earn/') {
+    const roles = getNormalizedAccountRoles(userRoles, profile?.primary_role, profile?.role);
+    const canSell = Boolean(user && (roles.includes('seller') || roles.includes('admin')));
+    const canPromote = Boolean(user && roles.includes('affiliate'));
     return <PublicLayout contentClassName="max-w-5xl">
-      <h1 className="text-4xl font-bold">Earn with Beezio</h1>
-      <p className="my-4 text-lg text-slate-700">Choose what you want to share. It’s free to get started.</p>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <section className="bz-panel space-y-3 p-5">
-          <h2 className="text-xl font-bold">Open a free affiliate store</h2>
-          <p>Add eligible products from Beezio sellers to your free affiliate store. Earn on qualifying sales you bring in; the seller fulfills the order.</p>
-          <Link className="bz-button bz-button-outline" to={user ? '/affiliates' : '/signup?role=affiliate'}>{user ? 'Explore product promotion' : 'Sign up to promote products'}</Link>
+      <section className="rounded-3xl border border-amber-200 bg-[#faf6ee] p-5 sm:p-8">
+        <p className="bz-eyebrow">Shop local. Sell everywhere.</p>
+        <h1 className="mt-2 text-3xl font-bold sm:text-5xl">Earn on Beezio</h1>
+        <p className="mt-3 max-w-2xl text-base text-slate-700 sm:text-lg">Sell what you make or help someone else make a sale. You can start with one product.</p>
+      </section>
+      <div className="my-5 grid gap-4 sm:grid-cols-2">
+        <section className="bz-panel flex flex-col items-start gap-3 p-5">
+          <span className="rounded-xl bg-amber-100 p-2 text-slate-950"><Store aria-hidden="true" size={23} /></span>
+          <h2 className="text-xl font-bold">Sell something of your own</h2>
+          <p className="grow text-slate-700">List one item or open a free storefront. Set your price and choose local pickup or shipping.</p>
+          <Link className="bz-button bz-button-gold" to={canSell ? '/business/products/add' : '/signup?intent=sell'}>
+            {canSell ? 'Add a product' : 'Start selling'} <ArrowRight aria-hidden="true" size={16} />
+          </Link>
         </section>
-        <section className="bz-panel space-y-3 p-5">
-          <h2 className="text-xl font-bold">Refer businesses</h2>
-          <p>Referral rewards apply only to qualifying payments under the applicable program terms.</p>
-          {import.meta.env.VITE_MARKETPLACE_ITEM_PRICING_V2 === 'true' &&
-            <p>{MARKETPLACE_ITEM_PRICING_COPY.referral} Free listings do not earn a payout.</p>}
-          <p className="text-sm text-slate-600">The separate business subscription program uses its own rules for qualifying subscription payments.</p>
-          <p className="text-sm text-slate-600">Free claims and outside transactions don’t pay this commission. Payout rules and holds apply.</p>
-          <Link className="bz-button bz-button-gold" to={user ? '/business/invites' : '/signup?role=influencer'}>Get My Referral Link</Link>
+        <section className="bz-panel flex flex-col items-start gap-3 p-5">
+          <span className="rounded-xl bg-amber-100 p-2 text-slate-950"><Megaphone aria-hidden="true" size={23} /></span>
+          <h2 className="text-xl font-bold">Promote products from other sellers</h2>
+          <p className="grow text-slate-700">Choose seller-approved products and share your tracked link. Earn a seller-set commission on qualifying sales, not clicks. The seller fulfills the order.</p>
+          <Link className="bz-button bz-button-gold" to={canPromote ? '/affiliate/products' : '/signup?role=affiliate'}>
+            {canPromote ? 'Find affiliate offers' : 'Start promoting'} <ArrowRight aria-hidden="true" size={16} />
+          </Link>
         </section>
       </div>
-      <div className="mt-4 flex flex-wrap gap-4"><Link className="bz-text-link" to="/referrals">How referrals work</Link>
-        <Link className="bz-text-link" to="/affiliate">Affiliate earnings dashboard</Link></div>
+      <details className="bz-panel p-4 text-sm">
+        <summary className="cursor-pointer py-2 font-semibold">Looking for referral links?</summary>
+        <p className="my-2 text-slate-700">Referrals are separate from product promotion. Referral rewards and business subscription rewards apply only to qualifying payments under their respective terms. Free signups, outside transactions, and free directory claims do not earn a payout.</p>
+        <div className="flex flex-wrap gap-x-5 gap-y-2">
+          <Link className="bz-text-link" to="/referrals">How referrals work</Link>
+          <Link className="bz-text-link" to={user ? '/business/invites' : '/signup?role=influencer'}>Get my referral link</Link>
+        </div>
+      </details>
+      {canPromote && <Link className="bz-text-link mt-4 inline-block" to="/affiliate/dashboard">Affiliate tools and earnings</Link>}
     </PublicLayout>;
   }
   if (pathname === '/sell' || pathname === '/sell/') {
@@ -132,7 +148,7 @@ function TownFrontDoor() {
         <div className="discovery-cta-row">
           <Link className="discovery-button discovery-gold" to={local.shop}>Shop local deals and products</Link>
           <Link className="discovery-button" to="/sell">List your business free</Link>
-          <Link className="discovery-text-link" to="/earn">Earn by promoting</Link>
+          <Link className="discovery-text-link" to="/earn">Earn on Beezio</Link>
         </div>
       </section>
       {approximate && area?.city && <p className="discovery-location-note">Showing results near {area.city}, {area.state}.</p>}

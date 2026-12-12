@@ -33,6 +33,7 @@ type HeaderProps = {
 const publicLinks = [
   { label: "Sellers", href: "/sellers" },
   { label: "Affiliates", href: "/affiliates" },
+  { label: "Earn on Beezio", href: "/earn" },
   { label: "Referral program", href: "/referrals" },
   { label: "Directory", href: "/stores" },
   { label: "Direct Deals", href: "/deals" },
@@ -59,6 +60,7 @@ export default function BeezioHeader({
   const isBusiness = /^\/(business|dashboard|admin)(\/|$)/.test(pathname);
   const mobileLinks = [
     { label: "Shop", href: "/marketplace", icon: ShoppingBag },
+    { label: "Earn", href: "/earn", icon: DollarSign },
     ...(hasBusinessAccess ? [
       { label: "Business", href: "/business", icon: LayoutDashboard },
       { label: "My store", href: "/store-builder", icon: Store },
@@ -329,6 +331,7 @@ export default function BeezioHeader({
             Discover stores
           </Link>
           </>)}
+          <Link to={href("/earn")} className="bz-shopping-link bz-shopping-link-accent"><DollarSign className="h-4 w-4" aria-hidden="true" />Earn on Beezio</Link>
         </div>
       </nav>
       {mobileOpen && (
@@ -408,12 +411,13 @@ export default function BeezioHeader({
       )}
       <nav
         aria-label="Quick navigation"
-        className={`fixed inset-x-0 bottom-0 z-[65] grid ${hasBusinessAccess ? 'grid-cols-5' : 'grid-cols-3'} border-t border-slate-200 bg-white px-2 pt-2 pb-[max(.5rem,env(safe-area-inset-bottom))] xl:hidden`}
+        className={`fixed inset-x-0 bottom-0 z-[65] grid ${hasBusinessAccess ? 'grid-cols-6' : 'grid-cols-4'} border-t border-slate-200 bg-white px-2 pt-2 pb-[max(.5rem,env(safe-area-inset-bottom))] xl:hidden`}
       >
         {mobileLinks.map(({ label, href: path, icon: Icon }) => (
           <Link
             key={path}
             to={href(path)}
+            aria-label={path === "/earn" ? "Earn on Beezio" : undefined}
             aria-current={
               (path === "/business" ? pathname === path : pathname.startsWith(path)) ? "page" : undefined
             }

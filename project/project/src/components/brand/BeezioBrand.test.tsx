@@ -119,6 +119,7 @@ describe("Beezio public message and account boundaries", () => {
   it("keeps cart and sign-in visible to guests", () => {
     const html = render(<GlobalHeaderBar />);
     expect(html).toContain('aria-label="Cart, 2 items"');
+    expect(html).toContain('aria-label="Earn on Beezio"');
     expect(html).toContain('href="/auth/login"');
     expect(html).toContain('href="/join"');
     expect(html).not.toContain('href="/business"');
@@ -141,7 +142,7 @@ describe("Beezio public message and account boundaries", () => {
       expect(html).toContain('href="/business"');
       expect(html).toContain('href="/account"');
       expect(html).toContain('href="/business/products/add"');
-      expect(html).toContain('grid-cols-5');
+      expect(html).toContain('grid-cols-6');
     },
   );
   it("gives business users a dashboard route from the shopper account shell", () => {

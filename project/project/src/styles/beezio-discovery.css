@@ -9,6 +9,12 @@
 .discovery-header-links, .discovery-header-actions { display:flex; align-items:center; gap:12px; }
 .discovery-header-links a, .discovery-header-actions a { display:inline-flex; align-items:center; min-height:44px; font-size:.9rem; font-weight:700; }
 .discovery-header-actions { gap:0; }
+.discovery-header .discovery-earn-link { gap:4px; white-space:nowrap; padding-inline:7px; }
+.discovery-header .discovery-earn-link:hover { background:#fff3cb; border-radius:9px; }
+.discovery-header .discovery-earn-link svg { color:#805200; }
+@media (max-width:440px) {
+  .discovery-header-actions .discovery-earn-link svg { display:none; }
+}
 .discovery-header-actions a { position:relative; justify-content:center; min-width:38px; }
 .discovery-header-actions small { position:absolute; right:1px; top:1px; background:var(--discovery-gold); border-radius:10px; padding-inline:4px; }
 .discovery-header-area, .discovery-header-search { display:flex; align-items:center; gap:6px; min-width:0; min-height:44px; border:1px solid #dddde3; border-radius:10px; padding-inline:9px; background:#f8f8fa; font-weight:600; font-size:.875rem; }

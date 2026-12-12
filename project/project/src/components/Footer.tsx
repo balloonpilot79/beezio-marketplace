@@ -18,6 +18,7 @@ const groups = [
   {
     title: "Build & earn",
     links: [
+      ["Earn on Beezio", "/earn"],
       ["Free seller pages", "/sellers"],
       ["Affiliate storefronts", "/affiliates"],
       ["Referral program", "/referrals"],
@@ -52,6 +53,7 @@ const Footer: React.FC<{ resolveHref?: (path: string) => string; compact?: boole
     <div className="mx-auto max-w-7xl px-4 py-3 text-xs sm:px-6">
       <nav aria-label="Footer links" className="flex flex-wrap items-center gap-x-4">
         <Link className="py-3 font-semibold text-slate-900" to={resolveHref('/')}>Beezio</Link>
+        <Link className="py-3" to={resolveHref('/earn')}>Earn on Beezio</Link>
         <Link className="py-3" to={resolveHref('/help-center')}>Help</Link>
         <Link className="py-3" to={resolveHref('/legal/terms')}>Terms</Link>
         <Link className="py-3" to={resolveHref('/legal/privacy')}>Privacy</Link>
@@ -61,7 +63,7 @@ const Footer: React.FC<{ resolveHref?: (path: string) => string; compact?: boole
       <details>
         <summary className="cursor-pointer py-2">More site links</summary>
         <div className="flex flex-wrap gap-x-4 gap-y-2 pb-2">
-          {[...groups.flatMap(group => group.links), ...terms.slice(2)].map(([label, href]) =>
+          {[...groups.flatMap(group => group.links), ...terms.slice(2)].filter(([, href]) => href !== '/earn').map(([label, href]) =>
             <Link key={href} className="py-2" to={resolveHref(href)}>{label}</Link>)}
         </div>
       </details>

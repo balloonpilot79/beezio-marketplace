@@ -60,7 +60,7 @@ describe('Beezio public entry', () => {
     const html = render('/');
     expect(html).toContain('Shop local deals and products');
     expect(html).toContain('List your business free');
-    expect(html).toContain('Earn by promoting');
+    expect(html).toContain('Earn on Beezio');
     for (const path of ['marketplace', 'sell', 'earn']) expect(html).toContain('href="/' + path + '"');
   });
   it('uses compact discovery navigation and keeps each local category destination', () => {
@@ -151,9 +151,14 @@ describe('Beezio public entry', () => {
     expect(html).toContain('Claim a business to upgrade');
     expect(html).toContain('href="/sellers"');
   });
-  it('limits the 50% promise to qualifying subscription payments', () => {
+  it('puts selling and product promotion first without promising referral rates', () => {
     const html = render('/earn');
-    expect(html).toContain('qualifying subscription payments');
+    expect(html).toContain('Sell something of your own');
+    expect(html).toContain('Promote products from other sellers');
+    expect(html).toContain('href="/signup?intent=sell"');
+    expect(html).toContain('qualifying sales, not clicks');
+    expect(html).toContain('Looking for referral links?');
+    expect(html).not.toContain('href="/affiliate/products"');
     expect(html).not.toContain('Earn 50%');
     expect(html).toContain('href="/signup?role=influencer"');
     expect(html).toContain('href="/signup?role=affiliate"');
