@@ -220,7 +220,7 @@ const MarketplacePageDual: React.FC = () => {
   const sellerType = scope === 'nationwide' || townShop ? '' : searchParams.get('seller_type') || '';
   const [products, setProducts] = useState<MarketplaceProduct[]>([]);
   const [loading, setLoading] = useState(true);
-  const { visit, root, restored } = useCatalogVisit(!loading);
+  const { visit, root } = useCatalogVisit(!loading);
   const savedFilters = filtersByVisit.get(visit);
   const [viewMode, setViewMode] = useState<BrowseFilters['viewMode']>(savedFilters?.viewMode || 'grid');
   const [searchTerm, setSearchTerm] = useState(savedFilters?.searchTerm ?? searchParams.get('q') ?? '');
@@ -231,7 +231,8 @@ const MarketplacePageDual: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [categoryRows, setCategoryRows] = useState<CategoryRow[]>([]);
   const [refreshKey, setRefreshKey] = useState(0);
-  const appliedSearch = useRef(restored ? location.search : null);
+  // The initial URL already seeded the filters above. Do not reset a selection made while loading.
+  const appliedSearch = useRef(location.search);
 
   useEffect(() => {
     filtersByVisit.set(visit, { viewMode, searchTerm, merchandiseFilter, selectedCategory, sortBy });

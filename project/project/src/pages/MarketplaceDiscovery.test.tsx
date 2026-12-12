@@ -4,10 +4,10 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import MarketplacePage from './MarketplacePageDual';
 import { getBuyerFacingProductPrice } from '../utils/buyerPrice';
-const catalog = vi.hoisted(() => ({ fetch: vi.fn(), auth: { user: null as null | { id: string }, profile: null, userRoles: [] as string[] } }));
+const catalog = vi.hoisted(() => ({ fetch: vi.fn(), fetchCategories: vi.fn(), auth: { user: null as null | { id: string }, profile: null, userRoles: [] as string[] } }));
 vi.mock('../utils/marketplaceCatalog', () => ({ fetchMarketplaceCatalog: catalog.fetch }));
 vi.mock('../contexts/AuthContextMultiRole', () => ({ useAuth: () => catalog.auth }));
-vi.mock('../lib/supabase', () => ({ supabase: { from: () => ({ select: () => ({ eq: () => ({ order: () => ({ abortSignal: async () => ({ data: [] }) }) }) }) }) } }));
+vi.mock('../lib/supabase', () => ({ supabase: { from: () => ({ select: () => ({ eq: () => ({ order: () => ({ abortSignal: catalog.fetchCategories }) }) }) }) } }));
 vi.mock('../components/ProductCard', () => ({ default: ({ product }: any) => <article data-price={getBuyerFacingProductPrice(product)}>{product.title}</article> }));
 vi.mock('../components/MarketplaceShelf', () => ({ default: () => null }));
 const digital = { id: 'download', title: 'Printable shirt pattern', price: 10, is_digital: true,
@@ -15,6 +15,7 @@ const digital = { id: 'download', title: 'Printable shirt pattern', price: 10, i
 const physical = { ...digital, id: 'shirt', title: 'Storm Chaser T-Shirt', is_digital: false };
 beforeEach(() => {
   catalog.fetch.mockReset();
+  catalog.fetchCategories.mockReset().mockResolvedValue({ data: [] });
   catalog.auth.user = null;
   catalog.auth.userRoles = [];
   vi.stubGlobal('window', { setTimeout, clearTimeout });
@@ -52,6 +53,21 @@ describe('digital marketplace discovery', () => {
     let view: any;
     await act(async () => { view = create(<MemoryRouter initialEntries={['/marketplace?category=digital-products&q=shirt']}><MarketplacePage /></MemoryRouter>); });
     expect(view.root.findAllByType('article').map((row: any) => row.children.join(''))).toEqual([physical.title]);
+    act(() => view.unmount());
+  });
+  it('keeps an early category selection after category metadata finishes loading', async () => {
+    catalog.fetch.mockResolvedValue([{ ...physical, category: 'Clothing' }]);
+    let finish!: (response: { data: [] }) => void;
+    catalog.fetchCategories.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+    let view: any;
+    await act(async () => { view = create(<MemoryRouter><MarketplacePage /></MemoryRouter>); });
+    const selects = view.root.findAllByType('select');
+    const category = selects.find((node: any) => node.findAllByType('option').some((option: any) => option.props.value === 'clothing'));
+    expect(category).toBeDefined();
+    await act(async () => { category.props.onChange({ target: { value: 'clothing' } }); });
+    await act(async () => { finish({ data: [] }); });
+    expect(category.props.value).toBe('clothing');
+    expect(JSON.stringify(view.toJSON())).toContain(' in Clothing');
     act(() => view.unmount());
   });
   it('does not announce zero products while the catalog is still loading', async () => {
