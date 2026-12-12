@@ -46,12 +46,24 @@ export default function TownLinks({ area, directoryPath, share, productRail = fa
           <Link key={id} to={path(id)}>{label}</Link>)}
         {area?.state && <Link to={localFrontDoorScopePath('state', area, query)}>Shop statewide</Link>}
         <Link to={withDirectoryLocation("/local-plan", area)}>Find businesses &amp; plan an event</Link>
-        <Link to={claim}>{canManage ? 'Manage your directory page' : 'List or add your business free'}</Link>
-        <Link to={sell}>{canManage ? 'Customize your online store' : 'Open a free store'}</Link>
+        {!area?.city && <>
+          <Link to={claim}>{canManage ? 'Manage your directory page' : 'List or add your business free'}</Link>
+          <Link to={sell}>{canManage ? 'Customize your online store' : 'Open a free store'}</Link>
+        </>}
         <Link to="/earn">Earn by promoting</Link>
       </div>
       {share && <div className="town-share-footer">{share}</div>}
       {moreOpen && area?.city && <B2BTownPlacements key={area.state + area.city} location={area} />}
     </details>
-  </nav></>;
+  </nav>
+  {area?.city && <section aria-label="For local businesses" className="my-3 rounded-xl border border-amber-200 bg-amber-50 p-3 sm:p-4">
+    <h2 className="text-base font-bold text-slate-950">Get your business in front of local shoppers.</h2>
+    <p className="mt-1 text-sm text-slate-700">Help people in {area.city} find your business, shop your products, or discover your next special.</p>
+    <div className="mt-3 flex flex-wrap gap-2">
+      <Link className="discovery-button discovery-gold" to={claim}>{canManage ? 'Manage your directory page' : 'List your business free'}</Link>
+      <Link className="discovery-button" to={sell}>{canManage ? 'Customize your online store' : 'Open a free store'}</Link>
+      <Link className="discovery-button" to={withDirectoryLocation('/business/promotions', area)}>Explore local promotions</Link>
+    </div>
+  </section>}
+  </>;
 }
