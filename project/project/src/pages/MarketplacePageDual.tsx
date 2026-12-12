@@ -572,8 +572,8 @@ const MarketplacePageDual: React.FC = () => {
             <span>{filteredProducts.length} items</span>
           </div>
 
-          <label className="marketplace-quick-category mt-3 block md:hidden">
-            <span className="sr-only">Shop by category</span>
+          <label className="marketplace-quick-category mt-3 block min-w-0 xl:hidden">
+            <span className="mb-1 block text-sm font-semibold text-slate-800">Shop by category</span>
             <select value={selectedCategory} onChange={(event) => setSelectedCategory(event.target.value)} className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-base text-slate-900">
               <option value="All">All categories</option>
               {categoryOptions.map((option) => <option key={option.value} value={option.value}>{option.label} ({option.count})</option>)}
@@ -643,10 +643,11 @@ const MarketplacePageDual: React.FC = () => {
             </div>
           )}
 
-          <div className="mt-3 hidden gap-3 overflow-x-auto pb-1 md:flex">
+          <div role="group" aria-label="Shop by category" className="mt-3 hidden min-w-0 max-w-full gap-3 overflow-x-auto pb-1 xl:flex">
             <button
               onClick={() => setSelectedCategory('All')}
-              className={`whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold transition ${
+              aria-pressed={selectedCategory === 'All'}
+              className={`min-h-11 shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold transition ${
                 selectedCategory === 'All'
                   ? 'border-[#131921] bg-[#131921] text-white'
                   : 'border-slate-200 bg-white text-slate-700 hover:border-[#ffcb05] hover:text-[#131921]'
@@ -658,7 +659,8 @@ const MarketplacePageDual: React.FC = () => {
               <button
                 key={option.value}
                 onClick={() => setSelectedCategory(option.value)}
-                className={`whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold transition ${
+                aria-pressed={selectedCategory === option.value}
+                className={`min-h-11 shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold transition ${
                   selectedCategory === option.value
                     ? 'border-[#131921] bg-[#131921] text-white'
                     : 'border-slate-200 bg-white text-slate-700 hover:border-[#ffcb05] hover:text-[#131921]'
