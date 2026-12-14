@@ -13,9 +13,10 @@ interface ProductCardProps {
   compact?: boolean;
   phoneShopper?: boolean;
   businessView?: boolean;
+  locationLabel?: string;
 }
 
-const ProductCard: React.FC<ProductCardProps> = ({ product, viewMode, affiliateRef, affiliateUid, compact = false, businessView = false, phoneShopper = false }) => {
+const ProductCard: React.FC<ProductCardProps> = ({ product, viewMode, affiliateRef, affiliateUid, compact = false, businessView = false, phoneShopper = false, locationLabel }) => {
   const location = useLocation();
   const uid = affiliateUid ?? new URLSearchParams(location.search).get('uid');
 
@@ -33,6 +34,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, viewMode, affiliateR
         businessView={businessView}
         promoterBadge={<ProductPromoterCountBadge productId={String(product?.id || '')} />}
       />
+      {locationLabel && <p className="mt-1 px-1 text-xs font-medium text-slate-600">{locationLabel}</p>}
     </div>
   );
 };

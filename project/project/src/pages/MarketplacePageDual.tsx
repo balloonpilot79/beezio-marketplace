@@ -1,28 +1,25 @@
 import DiscoveryHeader from '../components/DiscoveryHeader';
 import { DIGITAL_COMMERCE_ENABLED } from '../../shared/digitalCommerce';
 import LocalTaggedDeals from '../components/LocalTaggedDeals';
-import { useDirectoryCoordinates } from '../hooks/useDirectoryCoordinates';
-import { directoryPriority, withDirectoryLocation, type DirectoryLocation } from '../utils/directoryLocation';
-import { matchesOfferArea, offerFulfillment, type OfferFulfillment } from '../../shared/marketplaceOffers';
+import { withDirectoryLocation, type DirectoryLocation } from '../utils/directoryLocation';
+import { offerFulfillment, type OfferFulfillment } from '../../shared/marketplaceOffers';
 import { useResolvedShoppingArea } from '../hooks/useResolvedShoppingArea';
 import { matchesMarketplaceSearch } from '../utils/marketplaceSearch';
 import { shoppingCategory } from "../utils/shoppingCategory";
 import { matchesMerchandiseFilter, MERCHANDISE_TYPES } from '../../shared/vendorListing';
 import { isPublicMarketplaceProduct } from '../../shared/publicProductVisibility';
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { ArrowRight, Grid, List, Search, SlidersHorizontal } from 'lucide-react';
+import { Grid, List, Search, SlidersHorizontal } from 'lucide-react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import ProductCard from '../components/ProductCard';
-import MarketplaceShelf from '../components/MarketplaceShelf';
 import '../styles/marketplace.css';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 import { supabase } from '../lib/supabase';
-import { extractUsStateFromLocation } from '../utils/locationMatching';
-import { isNewListing, orderDiscoveryProducts, shuffleCatalog } from '../utils/catalogRotation';
+import { orderDiscoveryProducts } from '../utils/catalogRotation';
 import { useCatalogVisit } from '../hooks/useCatalogVisit';
 import { fetchMarketplaceCatalog } from '../utils/marketplaceCatalog';
-import { allowsProductDistribution, type ProductDistributionScope } from '../../shared/marketplaceDistribution';
-import { isTownRetailProduct } from '../utils/townDirectory';
+import { type ProductDistributionScope } from '../../shared/marketplaceDistribution';
+import { loadMarketplaceGeo, marketplaceEligible, marketplaceOrigin, marketplacePoint, marketplaceProximity, type MarketplaceGeo } from '../utils/marketplaceNearby';
 import { getBuyerFacingProductPrice } from '../utils/buyerPrice';
 
 interface ProductProfile {
@@ -214,10 +211,18 @@ const MarketplacePageDual: React.FC = () => {
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const { area } = useResolvedShoppingArea(searchParams, user ? profile : null);
-  const requestedScope = searchParams.get('area');
-  const scope = requestedScope === 'local' || requestedScope === 'state' ? requestedScope : 'nationwide';
-  const townShop = scope === 'local' && searchParams.get('town_shop') === '1';
-  const sellerType = scope === 'nationwide' || townShop ? '' : searchParams.get('seller_type') || '';
+  const sellerType = ['business', 'individual'].includes(searchParams.get('seller_type') || '') ? searchParams.get('seller_type') : null;
+  const townShop = searchParams.get('town_shop') === '1';
+  const [radius, setRadius] = useState(0);
+  const [geo, setGeo] = useState<MarketplaceGeo | null>(null);
+  useEffect(() => {
+    if (!area?.city && !area?.zip) return;
+    let active = true;
+    void loadMarketplaceGeo().then(data => { if (active) setGeo(data); }).catch(() => {});
+    return () => { active = false; };
+  }, [area?.city, area?.state, area?.zip]);
+  const radiusAvailable = Boolean(marketplacePoint(area, geo));
+  const activeRadius = radiusAvailable ? radius : 0;
   const [products, setProducts] = useState<MarketplaceProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const { visit, root } = useCatalogVisit(!loading);
@@ -238,7 +243,6 @@ const MarketplacePageDual: React.FC = () => {
     filtersByVisit.set(visit, { viewMode, searchTerm, merchandiseFilter, selectedCategory, sortBy });
   }, [visit, viewMode, searchTerm, merchandiseFilter, selectedCategory, sortBy]);
 
-  const viewerState = useMemo(() => extractUsStateFromLocation((profile as any)?.location || ''), [profile]);
 
   useEffect(() => {
     try {
@@ -315,28 +319,10 @@ const MarketplacePageDual: React.FC = () => {
     [products, categoryById]
   );
 
-  const localCoordinates = useDirectoryCoordinates(Boolean(area?.zip && scope === 'local'));
-  const scopedProducts = useMemo(() => productsWithCategory.filter(product => {
-    if (sellerType && product.local_seller_type !== sellerType) return false;
-    const offer = product.fulfillment;
-    const pickupOnly = product.pickup_mode === 'pickup' || offer?.kind === 'pickup' || offer?.kind === 'restaurant';
-    const origin = product.business_location || (offer && ('region' in offer ? offer.region : { city: offer.city, state: offer.state, zip: offer.zipCodes[0] }));
-    if (!allowsProductDistribution(product.distribution_scope, origin, area, scope, pickupOnly)) return false;
-    if (townShop) return isTownRetailProduct(product, area);
-    if (scope === 'nationwide') {
-      return product.pickup_mode !== 'pickup' && (!offer || ['shipping', 'digital', 'both'].includes(offer.kind));
-    }
-    if (!offer || !area) return false;
-    if (offer.kind === 'pickup' || offer.kind === 'restaurant') {
-      return scope === 'local' && matchesOfferArea(offer, area, 'local');
-    }
-    if (product.distribution_scope && (offer.kind === 'shipping' || offer.kind === 'both')) return true;
-    if (matchesOfferArea(offer, area, scope)) return true;
-    if (scope !== 'local' || offer.kind === 'service') return false;
-    const region = 'region' in offer ? offer.region :
-      { city: offer.city, state: offer.state || '', zip: offer.zipCodes[0] };
-    return Boolean(region && directoryPriority(region, area, localCoordinates).rank <= 1);
-  }), [area, localCoordinates, productsWithCategory, scope, sellerType, townShop]);
+  const scopedProducts = useMemo(() => productsWithCategory
+    .filter(product => (!sellerType || product.local_seller_type === sellerType) && marketplaceEligible(product, area))
+    .map(product => ({ ...product, proximity: marketplaceProximity(marketplaceOrigin(product), area, geo) })),
+  [area, geo, productsWithCategory, sellerType]);
 
   const categoryOptions = useMemo(() => {
     const counts = new Map<string, number>();
@@ -372,7 +358,8 @@ const MarketplacePageDual: React.FC = () => {
   }, [loading, location.search]);
 
   const filteredProducts = useMemo(() => {
-    let filtered = scopedProducts.filter((product) => matchesMerchandiseFilter(product, merchandiseFilter));
+    let filtered = scopedProducts.filter((product) =>
+      (!activeRadius || product.proximity.distance <= activeRadius) && matchesMerchandiseFilter(product, merchandiseFilter));
 
     if (searchTerm.trim()) {
       filtered = filtered.filter((product) => matchesMarketplaceSearch(product, searchTerm));
@@ -382,14 +369,11 @@ const MarketplacePageDual: React.FC = () => {
       filtered = filtered.filter((product) => slugify((product as any).derivedCategory || '') === selectedCategory);
     }
 
-    if (sortBy === 'featured') return orderDiscoveryProducts(filtered, visit, 'visit');
+    if (sortBy === 'featured') return orderDiscoveryProducts(filtered, visit, 'visit').sort((a, b) =>
+      a.proximity.band - b.proximity.band ||
+      (Number.isFinite(a.proximity.distance) && Number.isFinite(b.proximity.distance) ? a.proximity.distance - b.proximity.distance : 0));
 
     filtered.sort((a, b) => {
-      const aLocal = viewerState && extractUsStateFromLocation(a.profiles?.location || '') === viewerState ? 1 : 0;
-      const bLocal = viewerState && extractUsStateFromLocation(b.profiles?.location || '') === viewerState ? 1 : 0;
-      if (aLocal !== bLocal) {
-        return bLocal - aLocal;
-      }
       switch (sortBy) {
         case 'price-low':
           return a.buyerFacingPrice - b.buyerFacingPrice;
@@ -405,34 +389,7 @@ const MarketplacePageDual: React.FC = () => {
     });
 
     return filtered;
-  }, [scopedProducts, searchTerm, selectedCategory, sortBy, viewerState, visit, merchandiseFilter]);
-
-  const shelfRows = useMemo(() => {
-    const buckets = new Map<string, MarketplaceProduct[]>();
-    filteredProducts.forEach((product) => {
-      const category = String((product as any).derivedCategory || '').trim();
-      if (!category || (!DIGITAL_COMMERCE_ENABLED && marketplaceCategory(category) === 'All')) return;
-      if (!buckets.has(category)) buckets.set(category, []);
-      buckets.get(category)!.push(product);
-    });
-
-    const shelves = Array.from(buckets.entries())
-      .map(([category, rows]) => ({
-        category,
-        slug: slugify(category),
-        products: orderDiscoveryProducts(rows, visit, 'visit').slice(0, 12),
-        total: rows.length,
-      }))
-      .filter((row) => row.products.length > 0)
-      .sort((a, b) => a.category.localeCompare(b.category));
-    return shuffleCatalog(shelves.map((row) => ({ ...row, id: row.slug })), visit.seed);
-  }, [filteredProducts, visit]);
-
-  const newItemsProducts = useMemo(
-    () =>
-      orderDiscoveryProducts(scopedProducts.filter((product) => isNewListing(product, visit.now)), visit, 'visit').slice(0, 12),
-    [scopedProducts, visit]
-  );
+  }, [scopedProducts, searchTerm, selectedCategory, sortBy, visit, merchandiseFilter, activeRadius]);
 
   const selectedCategoryLabel = selectedCategory === 'All'
     ? 'All Products'
@@ -440,7 +397,7 @@ const MarketplacePageDual: React.FC = () => {
 
   const onPhone = useSyncExternalStore(subscribeToPhoneCatalog, phoneCatalogSnapshot, desktopCatalogSnapshot);
   const phoneShopper = onPhone;
-  const resultKey = JSON.stringify([scope, townShop, area?.city, area?.state, sellerType, searchTerm, merchandiseFilter, selectedCategory, sortBy]);
+  const resultKey = JSON.stringify([area?.city, area?.state, area?.zip, activeRadius, sellerType, searchTerm, merchandiseFilter, selectedCategory, sortBy]);
   const [phoneLimit, setPhoneLimit] = useState(() => phoneCountsByVisit.get(visit));
   const currentLimit = phoneLimit?.key === resultKey ? phoneLimit.count : PHONE_BATCH_SIZE;
   const renderedProducts = phoneShopper ? filteredProducts.slice(0, currentLimit) : filteredProducts;
@@ -456,13 +413,12 @@ const MarketplacePageDual: React.FC = () => {
     });
   }
 
-  const showShelves = !phoneShopper && !townShop && !merchandiseFilter && selectedCategory === 'All' && !searchTerm.trim() && sortBy === 'featured';
 
   const moreShoppingLinks = <>
             <Link to={withDirectoryLocation('/stores', area)}>Beezio stores</Link>
             <Link to={withDirectoryLocation('/real-estate', area)}>Real Estate</Link>
             <Link to={withDirectoryLocation('/vehicles', area)}>Dealerships</Link>
-            {townShop && <><Link to={withDirectoryLocation('/deals', area)}>Direct Deals</Link><Link to="/marketplace?area=nationwide">Shop nationwide</Link></>}
+            {townShop && <Link to={withDirectoryLocation('/deals', area)}>Direct Deals</Link>}
   </>;
 
   return (
@@ -472,39 +428,24 @@ const MarketplacePageDual: React.FC = () => {
         <div className="mx-auto max-w-7xl">
           <h1>Marketplace</h1>
           <p className="marketplace-intro mt-3 max-w-3xl text-sm leading-6 text-slate-600 sm:text-base">
-            {townShop ? 'Shop products from local businesses and visit their Beezio storefronts.' :
-              'Shop local finds or browse nationwide.'}
+            Shop Local, Sell Everywhere. Nearby finds first, then more from farther away.
           </p>
           <nav className="marketplace-secondary-links mt-3 flex flex-wrap gap-4 text-sm font-semibold underline underline-offset-4">
             {moreShoppingLinks}
           </nav>
           <div className="marketplace-scope-row mt-4 flex flex-wrap items-end gap-3">
-            <nav aria-label="Shop by area" className="discovery-market-scopes">
-              {([['local', 'Local'], ['state', 'Statewide'], ['nationwide', 'Nationwide']] as const).map(([value, label]) =>
-                <button key={value} type="button" aria-pressed={scope === value}
-                  className={'discovery-button ' + (scope === value ? 'discovery-gold' : '')}
-                  onClick={() => {
-                    const next = new URLSearchParams(searchParams);
-                    next.set('area', value);
-                    next.delete('seller_type');
-                    if (value !== 'local') next.delete('town_shop');
-                    setSearchParams(next);
-                  }}>{label}</button>)}
-            </nav>
-            {scope !== 'nationwide' && !townShop && <label className="grid gap-1 text-sm font-semibold">Seller type
-              <select className="min-h-11 rounded-lg border bg-white px-3" value={sellerType} onChange={event => {
-                setSearchParams(previous => {
-                  const next = new URLSearchParams(previous);
-                  if (event.target.value) next.set('seller_type', event.target.value);
-                  else next.delete('seller_type');
-                  return next;
-                });
-              }}>
-                <option value="">All local listings</option>
-                <option value="individual">Local sellers</option>
-                <option value="business">Local businesses</option>
+            <label className="grid gap-1 text-sm font-semibold">Distance
+              <select aria-label="Shopping distance" disabled={!radiusAvailable} className="min-h-11 rounded-lg border bg-white px-3" value={activeRadius} onChange={event => setRadius(Number(event.target.value))}>
+                <option value={0}>Any distance</option>
+                {[10, 25, 50, 100, 250].map(miles => <option key={miles} value={miles}>Within {miles} miles</option>)}
               </select>
-            </label>}
+            </label>
+            {sellerType && <button type="button" className="discovery-button" onClick={() => setSearchParams(previous => {
+              const next = new URLSearchParams(previous);
+              next.delete('seller_type');
+              return next;
+            }, { replace: true })}>Show all sellers</button>}
+            {!radiusAvailable && <span className="text-sm text-slate-600">Choose a town or ZIP to filter by distance.</span>}
             {import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true' &&
               <Link to="/sell-local" className="min-h-11 py-3 text-sm font-semibold underline">Sell an item locally</Link>}
           </div>
@@ -531,7 +472,7 @@ const MarketplacePageDual: React.FC = () => {
                 aria-label="Sort products"
                 className="marketplace-sort min-w-0 rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-sm sm:px-4 sm:py-3"
               >
-                <option value="featured">Discover</option>
+                <option value="featured">Nearest first</option>
                 <option value="popular">Most Popular</option>
                 <option value="newest">Newest</option>
                 <option value="price-low">Price: Low to High</option>
@@ -699,12 +640,6 @@ const MarketplacePageDual: React.FC = () => {
         </div>
 
         {townShop && area?.city && !searchTerm.trim() && selectedCategory === 'All' && <LocalTaggedDeals location={area} tag="retail" />}
-        {scope === 'nationwide' && viewerState && sortBy !== 'featured' && (
-          <div className="mb-4 rounded-3xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 sm:mb-6 sm:px-5 sm:py-4">
-            Local marketplace mode is active for <strong>{viewerState}</strong>. Sellers in your area are shown first when location data is available, so traffic stays more relevant.
-          </div>
-        )}
-
         {loading && (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {Array.from({ length: 10 }).map((_, index) => (
@@ -728,92 +663,29 @@ const MarketplacePageDual: React.FC = () => {
 
         {!loading && !error && filteredProducts.length === 0 && (
           <div className="marketplace-empty rounded-3xl border border-dashed border-amber-300 bg-white p-12 text-center">
-            <h3 className="mb-3 text-xl font-semibold text-slate-900">{townShop && !searchTerm.trim() && selectedCategory === 'All' ? area?.city ? `No local retail products in ${area.city} yet.` : 'Choose a town to shop local.' : 'No products found.'}</h3>
-            {townShop && !searchTerm.trim() && selectedCategory === 'All' && !merchandiseFilter
-              ? <Link to="/marketplace?area=nationwide" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#ffcb05] px-4 font-semibold text-slate-900">Shop nationwide</Link>
-              : <><p className="mb-4 text-slate-600">Try clearing your search or switching categories.</p>
+            <h3 className="mb-3 text-xl font-semibold text-slate-900">No products found.</h3>
+            <p className="mb-4 text-slate-600">{activeRadius ? 'Try a wider distance or clear your filters.' : 'Try clearing your search or switching categories.'}</p>
             <button
               onClick={() => {
                 setSearchTerm('');
                 setMerchandiseFilter('');
+                setRadius(0);
+                if (sellerType) setSearchParams(previous => {
+                  const next = new URLSearchParams(previous);
+                  next.delete('seller_type');
+                  return next;
+                }, { replace: true });
                 setSelectedCategory('All');
                 setSortBy('featured');
               }}
               className="rounded-full bg-[#ffcb05] px-6 py-3 font-semibold text-[#131921] transition hover:bg-[#f0b400]"
             >
               Reset filters
-            </button></>}
+            </button>
           </div>
         )}
 
-        {!loading && filteredProducts.length > 0 && showShelves && (
-          <div className="space-y-5 sm:space-y-8">
-            {newItemsProducts.length > 0 && (
-              <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5">
-                <div className="mb-3 flex items-start justify-between gap-3">
-                  <div>
-                    <h2 className="text-lg font-bold text-slate-900 sm:text-2xl">New Items</h2>
-                    <p className="text-sm text-slate-500">Listed in the last 48 hours</p>
-                  </div>
-                  <button
-                    onClick={() => {
-                      setSortBy('newest');
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-300 px-3 py-2 text-xs sm:text-sm font-semibold text-slate-700 transition hover:border-[#ffcb05] hover:bg-amber-50"
-                  >
-                    View newest
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
-                </div>
-                <MarketplaceShelf label="New Items">
-                    {newItemsProducts.map((product) => (
-                      <ProductCard
-                        key={`new-${product.id}`}
-                        product={product as any}
-                        viewMode="grid"
-                        compact
-                      />
-                    ))}
-                </MarketplaceShelf>
-              </section>
-            )}
-
-
-            {shelfRows.map((row) => (
-              <section key={row.slug} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5">
-                <div className="mb-3 flex items-start justify-between gap-3">
-                  <div>
-                    <h2 className="text-lg font-bold text-slate-900 sm:text-2xl">{row.category}</h2>
-                    <p className="text-sm text-slate-500">{row.total} live products in this category</p>
-                  </div>
-                  <button
-                    onClick={() => {
-                      setSelectedCategory(row.slug);
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-300 px-3 py-2 text-xs sm:text-sm font-semibold text-slate-700 transition hover:border-[#ffcb05] hover:bg-amber-50"
-                  >
-                    View more
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
-                </div>
-                <MarketplaceShelf label={row.category}>
-                    {row.products.map((product) => (
-                      <ProductCard
-                        key={product.id}
-                        product={product as any}
-                        viewMode="grid"
-                        compact
-                      />
-                    ))}
-                </MarketplaceShelf>
-              </section>
-            ))}
-          </div>
-        )}
-
-        {!loading && filteredProducts.length > 0 && !showShelves && (
+        {!loading && filteredProducts.length > 0 && (
           <><div ref={productResults} className={viewMode === 'grid' ? 'marketplace-result-grid grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5' : 'marketplace-result-list space-y-4'}>
             {renderedProducts.map(product => {
               const card = <ProductCard
@@ -822,6 +694,7 @@ const MarketplacePageDual: React.FC = () => {
                 viewMode={viewMode}
                 compact={viewMode === 'grid'}
                 phoneShopper={phoneShopper}
+                locationLabel={product.proximity.label}
               />;
               return townShop && product.storefront_slug ? <div key={product.id} className="min-w-0 space-y-2">
                 {card}

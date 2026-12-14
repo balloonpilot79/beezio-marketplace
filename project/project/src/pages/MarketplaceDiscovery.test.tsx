@@ -121,3 +121,25 @@ describe('local marketplace seller types', () => {
     act(() => view.unmount());
   });
 });
+
+it('widens an old local category link, supports radius, and keeps price sorts', async () => {
+  const geoFetch = vi.fn(async (url: string) => ({ok: true, text: async () =>
+    url.includes('zcta') ? '52501,41.02,-92.41\n52556,41.00,-91.96\n32801,28.54,-81.38' : 'Ottumwa\tIA\t52501\nFairfield\tIA\t52556\nOrlando\tFL\t32801'}));
+  vi.stubGlobal('fetch', geoFetch);
+  const offer = (city: string, state: string, zip: string) => ({ kind: 'shipping', region: { city, state, zip } });
+  catalog.fetch.mockResolvedValue([
+    {...physical, id:'far', title:'Orlando shirt', price:5, category:'Clothing', fulfillment:offer('Orlando','FL','32801')},
+    {...physical, id:'near', title:'Fairfield shirt', price:25, category:'Clothing', fulfillment:offer('Fairfield','IA','52556')},
+    {...physical, id:'other', title:'Ottumwa keyboard', category:'Electronics', fulfillment:offer('Ottumwa','IA','52501')},
+  ]);
+  let view: any;
+  await act(async () => { view = create(<MemoryRouter initialEntries={['/marketplace?area=local&town_shop=1&city=Ottumwa&state=IA&zip=52501&category=clothing']}><MarketplacePage /></MemoryRouter>); });
+  const titles = () => view.root.findAllByType('article').map((row: any) => row.children.join(''));
+  expect(titles()).toEqual(['Fairfield shirt', 'Orlando shirt']);
+  expect(view.root.findAllByProps({'aria-label':'Shop by area'})).toHaveLength(0);
+  await act(async () => view.root.findByProps({'aria-label':'Sort products'}).props.onChange({target:{value:'price-low'}}));
+  expect(titles()).toEqual(['Orlando shirt', 'Fairfield shirt']);
+  await act(async () => view.root.findByProps({'aria-label':'Shopping distance'}).props.onChange({target:{value:'50'}}));
+  expect(titles()).toEqual(['Fairfield shirt']);
+  act(() => view.unmount());
+});
