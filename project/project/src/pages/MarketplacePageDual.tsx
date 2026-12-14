@@ -17,6 +17,7 @@ import { useAuth } from '../contexts/AuthContextMultiRole';
 import { supabase } from '../lib/supabase';
 import { orderDiscoveryProducts } from '../utils/catalogRotation';
 import { useCatalogVisit } from '../hooks/useCatalogVisit';
+import { isDigitalMarketplaceProduct } from '../utils/marketplaceDigital';
 import { fetchMarketplaceCatalog } from '../utils/marketplaceCatalog';
 import { type ProductDistributionScope } from '../../shared/marketplaceDistribution';
 import { loadMarketplaceGeo, marketplaceEligible, marketplaceOrigin, marketplacePoint, marketplaceProximity, type MarketplaceGeo } from '../utils/marketplaceNearby';
@@ -120,25 +121,6 @@ const slugify = (value: string) =>
     .replace(/['"]/g, '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
-
-const isDigitalMarketplaceProduct = (product: MarketplaceProduct) => {
-  if (product.is_digital === true) return true;
-  const categorySignals = [
-    product.category,
-    product.category_slug,
-  ]
-    .filter(Boolean)
-    .join(' ')
-    .toLowerCase();
-
-  return (
-    categorySignals.includes('digital') ||
-    categorySignals.includes('download') ||
-    categorySignals.includes('ebook') ||
-    categorySignals.includes('software') ||
-    categorySignals.includes('course')
-  );
-};
 
 const normalizeMarketplaceRows = (rows: any[]) =>
   (rows || [])

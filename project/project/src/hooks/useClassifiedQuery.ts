@@ -3,12 +3,12 @@ import { supabase } from '../lib/supabase';
 import type { Listing } from '../../shared/classifiedListings';
 
 export function useClassifiedQuery(
-  procedure: 'classified_search' | 'classified_featured' | 'classified_detail' | 'classified_store_inventory',
+  procedure: 'classified_search' | 'classified_featured' | 'classified_town_nearby' | 'classified_detail' | 'classified_store_inventory',
   params: Record<string, string | number | null | undefined> | null,
   refreshPeriod = 0,
 ) {
-  const projection = procedure === 'classified_detail' ? '*' :
-    'id,owner_id,kind,category,title,price_cents,city,state,details,photos,business_name,availability,featured_paid,featured_until';
+  const projection = procedure === 'classified_detail' ? '*' : procedure === 'classified_town_nearby' ? 'id,kind,title,price_cents,city,state,zip' :
+    'id,owner_id,kind,category,title,price_cents,city,state,zip,details,photos,business_name,availability,featured_paid,featured_until';
   const key = params ? JSON.stringify(params) : '';
   const [refresh, setRefresh] = useState(0);
   const [result, setResult] = useState<{ key: string; listings: Listing[]; error: string }>();

@@ -1,5 +1,9 @@
 import { directoryCategories, isDirectoryCategory, type DirectoryCategory } from '../../shared/directoryPilot';
 import DaytonaMarket from '../components/DaytonaMarket';
+import TownNearbyInventory from '../components/TownNearbyInventory';
+import TownNearbyEditorial from '../components/TownNearbyEditorial';
+import { useTownNearbyGeo } from '../hooks/useTownNearbyGeo';
+import { currentReviewedTown } from '../components/daytonaMarket.js';
 import { isPilotTown, pilotTowns, type PilotTown } from '../utils/pilotTowns';
 import TownHomePreview from '../components/TownHomePreview';
 import TownLinks from '../components/TownLinks';
@@ -18,6 +22,7 @@ import { readTownDirectorySnapshot } from '../utils/openStreetMapDirectory';
 import { readTownPowerhouseSpotlight, spotlightKinds, townDirectoryIdentity } from '../utils/townPowerhouseSpotlight';
 import { listingPrice } from '../../shared/classifiedListings';
 import { townSeoTitle } from '../../shared/townSeo';
+import { useTownDiscoveryView } from '../lib/townDiscoveryAnalytics';
 
 type TownSnapshot = NonNullable<Awaited<ReturnType<typeof readTownDirectorySnapshot>>>;
 const noRuntimeStores: PublicStore[] = [];
@@ -33,6 +38,7 @@ export default function TownDirectoryPage({ homeTown }: { homeTown?: PilotTown }
   const town = townDirectoryIdentity(state, city);
   const market = town?.market || '';
   const [now, setNow] = useState(Date.now);
+  const nearbyGeo = useTownNearbyGeo(town?.state === 'FL');
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<DirectoryCategory | undefined>();
   const [current, setCurrent] = useState<{ market: string; data?: TownSnapshot; failed?: boolean }>();
@@ -52,8 +58,9 @@ export default function TownDirectoryPage({ homeTown }: { homeTown?: PilotTown }
 
   const snapshot = current?.market === market ? current.data : undefined;
   const validTown = snapshot?.market.state === town?.state;
-  const townName = validTown && snapshot?.market.name?.trim() ? snapshot.market.name.trim() : town?.city || '';
+  const townName = validTown && snapshot?.market.name?.trim() ? snapshot.market.name.trim() : (market === 'deland-fl' ? 'DeLand' : town?.city || '');
   const stateCode = town?.state;
+  useTownDiscoveryView(town?.state === 'FL' && !showDirectory ? { city: townName, state: town.state } : null);
   useEffect(() => {
     if (!townName || !stateCode) return;
     const before = document.title;
@@ -70,7 +77,13 @@ export default function TownDirectoryPage({ homeTown }: { homeTown?: PilotTown }
   const data = readTownPowerhouseSpotlight(validTown ? snapshot?.spotlight : undefined, market, now);
   if (isPilotTown(city, town.state) && !showDirectory) {
     const dealKeys = data.rows.deals.map(card => card.id + ':' + (card.ends ?? 0) + ':' + card.title).join('|');
-    return <DaytonaMarket key={city + '|' + dealKeys} town={city} deals={data.rows.deals} />;
+    const reviewed = currentReviewedTown(townName, town.state, now);
+    return <><DaytonaMarket key={city + '|' + dealKeys} town={city} deals={data.rows.deals} />
+      {town.state === 'FL' && <div className="hm-wrap town-compact-wrap">
+        {!dealKeys && !reviewed?.localDeals.length && <TownNearbyEditorial location={location} geo={nearbyGeo} now={now} kind="localDeals" />}
+        {!reviewed?.upcoming.length && <TownNearbyEditorial location={location} geo={nearbyGeo} now={now} kind="upcoming" />}
+        <TownNearbyInventory location={location} geo={nearbyGeo} />
+      </div>}</>;
   }
   const otherKinds = spotlightKinds.filter(kind => kind !== 'deals');
   const populated = otherKinds.some(kind => data.rows[kind].length);

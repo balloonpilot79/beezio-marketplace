@@ -1,7 +1,7 @@
 import { CalendarDays } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useEffect, useState, type ReactNode } from 'react';
-import { TownSpecials, useTownSpecials } from './TownSpecials';
+import { TownSpecials, useTownDiscoverySpecials } from './TownSpecials';
 import { LocalPromotions } from './BusinessPromotions';
 import { useTownFeatured } from '../hooks/useTownFeatured';
 import { useBusinessActivity } from '../hooks/useBusinessActivity';
@@ -16,6 +16,9 @@ import { isUpcomingBusinessEvent } from '../utils/upcomingBusinessEvents';
 import { currentReviewedTown } from './daytonaMarket.js';
 import { townHomepageBusinesses } from '../utils/townHomepageMedia';
 import ActivityShareButton from './ActivityShareButton';
+import TownNearbyInventory from './TownNearbyInventory';
+import TownNearbyEditorial from './TownNearbyEditorial';
+import { useTownNearbyGeo } from '../hooks/useTownNearbyGeo';
 import '../styles/beezio-home.css';
 
 const cardStyle = "min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white p-3";
@@ -33,11 +36,13 @@ export default function TownHomePreview({ location, fallbackDeals }: {
   location: DirectoryLocation; fallbackDeals?: ReactNode;
 }) {
   const { stores } = usePublicStores();
+  const nearbyEnabled = location.state === 'FL';
+  const nearbyGeo = useTownNearbyGeo(nearbyEnabled);
   const fulfillment = useLocalFulfillment(location.zip);
   const offers = useHomeLocalOffers(location, fulfillment, true);
-  const specials = useTownSpecials(location);
+  const { specials, nearbyGroups, loading: specialsLoading } = useTownDiscoverySpecials(location);
   const featured = useTownFeatured(location, stores);
-  const { rows } = useBusinessActivity('events', location.state, undefined, true, location.city);
+  const { rows, loading: eventsLoading } = useBusinessActivity('events', location.state, undefined, true, location.city);
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 30_000);
@@ -64,12 +69,12 @@ export default function TownHomePreview({ location, fallbackDeals }: {
     { ...offers, products: offers.products.slice(0,1) };
   const hasNative = native.deals.length + native.products.length > 0;
   return <div className="discovery-town-preview" aria-label={`Local highlights in ${location.city}`}>
-    <section className="hm-shop" aria-labelledby="town-local-homes">
+    {!nearbyEnabled && <section className="hm-shop" aria-labelledby="town-local-homes">
       <div className="hm-section-heading">
         <h2 id="town-local-homes">Homes &amp; land in {location.city}</h2>
         <Link className="hm-all-link" to={withDirectoryLocation('/real-estate', location)}>Browse local properties</Link>
       </div>
-    </section>
+    </section>}
     {reviewed && reviewed.localDeals.length > 0 && <section className="hm-shop" aria-labelledby="reviewed-local-deals">
       <div className="hm-section-heading">
         <h2 id="reviewed-local-deals">Local Deals &amp; Specials</h2>
@@ -93,6 +98,8 @@ export default function TownHomePreview({ location, fallbackDeals }: {
     {!reviewed?.localDeals.length && <TownSpecials city={location.city} state={location.state} specials={specials} home
       native={hasNative ? <HomeLocalOffers location={location} stores={stores} offers={native} bare /> : fallbackDeals}
       more={<Link className="hm-all-link" to={dealsPath}>See more deals</Link>} />}
+    {nearbyEnabled && !reviewed?.localDeals.length && !specials.active.length && !specials.next && !specialsLoading && !hasNative && !fallbackDeals && !offers.loading && <TownNearbyEditorial location={location} geo={nearbyGeo} now={now} kind="localDeals" nearbyGroups={nearbyGroups} />}
+    {nearbyEnabled && <TownNearbyInventory location={location} geo={nearbyGeo} />}
     <LocalPromotions featured={featured.slice(0, 2)} />
     {localStores.length + localBusinesses.length > 0 && <section className="hm-shop" aria-labelledby="town-local-businesses">
       <div className="hm-section-heading">
@@ -140,5 +147,6 @@ export default function TownHomePreview({ location, fallbackDeals }: {
           : <EditorialEventCard key={`editorial:${item.row.id}`} row={item.row} location={location} />)}
       </div>
     </section>}
+    {nearbyEnabled && !eventsLoading && !eventPreviews.length && !reviewedEvents.length && <TownNearbyEditorial location={location} geo={nearbyGeo} now={now} kind="upcoming" />}
   </div>;
 }

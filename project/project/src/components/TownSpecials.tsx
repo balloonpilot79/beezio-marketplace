@@ -1,7 +1,7 @@
 import { Tag } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { trackSpecialOutbound } from '../lib/shoppingAnalytics';
-import { findTownSpecial, holidaySpecialOrder, selectTownSpecials, specialTime, townSpecialPath, type TownSpecial } from '../utils/townSpecials';
+import { activeTownSpecialGroups, findTownSpecial, holidaySpecialOrder, selectTownSpecials, specialTime, townSpecialPath, type TownSpecial } from '../utils/townSpecials';
 import ActivityShareButton from './ActivityShareButton';
 
 type Area = { city: string; state: string };
@@ -41,6 +41,15 @@ function useTownSpecialFeed(area: Area | null) {
 export function useTownSpecials(area: Area | null) {
   const { feed, now } = useTownSpecialFeed(area);
   return useMemo(() => selectTownSpecials(feed, area, now), [feed, area?.city, area?.state, now]);
+}
+
+export function useTownDiscoverySpecials(area: Area) {
+  const { feed, now, status } = useTownSpecialFeed(area);
+  return useMemo(() => ({
+    specials: selectTownSpecials(feed, area, now),
+    nearbyGroups: activeTownSpecialGroups(feed, now),
+    loading: status === 'loading',
+  }), [feed, area.city, area.state, now, status]);
 }
 
 export function useTownSpecialDetail(area: Area | null, id: string) {

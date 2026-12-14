@@ -6,6 +6,7 @@ import TownDiscoveryHeading from '../components/TownDiscoveryHeading';
 import TownHomePreview from '../components/TownHomePreview';
 import TownLinks from '../components/TownLinks';
 import { useAuth } from '../contexts/AuthContextMultiRole';
+import { useTownDiscoveryView } from '../lib/townDiscoveryAnalytics';
 import { browseShoppingArea, saveShoppingArea } from '../hooks/useShoppingArea';
 import { useResolvedShoppingArea } from '../hooks/useResolvedShoppingArea';
 import { localFrontDoorCategoryPath } from '../utils/localFrontDoorRouting';
@@ -107,6 +108,7 @@ export default function HomePageBZO() {
     else setEditLocation(true);
   }
   const pilot = showAreaEditor || hash === '#site-index' ? undefined : resolvePilotTown(location?.city, location?.state);
+  useTownDiscoveryView(pilot || showAreaEditor || location?.state !== 'FL' ? null : location);
   if (pilot) return <Suspense fallback={<p className="p-4" role="status">Loading local highlights…</p>}>
     <TownDirectoryPage key={pilot} homeTown={pilot} />
   </Suspense>;

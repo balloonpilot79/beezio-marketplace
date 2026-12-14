@@ -1,0 +1,88 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { listingPath, listingPrice, listingRoot, type ListingKind } from '../../shared/classifiedListings';
+import { isPublicMarketplaceProduct } from '../../shared/publicProductVisibility';
+import { DIGITAL_COMMERCE_ENABLED } from '../../shared/digitalCommerce';
+import { useClassifiedQuery } from '../hooks/useClassifiedQuery';
+import { withDirectoryLocation, type DirectoryLocation } from '../utils/directoryLocation';
+import { fetchMarketplaceCatalog } from '../utils/marketplaceCatalog';
+import { isDigitalMarketplaceProduct } from '../utils/marketplaceDigital';
+import { marketplaceEligible, marketplaceOrigin, marketplacePoint, type MarketplaceGeo } from '../utils/marketplaceNearby';
+import { rankTownRows } from '../utils/townNearby';
+import { trackTownListingClick } from '../lib/townDiscoveryAnalytics';
+import { resolveProductImageFromList } from '../utils/imageHelpers';
+import { getBuyerFacingProductPrice } from '../utils/buyerPrice';
+import { formatMoneyDisplay } from '../utils/moneyDisplay';
+
+let catalog: { data: Promise<any[]>; until: number } | undefined;
+function getShoppingCatalog() {
+  if (!catalog || catalog.until < Date.now()) {
+    const data = fetchMarketplaceCatalog(new AbortController().signal, 'shopping').catch(error => {
+      if (catalog?.data === data) catalog = undefined;
+      throw error;
+    });
+    catalog = { data, until: Date.now() + 120_000 };
+  }
+  return catalog.data;
+}
+
+function townFirst<T extends { scope: number }>(items: T[]) {
+  const here = items.filter(item => item.scope === 0);
+  return (here.length ? here : items).slice(0, 2);
+}
+
+const classSections: ReadonlyArray<[ListingKind, string]> = [['property', 'Homes & land'], ['vehicle', 'Vehicles']];
+const cardClass = 'min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white p-3';
+
+export default function TownNearbyInventory({ location, geo }: { location: DirectoryLocation; geo: MarketplaceGeo | null }) {
+  const [products, setProducts] = useState<any[]>([]);
+  useEffect(() => {
+    let active = true;
+    void getShoppingCatalog().then(rows => { if (active) setProducts(rows); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+  const point = marketplacePoint(location, geo);
+  const { listings } = useClassifiedQuery('classified_town_nearby', geo ? {
+    area_city: location.city, area_state: location.state, area_zip: location.zip,
+    area_lat: point?.[0] ?? null, area_lon: point?.[1] ?? null,
+  } : null);
+  const filteredProducts = products.filter(row => isPublicMarketplaceProduct(row) &&
+    (DIGITAL_COMMERCE_ENABLED || !isDigitalMarketplaceProduct(row)) && marketplaceEligible(row, location));
+  const nearbyProducts = geo ? townFirst(rankTownRows(filteredProducts, marketplaceOrigin, location, geo)) : [];
+  const marketplace = withDirectoryLocation('/marketplace', location);
+  return <>
+    {nearbyProducts.length > 0 && <section className="hm-shop" aria-label="Marketplace products">
+      <div className="hm-section-heading"><h2>Marketplace picks</h2><Link className="hm-all-link" to={marketplace}>Shop Marketplace</Link></div>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {nearbyProducts.map(({ row, origin, proximity }) => {
+          const image = resolveProductImageFromList(row.images);
+          return <article key={row.id} className={cardClass}>
+            {image && <img className="mb-2 aspect-video w-full rounded-lg object-cover" src={image} alt="" loading="lazy" />}
+            <p className="text-sm">{proximity.label || 'Ships to your area'}</p>
+            <h3 className="font-bold">{row.title}</h3>
+            <p>{formatMoneyDisplay(getBuyerFacingProductPrice(row))}</p>
+            <Link className="bz-text-link inline-flex min-h-11 items-center" to={withDirectoryLocation('/product/' + encodeURIComponent(row.id), location)}
+              onClick={() => trackTownListingClick({ viewer: location, origin, kind: 'product', listingId: row.id })}>View product</Link>
+          </article>;
+        })}
+      </div>
+    </section>}
+    {classSections.map(([kind, title]) => {
+      const ranked = townFirst(rankTownRows(listings.filter(row => row.kind === kind),
+        row => ({ city: row.city, state: row.state, zip: row.zip }), location, geo));
+      if (!ranked.length) return null;
+      return <section className="hm-shop" aria-label={title} key={kind}>
+        <div className="hm-section-heading"><h2>{title}</h2>
+          <Link className="hm-all-link" to={withDirectoryLocation(listingRoot(kind), location)}>See more</Link></div>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {ranked.map(({ row, origin, proximity }) => <article key={row.id} className={cardClass}>
+            <p className="text-sm">{proximity.label || [row.city, row.state].filter(Boolean).join(', ')}</p>
+            <h3 className="font-bold">{row.title}</h3><p>{listingPrice(row.price_cents)}</p>
+            <Link className="bz-text-link inline-flex min-h-11 items-center" to={withDirectoryLocation(listingPath(kind, row.id), location)}
+              onClick={() => trackTownListingClick({ viewer: location, origin, kind, listingId: row.id })}>View listing</Link>
+          </article>)}
+        </div>
+      </section>;
+    })}
+  </>;
+}

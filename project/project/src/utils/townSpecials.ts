@@ -93,3 +93,22 @@ export function specialTime(when: number, timeZone?: string) {
     month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone, timeZoneName: 'short',
   }).format(when);
 }
+
+export function activeTownSpecialGroups(input: unknown, now = Date.now()) {
+  const feed = input as { version?: unknown; offers?: unknown } | null | undefined;
+  if (feed?.version !== 1 || !Array.isArray(feed.offers)) return [];
+  const groups = new Map<string, { area: Area; offers: unknown[] }>();
+  for (const row of feed.offers) {
+    if (typeof row?.city !== 'string' || !row.city.trim() || typeof row.state !== 'string') continue;
+    const state = normalizeUsState(row.state);
+    if (!state) continue;
+    const key = state + ':' + cityKey(row.city);
+    const group = groups.get(key) || { area: { city: row.city, state }, offers: [] };
+    group.offers.push(row);
+    groups.set(key, group);
+  }
+  return Array.from(groups.values()).map(({ area, offers }) => ({
+    area,
+    deals: selectTownSpecials({ version: 1, offers }, area, now).active.filter(deal => deal.audience !== 'resident-only'),
+  })).filter(group => group.deals.length);
+}
