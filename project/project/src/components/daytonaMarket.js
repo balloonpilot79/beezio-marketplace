@@ -111,6 +111,7 @@ const safe=(v)=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const here=(u,ref)=>{const url=new URL(u);if(url.host==='beezio.co'&&ref)for(const k of ['ref','ambassador','recruit','influencer','ic']){const v=ref.get(k);if(v&&/^[A-Za-z0-9_-]{1,64}$/.test(v))url.searchParams.set(k,v)}return safe(url.toString());};
 const daytonaExtras={
 deals:[
+ ['mcks-burger','McK’s Tavern','$6 half-pound burgers and $1 sides','$6','218 S Beach St · Thursdays, 5–10 p.m. ET','Order at McK’s Tavern during Burger Night. Check the official specials page before visiting.','https://www.mckstavernandbrewery.com/daily-specials/','2027-01-11T00:00:00-05:00'],
  ['caribbean-jacks-apps','Caribbean Jack’s','$10 select appetizers','$10','Daytona Beach · Daily 3–6 p.m.','Select happy-hour appetizers at 721 Ballough Rd. Check the current menu.','https://www.caribbeanjacks.com/'],
  ['shores-taco-tuesday','The Shores Resort & Spa','Tacos from $4 each','$4','Daytona Beach Shores · Tuesdays from 5 p.m.','Beef, carnitas, or chicken $4 each; shrimp $6. At Azure, Oceanview Lounge or Tiki Hut.','https://www.shoresresort.com/events/taco-tuesdays/'],
  ['skys-pies-pizza-combo','Sky’s Pies Pizza','Two 14-inch cheese pizzas and 12 knots','$21.99','Daytona Beach · Combo #3','Order direct at 1112 Derbyshire Rd. Check hours and availability.','https://www.skyspiespizza.com/'],
@@ -454,8 +455,11 @@ export function mountDaytona(host, {preview=false,assetBase='./',now=Date.now(),
   requestAnimationFrame(()=>{const target=root.getElementById('daytona-feed');target.scrollIntoView({block:'start'});target.focus({preventScroll:true});});
  }
  const directEvent=new URLSearchParams(location.search).get('event');if(directEvent&&activeEvents.some(x=>eventId(x)===directEvent))requestAnimationFrame(()=>showEvent(directEvent));
- const directOffer=new URLSearchParams(location.search).get('offer');if(directOffer&&displayDeals.some(x=>x.id===directOffer))requestAnimationFrame(()=>showDeal(directOffer));
  const initial=location.hash.slice(1);
- if(root.getElementById(initial))requestAnimationFrame(()=>root.getElementById(initial)?.scrollIntoView());
+ // Older campaign links point to a fragment, but town cards render inside a shadow root.
+ const legacyOffer=initial.startsWith('local-offer-')?initial.slice('local-offer-'.length):null;
+ const directOffer=new URLSearchParams(location.search).get('offer')||legacyOffer;
+ if(directOffer&&displayDeals.some(x=>x.id===directOffer))requestAnimationFrame(()=>showDeal(directOffer));
+ else if(root.getElementById(initial))requestAnimationFrame(()=>root.getElementById(initial)?.scrollIntoView());
  return root;
 }
