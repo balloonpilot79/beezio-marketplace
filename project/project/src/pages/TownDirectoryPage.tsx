@@ -5,8 +5,8 @@ import TownNearbyEditorial from '../components/TownNearbyEditorial';
 import { useTownNearbyGeo } from '../hooks/useTownNearbyGeo';
 import { currentReviewedTown } from '../components/daytonaMarket.js';
 import { isPilotTown, pilotTowns, type PilotTown } from '../utils/pilotTowns';
-import TownHomePreview from '../components/TownHomePreview';
-import TownLinks from '../components/TownLinks';
+import UnifiedStandardTownHome from '../components/UnifiedStandardTownHome';
+import type { DirectoryLocation } from '../utils/directoryLocation';
 import DiscoveryHeader from '../components/DiscoveryHeader';
 import TownDiscoveryHeading from '../components/TownDiscoveryHeading';
 import { withDirectoryLocation } from '../utils/directoryLocation';
@@ -16,7 +16,6 @@ import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import type { PublicStore } from '../hooks/usePublicStores';
 import PublicLayout from '../components/layout/PublicLayout';
 import ActivityShareButton from '../components/ActivityShareButton';
-import ShareAndEarn from '../components/ShareAndEarn';
 import TownMapBusinesses from '../components/TownMapBusinesses';
 import { readTownDirectorySnapshot } from '../utils/openStreetMapDirectory';
 import { readTownPowerhouseSpotlight, spotlightKinds, townDirectoryIdentity } from '../utils/townPowerhouseSpotlight';
@@ -28,17 +27,18 @@ type TownSnapshot = NonNullable<Awaited<ReturnType<typeof readTownDirectorySnaps
 const noRuntimeStores: PublicStore[] = [];
 const sectionLabels = { deals: 'Local deals', products: 'Local products', vehicles: 'Vehicles', properties: 'Real estate' };
 
-export default function TownDirectoryPage({ homeTown }: { homeTown?: PilotTown } = {}) {
+export default function TownDirectoryPage({ homeTown, homeLocation }: { homeTown?: PilotTown; homeLocation?: DirectoryLocation } = {}) {
   const route = useParams();
-  const state = homeTown ? pilotTowns[homeTown][1] : route.state;
-  const city = homeTown || route.city;
+  const state = homeTown ? pilotTowns[homeTown][1] : homeLocation?.state || route.state;
+  const city = homeTown || (homeLocation?.city ? homeLocation.city.toLowerCase().normalize('NFKD')
+    .replace(/\p{M}|['’]/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') : route.city);
   const [params] = useSearchParams();
   const { hash } = useLocation();
-  const showDirectory = !homeTown && (params.get('view') === 'directory' || hash === '#businesses');
+  const showDirectory = !homeTown && !homeLocation && (params.get('view') === 'directory' || hash === '#businesses');
   const town = townDirectoryIdentity(state, city);
   const market = town?.market || '';
   const [now, setNow] = useState(Date.now);
-  const nearbyGeo = useTownNearbyGeo(town?.state === 'FL');
+  const nearbyGeo = useTownNearbyGeo(Boolean(town) && !showDirectory);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<DirectoryCategory | undefined>();
   const [current, setCurrent] = useState<{ market: string; data?: TownSnapshot; failed?: boolean }>();
@@ -58,7 +58,7 @@ export default function TownDirectoryPage({ homeTown }: { homeTown?: PilotTown }
 
   const snapshot = current?.market === market ? current.data : undefined;
   const validTown = snapshot?.market.state === town?.state;
-  const townName = validTown && snapshot?.market.name?.trim() ? snapshot.market.name.trim() : (market === 'deland-fl' ? 'DeLand' : town?.city || '');
+  const townName = validTown && snapshot?.market.name?.trim() ? snapshot.market.name.trim() : (market === 'deland-fl' ? 'DeLand' : homeLocation?.city || town?.city || '');
   const stateCode = town?.state;
   useTownDiscoveryView(town?.state === 'FL' && !showDirectory ? { city: townName, state: town.state } : null);
   useEffect(() => {
@@ -73,18 +73,18 @@ export default function TownDirectoryPage({ homeTown }: { homeTown?: PilotTown }
   if (!town) return <><DiscoveryHeader /><PublicLayout><h1 className="text-2xl font-bold">Town not found</h1>
     <Link className="underline" to="/stores">Browse the business directory</Link></PublicLayout></>;
 
-  const location = { city: townName, state: town.state, zip: '' };
+  const location = { city: townName, state: town.state, zip: homeLocation?.zip || '' };
   const directoryParams = new URLSearchParams(params);
   directoryParams.set('view', 'directory');
   const data = readTownPowerhouseSpotlight(validTown ? snapshot?.spotlight : undefined, market, now);
   if (isPilotTown(city, town.state) && !showDirectory) {
-    const dealKeys = data.rows.deals.map(card => card.id + ':' + (card.ends ?? 0) + ':' + card.title).join('|');
+    const dealKeys = data.rows.deals.map(card => card.id + ':' + (card.ends ?? 0) + ':' + card.title + ':' + (card.image ?? '')).join('|');
     const reviewed = currentReviewedTown(townName, town.state, now);
-    return <><DaytonaMarket key={city + '|' + dealKeys} town={city} deals={data.rows.deals} setMarketplaceTarget={city === 'orlando' ? setMarketplaceTarget : undefined} setClassifiedTarget={city === 'orlando' ? setClassifiedTarget : undefined} />
-      {town.state === 'FL' && <div className="hm-wrap town-compact-wrap">
+    return <><DaytonaMarket key={city + '|' + dealKeys} town={city} deals={data.rows.deals} spotlight={data.rows} setMarketplaceTarget={setMarketplaceTarget} setClassifiedTarget={setClassifiedTarget} />
+      {<div className="hm-wrap town-compact-wrap">
         {!dealKeys && !reviewed?.localDeals.length && <TownNearbyEditorial location={location} geo={nearbyGeo} now={now} kind="localDeals" />}
         {!reviewed?.upcoming.length && <TownNearbyEditorial location={location} geo={nearbyGeo} now={now} kind="upcoming" />}
-        <TownNearbyInventory location={location} geo={nearbyGeo} marketplaceTarget={city === 'orlando' ? marketplaceTarget : undefined} classifiedTarget={city === 'orlando' ? classifiedTarget : undefined} />
+        <TownNearbyInventory location={location} geo={nearbyGeo} marketplaceTarget={marketplaceTarget} classifiedTarget={classifiedTarget} compact spotlightPhotos={[...data.rows.properties, ...data.rows.vehicles]} />
       </div>}</>;
   }
   const otherKinds = spotlightKinds.filter(kind => kind !== 'deals');
@@ -95,8 +95,9 @@ export default function TownDirectoryPage({ homeTown }: { homeTown?: PilotTown }
   const ref = params.get('ref');
   if (ref && /^[A-Za-z0-9_-]{1,64}$/.test(ref)) join.set('ref', ref);
 
-  const fallbackDeals = data.rows.deals.length ? <div className="grid gap-2">
-    {data.rows.deals.slice(0,1).map(card => <article key={card.id} className="town-native-fallback">
+  const illustratedDeals = data.rows.deals.filter(card => card.image);
+  const fallbackDeals = illustratedDeals.length ? <div className="grid gap-2">
+    {illustratedDeals.slice(0,2).map(card => <article key={card.id} className="town-native-fallback">
       {card.image && <img src={card.image} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" />}
       <Link className="font-semibold" to={card.href + '?' + area}>{card.title}
         {card.ends && <span className="block text-xs text-slate-600">Ends <time dateTime={new Date(card.ends).toISOString()}>{specialTime(card.ends)}</time></span>}
@@ -105,18 +106,17 @@ export default function TownDirectoryPage({ homeTown }: { homeTown?: PilotTown }
     </article>)}
   </div> : undefined;
 
+  if (!showDirectory) return <div className="hm-page discovery-page discovery-town-page">
+    <DiscoveryHeader area={location} showSectionLinks={false} />
+    <UnifiedStandardTownHome key={market} location={location} directoryPath={town.path + '?' + directoryParams}
+      fallbackDeals={fallbackDeals} spotlight={data.rows} spotlightPhotos={[...data.rows.properties, ...data.rows.vehicles]} />
+  </div>;
+
   return <div className="hm-page discovery-page discovery-town-page">
     <DiscoveryHeader area={location} showSectionLinks={false} />
     <div className="hm-wrap town-compact-wrap">
     <TownDiscoveryHeading place={`${townName}, ${town.state}`}
       changePath={withDirectoryLocation('/home?changeLocation=1', location)} />
-    {!showDirectory && <>
-      <TownHomePreview key={market} location={location} fallbackDeals={fallbackDeals} />
-      <TownLinks area={location} productRail directoryPath={town.path + '?' + directoryParams} share={<>
-        <ActivityShareButton compact path={town.path} title={`Beezio in ${townName}, ${town.state}`} />
-        <ShareAndEarn targetPath={town.path} title={`Beezio in ${townName}, ${town.state}`} />
-      </>} />
-    </>}
     {showDirectory && <div className="space-y-6 py-4">
     <Link className="discovery-text-link" to={town.path}>Back to town highlights</Link>
     <div className="flex flex-wrap gap-4">

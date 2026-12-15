@@ -1,0 +1,6 @@
+.beezio-listing-hero{padding:clamp(.85rem,2.5vw,1.45rem);border:1px solid #3b6387;border-radius:.95rem;background:linear-gradient(142deg,#112943 5%,#214f72 100%);color:#fff;box-shadow:0 7px 21px #17355722}
+.beezio-listing-hero h1{margin:.2rem 0 .45rem;color:#fff;letter-spacing:-.035em}
+.beezio-listing-hero .text-slate-600,.beezio-listing-hero .beezio-listing-summary{color:#e1edfc}
+.beezio-listing-hero .beezio-listing-eyebrow{margin:0;color:#ffe084;font-weight:850;letter-spacing:.13em;font-size:.7rem}
+.beezio-listing-primary{display:inline-flex;align-items:center;min-height:44px;margin-top:.6rem;padding:.38rem .72rem;background:#ffd559;color:#102741;border-radius:.5rem;text-decoration:none;font-weight:800}
+.beezio-listing-primary:focus-visible{outline:2px solid #fff;outline-offset:3px}

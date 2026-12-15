@@ -22,6 +22,7 @@ import { useSearchHead } from '../hooks/useSearchHead';
 import { supabase } from '../lib/supabase';
 import { readDirectoryLocation, withDirectoryLocation } from '../utils/directoryLocation';
 import { normalizeUsState } from '../utils/locationMatching';
+import './classifiedTownTheme.css';
 
 const input = 'w-full min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900';
 const button = 'inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 px-4 py-2 font-semibold';
@@ -62,17 +63,20 @@ export function ClassifiedMarketplace({ kind }: { kind: ListingKind }) {
     window.scrollTo(0, 0);
   };
   return <PublicLayout>
-    <div className="space-y-6">
+    <div className="space-y-6 beezio-classified-market">
       <nav className="flex flex-wrap gap-4 text-sm font-semibold" aria-label="Listing marketplaces">
         <Link to={withDirectoryLocation("/real-estate", location)} aria-current={kind === 'property' ? 'page' : undefined} className="underline">Real Estate</Link>
         <Link to={withDirectoryLocation("/vehicles", location)} aria-current={kind === 'vehicle' ? 'page' : undefined} className="underline">Vehicles</Link>
         {kind === 'vehicle' && <Link to={withDirectoryLocation("/stores", location)} className="underline">Business Directory</Link>}
         {kind === 'vehicle' && <Link to={withDirectoryLocation("/local-plan?category=vehicles", location)} className="underline">Find local dealerships</Link>}
       </nav>
+      <header className="beezio-listing-hero">
+        <p className="beezio-listing-eyebrow">BEEZIO · SHOP LOCAL</p>
       <h1 className="text-3xl font-bold sm:text-5xl">{kind === 'property' && location?.city ? `Homes & land in ${location.city}` : kind === 'vehicle' && location?.city ? `Vehicles in ${location.city}` : title}</h1>
-      {kind === 'property' && <p className="text-slate-600">Browse homes, land, and other local properties listed on Beezio. Contact the listing representative directly. Standard listings are free.</p>}
-      {kind === 'vehicle' && <p className="text-slate-600">Browse vehicles listed on Beezio. Contact the dealership directly to ask about availability or a test drive.</p>}
-      <Link className="bz-button bz-button-outline" to={kind === 'property' ? '/business/listings?kind=property' : '/sell'}>{kind === 'property' ? 'List a property for free' : 'List vehicles or compare dealership plans'}</Link>
+      {kind === 'property' && <p className="beezio-listing-summary">Browse homes, land, and other local properties listed on Beezio. Contact the listing representative directly. Standard listings are free.</p>}
+      {kind === 'vehicle' && <p className="beezio-listing-summary">Browse vehicles listed on Beezio. Contact the seller directly to ask about availability or a test drive.</p>}
+      <Link className="beezio-listing-primary" to={kind === 'property' ? '/business/listings?kind=property' : '/sell'}>{kind === 'property' ? 'List a property for free' : 'List vehicles or compare dealership plans'}</Link>
+      </header>
       {business && <Link className="underline" to={listingRoot(kind)}>Browse all businesses</Link>}
       <form key={kind + params.toString()} onSubmit={search} className="grid grid-cols-2 gap-3 rounded-xl border bg-white p-3 sm:grid-cols-4">
         <label className="col-span-2">Search<input className={input} name="q" defaultValue={params.get('q') || ''} maxLength={150} type="search" /></label>
@@ -122,7 +126,7 @@ function ListingContact({ item }: { item: Listing }) {
   const testDrive = item.test_drive_url || (item.contact_email
     ? `mailto:${item.contact_email}?subject=${encodeURIComponent('Test drive request: ' + item.title)}` : 'tel:' + item.contact_phone);
   return <div className="flex flex-wrap gap-2">
-    <a href={contact} className={button + ' bg-amber-400'} onClick={() => track(item.id, 'contact')}>{property ? 'Contact agent' : 'Contact dealership'}</a>
+    <a href={contact} className={button + ' bg-amber-400'} onClick={() => track(item.id, 'contact')}>{property ? 'Contact agent' : 'Contact seller'}</a>
     {item.contact_email && item.contact_phone && <a className={button} href={'tel:' + item.contact_phone} onClick={() => track(item.id, 'contact')}>Call {property ? 'agent' : 'dealership'}</a>}
     {!property && <a href={testDrive} className={button} onClick={() => track(item.id, 'test_drive')}>Request a test drive</a>}
     {item.external_url && <a href={item.external_url} className={button} rel="noopener noreferrer" target="_blank" onClick={() => track(item.id, 'external')}>View external listing</a>}
@@ -181,9 +185,10 @@ export function ClassifiedDetail({ kind }: { kind: ListingKind }) {
   const back = <Link className="font-semibold underline" to={withDirectoryLocation(listingRoot(kind), location)}>Browse {kind === 'property' ? 'real estate' : 'vehicles'}</Link>;
   if (!item) return <PublicLayout>{back}<p className="mt-4" role="status">{loading ? 'Loading listing…' : failed ? 'Listing couldn’t be loaded.' : 'This listing is unavailable.'}</p></PublicLayout>;
   return <PublicLayout>
-    <article className="space-y-5">
+    <article className="space-y-5 beezio-classified-detail">
       {back}
-      <header className="space-y-2">
+      <header className="space-y-2 beezio-listing-hero">
+        <p className="beezio-listing-eyebrow">BEEZIO · SHOP LOCAL</p>
         <p className="text-sm font-semibold text-slate-600">{categoryLabel(kind, item.category)} · {item.availability === 'pending' ? 'Pending' : item.availability === 'sold' ? 'Sold' : 'Available'}</p>
         <h1 className="break-words text-3xl font-bold sm:text-5xl">{item.title}</h1>
         <p className="text-xl font-bold">Asking price · {listingPrice(item.price_cents)}{item.details.price_type === 'Lease' ? ' · Lease' : ''}</p>
@@ -193,7 +198,7 @@ export function ClassifiedDetail({ kind }: { kind: ListingKind }) {
       </header>
       <ListingPhotoGallery key={item.id} photos={item.photos} title={item.title} />
       {item.availability !== 'sold' && <>
-        <p className="text-sm text-slate-600">Contact the listing business to arrange the sale. Beezio adds no buyer fees.</p>
+        <p className="text-sm text-slate-600">Contact the listing representative to arrange the sale. Beezio adds no buyer fees.</p>
         <ListingContact item={item} />
       </>}
       <dl className="grid grid-cols-2 gap-3 rounded-xl border bg-white p-4 sm:grid-cols-4">

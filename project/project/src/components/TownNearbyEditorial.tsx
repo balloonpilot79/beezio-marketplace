@@ -7,8 +7,8 @@ import { townSpecialPath, type activeTownSpecialGroups } from '../utils/townSpec
 import { currentNationalCoupons } from './daytonaMarket.js';
 import ActivityShareButton from './ActivityShareButton';
 
-export default function TownNearbyEditorial({ location, geo, now, kind, nearbyGroups = [] }: {
-  location: DirectoryLocation; geo: MarketplaceGeo | null; now: number; kind: 'localDeals' | 'upcoming'; nearbyGroups?: ReturnType<typeof activeTownSpecialGroups>;
+export default function TownNearbyEditorial({ location, geo, now, kind, nearbyGroups = [], hideNational = false }: {
+  location: DirectoryLocation; geo: MarketplaceGeo | null; now: number; hideNational?: boolean; kind: 'localDeals' | 'upcoming'; nearbyGroups?: ReturnType<typeof activeTownSpecialGroups>;
 }) {
   const groups = nearbyEditorial(location, geo, now, kind);
   const isDeal = kind === 'localDeals';
@@ -18,7 +18,7 @@ export default function TownNearbyEditorial({ location, geo, now, kind, nearbyGr
     : [];
   const showScheduled = scheduled.length > 0 &&
     (!groups.length || scheduled[0].proximity.distance < groups[0].proximity.distance);
-  const national = isDeal && !showScheduled && !groups.length && geo ? currentNationalCoupons(now).slice(0, 2) : [];
+  const national = !hideNational && isDeal && !showScheduled && !groups.length && geo ? currentNationalCoupons(now).slice(0, 2) : [];
   if (!national.length && !showScheduled && !groups.length) return null;
   const heading = national.length ? 'National offers' : isDeal ? 'Deals nearby' : 'Events nearby';
   return <section className="hm-shop" aria-label={heading}>

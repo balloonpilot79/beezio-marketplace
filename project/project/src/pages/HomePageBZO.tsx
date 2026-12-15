@@ -110,7 +110,10 @@ export default function HomePageBZO() {
   const pilot = showAreaEditor || hash === '#site-index' ? undefined : resolvePilotTown(location?.city, location?.state);
   useTownDiscoveryView(pilot || showAreaEditor || location?.state !== 'FL' ? null : location);
   if (pilot) return <Suspense fallback={<p className="p-4" role="status">Loading local highlights…</p>}>
-    <TownDirectoryPage key={pilot} homeTown={pilot} />
+    <TownDirectoryPage key={pilot} homeTown={pilot} homeLocation={location || undefined} />
+  </Suspense>;
+  if (location?.city && location.state && !showAreaEditor && hash !== '#site-index') return <Suspense fallback={<p className="p-4" role="status">Loading local highlights…</p>}>
+    <TownDirectoryPage key={location.state + ':' + location.city} homeLocation={location} />
   </Suspense>;
   return <div className="hm-page discovery-page discovery-town-page">
     <DiscoveryHeader area={location} showSectionLinks={false}

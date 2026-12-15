@@ -1,0 +1,55 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
+import { describe, expect, it, vi } from 'vitest';
+import UnifiedStandardTownHome from './UnifiedStandardTownHome';
+
+vi.mock('../hooks/usePublicStores', () => ({ usePublicStores: () => ({ stores: [] }) }));
+vi.mock('../hooks/useTownFeatured', () => ({ useTownFeatured: () => [] }));
+vi.mock('../hooks/useTownNearbyGeo', () => ({ useTownNearbyGeo: () => null }));
+vi.mock('../hooks/useBusinessActivity', () => ({ useBusinessActivity: () => ({ rows: [], loading: false }) }));
+vi.mock('../hooks/useShoppingArea', () => ({ browseShoppingArea: vi.fn() }));
+vi.mock('../utils/homeShoppingArea', () => ({ findShoppingAreas: vi.fn() }));
+vi.mock('./HomeLocalOffers', () => ({
+  default: () => <section>Native offer</section>,
+  useHomeLocalOffers: () => ({ deals: [], products: [], loading: false }),
+  useLocalFulfillment: () => null,
+}));
+vi.mock('./TownSpecials', () => ({
+  TownSpecials: ({ native }: { native?: React.ReactNode }) => native ? <section>{native}</section> : null,
+  useTownDiscoverySpecials: () => ({ specials: { active: [] }, nearbyGroups: [], loading: false }),
+}));
+vi.mock('./BusinessPromotions', () => ({ LocalPromotions: () => null }));
+vi.mock('./EditorialLocalEvents', () => ({ EditorialEventCard: () => null, selectEditorialEvents: () => [] }));
+vi.mock('./TownNearbyEditorial', () => ({ default: () => null }));
+vi.mock('./TownNearbyInventory', () => ({ default: () => null }));
+vi.mock('./BusinessActivityCards', () => ({ default: () => null }));
+vi.mock('./ActivityShareButton', () => ({ default: () => null }));
+vi.mock('../utils/townHomepageMedia', () => ({ townHomepageBusinesses: () => [], townCityKey: (name: string) => name.toLowerCase() }));
+
+const location = { city: 'Pella', state: 'IA', zip: '50219' };
+const directoryPath = '/directory/ia/pella?view=directory#businesses';
+function render(withDeal = false) {
+  return renderToStaticMarkup(<MemoryRouter initialEntries={['/directory/ia/pella?ref=demo123']}>
+    <UnifiedStandardTownHome location={location} directoryPath={directoryPath} fallbackDeals={withDeal ? <p>Approved local deal</p> : undefined}
+      marketplacePicks={<p>Sample picks slot</p>}>
+      <p>Classified listing slot</p>
+    </UnifiedStandardTownHome>
+  </MemoryRouter>);
+}
+
+describe('standard town entry', () => {
+  it('preserves the Orlando entry order and keeps Marketplace options scoped', () => {
+    const page = render();
+    for (const text of ['Shop Marketplace','Sell an item','Earn with Beezio','Advertise locally','Change town or ZIP']) expect(page).toContain(text);
+    expect(page).toContain('/marketplace?area=local&amp;town_shop=1&amp;city=Pella&amp;state=IA&amp;zip=50219&amp;ref=demo123');
+    expect(page).toContain('/directory/ia/pella?view=directory&amp;ref=demo123#businesses');
+    const ordered = ['Daily Deals','Local businesses','Upcoming Events','Sample picks slot','For everyday sellers','Local homes and cars','Classified listing slot','For local businesses'];
+    for(let i=1;i<ordered.length;i++) expect(page.indexOf(ordered[i])).toBeGreaterThan(page.indexOf(ordered[i-1]));
+    expect(page).toContain('No current specials listed in Pella');
+  });
+  it('uses the existing native deal slot rather than incorrectly showing empty local deals', () => {
+    const page = render(true);
+    expect(page).toContain('Approved local deal');
+    expect(page).not.toContain('No current specials listed');
+  });
+});

@@ -124,3 +124,11 @@
 .orlando-town-result a{display:flex;align-items:center;min-height:44px;padding:0 .3rem;color:#153b62}
 .orlando-other-businesses{margin:.65rem 0 1rem}
 .orlando-classified{padding:.55rem;border:1px solid #dbe4ee;border-radius:.6rem;background:#fff}
+
+.town-deal-choices{display:flex;gap:.36rem;overflow-x:auto;max-width:100%;padding:.15rem .1rem .55rem}
+.town-deal-choices button{flex:none;max-width:12rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:44px;padding:.3rem .65rem;border:1px solid #cbd9e5;border-radius:999px;background:#fff;color:#173552;font-weight:650;cursor:pointer}
+.town-deal-choices button[aria-pressed=true]{background:#ffda69;border-color:#dbae37;color:#142b44}
+.town-deal-choices button:focus-visible{outline:2px solid #173552;outline-offset:2px}
+.town-classified-photo{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:.42rem;margin:0 0 .4rem}
+
+.town-featured-showcase{margin:.55rem 0}.town-featured-showcase header{display:flex;justify-content:space-between;align-items:center;gap:.35rem}.town-featured-showcase header h3{font-size:1rem;margin:.25rem 0}.town-featured-showcase button{min-height:44px;background:none;border:0;text-decoration:underline;cursor:pointer;color:#164977}.town-featured-row,.town-featured-expanded{display:flex;overflow:auto;gap:.5rem;scroll-snap-type:x mandatory;padding:.2rem .1rem .45rem}.town-featured-expanded{flex-wrap:wrap}.town-featured-showcase a{display:block;scroll-snap-align:start;flex:0 0 10rem;border-radius:.55rem;background:white;padding:.35rem;border:1px solid #cbdbe8;color:#112f47;text-decoration:none}.town-featured-showcase img{width:100%;height:5.6rem;object-fit:cover;border-radius:.35rem}.town-featured-showcase small,.town-featured-showcase strong{display:block}.town-featured-showcase small{font-size:.73rem}

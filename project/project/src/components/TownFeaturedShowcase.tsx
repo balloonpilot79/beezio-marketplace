@@ -1,0 +1,49 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useBusinessActivity } from '../hooks/useBusinessActivity';
+import { usePublicStores, type PublicStore } from '../hooks/usePublicStores';
+import { withDirectoryLocation, type DirectoryLocation } from '../utils/directoryLocation';
+import { isProductPlaceholder } from '../utils/imageHelpers';
+import { townCityKey } from '../utils/townHomepageMedia';
+import { publicActivityPhoto } from '../utils/localActivity';
+
+export function TownFeaturedShowcase({ location, stores }: { location: DirectoryLocation; stores: PublicStore[] }) {
+  const { rows } = useBusinessActivity('featured', location.state, undefined, true, location.city);
+  const [clock, setClock] = useState(() => Math.floor(Date.now() / 3_600_000));
+  const [expanded, setExpanded] = useState(false);
+  const [broken, setBroken] = useState<Set<string>>(() => new Set());
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(Math.floor(Date.now() / 3_600_000)), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const byOwner = new Map(stores.map(store => [store.businessOwnerId, store]));
+  const seen = new Set<string>();
+  const cards = rows.flatMap(row => {
+    const store = byOwner.get(row.owner_user_id);
+    const photo = publicActivityPhoto(row.image_url) || store?.cover || store?.image;
+    if (row.directory_spotlight_eligible !== true || row.state !== location.state ||
+        townCityKey(row.city) !== townCityKey(location.city) || !store?.storePath || !photo ||
+        isProductPlaceholder(photo) || broken.has(photo) || seen.has(row.owner_user_id)) return [];
+    seen.add(row.owner_user_id);
+    return [{ id: row.id, store, path: withDirectoryLocation(store.storePath, location), photo }];
+  });
+  if (!cards.length) return null;
+  const first = (clock * 3) % cards.length;
+  const rotated = [...cards.slice(first), ...cards.slice(0, first)];
+  return <section className="town-featured-showcase" aria-label="Featured local businesses">
+    <header><h3>Featured Local Businesses</h3>{cards.length > 3 && <button type="button" aria-expanded={expanded}
+      onClick={() => setExpanded(value => !value)}>{expanded ? 'Show fewer' : 'See all featured businesses'}</button>}</header>
+    <div className={expanded ? 'town-featured-expanded' : 'town-featured-row'}>
+      {(expanded ? rotated : rotated.slice(0, 3)).map(({ id, store, path, photo }) => <Link key={id} to={path}>
+        <img src={photo} width="192" height="108" loading="lazy" decoding="async" alt=""
+          onError={() => setBroken(previous => new Set(previous).add(photo))} />
+        <strong>{store.name}</strong><small>{store.directory?.category || location.city}</small>
+      </Link>)}
+    </div>
+  </section>;
+}
+
+export default function TownFeaturedForLocation({ location }: { location: DirectoryLocation }) {
+  const { stores } = usePublicStores();
+  return <TownFeaturedShowcase location={location} stores={stores} />;
+}

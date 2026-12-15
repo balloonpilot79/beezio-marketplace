@@ -137,7 +137,10 @@ function TownFrontDoor() {
   const local = localFrontDoorLinks(area, search);
   const pilot = hash === '#site-index' ? undefined : resolvePilotTown(area?.city, area?.state);
   if (pilot) return <Suspense fallback={<p className="p-4" role="status">Loading local highlights…</p>}>
-    <TownDirectoryPage key={pilot} homeTown={pilot} />
+    <TownDirectoryPage key={pilot} homeTown={pilot} homeLocation={area || undefined} />
+  </Suspense>;
+  if (area?.city && area.state && hash !== '#site-index') return <Suspense fallback={<p className="p-4" role="status">Loading local highlights…</p>}>
+    <TownDirectoryPage key={area.state + ':' + area.city} homeLocation={area} />
   </Suspense>;
   return <div className="hm-page discovery-page discovery-front">
     <DiscoveryHeader area={area} showSectionLinks={false} />

@@ -1,30 +1,49 @@
 /* Bundled into the shadow root so cached public styles cannot flatten the rows. */
-.orlando-layout .market-door{padding:.85rem .9rem .65rem;background:linear-gradient(145deg,#fff8dc,#ffe6a3);border-color:#eac257;box-shadow:0 10px 30px #25395212}
-.orlando-layout .market-door-head h2{font-size:clamp(1.28rem,3.1vw,1.85rem);line-height:1.02}
-.orlando-layout .market-door .kicker{color:#805500;letter-spacing:.1em}
-.orlando-layout [data-orlando-marketplace-picks] .orlando-picks{margin:.65rem 0 .05rem;padding-top:.53rem;border-top:1px solid #d5ae49}
-.orlando-layout [data-orlando-marketplace-picks] .orlando-picks h2{margin:0 0 .4rem;font-size:1.05rem;color:#182e49}
-.orlando-layout [data-orlando-marketplace-picks] .orlando-picks-row{display:grid!important;grid-auto-flow:column;grid-auto-columns:clamp(7.25rem,38%,9rem);gap:.48rem;max-width:100%;overflow:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;padding:.16rem .12rem .5rem;align-items:stretch}
-.orlando-layout [data-orlando-marketplace-picks] a.orlando-pick{display:flex!important;flex-direction:column;min-width:0;max-width:none;width:100%;margin:0;padding:.37rem;gap:.2rem;scroll-snap-align:start;background:#fff;color:#192f49;border:1px solid #e6cf87;border-radius:.68rem;text-decoration:none;box-shadow:0 2px 4px #243b5510}
-.orlando-layout [data-orlando-marketplace-picks] a.orlando-pick img{display:block;width:100%;height:auto!important;aspect-ratio:4/3;object-fit:contain!important;object-position:center;background:#fff;border-radius:.45rem}
-.orlando-layout [data-orlando-marketplace-picks] a.orlando-pick h3{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:0;min-height:2.36em;line-height:1.18;font-size:.77rem}
-.orlando-layout [data-orlando-marketplace-picks] a.orlando-pick p{margin:.1rem 0 0;font-size:.87rem;line-height:1.16;color:#182e49}
-.orlando-layout [data-orlando-marketplace-picks] a.orlando-pick small{display:block;margin:.03rem 0;font-size:.64rem;line-height:1.24;color:#405671}
-.orlando-layout [data-orlando-marketplace-picks] :focus-visible{outline:2px solid #164f7d;outline-offset:2px}
-.orlando-layout .orlando-local-section{border-radius:.85rem;margin:.15rem 0 1rem}
-.orlando-layout .orlando-section-head{display:flex;align-items:center;flex-wrap:wrap;gap:.3rem .6rem;margin:.08rem 0 .4rem;padding:.42rem .62rem;background:#e8eff7;border-left:4px solid #367a92;border-radius:.46rem;color:#1a3453}
-.orlando-layout .orlando-local-section:first-of-type .orlando-section-head{background:#fff0bf;border-color:#d79a12}
-.orlando-layout .orlando-local-section:nth-of-type(3) .orlando-section-head{background:#e8e8fb;border-color:#6569a5}
-.orlando-layout .orlando-section-head h3{margin:0;font-size:1.06rem;letter-spacing:-.02em}
-.orlando-layout .orlando-post-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:.46rem;align-items:stretch}
-.orlando-layout .orlando-post-grid>article.feed-post{min-width:0;margin:0;display:flex;flex-direction:column;border-radius:.72rem;box-shadow:0 3px 12px #1c36530e}
-.orlando-layout .orlando-post-grid .post-media{height:auto;aspect-ratio:16/9}
-.orlando-layout .orlando-post-grid .post-copy{flex:1;padding:.55rem .65rem}
-.orlando-layout .orlando-post-grid .post-copy h3{font-size:clamp(.94rem,2.2vw,1.22rem);line-height:1.14;overflow-wrap:anywhere}
-.orlando-layout .orlando-post-grid .post-copy p{font-size:.85rem}
-.orlando-layout .orlando-post-grid .post-by{min-width:0;padding:.45rem .55rem}
-.orlando-layout .orlando-post-grid .post-by small{line-height:1.23}
-.orlando-layout .orlando-post-grid .post-actions{flex-wrap:wrap}
-.orlando-layout .orlando-post-grid .post-actions a,.orlando-layout .orlando-post-grid .post-actions button{max-width:100%;white-space:normal}
-@media(min-width:700px){.orlando-layout [data-orlando-marketplace-picks] .orlando-picks-row{grid-auto-flow:row;grid-template-columns:repeat(5,minmax(0,1fr))}.orlando-layout .orlando-post-grid{gap:.63rem}}
-@media(max-width:360px){.orlando-layout .orlando-post-grid{grid-template-columns:minmax(0,1fr)}}
+.unified-town-layout .market-door{padding:.85rem .9rem .65rem;background:linear-gradient(145deg,#fff8dc,#ffe6a3);border-color:#eac257;box-shadow:0 10px 30px #25395212}
+.unified-town-layout .market-door-head h2{font-size:clamp(1.28rem,3.1vw,1.85rem);line-height:1.02}
+.unified-town-layout .market-door .kicker{color:#805500;letter-spacing:.1em}
+.unified-town-layout [data-town-marketplace-picks] .orlando-picks{margin:.65rem 0 .05rem;padding-top:.53rem;border-top:1px solid #d5ae49}
+.unified-town-layout [data-town-marketplace-picks] .orlando-picks h2{margin:0 0 .4rem;font-size:1.05rem;color:#182e49}
+.unified-town-layout [data-town-marketplace-picks] .orlando-picks-row{display:grid!important;grid-auto-flow:column;grid-auto-columns:clamp(7.25rem,38%,9rem);gap:.48rem;max-width:100%;overflow:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;padding:.16rem .12rem .5rem;align-items:stretch}
+.unified-town-layout [data-town-marketplace-picks] a.orlando-pick{display:flex!important;flex-direction:column;min-width:0;max-width:none;width:100%;margin:0;padding:.37rem;gap:.2rem;scroll-snap-align:start;background:#fff;color:#192f49;border:1px solid #e6cf87;border-radius:.68rem;text-decoration:none;box-shadow:0 2px 4px #243b5510}
+.unified-town-layout [data-town-marketplace-picks] a.orlando-pick img{display:block;width:100%;height:auto!important;aspect-ratio:4/3;object-fit:contain!important;object-position:center;background:#fff;border-radius:.45rem}
+.unified-town-layout [data-town-marketplace-picks] a.orlando-pick h3{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:0;min-height:2.36em;line-height:1.18;font-size:.77rem}
+.unified-town-layout [data-town-marketplace-picks] a.orlando-pick p{margin:.1rem 0 0;font-size:.87rem;line-height:1.16;color:#182e49}
+.unified-town-layout [data-town-marketplace-picks] a.orlando-pick small{display:block;margin:.03rem 0;font-size:.64rem;line-height:1.24;color:#405671}
+.unified-town-layout [data-town-marketplace-picks] :focus-visible{outline:2px solid #164f7d;outline-offset:2px}
+.unified-town-layout .orlando-local-section{border-radius:.85rem;margin:.15rem 0 1rem}
+.unified-town-layout .orlando-section-head{display:flex;align-items:center;flex-wrap:wrap;gap:.3rem .6rem;margin:.08rem 0 .4rem;padding:.42rem .62rem;background:#e8eff7;border-left:4px solid #367a92;border-radius:.46rem;color:#1a3453}
+.unified-town-layout .orlando-local-section:first-of-type .orlando-section-head{background:#fff0bf;border-color:#d79a12}
+.unified-town-layout .orlando-local-section:nth-of-type(3) .orlando-section-head{background:#e8e8fb;border-color:#6569a5}
+.unified-town-layout .orlando-section-head h3{margin:0;font-size:1.06rem;letter-spacing:-.02em}
+.unified-town-layout .orlando-post-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:.46rem;align-items:stretch}
+.unified-town-layout .orlando-post-grid>article.feed-post{min-width:0;margin:0;display:flex;flex-direction:column;border-radius:.72rem;box-shadow:0 3px 12px #1c36530e}
+.unified-town-layout .orlando-post-grid .post-media{height:auto;aspect-ratio:16/9}
+.unified-town-layout .orlando-post-grid .post-copy{flex:1;padding:.55rem .65rem}
+.unified-town-layout .orlando-post-grid .post-copy h3{font-size:clamp(.94rem,2.2vw,1.22rem);line-height:1.14;overflow-wrap:anywhere}
+.unified-town-layout .orlando-post-grid .post-copy p{font-size:.85rem}
+.unified-town-layout .orlando-post-grid .post-by{min-width:0;padding:.45rem .55rem}
+.unified-town-layout .orlando-post-grid .post-by small{line-height:1.23}
+.unified-town-layout .orlando-post-grid .post-actions{flex-wrap:wrap}
+.unified-town-layout .orlando-post-grid .post-actions a,.unified-town-layout .orlando-post-grid .post-actions button{max-width:100%;white-space:normal}
+@media(min-width:700px){.unified-town-layout [data-town-marketplace-picks] .orlando-picks-row{grid-auto-flow:row;grid-template-columns:repeat(5,minmax(0,1fr))}.unified-town-layout .orlando-post-grid{gap:.63rem}}
+@media(max-width:360px){.unified-town-layout .orlando-post-grid{grid-template-columns:minmax(0,1fr)}}
+
+.town-today{margin:.4rem 0 .7rem}.town-today-lead{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);text-decoration:none;background:#142f4d;color:#fff;overflow:hidden;border-radius:.9rem;border:1px solid #335778;box-shadow:0 7px 20px #152c4623}.town-today-lead img{display:block;width:100%;height:100%;min-height:10rem;max-height:18rem;object-fit:cover}.town-today-lead>div{padding:.7rem;align-self:center}.town-today-city{color:#ffdc73;font-size:.65rem;letter-spacing:.12em;font-weight:800;margin:0 0 .4rem}.town-today-badge{color:#fff1bc;font-weight:700;font-size:.78rem;margin:0}.town-today-lead h2{font-size:clamp(1.04rem,3.5vw,1.7rem);line-height:1.1;margin:.3rem 0;color:inherit;overflow-wrap:anywhere}.town-today-price{font-weight:800;margin:.25rem 0}.town-today-action{display:inline-block;background:#ffd257;color:#132a41;padding:.3rem .5rem;border-radius:.35rem;font-weight:800;font-size:.77rem;margin-top:.32rem}@media(max-width:480px){.town-today-lead{grid-template-columns:minmax(0,1fr)}.town-today-lead img{height:auto;aspect-ratio:16/9;max-height:13rem;min-height:0}.town-today-lead>div{padding:.67rem}.town-today-lead h2{font-size:1.23rem}}
+
+.unified-town-layout [data-town-today-spotlight]:has(.town-today)+.orlando-lead{display:none}
+.unified-town-layout .orlando-lead{display:grid;grid-template-columns:1fr 1fr;background:#132742;color:white;overflow:hidden;border-radius:24px;margin:18px 0 14px;align-items:stretch}
+.unified-town-layout .orlando-lead img{display:block;width:100%;height:100%;min-height:190px;object-fit:cover}
+.unified-town-layout .orlando-lead>div{padding:clamp(18px,3.2vw,38px);align-self:center}
+.unified-town-layout .orlando-lead h2{font-size:clamp(1.5rem,3.5vw,2.65rem);line-height:1.07;color:inherit;margin:.25em 0}
+.unified-town-layout .orlando-lead p{color:#eef5fa;margin:.5em 0 1em}
+.unified-town-layout .orlando-lead .kicker{color:#ffd066;font-size:.72rem}
+.unified-town-layout .orlando-official{padding:clamp(16px,3vw,28px);margin:14px 0;border:1px solid #d4ddea;border-radius:20px;background:#eff5fe}
+.unified-town-layout .orlando-official-cars{background:#e9f6f1;border-color:#c2ddcf}
+.unified-town-layout .orlando-official-venues{background:#fff4e2;border-color:#f0d7b2}
+.unified-town-layout .orlando-official h2{font-size:clamp(1.3rem,2vw,1.8rem);margin:.2em 0}
+.unified-town-layout .orlando-official .orlando-post-grid{margin-top:12px}
+.unified-town-layout .orlando-official article{min-width:0;padding:15px;background:white;border-radius:14px;border:1px solid #d2dbe6}
+.unified-town-layout .orlando-official article h3{font-size:1.1rem;margin:.2em 0}
+.unified-town-layout .orlando-official article p{font-size:.86rem;margin:.25em 0 .65em}
+@media (max-width:560px){.unified-town-layout .orlando-lead{grid-template-columns:1fr}.unified-town-layout .orlando-lead img{height:132px;min-height:0;object-position:center 58%}}
