@@ -1,4 +1,3 @@
-import TownHomeShelf from '../components/TownHomeShelf';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { MapPin } from 'lucide-react';
@@ -164,7 +163,6 @@ export default function HomePageBZO() {
       <TownDiscoveryHeading place={place} changePath="/home?changeLocation=1"
         locationControl={<button className="town-change-link" type="button" onClick={toggleLocation}>Change location</button>} />
       {location?.city && <TownHomePreview key={`${location.state}:${location.city}`} location={location} />}
-      <TownHomeShelf area={location} />
       <TownLinks area={location} productRail />
     </div>
   </div>;

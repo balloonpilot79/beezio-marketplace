@@ -1,4 +1,3 @@
-import TownHomeShelf from '../components/TownHomeShelf';
 import { ArrowRight, Megaphone, Store } from 'lucide-react';
 import { lazy, Suspense, type ReactNode } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
@@ -145,9 +144,8 @@ function TownFrontDoor() {
   </Suspense>;
   return <div className="hm-page discovery-page discovery-front">
     <DiscoveryHeader area={area} showSectionLinks={false} />
-    <div className="hm-wrap town-home-body">
-      <TownHomeShelf area={area} chooser={local.town} />
-      <section className="discovery-hero discovery-home-hero town-home-secondary-panel" aria-labelledby="discovery-home-title">
+    <div className="hm-wrap">
+      <section className="discovery-hero discovery-home-hero" aria-labelledby="discovery-home-title">
         <h1 id="discovery-home-title">Shop Local, Sell Everywhere.</h1>
         <p>Find local deals, products, and services near you.</p>
         <div className="discovery-cta-row">

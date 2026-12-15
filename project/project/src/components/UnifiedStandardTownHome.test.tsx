@@ -38,20 +38,13 @@ function render(withDeal = false) {
 }
 
 describe('standard town entry', () => {
-  it('preserves the common town section order and keeps Marketplace options scoped', () => {
+  it('preserves the Orlando entry order and keeps Marketplace options scoped', () => {
     const page = render();
     for (const text of ['Shop Marketplace','Sell an item','Earn with Beezio','Advertise locally','Change town or ZIP']) expect(page).toContain(text);
     expect(page).toContain('/marketplace?area=local&amp;town_shop=1&amp;city=Pella&amp;state=IA&amp;zip=50219&amp;ref=demo123');
     expect(page).toContain('/directory/ia/pella?view=directory&amp;ref=demo123#businesses');
-    const ordered = ['Around Pella','>Local Businesses<','>Upcoming Events<','Sample picks slot','Local homes and cars','Classified listing slot','For everyday sellers','For local businesses'];
-    let cursor = page.indexOf('town-home-board');
-    for(const marker of ordered) {
-      const next = page.indexOf(marker,cursor+1);
-      expect(next,marker).toBeGreaterThan(cursor);
-      cursor = next;
-    }
-    expect(page).toContain('Town categories');
-    expect(page).toContain('Explore Pella');
+    const ordered = ['Daily Deals','Local businesses','Upcoming Events','Sample picks slot','For everyday sellers','Local homes and cars','Classified listing slot','For local businesses'];
+    for(let i=1;i<ordered.length;i++) expect(page.indexOf(ordered[i])).toBeGreaterThan(page.indexOf(ordered[i-1]));
     expect(page).toContain('No current specials listed in Pella');
   });
   it('uses the existing native deal slot rather than incorrectly showing empty local deals', () => {
