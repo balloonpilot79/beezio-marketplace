@@ -1,0 +1,30 @@
+/* Bundled into the shadow root so cached public styles cannot flatten the rows. */
+.orlando-layout .market-door{padding:.85rem .9rem .65rem;background:linear-gradient(145deg,#fff8dc,#ffe6a3);border-color:#eac257;box-shadow:0 10px 30px #25395212}
+.orlando-layout .market-door-head h2{font-size:clamp(1.28rem,3.1vw,1.85rem);line-height:1.02}
+.orlando-layout .market-door .kicker{color:#805500;letter-spacing:.1em}
+.orlando-layout [data-orlando-marketplace-picks] .orlando-picks{margin:.65rem 0 .05rem;padding-top:.53rem;border-top:1px solid #d5ae49}
+.orlando-layout [data-orlando-marketplace-picks] .orlando-picks h2{margin:0 0 .4rem;font-size:1.05rem;color:#182e49}
+.orlando-layout [data-orlando-marketplace-picks] .orlando-picks-row{display:grid!important;grid-auto-flow:column;grid-auto-columns:clamp(7.25rem,38%,9rem);gap:.48rem;max-width:100%;overflow:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;padding:.16rem .12rem .5rem;align-items:stretch}
+.orlando-layout [data-orlando-marketplace-picks] a.orlando-pick{display:flex!important;flex-direction:column;min-width:0;max-width:none;width:100%;margin:0;padding:.37rem;gap:.2rem;scroll-snap-align:start;background:#fff;color:#192f49;border:1px solid #e6cf87;border-radius:.68rem;text-decoration:none;box-shadow:0 2px 4px #243b5510}
+.orlando-layout [data-orlando-marketplace-picks] a.orlando-pick img{display:block;width:100%;height:auto!important;aspect-ratio:4/3;object-fit:contain!important;object-position:center;background:#fff;border-radius:.45rem}
+.orlando-layout [data-orlando-marketplace-picks] a.orlando-pick h3{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:0;min-height:2.36em;line-height:1.18;font-size:.77rem}
+.orlando-layout [data-orlando-marketplace-picks] a.orlando-pick p{margin:.1rem 0 0;font-size:.87rem;line-height:1.16;color:#182e49}
+.orlando-layout [data-orlando-marketplace-picks] a.orlando-pick small{display:block;margin:.03rem 0;font-size:.64rem;line-height:1.24;color:#405671}
+.orlando-layout [data-orlando-marketplace-picks] :focus-visible{outline:2px solid #164f7d;outline-offset:2px}
+.orlando-layout .orlando-local-section{border-radius:.85rem;margin:.15rem 0 1rem}
+.orlando-layout .orlando-section-head{display:flex;align-items:center;flex-wrap:wrap;gap:.3rem .6rem;margin:.08rem 0 .4rem;padding:.42rem .62rem;background:#e8eff7;border-left:4px solid #367a92;border-radius:.46rem;color:#1a3453}
+.orlando-layout .orlando-local-section:first-of-type .orlando-section-head{background:#fff0bf;border-color:#d79a12}
+.orlando-layout .orlando-local-section:nth-of-type(3) .orlando-section-head{background:#e8e8fb;border-color:#6569a5}
+.orlando-layout .orlando-section-head h3{margin:0;font-size:1.06rem;letter-spacing:-.02em}
+.orlando-layout .orlando-post-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:.46rem;align-items:stretch}
+.orlando-layout .orlando-post-grid>article.feed-post{min-width:0;margin:0;display:flex;flex-direction:column;border-radius:.72rem;box-shadow:0 3px 12px #1c36530e}
+.orlando-layout .orlando-post-grid .post-media{height:auto;aspect-ratio:16/9}
+.orlando-layout .orlando-post-grid .post-copy{flex:1;padding:.55rem .65rem}
+.orlando-layout .orlando-post-grid .post-copy h3{font-size:clamp(.94rem,2.2vw,1.22rem);line-height:1.14;overflow-wrap:anywhere}
+.orlando-layout .orlando-post-grid .post-copy p{font-size:.85rem}
+.orlando-layout .orlando-post-grid .post-by{min-width:0;padding:.45rem .55rem}
+.orlando-layout .orlando-post-grid .post-by small{line-height:1.23}
+.orlando-layout .orlando-post-grid .post-actions{flex-wrap:wrap}
+.orlando-layout .orlando-post-grid .post-actions a,.orlando-layout .orlando-post-grid .post-actions button{max-width:100%;white-space:normal}
+@media(min-width:700px){.orlando-layout [data-orlando-marketplace-picks] .orlando-picks-row{grid-auto-flow:row;grid-template-columns:repeat(5,minmax(0,1fr))}.orlando-layout .orlando-post-grid{gap:.63rem}}
+@media(max-width:360px){.orlando-layout .orlando-post-grid{grid-template-columns:minmax(0,1fr)}}

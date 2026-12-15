@@ -40,8 +40,14 @@ export default function TownNearbyInventory({ location, geo, marketplaceTarget, 
   const [products, setProducts] = useState<any[]>([]);
   useEffect(() => {
     let active = true;
-    void getShoppingCatalog().then(rows => { if (active) setProducts(rows); }).catch(() => {});
-    return () => { active = false; };
+    let retry: number | undefined;
+    const load = (allowRetry: boolean) => {
+      void getShoppingCatalog().then(rows => { if (active) setProducts(rows); }).catch(() => {
+        if (active && allowRetry) retry = window.setTimeout(() => load(false), 1500);
+      });
+    };
+    load(true);
+    return () => { active = false; if (retry !== undefined) window.clearTimeout(retry); };
   }, []);
   const point = marketplacePoint(location, geo);
   const { listings } = useClassifiedQuery('classified_town_nearby', geo ? {
@@ -56,7 +62,7 @@ export default function TownNearbyInventory({ location, geo, marketplaceTarget, 
     const photo = photoFor(row);
     return photo && !isProductPlaceholder(photo) && !failedPhotos.has(row.id);
   }) : filteredProducts;
-  const rankedProducts = geo ? rankTownRows(photographed, marketplaceOrigin, location, geo) : [];
+  const rankedProducts = rankTownRows(photographed, marketplaceOrigin, location, geo);
   const nearbyProducts = showInside ? rankedProducts.slice(0, 5) : townFirst(rankedProducts);
   const marketplace = withDirectoryLocation('/marketplace', location);
   const picks = nearbyProducts.length > 0 && <section className={showInside ? "orlando-picks" : "hm-shop"} aria-label="Marketplace products">

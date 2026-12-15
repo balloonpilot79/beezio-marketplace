@@ -1,3 +1,5 @@
+import townBaseStyles from '../../public/daytona-market/style.css?raw';
+import orlandoTabletStyles from './orlandoTablet.css?inline';
 import { inferPlanning, listingSearch } from '../utils/localPlanning';
 const shareSignoff='Come to Beezio. Shop Local, Sell Everywhere.';
 const restaurantReviewPhotos={
@@ -284,8 +286,8 @@ export function mountDaytona(host, {preview=false,assetBase='./',now=Date.now(),
  ${[['restaurants','Restaurants'],['retail','Shopping'],['services','Local services'],['automotive','Automotive'],['vehicles','Dealerships'],['things-to-do','Things to do']].map(([value,label])=>`<a class="button outline" href="${live(planning({category:value}))}">${label}</a>`).join('')}</div></details>
  <details class="feed-category-menu"><summary>Plan a wedding, prom or birthday</summary><div>
  ${[['wedding','Wedding'],['prom','Prom'],['birthday','Birthday'],['event','Other event']].map(([value,label])=>`<a class="button outline" href="${live(planning({plan:value}))}">${label} planner</a>`).join('')}</div></details>`;
- root.innerHTML=`<link rel="stylesheet" href="${cssURL}">
- <section class="market" aria-label="Beezio ${safe(city)} market">
+ root.innerHTML=`${orlandoLayout?`<style>${townBaseStyles}\n${orlandoTabletStyles}</style>`:`<link rel="stylesheet" href="${cssURL}">`}
+ <section class="market${orlandoLayout?' orlando-layout':''}" aria-label="Beezio ${safe(city)} market">
  ${preview?'<div class="preview-note">PRIVATE PREVIEW <span>Live Beezio is unchanged.</span></div>':''}
  ${preview?`<nav class="pilot-cities" aria-label="Preview towns"><span>PREVIEW TOWNS</span>${Object.entries(cityData).map(([id,o])=>`<a href="?city=${id}" ${id===key?'aria-current="page"':''}>${o.name}</a>`).join('')}</nav>`:''}
  <header class="bar"><a aria-label="Beezio home" class="logo" href="https://beezio.co/">${bee()} Beezio<span class="brand-label">LOCAL</span></a><div class="town-tools">${orlandoLayout&&findTowns?`<form class="orlando-town-chooser" data-town-chooser role="search" aria-label="Change town or ZIP"><label for="orlando-town-entry">Change town or ZIP</label><div><input id="orlando-town-entry" name="town" type="search" placeholder="City or ZIP" maxlength="80" required autocomplete="off"><button type="submit">Go</button></div><div class="orlando-town-result" data-town-result aria-live="polite" hidden></div></form>`:`<a class="locality" href="${live(townSearch)}">${icon('pin')} Change town or ZIP</a><a class="text-link town-index" href="${live(townIndex)}">All towns</a>`}</div></header>
