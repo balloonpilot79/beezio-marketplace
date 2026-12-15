@@ -25,6 +25,7 @@ import { publicActivityPhoto } from '../utils/localActivity';
 import { isUpcomingBusinessEvent } from '../utils/upcomingBusinessEvents';
 import '../styles/beezio-home.css';
 import './unifiedStandardTownHome.css';
+import './townShowcase.css';
 
 export type UnifiedStandardTownHomeProps = {
   location: DirectoryLocation;
@@ -128,7 +129,7 @@ export default function UnifiedStandardTownHome({
   return <div className="unified-town" aria-label={`Local highlights in ${location.city}, ${location.state}`}>
     <header className="unified-town-mast">
       <div><p className="unified-town-kicker">Beezio · Shop Local</p><h1>{location.city}<span>.</span></h1>
-        <p>Find local deals, sell an item, or help businesses reach more shoppers.</p>
+        <p>Shop local. Sell everywhere.</p>
       </div>
       <form className="unified-town-chooser" role="search" aria-label="Change town or ZIP" onSubmit={changeTown}>
         <label htmlFor={uid + '-town'}>Change town or ZIP</label>
@@ -149,7 +150,14 @@ export default function UnifiedStandardTownHome({
 
     <main className="unified-town-content">
       {spotlight && <TownTodaySpotlight location={location} rows={spotlight} />}
-      <section className="unified-town-section" aria-labelledby={uid + '-deals'}>
+      <nav className="unified-town-discover" aria-label="Explore this town">
+        <Link className="unified-town-primary" to={inheritReferral(directoryPath, search)}>Explore {location.city}</Link>
+        <Link to={scoped('/deals')}>Daily Deals</Link>
+        <Link to={scoped('/real-estate')}>Homes</Link>
+        <Link to={scoped('/vehicles')}>Cars</Link>
+        <Link to={scoped('/events')}>Events</Link>
+      </nav>
+      <section className="unified-town-section unified-town-deals" aria-labelledby={uid + '-deals'}>
         <div className="hm-section-heading"><h2 id={uid + '-deals'}>Daily Deals</h2>
           <Link className="hm-all-link" to={scoped('/deals')}>See all daily deals</Link></div>
         {merchants.length > 0 && <div className="town-deal-choices" aria-label="Filter daily deals by business">
@@ -183,7 +191,7 @@ export default function UnifiedStandardTownHome({
         </article>)}</div>}
       </section>
 
-      <section className="unified-town-section" aria-labelledby={uid + '-events'}>
+      <section className="unified-town-section unified-town-events" aria-labelledby={uid + '-events'}>
         <div className="hm-section-heading"><h2 id={uid + '-events'}>Upcoming Events</h2>
           <Link className="hm-all-link" to={scoped('/events')}>See more events</Link></div>
         {upcoming.length > 0 && <div className="unified-town-grid">{upcoming.slice(0, showMore ? 5 : 2).map(item => item.kind === 'business'
