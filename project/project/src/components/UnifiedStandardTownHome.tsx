@@ -1,5 +1,6 @@
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import TownHomeShelf from './TownHomeShelf';
 import ShareAndEarn from './ShareAndEarn';
 import TownTodaySpotlight, { type TownTodayListings } from './TownTodaySpotlight';
 import ActivityShareButton from './ActivityShareButton';
@@ -148,15 +149,11 @@ export default function UnifiedStandardTownHome({
       </nav>
     </header>
 
-    <main className="unified-town-content">
-      {spotlight && <TownTodaySpotlight location={location} rows={spotlight} />}
-      <nav className="unified-town-discover" aria-label="Explore this town">
-        <Link className="unified-town-primary" to={inheritReferral(directoryPath, search)}>Explore {location.city}</Link>
-        <Link to={scoped('/deals')}>Daily Deals</Link>
-        <Link to={scoped('/real-estate')}>Homes</Link>
-        <Link to={scoped('/vehicles')}>Cars</Link>
-        <Link to={scoped('/events')}>Events</Link>
-      </nav>
+    <main className="unified-town-content town-home-body">
+      <div className="town-home-featured">{spotlight && <TownTodaySpotlight location={location} rows={spotlight} />}</div>
+      <TownHomeShelf area={location} directoryPath={directoryPath} />
+      <div className="town-home-board">
+      <div className="hm-section-heading town-home-feed-heading"><h2>Around {location.city}</h2></div>
       <section className="unified-town-section unified-town-deals" aria-labelledby={uid + '-deals'}>
         <div className="hm-section-heading"><h2 id={uid + '-deals'}>Daily Deals</h2>
           <Link className="hm-all-link" to={scoped('/deals')}>See all daily deals</Link></div>
@@ -182,7 +179,7 @@ export default function UnifiedStandardTownHome({
 
       <TownFeaturedShowcase location={location} stores={stores} />
       <section className="unified-town-section" aria-labelledby={uid + '-businesses'}>
-        <div className="hm-section-heading"><h2 id={uid + '-businesses'}>Local businesses</h2>
+        <div className="hm-section-heading"><h2 id={uid + '-businesses'}>Local Businesses</h2>
           <Link className="hm-all-link" to={inheritReferral(directoryPath, search)}>Browse businesses</Link></div>
         {localStores.length > 0 && <div className="unified-town-grid">{localStores.map(store => <article key={store.slug}>
           {(store.cover || store.image) && <img src={store.cover || store.image || undefined} alt="" loading="lazy" decoding="async" />}
@@ -202,6 +199,7 @@ export default function UnifiedStandardTownHome({
       {needsNearbyEditorial && !eventsLoading && !upcoming.length &&
         <TownNearbyEditorial location={location} geo={geo} now={now} kind="upcoming" />}
 
+      </div>
       {(upcoming.length > 2 || (!showMore && townHomepageBusinesses(stores, location).length > 2) || showMore) &&
         <button type="button" className="unified-town-more-cards" aria-expanded={showMore}
           onClick={() => setShowMore(value => !value)}>{showMore ? 'See fewer cards' : 'See more cards'}</button>}
@@ -212,6 +210,16 @@ export default function UnifiedStandardTownHome({
         <Link className="bz-text-link inline-flex min-h-11 items-center" to="/marketplace?area=nationwide">Browse the nationwide marketplace</Link>
       </section>
 
+      <nav className="unified-town-classified-links town-home-realty" aria-label="Local homes and cars">
+        <Link to={scoped('/real-estate')}><strong>Homes &amp; land</strong><small>Browse properties in and around {location.city}</small></Link>
+        <Link to={scoped('/vehicles')}><strong>Cars &amp; trucks</strong><small>Browse vehicles in and around {location.city}</small></Link>
+      </nav>
+      {children}<div ref={setClassifiedTarget} hidden={!needsClassifieds} />
+      {(needsMarketplace || needsClassifieds) && marketplaceTarget && classifiedTarget &&
+        <TownNearbyInventory location={location} geo={geo} compact marketplaceTarget={needsMarketplace ? marketplaceTarget : undefined} classifiedTarget={needsClassifieds ? classifiedTarget : undefined} spotlightPhotos={spotlightPhotos}
+          only={!needsMarketplace ? 'classifieds' : !needsClassifieds ? 'products' : undefined} />}
+
+      <div className="town-home-footer-panels">
       <section id={uid + '-sell'} className="unified-town-panel" aria-labelledby={uid + '-sell-title'}>
         <p className="unified-town-kicker">For everyday sellers</p><h2 id={uid + '-sell-title'}>Sell an item on Beezio</h2>
         <p>Start with one item. Add photos, set the price, and choose pickup or shipping. You don’t need a paid storefront.</p>
@@ -222,15 +230,6 @@ export default function UnifiedStandardTownHome({
         </div>
       </section>
 
-      <nav className="unified-town-classified-links" aria-label="Local homes and cars">
-        <Link to={scoped('/real-estate')}><strong>Homes &amp; land</strong><small>Browse properties in and around {location.city}</small></Link>
-        <Link to={scoped('/vehicles')}><strong>Cars &amp; trucks</strong><small>Browse vehicles in and around {location.city}</small></Link>
-      </nav>
-      {children}<div ref={setClassifiedTarget} hidden={!needsClassifieds} />
-      {(needsMarketplace || needsClassifieds) && marketplaceTarget && classifiedTarget &&
-        <TownNearbyInventory location={location} geo={geo} compact marketplaceTarget={needsMarketplace ? marketplaceTarget : undefined} classifiedTarget={needsClassifieds ? classifiedTarget : undefined} spotlightPhotos={spotlightPhotos}
-          only={!needsMarketplace ? 'classifieds' : !needsClassifieds ? 'products' : undefined} />}
-
       <section id={uid + '-advertise'} className="unified-town-panel unified-town-promote" aria-labelledby={uid + '-ad-title'}>
         <p className="unified-town-kicker">For local businesses</p><h2 id={uid + '-ad-title'}>Get your business in front of local shoppers</h2>
         <p>Start with a free directory listing. Visit Business Promotions to see available ways to feature a listing or offer.</p>
@@ -239,6 +238,7 @@ export default function UnifiedStandardTownHome({
           <Link to={sellerPath}>Open a free webstore</Link><Link to={scoped('/business/promotions')}>Open Business Promotions</Link>
         </div>
       </section>
+      </div>
       <div className="unified-town-links">
         <ActivityShareButton compact path={directoryPath.split(/[?#]/)[0]} title={`Beezio in ${location.city}, ${location.state}`} />
         <ShareAndEarn targetPath={directoryPath.split(/[?#]/)[0]} />

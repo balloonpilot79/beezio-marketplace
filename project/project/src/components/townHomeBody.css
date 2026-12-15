@@ -1,0 +1,54 @@
+/* Body only. No selectors for the masthead, site header or existing menu. */
+.town-home-body{--body-ink:#132843;--body-paper:#fffdf7;--body-gold:#ffd267;--body-line:#d9ccb4}
+.town-home-body .town-home-shelf,.town-home-shelf{background:#fffdf7;border:1px solid #d9ccb4;border-radius:.8rem;max-width:100%;min-width:0;overflow:hidden;color:#132843}
+.town-home-shelf-title{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.55rem .72rem;background:#172d4b;color:#fff9e8;border-bottom:2px solid #ffd267}
+.town-home-shelf-title p{font-size:.59rem;letter-spacing:.14em;color:#ffe195;margin:0 0 .08rem;font-weight:850}
+.town-home-shelf-title h2{font-size:clamp(1.14rem,3vw,1.5rem);letter-spacing:-.035em;line-height:1.1;margin:0;color:inherit;font-weight:900;overflow-wrap:anywhere}
+.town-home-shelf-title a{display:flex;align-items:center;gap:.22rem;color:#fff9e8;font-size:.76rem;font-weight:740;text-align:right;min-height:2.2rem;text-decoration:underline}
+.town-home-shelf-title a svg{flex:none}
+.town-home-shelf-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.38rem;padding:.5rem}
+.town-home-shelf-grid>a{display:flex;flex-direction:column;justify-content:center;gap:.26rem;min-height:4rem;padding:.43rem .48rem;border:1px solid #e2d5bd;border-radius:.48rem;background:#fff8e8;color:#132843;text-decoration:none;font-size:.74rem;line-height:1.15;overflow-wrap:anywhere}
+.town-home-shelf-grid>a[data-tone=deals]{background:#ffedb1;border-color:#e3bc57}
+.town-home-shelf-grid>a[data-tone=shops],.town-home-shelf-grid>a[data-tone=cars]{background:#eef2f5;border-color:#d2dbe4}
+.town-home-shelf-grid>a[data-tone=events]{background:#e9f1ec;border-color:#c9dbcf}
+.town-home-shelf-grid>a:hover{box-shadow:inset 0 0 0 1px #886718}
+.town-home-shelf-grid>a:focus-visible,.town-home-shelf-title>a:focus-visible{outline:2px solid #156392;outline-offset:2px}
+.town-home-shelf-title>a:focus-visible{outline-color:#fff}
+.town-home-shelf-hint{display:flex;align-items:center;gap:.3rem;font-size:.8rem;margin:0;padding:0 .7rem .55rem}
+.town-home-body .town-home-shelf{margin:0 auto .12rem}
+.town-home-body [data-town-home-shelf]{margin:0 0 .58rem}
+.town-home-body .town-home-featured{max-width:none;margin:0 0 .68rem}
+.town-home-body .town-home-featured:empty{display:none}
+.town-home-body :is(.town-home-featured .town-today,.town-home-featured .orlando-lead,.town-home-featured .town-today-lead){width:100%;max-width:none;margin:0}
+.town-home-body .town-feature-label{font-size:1.1rem;font-weight:900;color:#152842;background:#ffcd51;border-left:5px solid #152842;border-radius:.36rem;padding:.4rem .62rem;margin:0 0 .45rem}
+.town-home-body .town-home-board{min-width:0;max-width:none;width:100%;margin:0}
+.town-home-body .town-home-board>:is(.unified-town-section,.orlando-local-section){min-width:0}
+.town-home-body .town-home-board :is(.orlando-section-head,.hm-section-heading){min-height:2.3rem}
+.town-home-body .town-home-board .town-home-feed-heading{margin:.45rem 0 .5rem}
+.town-home-body .town-home-board .town-home-feed-heading h2{font-size:1.22rem;letter-spacing:-.035em}
+.town-home-body .town-home-board :is(.unified-town-grid,.orlando-post-grid){gap:.55rem}
+.town-home-body .town-home-board .unified-town-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.town-home-body .town-home-board .unified-town-grid:has(>article:only-child){grid-template-columns:minmax(0,1fr)}
+.town-home-body .town-home-board .unified-town-grid>article:not([class]),.town-home-body .orlando-post-grid>article.feed-post{border-radius:.7rem;border-color:#ded0b8;background:#fffdf7}
+.town-home-body .town-home-board :is(.unified-town-grid,.orlando-post-grid) h3{font-size:clamp(.96rem,2.5vw,1.14rem)}
+.town-home-body .town-home-realty{margin:.28rem 0 .4rem}
+.town-home-body .town-home-realty :is(a,.orlando-official){background:#fffdf7;border-color:#d9ccb4}
+.town-home-body .town-home-footer-panels{display:grid;gap:.55rem}
+.town-home-body .town-home-footer-panels>.section{margin:0}
+.discovery-front .town-home-shelf,.discovery-town-page>.hm-wrap>.town-home-shelf{margin:.6rem 0 1rem}
+@media(max-width:580px){.town-home-shelf-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.town-home-shelf-grid>a{min-height:3.2rem}.town-home-body [data-town-home-shelf]{margin-bottom:.48rem}}
+@media(max-width:355px){.town-home-body .town-home-board .unified-town-grid{grid-template-columns:minmax(0,1fr)}}
+.town-home-body .town-home-featured:not(:has(.town-today,.orlando-lead)){display:none}
+.town-home-body .town-home-featured:has(.town-today) .orlando-lead{display:none}
+.unified-town>.town-home-body,.market>.town-home-body{box-sizing:border-box;width:min(100%,890px);max-width:890px;margin-inline:auto;padding:.55rem clamp(.64rem,2vw,1rem) 1.25rem}
+.town-home-body .town-home-secondary-panel{min-height:0;margin-top:.6rem;padding:clamp(.68rem,3vw,1.25rem);border:1px solid #decba5;border-radius:.82rem;background:#fff2cc}
+.town-home-body .town-home-secondary-panel h1{font-size:clamp(1.36rem,4vw,2rem)}
+@media(min-width:700px){
+ .town-home-body .town-home-board:has(>.unified-town-section),
+ .town-home-body .town-home-board [data-home-all]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem;align-items:start}
+ .town-home-body .town-home-board:has(>.unified-town-section)>:not(.unified-town-section),
+ .town-home-body .town-home-board>.unified-town-deals,
+ .town-home-body .town-home-board [data-home-all]>.orlando-local-section:first-child{grid-column:1/-1}
+ .town-home-body .town-home-board .orlando-local-section{margin:0}
+ .town-home-body .town-home-footer-panels{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+}
