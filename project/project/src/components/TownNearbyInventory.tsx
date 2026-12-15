@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { listingPath, listingPrice, listingRoot, type ListingKind } from '../../shared/classifiedListings';
@@ -10,7 +11,7 @@ import { isDigitalMarketplaceProduct } from '../utils/marketplaceDigital';
 import { marketplaceEligible, marketplaceOrigin, marketplacePoint, type MarketplaceGeo } from '../utils/marketplaceNearby';
 import { rankTownRows } from '../utils/townNearby';
 import { trackTownListingClick } from '../lib/townDiscoveryAnalytics';
-import { resolveProductImageFromList } from '../utils/imageHelpers';
+import { isProductPlaceholder, resolveProductImageFromList } from '../utils/imageHelpers';
 import { getBuyerFacingProductPrice } from '../utils/buyerPrice';
 import { formatMoneyDisplay } from '../utils/moneyDisplay';
 
@@ -34,7 +35,8 @@ function townFirst<T extends { scope: number }>(items: T[]) {
 const classSections: ReadonlyArray<[ListingKind, string]> = [['property', 'Homes & land'], ['vehicle', 'Vehicles']];
 const cardClass = 'min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white p-3';
 
-export default function TownNearbyInventory({ location, geo }: { location: DirectoryLocation; geo: MarketplaceGeo | null }) {
+export default function TownNearbyInventory({ location, geo, marketplaceTarget }: { location: DirectoryLocation; geo: MarketplaceGeo | null; marketplaceTarget?: Element | null }) {
+  const [failedPhotos, setFailedPhotos] = useState<Set<string>>(() => new Set());
   const [products, setProducts] = useState<any[]>([]);
   useEffect(() => {
     let active = true;
@@ -48,16 +50,21 @@ export default function TownNearbyInventory({ location, geo }: { location: Direc
   } : null);
   const filteredProducts = products.filter(row => isPublicMarketplaceProduct(row) &&
     (DIGITAL_COMMERCE_ENABLED || !isDigitalMarketplaceProduct(row)) && marketplaceEligible(row, location));
-  const nearbyProducts = geo ? townFirst(rankTownRows(filteredProducts, marketplaceOrigin, location, geo)) : [];
+  const showInside = Boolean(marketplaceTarget);
+  const photoFor = (row: any) => resolveProductImageFromList(row.images);
+  const photographed = showInside ? filteredProducts.filter(row => {
+    const photo = photoFor(row);
+    return photo && !isProductPlaceholder(photo) && !failedPhotos.has(row.id);
+  }) : filteredProducts;
+  const nearbyProducts = geo ? townFirst(rankTownRows(photographed, marketplaceOrigin, location, geo)) : [];
   const marketplace = withDirectoryLocation('/marketplace', location);
-  return <>
-    {nearbyProducts.length > 0 && <section className="hm-shop" aria-label="Marketplace products">
-      <div className="hm-section-heading"><h2>Marketplace picks</h2><Link className="hm-all-link" to={marketplace}>Shop Marketplace</Link></div>
-      <div className="grid gap-2 sm:grid-cols-2">
+  const picks = nearbyProducts.length > 0 && <section className={showInside ? "orlando-picks" : "hm-shop"} aria-label="Marketplace products">
+      <div className="hm-section-heading"><h2>{showInside ? 'Marketplace Picks' : 'Marketplace picks'}</h2>{!showInside && <Link className="hm-all-link" to={marketplace}>Shop Marketplace</Link>}</div>
+      <div className={showInside ? "orlando-picks-row" : "grid gap-2 sm:grid-cols-2"} tabIndex={showInside ? 0 : undefined}>
         {nearbyProducts.map(({ row, origin, proximity }) => {
           const image = resolveProductImageFromList(row.images);
-          return <article key={row.id} className={cardClass}>
-            {image && <img className="mb-2 aspect-video w-full rounded-lg object-cover" src={image} alt="" loading="lazy" />}
+          return <article key={row.id} className={showInside ? "orlando-pick" : cardClass}>
+            {image && <img className="mb-2 aspect-video w-full rounded-lg object-cover" src={image} alt="" loading="lazy" decoding="async" onError={showInside ? () => setFailedPhotos(previous => new Set(previous).add(row.id)) : undefined} />}
             <p className="text-sm">{proximity.label || 'Ships to your area'}</p>
             <h3 className="font-bold">{row.title}</h3>
             <p>{formatMoneyDisplay(getBuyerFacingProductPrice(row))}</p>
@@ -66,7 +73,9 @@ export default function TownNearbyInventory({ location, geo }: { location: Direc
           </article>;
         })}
       </div>
-    </section>}
+    </section>;
+  return <>
+    {marketplaceTarget ? createPortal(picks, marketplaceTarget) : picks}
     {classSections.map(([kind, title]) => {
       const ranked = townFirst(rankTownRows(listings.filter(row => row.kind === kind),
         row => ({ city: row.city, state: row.state, zip: row.zip }), location, geo));

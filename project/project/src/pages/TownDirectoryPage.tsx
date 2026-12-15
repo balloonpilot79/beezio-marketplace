@@ -68,6 +68,7 @@ export default function TownDirectoryPage({ homeTown }: { homeTown?: PilotTown }
     return () => { document.title = before; };
   }, [townName, stateCode]);
 
+  const [marketplaceTarget, setMarketplaceTarget] = useState<Element | null>(null);
   if (!town) return <><DiscoveryHeader /><PublicLayout><h1 className="text-2xl font-bold">Town not found</h1>
     <Link className="underline" to="/stores">Browse the business directory</Link></PublicLayout></>;
 
@@ -78,11 +79,11 @@ export default function TownDirectoryPage({ homeTown }: { homeTown?: PilotTown }
   if (isPilotTown(city, town.state) && !showDirectory) {
     const dealKeys = data.rows.deals.map(card => card.id + ':' + (card.ends ?? 0) + ':' + card.title).join('|');
     const reviewed = currentReviewedTown(townName, town.state, now);
-    return <><DaytonaMarket key={city + '|' + dealKeys} town={city} deals={data.rows.deals} />
+    return <><DaytonaMarket key={city + '|' + dealKeys} town={city} deals={data.rows.deals} setMarketplaceTarget={city === 'orlando' ? setMarketplaceTarget : undefined} />
       {town.state === 'FL' && <div className="hm-wrap town-compact-wrap">
         {!dealKeys && !reviewed?.localDeals.length && <TownNearbyEditorial location={location} geo={nearbyGeo} now={now} kind="localDeals" />}
         {!reviewed?.upcoming.length && <TownNearbyEditorial location={location} geo={nearbyGeo} now={now} kind="upcoming" />}
-        <TownNearbyInventory location={location} geo={nearbyGeo} />
+        <TownNearbyInventory location={location} geo={nearbyGeo} marketplaceTarget={city === 'orlando' ? marketplaceTarget : undefined} />
       </div>}</>;
   }
   const otherKinds = spotlightKinds.filter(kind => kind !== 'deals');
