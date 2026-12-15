@@ -36,7 +36,7 @@ export default function TownTodaySpotlight({ location, rows }: { location: Direc
     </Link>;
   }
   return <section className="town-today" aria-label={`Featured near you in ${location.city}`}>
-    <h2 className="town-showcase-heading">Featured near you</h2>
+    <h2 className="town-showcase-heading">Today in {location.city}</h2>
     {cardLink(lead, true)}
     {other.length > 0 && <div className="town-today-side">{other.slice(0, 2).map(item => cardLink(item))}</div>}
   </section>;

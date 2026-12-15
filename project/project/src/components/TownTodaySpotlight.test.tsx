@@ -15,7 +15,7 @@ it('leads with a real pictured deal and shows the pictured home with contact-onl
   expect(output).toContain('View property &amp; contact');
   expect(output).toContain('/real-estate/home-fixture?city=Orlando&amp;state=FL');
   expect(output.indexOf('Pictured deal')).toBeLessThan(output.indexOf('Pictured home'));
-  expect(output).toContain('Featured near you');
+  expect(output).toContain('Today in Orlando');
   expect(output).not.toContain('Checkout');
 });
 it('skips expired or unpictured items and never invents a hero', () => {
