@@ -288,17 +288,9 @@ export function mountDaytona(host, {preview=false,assetBase='./',now=Date.now(),
    ${group.listing?'<p>See photos, current price and availability on the listing site. No Beezio checkout.</p>':''}
    <div class="orlando-post-grid">${group.items.map(item=>`<article><p>${safe(item.provider)}</p><h3>${safe(item.title)}</h3><p>${safe(item.text)}</p><a class="button primary" rel="noopener" href="${safe(item.url)}">${safe(group.action)} <span aria-hidden="true">↗</span></a></article>`).join('')}</div>
  </section>`).join('');
- const orlandoHeadline=key==='orlando'?activeEvents.find(event=>event.id==='polar-express'||event.id==='snowfall-downtown'):undefined;
- const orlandoLead=orlandoHeadline?`<section class="orlando-lead" aria-label="Today in Orlando"><img src="${pic(cfg.body)}" alt="${safe(cfg.bodyCaption)}" width="640" height="430"><div><p class="kicker">TODAY IN ORLANDO · COMING UP</p><h2>${safe(orlandoHeadline.title)}</h2><p>${safe(orlandoHeadline.place)} · ${safe(orlandoHeadline.when)}</p><a class="button primary" href="${safe(orlandoHeadline.url)}">See event details</a></div></section>`:'';
  const nationalDeals=currentNationalCoupons(now);
- const currentLocal=localDeals.find(d=>d.id==='ocean-prime-gift')||localDeals[0];
- const currentPhotoDeal=nationalDeals.find(d=>photoFor(d));
- const featuredOfferSide=currentLocal?`<a class="editorial-side-card editorial-gift" href="${live(currentLocal.url)}"><span class="editorial-emblem" aria-hidden="true">${icon('gift')}</span><div><p class="kicker">LOCAL FIND</p><h3>${safe(dealTitle(currentLocal))}</h3><p>${safe(currentLocal.merchant)}</p><span>See merchant offer →</span></div></a>`:`<a class="editorial-side-card editorial-gift" href="${live(PATHS.town)}"><span class="editorial-emblem" aria-hidden="true">${icon('shop')}</span><div><p class="kicker">LOCAL BUSINESSES</p><h3>Explore Orlando shops</h3><span>Browse directory →</span></div></a>`;
- const featuredPhotoSide=currentPhotoDeal?(()=>{const ph=photoFor(currentPhotoDeal);return `<div class="editorial-side-card"><a href="${live(currentPhotoDeal.url)}"><img src="${safe(ph.url)}" alt="${safe(ph.alt)}" width="400" height="235" loading="lazy"><div><p class="kicker">NATIONAL OFFER</p><h3>${safe(dealTitle(currentPhotoDeal))}</h3><span>Check offer →</span></div></a>${ph.source?`<small><a href="${safe(ph.source)}">Photo: ${safe(ph.credit)}</a> · <a href="${safe(ph.license)}">CC BY 2.0</a></small>`:''}</div>`;})():`<a class="editorial-side-card" href="${live(planning({plan:'wedding'}))}"><img src="${pic('leu-gardens-cc')}" alt="Harry P. Leu Gardens, Orlando" width="400" height="235" loading="lazy"><div><p class="kicker">PLAN LOCALLY</p><h3>Find an Orlando wedding venue</h3><span>Browse venues →</span></div></a>`;
- const orlandoEditorialLead=`<section class="editorial-highlights" aria-labelledby="orlando-editorial-today"><div class="editorial-heading"><p class="kicker">TODAY’S PICKS</p><h2 id="orlando-editorial-today">Today in Orlando</h2><a href="${live(PATHS.events)}">See Orlando events →</a></div><div class="editorial-feature-grid">
- <a class="editorial-cover editorial-feature-cover" href="${live(orlandoHeadline?.url||PATHS.town)}"><img src="${pic(cfg.body)}" alt="${safe(cfg.bodyCaption)}" width="760" height="500"><div><span class="editorial-pill">${orlandoHeadline?'UPCOMING EVENT':'EXPLORE ORLANDO'}</span><h3>${safe(orlandoHeadline?.title||'Get out and explore Orlando')}</h3><p>${safe(orlandoHeadline?orlandoHeadline.place+' · '+orlandoHeadline.when:'Find local places, events and things to do.')}</p><span class="editorial-link">${orlandoHeadline?'Event details':'Browse Orlando'} →</span><small>Lake Eola · Orlando area photo</small></div></a>${featuredOfferSide}${featuredPhotoSide}</div></section>`;
  const townSearchMarkup=`<form class="town-search feed-search" role="search" data-town-search><label for="town-needle">Find it in ${safe(city)}</label><div><input type="search" id="town-needle" name="q" placeholder="Try wedding DJ, car detailing, or deals" autocomplete="off" required><button type="submit">Search local</button></div></form>`;
- const orlandoMosaic=`<div class="town-standard-mosaic editorial-mosaic"><a class="town-mosaic-primary" href="${live(PATHS.town)}"><img src="${pic(cfg.photo)}" alt="${safe(cfg.caption)}" width="700" height="460" fetchpriority="high"><strong>Explore Orlando ↗</strong></a><a href="${live(planning({plan:'wedding'}))}"><img src="${pic('leu-gardens-cc')}" alt="Harry P. Leu Gardens, Orlando" width="400" height="260"><strong>Wedding venues ↗</strong></a><a href="${live(PATHS.deal)}"><strong>Orlando deals ↗</strong></a></div>`;
+ const orlandoMosaic=`<div class="editorial-sun-photo"><img src="${pic('orlando-day-cc')}" alt="Lake Eola Park and downtown Orlando in daylight" width="1360" height="1020" fetchpriority="high"><a href="${live(PATHS.town)}">Explore Orlando ↗</a><small>Lake Eola Park · Orlando</small></div>`;
  const displayDeals=[...liveDeals,...localDeals.slice(0,2),...nationalDeals.slice(0,1),...localDeals.slice(2),...nationalDeals.slice(1)];
  const marketDoor=`<section class="market-door" aria-labelledby="market-door-heading"><div class="market-door-head"><div><p class="kicker">SHOP ON BEEZIO</p><h2 id="market-door-heading">Beezio Marketplace</h2><p>Shop items near ${safe(city)} or browse products that ship nationwide.</p></div><a class="button primary" href="${live(PATHS.local)}">Shop Marketplace</a></div>
  <a class="text-link" href="${live(PATHS.nationwide)}">Browse the nationwide marketplace</a>${unifiedTown?'<div data-town-marketplace-picks></div>':''}</section>`;
@@ -310,17 +302,17 @@ export function mountDaytona(host, {preview=false,assetBase='./',now=Date.now(),
  ${`<style data-town-showcase>${townShowcaseStyles}
 ${townHomeBodyStyles}
 ${editorial?orlandoEditorialStyles:''}</style>`}
- <section class="market unified-town-layout town-standard-dark${editorial?' town-editorial':''}" aria-label="Beezio ${safe(city)} market">
+ <section class="market unified-town-layout town-standard-dark${editorial?' town-editorial town-sunlight':''}" aria-label="Beezio ${safe(city)} market">
  ${preview?'<div class="preview-note">PRIVATE PREVIEW <span>Live Beezio is unchanged.</span></div>':''}
  ${preview?`<nav class="pilot-cities" aria-label="Preview towns"><span>PREVIEW TOWNS</span>${Object.entries(cityData).map(([id,o])=>`<a href="?city=${id}" ${id===key?'aria-current="page"':''}>${o.name}</a>`).join('')}</nav>`:''}
  <header class="bar"><a aria-label="Beezio home" class="logo" href="https://beezio.co/">${bee()} Beezio<span class="brand-label">LOCAL</span></a><div class="town-tools">${unifiedTown&&findTowns?`<form class="orlando-town-chooser" data-town-chooser role="search" aria-label="Change town or ZIP"><label for="town-zip-entry">Change town or ZIP</label><div><input id="town-zip-entry" name="town" type="search" placeholder="City or ZIP" maxlength="80" required autocomplete="off"><button type="submit">Go</button></div><div class="orlando-town-result" data-town-result aria-live="polite" hidden></div></form>`:`<a class="locality" href="${live(townSearch)}">${icon('pin')} Change town or ZIP</a><a class="text-link town-index" href="${live(townIndex)}">All towns</a>`}</div></header>
- <header class="feed-mast"><div class="town-standard-hero"><div class="feed-welcome"><p class="kicker">BEEZIO · SHOP LOCAL</p><h1><span>${safe(city)},</span><br>all in one place.</h1><p>${editorial?'Dinner tonight, a garden wedding, or the next place you’ll call home. Find it close to home on Beezio.':'Shop local. Sell everywhere.'}</p>${editorial?townSearchMarkup:''}<div class="feed-top-actions${unifiedTown?' orlando-header-actions':''}"><a class="button primary" href="${live(PATHS.local)}">Shop Marketplace</a><a class="button ghost" href="#sell-a-product" data-section="sell-a-product">Sell an item</a><a class="button ghost" href="${live(PATHS.earn)}">Earn with Beezio</a><a class="button ghost" href="#promote" data-section="promote">Advertise locally</a></div></div>
+ <header class="feed-mast"><div class="town-standard-hero"><div class="feed-welcome"><p class="kicker">BEEZIO · SHOP LOCAL</p><h1>${editorial?'Discover <span>Orlando Local</span>':'<span>'+safe(city)+',</span><br>all in one place.'}</h1><p>${editorial?'This week’s events, local deals, and independent businesses. Find what’s happening right here in Orlando.':'Shop local. Sell everywhere.'}</p>${editorial?townSearchMarkup:''}<div class="feed-top-actions${unifiedTown?' orlando-header-actions':''}"><a class="button primary" href="${live(PATHS.local)}">Shop Marketplace</a><a class="button ghost" href="#sell-a-product" data-section="sell-a-product">Sell an item</a><a class="button ghost" href="${live(PATHS.earn)}">Earn with Beezio</a><a class="button ghost" href="#promote" data-section="promote">Advertise locally</a></div></div>
  ${editorial?orlandoMosaic:`<div class="town-standard-mosaic"><a class="town-mosaic-primary" href="${live(PATHS.town)}"><img src="${pic(cfg.photo)}" alt="${safe(cfg.caption)}" width="700" height="460" fetchpriority="high"><strong>Explore ${safe(city)} <span aria-hidden="true">↗</span></strong></a><a href="${live(PATHS.deal)}"><strong>Daily Deals <span aria-hidden="true">↗</span></strong></a><a href="${live(planning({plan:'wedding'}))}"><strong>Plan a Wedding <span aria-hidden="true">↗</span></strong></a></div>`}</div></header>
  <div class="feed-sticky">${editorial?'':townSearchMarkup}
  <nav class="feed-tabs" aria-label="Feed filters"><a class="market-tab" href="${live(PATHS.local)}">${icon('bag')} Marketplace</a><a class="market-tab" href="${live(PATHS.homes)}">Homes</a><a class="market-tab" href="${live('https://beezio.co/vehicles?'+area)}">Cars</a>${[['All','All'],['Deals','Daily Deals'],['Businesses','Local Businesses'],['Events','Events'],['Saved','Saved']].map(([key,label],i)=>`<button type="button" data-feed-tab="${key}" aria-pressed="${i===0}">${label}</button>`).join('')}</nav></div>
  <main class="wrap town-home-body">
  ${editorial?'<div data-town-home-shelf></div>':''}
- <div class="town-home-featured"><div data-town-today-spotlight></div>${editorial?orlandoEditorialLead:orlandoLead}</div>
+ ${editorial?'':'<div class="town-home-featured"><div data-town-today-spotlight></div></div>'}
  ${editorial?'':'<div data-town-home-shelf></div>'}
  ${unifiedTown?'':marketDoor}
  ${unifiedTown?`<details class="orlando-more-filters"><summary>Categories &amp; event planning</summary>${discoveryMenus}</details>`:discoveryMenus}
@@ -328,6 +320,7 @@ ${editorial?orlandoEditorialStyles:''}</style>`}
  <section id="daytona-feed" class="feed-section town-home-board" tabindex="-1" aria-label="${safe(city)} town feed">
  <div class="feed-topline town-home-feed-heading"><div>${unifiedTown?'':'<p class="kicker">LOCAL DEALS · BUSINESSES · EVENTS</p>'}<h2 data-feed-title>${safe(city)} Local</h2></div><a class="text-link" href="${live(PATHS.town)}">Browse local businesses</a></div>
  <div data-feed-content></div><div class="feed-tail"><button class="button outline" type="button" data-feed-more>See more cards</button></div></section>
+ ${editorial?'<div class="town-home-featured"><div data-town-today-spotlight></div></div>':''}
  <div data-town-marketplace-anchor></div>${unifiedTown?`<div data-town-marketplace-section>${marketDoor}</div>`: ''}
 
  ${editorial?'<div data-editorial-inventory-anchor></div><div class="editorial-inventory" data-editorial-inventory>':''}
@@ -342,7 +335,7 @@ ${editorial?orlandoEditorialStyles:''}</style>`}
  <section id="promote" class="section" tabindex="-1"><aside class="ad-example" id="featured-example" hidden><span class="ad-label">SPONSORED · SAMPLE</span><strong>Your business in the town feed</strong><p>A labeled spotlight can take a shopper to a product, menu, or quote.</p><button class="button outline" type="button" data-dismiss-example>Hide example</button></aside><aside class="ad-example" id="deal-example" hidden><span class="ad-label">PROMOTED · SAMPLE</span><strong>Your offer in the town feed</strong><p>Offer amount, dates, a link, and a shareable card. This sample is not redeemable.</p><button class="button outline" type="button" data-dismiss-example>Hide example</button></aside><div class="promote"><div><p class="kicker">FOR ${safe(city.toUpperCase())} BUSINESSES</p><h2>Get your business in front of local shoppers.</h2><p>Help people in ${safe(city)} find your business, shop your products, or discover your next special.</p><div class="how-actions"><a class="button primary" href="${live(PATHS.list)}">List your business free</a><a class="button ghost" href="${live(PATHS.sell)}">Open a free store</a><a class="button ghost" href="${live(PATHS.promotions)}">Explore local promotions</a></div></div><div class="placement-menu"><p class="kicker">OPTIONAL WAYS TO STAND OUT</p><div><strong>Featured Business</strong><span>Show shoppers what you offer, with a link to your product, menu, or quote page.</span>${preview?'<button type="button" data-ad-example="featured-example">Preview featured spot</button>':''}</div><div><strong>Promoted Daily Deal</strong><span>Give local shoppers a reason to stop by with a special they can share.</span>${preview?'<button type="button" data-ad-example="deal-example">Preview promoted deal</button>':''}</div><p class="placement-note">See what’s available in Business Promotions.</p></div></div></section>
 </div>
  <dialog class="share-dialog" aria-labelledby="share-title"><div class="share-poster"><b>${bee()} BEEZIO <span>SHOP LOCAL</span></b><p data-poster-type></p><h2 id="share-title"></h2><strong data-poster-merchant></strong><p data-poster-terms></p><p data-beezio-signoff class="beezio-share-signoff" hidden>${shareSignoff}</p></div><div class="share-tools"><label for="share-url">Link to share</label><div class="share-link-row"><input id="share-url" readonly><button type="button" data-copy-share class="button primary">Copy link</button></div><p data-share-note></p><a data-exact-preview hidden class="text-link">Open this exact card privately</a><p data-share-status role="status"></p><details class="share-caption-preview" data-caption-preview hidden><summary>View share text</summary><textarea aria-label="Deal share text" data-caption-text readonly rows="4"></textarea></details><div class="share-controls"><button type="button" data-copy-caption class="button outline" hidden>Copy deal and link</button><button type="button" data-system-share class="button outline">Share…</button><button type="button" data-download-share class="button outline" hidden>Download deal card</button><button type="button" data-close-share class="button outline">Close</button></div></div></dialog>
- </main><footer><div><a class="logo" href="https://beezio.co/">${bee()} Beezio</a><p>Shop local, sell everywhere.</p></div><details><summary>Photo credits</summary><p>Photos resized for this page.</p><ul>${(isDaytona?photos:cfg.credits).concat(editorial?[['Harry P. Leu Gardens','https://commons.wikimedia.org/wiki/File:Harry_P_Leu_Gardens_(9059614612).jpg','KimonBerlin','https://creativecommons.org/licenses/by-sa/2.0/','CC BY-SA 2.0']]:[]).map(([n,u,a,l,txt])=>`<li><a href="${u}">${n}</a> by ${a} · <a href="${l}">${txt}</a></li>`).join('')}</ul></details></footer>
+ </main><footer><div><a class="logo" href="https://beezio.co/">${bee()} Beezio</a><p>Shop local, sell everywhere.</p></div><details><summary>Photo credits</summary><p>Photos resized for this page.</p><ul>${(isDaytona?photos:cfg.credits).concat(editorial?[['Lake Eola Park in daylight','https://commons.wikimedia.org/wiki/File:Lake-eola-park-orlando-florida.jpg','OrlandoThings.com','https://creativecommons.org/licenses/by-sa/4.0/','CC BY-SA 4.0'],['Harry P. Leu Gardens','https://commons.wikimedia.org/wiki/File:Harry_P_Leu_Gardens_(9059614612).jpg','KimonBerlin','https://creativecommons.org/licenses/by-sa/2.0/','CC BY-SA 2.0']]:[]).map(([n,u,a,l,txt])=>`<li><a href="${u}">${n}</a> by ${a} · <a href="${l}">${txt}</a></li>`).join('')}</ul></details></footer>
  </section>`;
  const townChooser=root.querySelector('[data-town-chooser]');
  if(townChooser){
@@ -381,7 +374,8 @@ ${editorial?orlandoEditorialStyles:''}</style>`}
  const plusBusinesses=(isDaytona?townBusinesses.filter(x=>['hilton','joes','parasail','zip','kia','planner','dj'].includes(x.id)):townBusinesses).map(x=>({id:x.id,name:x.name,shop:x.where,note:x.desc,action:x.label||'Visit business',url:x.url,pic:x.pic,art:x.icon,topic:'Hire'}));
  const allDeals=displayDeals.map(x=>post('Deals',x));
  const allBusinesses=[...businesses,...plusBusinesses].map(x=>post('Businesses',x));
- const allEvents=activeEvents.map(x=>post('Events',x));
+ const eventRows=editorial&&activeEvents.length>2?[activeEvents[0],...activeEvents.slice(1).filter(x=>x.id==='dazzling-nights'),...activeEvents.slice(1).filter(x=>x.id!=='dazzling-nights')]:activeEvents;
+ const allEvents=eventRows.map(x=>post('Events',x));
  const mixed=[];for(let i=0;i<Math.max(allDeals.length,allEvents.length,allBusinesses.length);i++)for(const item of [allDeals[i],allEvents[i],allBusinesses[i]])if(item)mixed.push(item);
  const firstCount=7;
  let selectedMerchant='';
@@ -395,7 +389,14 @@ ${editorial?orlandoEditorialStyles:''}</style>`}
   const meta=evt?x.when:deals?x.sub:x.area||'';
   const desc=deals?x.terms:x.note||x.desc;
   const restaurantPhoto=deals?photoFor(x):null;
-  const hero=deals?(restaurantPhoto?`<figure class="post-media restaurant-photo"><img src="${safe(restaurantPhoto.url)}" alt="${safe(restaurantPhoto.alt)}" width="640" height="390" loading="lazy">${restaurantPhoto.source?`<figcaption><a href="${safe(restaurantPhoto.source)}" rel="noreferrer">Photo: ${safe(restaurantPhoto.credit||x.merchant)}</a>${restaurantPhoto.license?` · <a href="${safe(restaurantPhoto.license)}" rel="noreferrer">CC BY 2.0</a>`: " "}</figcaption>`:''}</figure>`:''):evt?(x.id==='dazzling-nights'?'':feedArt(pic(cfg.body),cfg.bodyCaption,false,cfg.bodyCaption)):x.pic?feedArt(pic(x.pic),x.caption||x.shop,false,x.caption||''):'';
+  const eventMedia=!evt?'':editorial
+    ? x.id==='dazzling-nights'||String(x.place||'').includes('Leu Gardens')
+      ? feedArt(pic('leu-gardens-cc'),'Harry P. Leu Gardens',false,'Leu Gardens · venue photo')
+      : String(x.place||'').includes('Lake Eola')
+        ? feedArt(pic('orlando-day-cc'),'Lake Eola Park, Orlando',false,'Lake Eola Park · venue photo')
+        : feedArt(pic(cfg.body),cfg.bodyCaption,false,'Orlando · area photo')
+    : (x.id==='dazzling-nights'?'':feedArt(pic(cfg.body),cfg.bodyCaption,false,cfg.bodyCaption));
+  const hero=deals?(restaurantPhoto?`<figure class="post-media restaurant-photo"><img src="${safe(restaurantPhoto.url)}" alt="${safe(restaurantPhoto.alt)}" width="640" height="390" loading="lazy">${restaurantPhoto.source?`<figcaption><a href="${safe(restaurantPhoto.source)}" rel="noreferrer">Photo: ${safe(restaurantPhoto.credit||x.merchant)}</a>${restaurantPhoto.license?` · <a href="${safe(restaurantPhoto.license)}" rel="noreferrer">CC BY 2.0</a>`: " "}</figcaption>`:''}</figure>`:''):evt?eventMedia:x.pic?feedArt(pic(x.pic),x.caption||x.shop,false,x.caption||''):'';
   const price=x.price;
   const eventDate=evt&&!/^Through\b/i.test(meta)&&/\b([A-Z][a-z]{2})\.? (\d{1,2})\b/.exec(meta);
   const avatar=eventDate?'<span class="post-date" aria-hidden="true"><span>'+safe(eventDate[1])+'</span><b>'+safe(eventDate[2])+'</b></span>':'<span class="post-avatar">'+(deals?bee():icon(evt?'calendar':x.art||'pin'))+'</span>';
@@ -412,6 +413,12 @@ ${editorial?orlandoEditorialStyles:''}</style>`}
  const inventorySection=root.querySelector('[data-editorial-inventory]');
  const feedTitle=root.querySelector('[data-feed-title]');
  const feedMore=root.querySelector('[data-feed-more]');
+ if(editorial) root.addEventListener('error',event=>{
+  if(event.target instanceof HTMLImageElement) {
+   const frame=event.target.closest('figure.post-media');
+   if(frame) frame.hidden=true;
+  }
+ },true);
  function renderFeed(){
   if(inventorySection&&inventoryAnchor) inventoryAnchor.after(inventorySection);
   if(marketplaceSection&&marketplaceAnchor) marketplaceAnchor.after(marketplaceSection);
@@ -430,15 +437,18 @@ ${editorial?orlandoEditorialStyles:''}</style>`}
     ${merchants.map(name=>`<button type="button" data-town-merchant="${safe(name)}" aria-pressed="${name===selectedMerchant}">${safe(name)}</button>`).join('')}</div>`:'';
    const chosenLinks=(selectedMerchant&&!pictured.length||key==='orlando'&&!selectedMerchant)?shopDeals.filter(deal=>!selectedMerchant||deal.merchant===selectedMerchant).slice(0,2)
     .map(deal=>`<button class="button outline" type="button" data-jump-offer="${safe(deal.id)}">${safe(dealTitle(deal))}</button>`).join(''):'';
-   const mainSections=[['Daily Deals',pictured,PATHS.deal,'See all daily deals'],['Local Businesses',allBusinesses,PATHS.town,'Browse local businesses'],['Upcoming Events',allEvents,PATHS.events,'See all upcoming events']];
-   feedContent.innerHTML=mainSections.map(([label,posts,link,action],index)=>`<section class="orlando-local-section" aria-labelledby="orlando-section-${index}">
+   const dealsSection=['Daily Deals',pictured,PATHS.deal,'See all daily deals','deals',each];
+   const businessSection=['Local Businesses',allBusinesses,PATHS.town,'Browse local businesses','businesses',each];
+   const eventSection=['Upcoming Events',allEvents,PATHS.events,'See all upcoming events','events',editorial?each+1:each];
+   const mainSections=editorial?[eventSection,dealsSection,businessSection]:[dealsSection,businessSection,eventSection];
+   feedContent.innerHTML=mainSections.map(([label,posts,link,action,kind,limit],index)=>`<section class="orlando-local-section" data-town-section="${kind}" aria-labelledby="orlando-section-${index}">
     <div class="orlando-section-head"><h3 id="orlando-section-${index}">${label}</h3><a class="text-link" href="${live(link)}">${action}</a></div>
-    ${index===0?merchantChoices+chosenLinks:''}
-    <div class="orlando-post-grid">${posts.slice(0,each).map(renderPost).join('')}</div>${index===1?'<div data-town-featured-businesses></div>':''}</section>`).join('');
-   if(marketplaceSection) feedContent.querySelector('.orlando-local-section')?.after(marketplaceSection);
+    ${kind==='deals'?merchantChoices+chosenLinks:''}
+    <div class="orlando-post-grid">${posts.slice(0,limit).map(renderPost).join('')}</div>${kind==='events'&&!posts.length?'<p class="editorial-empty-note">No upcoming events are listed yet. Check the events page for updates.</p>':''}${kind==='businesses'?'<div data-town-featured-businesses></div>':''}</section>`).join('');
+   if(marketplaceSection) feedContent.querySelector('[data-town-section=deals]')?.after(marketplaceSection);
    if(inventorySection&&marketplaceSection) marketplaceSection.after(inventorySection);
    feedContent.querySelector('[data-town-featured-businesses]')?.append(featuredTownMount);
-   const more=mainSections.reduce((total,[,posts])=>total+Math.max(0,posts.length-each),0);
+   const more=mainSections.reduce((total,[,posts,,,,limit])=>total+Math.max(0,posts.length-limit),0);
    feedMore.hidden=!more;feedMore.textContent='See more cards ('+more+')';return;
   }
   feedContent.innerHTML=dataset.slice(0,feedLimit).map(renderPost).join('')||(feedMode==='Saved'?'<p>Tap Save on a local find to keep it here for later.</p>':`<p>There are no current cards in this section. <a href="${live(PATHS.nationwide)}">Browse the full marketplace</a>.</p>`);
