@@ -53,7 +53,8 @@ describe('crawlable town directory', () => {
       Response.json(path.includes('town-seo-nearby') ? nearby : { ...town, rows })));
     const html = await (await townEdge(new Request(url), { next }))!.text();
     expect(html).toContain('including Shop &amp; 0, Shop &amp; 1, and Shop &amp; 2.');
-    const links = Array.from(html.matchAll(/href="(\/directory\/[^"]+)"/g), item => item[1]);
+    const nearbyHtml = html.match(/<nav aria-label="Nearby town directories">[\s\S]*?<\/nav>/)?.[0] || "";
+    const links = Array.from(nearbyHtml.matchAll(/href="(\/directory\/[^"]+)"/g), item => item[1]);
     expect(links).toEqual(['/directory/fl/holly-hill', '/directory/fl/south-daytona',
       '/directory/fl/port-orange', '/directory/fl/ormond-beach', '/directory/fl/de-land']);
   });

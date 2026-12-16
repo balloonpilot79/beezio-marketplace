@@ -1,4 +1,4 @@
-import { normalizeUsState } from './locationMatching';
+import { normalizeUsState } from './locationMatching.ts';
 
 type Area = { city: string; state: string };
 export type TownSpecial = {
@@ -70,6 +70,10 @@ function readTownSpecials(input: unknown, area: Area | null, now: number): TownS
     });
   }
   return visible;
+}
+
+export function currentTownSpecials(input: unknown, area: Area | null, now = Date.now()) {
+  return readTownSpecials(input, area, now).filter(row => row.starts <= now);
 }
 
 export function findTownSpecial(input: unknown, area: Area | null, id: string, now = Date.now()) {

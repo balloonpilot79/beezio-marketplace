@@ -57,6 +57,16 @@ describe('lifetime affiliate browser capture', () => {
     expect(values.has(keys.provisional)).toBe(false);
   });
 
+  it('keeps clean town deal arrivals provisional without a database call', async () => {
+    const module = await import('./lifetimeAffiliateAttribution');
+    location.pathname = '/directory/fl/daytona-beach/deals/';
+    location.search = '?ambassador=holiday';
+    await module.captureLifetimeAffiliateFromUrl();
+    expect(rpc).not.toHaveBeenCalled();
+    expect(JSON.parse(values.get(keys.provisional) || '[]')).toMatchObject([{ code: 'holiday' }]);
+    expect(module.isStaticTownReferralPath('/directory/fl/daytona-beach/way-7')).toBe(false);
+  });
+
   it('keeps the earlier verified first touch across later valid codes and restores either storage channel', async () => {
     const first=candidate(1,now()-300);
     const second=candidate(2,now()-50);

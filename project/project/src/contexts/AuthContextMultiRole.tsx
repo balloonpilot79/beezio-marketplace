@@ -1,3 +1,4 @@
+import { directoryClaimContinuationPath } from '../utils/shareAndEarnLinks';
 import { removeFollowingPushDevice } from '../lib/businessFollows';
 import { parseSignupAddress } from '../utils/signupAddress';
 import { deferredAuthListener } from '../utils/deferredAuthListener';
@@ -878,6 +879,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             store_slug: storeSlug,
             local_seller_signup: Boolean(userData?.localSeller),
             community_business_signup: userData?.communityBusiness === true,
+            directory_claim_return: userData?.communityBusiness === true ? directoryClaimContinuationPath(userData?.directoryClaimReturn) : undefined,
             phone: userData.phone || null,
             street_address: address.streetAddress,
             city: address.city,

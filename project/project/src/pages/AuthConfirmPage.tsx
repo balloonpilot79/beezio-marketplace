@@ -1,4 +1,4 @@
-import { clearSignupShareReturn, pendingSignupShareReturn, signupContinuationPath } from '../utils/shareAndEarnLinks';
+import { clearSignupShareReturn, directoryClaimContinuationPath, pendingSignupShareReturn, signupContinuationPath } from '../utils/shareAndEarnLinks';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CheckCircle2, Loader2, Mail, XCircle } from 'lucide-react';
@@ -20,14 +20,14 @@ const isBusinessSignupPayload = (payload: any) =>
 const pendingClaimPath = () => {
   if (typeof window === 'undefined' || !window.sessionStorage) return null;
   const path = readPostAuthPath();
-  return path?.startsWith('/business/claim?') ? path : null;
+  return directoryClaimContinuationPath(path);
 };
 
 const resolveDashboardTarget = (payload: any, shareReturn?: string | null) =>
-  pendingClaimPath() || shareReturn || (payload?.communityBusiness ? '/business/community' : payload?.localSeller ? '/sell-local' : isBusinessSignupPayload(payload) ? '/dashboard' : '/dashboard?section=buyer');
+  directoryClaimContinuationPath(shareReturn) || pendingClaimPath() || shareReturn || (payload?.communityBusiness ? '/business/community' : payload?.localSeller ? '/sell-local' : isBusinessSignupPayload(payload) ? '/dashboard' : '/dashboard?section=buyer');
 
 const resolveSignInTarget = (payload: any, shareReturn?: string | null) => {
-  const claim = pendingClaimPath();
+  const claim = directoryClaimContinuationPath(shareReturn) || pendingClaimPath();
   if (claim || shareReturn) return '/auth/login?' + new URLSearchParams({ audience: 'business', next: (claim || shareReturn)! });
   return payload?.communityBusiness
     ? '/auth/login?next=%2Fbusiness%2Fcommunity'
@@ -229,7 +229,9 @@ const AuthConfirmPage: React.FC = () => {
       };
       const { data: { session: confirmedSession } } = await supabase.auth.getSession();
       const signedIn = confirmedSession?.user.id === confirmedUser.id;
-      const next = pendingSignupShareReturn(confirmedUser.id) || shareReturn;
+      // Verified auth metadata is a navigation hint, never proof of ownership.
+      const claimReturn = metadata.community_business_signup === true ? directoryClaimContinuationPath(metadata.directory_claim_return) : null;
+      const next = claimReturn || pendingSignupShareReturn(confirmedUser.id) || shareReturn;
       const path = signedIn ? resolveDashboardTarget(signup, next) : resolveSignInTarget(signup, next);
       if (!active) return;
       if (next) clearSignupShareReturn(confirmedUser.id);

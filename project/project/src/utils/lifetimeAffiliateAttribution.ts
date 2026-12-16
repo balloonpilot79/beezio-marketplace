@@ -62,7 +62,7 @@ function savedReceipt(): string {
 }
 
 export function isStaticTownReferralPath(path: string): boolean {
-  return /^\/(?:directory\/[^/]+\/[^/]+|towns\/[a-z0-9-]+)\/?$/i.test(path);
+  return /^\/(?:directory\/[^/]+\/[^/]+(?:\/deals)?|towns\/[a-z0-9-]+)\/?$/i.test(path);
 }
 
 function readCandidates(now: number): Candidate[] {

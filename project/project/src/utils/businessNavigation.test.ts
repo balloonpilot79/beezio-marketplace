@@ -5,7 +5,7 @@ import {
   legacyDashboardTarget,
   showBusinessNavigation,
 } from "./businessNavigation";
-import { publicSharePath, signupContinuationPath } from "./shareAndEarnLinks";
+import { directoryClaimContinuationPath, publicSharePath, signupContinuationPath } from "./shareAndEarnLinks";
 import { safePostAuthPath } from "./storefrontScope";
 
 describe("business and shopping navigation", () => {
@@ -88,4 +88,16 @@ describe("business and shopping navigation", () => {
       "/store/marebelle/about",
     );
   });
+});
+
+it('preserves only a valid, exact claim across signup without making it a share target', () => {
+  const path = '/business/claim?category=restaurants&page=1&market=daytona-beach-fl&listing=way-718994822&name=Wrong';
+  const expected = '/business/claim?market=daytona-beach-fl&listing=way-718994822&category=restaurants&page=1';
+  expect(directoryClaimContinuationPath(path)).toBe(expected);
+  expect(signupContinuationPath(path)).toBe(expected);
+  expect(publicSharePath(path)).toBeNull();
+  expect(directoryClaimContinuationPath(path + '&listing=node-123')).toBeNull();
+  expect(signupContinuationPath(path.replace('page=1', 'page=1001'))).toBeNull();
+  expect(signupContinuationPath(path.replace('way-718994822', 'unknown'))).toBeNull();
+  expect(signupContinuationPath('https://evil.example' + path)).toBeNull();
 });

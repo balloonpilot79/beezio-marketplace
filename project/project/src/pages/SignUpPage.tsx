@@ -1,6 +1,7 @@
+import { directoryClaimRequest } from '../utils/directoryClaimsClient';
 import { businessOnboardingReturn } from '../utils/businessBillingClient';
 import { AFFILIATE_WORKSPACE } from "../utils/businessNavigation";
-import { publicSharePath, rememberSignupShareReturn } from '../utils/shareAndEarnLinks';
+import { directoryClaimContinuationPath, publicSharePath, rememberSignupShareReturn } from '../utils/shareAndEarnLinks';
 import { setPostAuthPath } from '../utils/storefrontScope';
 import JoinPage from "./JoinPage";
 import { readDirectoryLocation, withDirectoryLocation, type DirectoryLocation } from "../utils/directoryLocation";
@@ -98,6 +99,17 @@ function BusinessSignupForm({ intent, recruit, area, claimPath, shareReturn }: {
 
   const isLocalSignup = intent === "local";
   const isCommunitySignup = intent === "community";
+  const verifiedClaimReturn = directoryClaimContinuationPath(claimPath);
+  const [claimListing, setClaimListing] = useState<{ name: string; city: string; state: string } | null>(null);
+  useEffect(() => {
+    if (!verifiedClaimReturn) return;
+    const request = new AbortController();
+    const params = new URL(verifiedClaimReturn, window.location.origin).searchParams;
+    directoryClaimRequest<{ listing: NonNullable<typeof claimListing> }>('listing', { params, signal: request.signal })
+      .then(({ listing }) => { if (!request.signal.aborted && listing?.name) setClaimListing(listing); })
+      .catch(() => { /* The validated return remains available; do not guess the name. */ });
+    return () => request.abort();
+  }, [verifiedClaimReturn]);
   const communityPath = claimPath || withDirectoryLocation("/business/community", area);
   const communityLoginPath = "/auth/login?" + new URLSearchParams({ audience: "business", next: communityPath });
   const businessLoginPath = shareReturn ? "/auth/login?" + new URLSearchParams({ audience: "business", next: shareReturn })
@@ -377,6 +389,7 @@ function BusinessSignupForm({ intent, recruit, area, claimPath, shareReturn }: {
         storeSlug,
         localSeller: isLocalSignup,
         communityBusiness: isCommunitySignup,
+        directoryClaimReturn: verifiedClaimReturn,
         paypalEmail: isCommunitySignup ? "" : paypalEmail.trim(),
         paypalConfirmed: !isCommunitySignup && paypalConfirmed,
         referrerProfileId,
@@ -392,7 +405,7 @@ function BusinessSignupForm({ intent, recruit, area, claimPath, shareReturn }: {
             email: formData.email,
             email_sent: "1",
           });
-          const authReturn = shareReturn || (isAffiliateSignup ? AFFILIATE_WORKSPACE : businessOnboardingReturn(claimPath || ""));
+          const authReturn = verifiedClaimReturn || shareReturn || (isAffiliateSignup ? AFFILIATE_WORKSPACE : businessOnboardingReturn(claimPath || ""));
           if (authReturn) {
             rememberSignupShareReturn(result.user.id, authReturn);
             verifyParams.set("share_next", authReturn);
@@ -706,6 +719,9 @@ function BusinessSignupForm({ intent, recruit, area, claimPath, shareReturn }: {
               ? "Choose products already on Beezio, add them to your free store, and earn on qualifying sales. Sellers fulfill the orders. You can also list your own products anytime."
               : "List your products, customize your storefront, and choose which listings affiliates can promote. You can also publish a free local directory page with this account."}
         </p>
+        {verifiedClaimReturn && <p className="mb-4 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm" role="status">
+          {claimListing ? <>Continue your free claim for <strong>{claimListing.name}</strong> · {[claimListing.city, claimListing.state].filter(Boolean).join(', ')}.</> : 'Your free business claim will continue after you verify your email.'}
+        </p>}
         <p className="mb-4 rounded-lg bg-amber-50 px-4 py-3 text-center text-sm text-amber-950">
           {isCommunitySignup ? "Your free directory page works on its own. You can add an online store later with the same account." : "Free to join. No credit card needed. Contact details and payout setup can wait."}
         </p>
@@ -1153,7 +1169,7 @@ export default function SignUpPage({ defaultIntent }: { defaultIntent?: SignupIn
 
   const area = intent === "community" ? readDirectoryLocation(params) : null;
   const next = params.get("next") || "";
-  const existingClaimPath = intent === "community" && next.startsWith("/business/claim?") && !/[\\\r\n]/.test(next) ? next : null;
+  const existingClaimPath = intent === "community" ? directoryClaimContinuationPath(next) : null;
   const claimPath = existingClaimPath || (intent === 'community' ? businessOnboardingReturn(next) : null);
   const shareReturn = intent === "earn" ? publicSharePath(next) : null;
   return intent ? <BusinessSignupForm key={JSON.stringify([intent, area, claimPath, shareReturn])} intent={intent} recruit={recruit} area={area} claimPath={claimPath} shareReturn={shareReturn} /> : <JoinPage />;

@@ -87,6 +87,7 @@ export default function UnifiedStandardTownHome({
   }, []);
 
   const scoped = (route: string) => inheritReferral(withDirectoryLocation(route, location), search);
+  const townDealsPath = inheritReferral(directoryPath.split(/[?#]/)[0].replace(/\/$/, '') + '/deals', search);
   const marketplacePath = scoped('/marketplace?area=local&town_shop=1');
   const earnPath = scoped('/earn');
   const sellerPath = scoped('/signup?intent=sell');
@@ -166,7 +167,7 @@ export default function UnifiedStandardTownHome({
         <Link to={inheritReferral(directoryPath, search)}>Explore {location.city} ↗</Link>
       </div> : <div className="town-standard-mosaic town-standard-shortcuts sun-compact-shortcuts">
         <Link className="town-mosaic-primary" to={inheritReferral(directoryPath, search)}><strong>Explore {location.city} <span aria-hidden="true">↗</span></strong></Link>
-        <Link to={scoped('/deals')}><strong>Daily Deals <span aria-hidden="true">↗</span></strong></Link>
+        <Link to={townDealsPath}><strong>Daily Deals <span aria-hidden="true">↗</span></strong></Link>
         <Link to={scoped('/local-plan?plan=wedding')}><strong>Plan a Wedding <span aria-hidden="true">↗</span></strong></Link>
       </div>}
     </header>
@@ -177,7 +178,7 @@ export default function UnifiedStandardTownHome({
       <div className="hm-section-heading town-home-feed-heading"><h2>Around {location.city}</h2></div>
       <section className="unified-town-section unified-town-deals" aria-labelledby={uid + '-deals'}>
         <div className="hm-section-heading"><h2 id={uid + '-deals'}>Daily Deals</h2>
-          <Link className="hm-all-link" to={scoped('/deals')}>See all daily deals</Link></div>
+          <Link className="hm-all-link" to={townDealsPath}>See all daily deals</Link></div>
         {merchants.length > 0 && <div className="town-deal-choices" aria-label="Filter daily deals by business">
           <button type="button" aria-pressed={!merchant} onClick={() => setMerchant('')}>All deals</button>
           {merchants.map(name => <button key={name} type="button" aria-pressed={merchant === name} onClick={() => setMerchant(name)}>{name}</button>)}

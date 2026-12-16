@@ -1,3 +1,4 @@
+import { townDirectDeals, townDirectDealSearchData } from '../../shared/townDirectDeals.ts';
 import { injectSearchPage } from '../../shared/searchMetadata.ts';
 import { townSearchData, townSeoStorage, validTownSeoPreview } from '../../shared/townSeo.ts';
 import { loadLegacyTownPreview, readTownObject } from '../../shared/townSeoLegacy.ts';
@@ -5,6 +6,21 @@ import { loadLegacyTownPreview, readTownObject } from '../../shared/townSeoLegac
 export default async (request: Request, context: { next: () => Promise<Response> }) => {
   if (request.method !== 'GET') return;
   const path = new URL(request.url).pathname;
+  const directDeals = /^\/directory\/([a-zA-Z]{2})\/([a-z0-9]+(?:-[a-z0-9]+)*)\/deals\/?$/.exec(path);
+  if (directDeals) {
+    const page = townDirectDealSearchData(directDeals[1], directDeals[2]);
+    const response = await context.next();
+    if (!response.ok || !response.headers.get('content-type')?.includes('text/html')) return response;
+    const headers = new Headers(response.headers);
+    if (!page) {
+      headers.set('x-robots-tag', 'noindex, follow');
+      return new Response(response.body, { status: response.status, headers });
+    }
+    for (const key of ['content-length', 'content-encoding', 'etag']) headers.delete(key);
+    headers.set('cache-control', 'public, max-age=60');
+    if (page.noindex) headers.set('x-robots-tag', 'noindex, follow');
+    return new Response(injectSearchPage(await response.text(), page), { status: response.status, headers });
+  }
   // Match only the town itself. Claims, dashboards, and content shares keep
   // their own handling; query/referral parameters never enter the canonical.
   const match = /^\/directory\/([a-zA-Z]{2})\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/.exec(path);
@@ -28,6 +44,10 @@ export default async (request: Request, context: { next: () => Promise<Response>
   if (preview === undefined) return response;
   const page = townSearchData(slug, preview, nearby);
   if (!page) return response;
+  const directPage = townDirectDeals(match[1], match[2]);
+  if (directPage?.deals.length) {
+    page.content += `<nav aria-label="Shopping in town"><a href="${directPage.path}">Direct deals in town</a></nav>`;
+  }
   const headers = new Headers(response.headers);
   ['content-length', 'content-encoding', 'etag'].forEach(name => headers.delete(name));
   headers.set('cache-control', 'public, max-age=60');

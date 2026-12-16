@@ -1,3 +1,5 @@
+import { isMapListingId } from '../../shared/directoryClaim';
+import { isDirectoryCategory, isDirectoryMarket } from '../../shared/directoryPilot';
 import { SEARCH_ORIGIN } from '../../shared/searchMetadata';
 import { safePostAuthPath } from './storefrontScope';
 
@@ -53,8 +55,28 @@ export function poweredByBeezioUrl(ownerId?: string): string {
   return SEARCH_ORIGIN + '/sell' + (params.size ? '?' + params : '');
 }
 
+export function directoryClaimContinuationPath(value: unknown): string | null {
+  if (typeof value !== 'string' || !value.startsWith('/business/claim?')) return null;
+  const safe = safePostAuthPath(value);
+  if (!safe) return null;
+  const input = new URL(safe, SEARCH_ORIGIN);
+  if (input.pathname !== '/business/claim' || input.hash) return null;
+  const market = input.searchParams.get('market') || '';
+  const listing = input.searchParams.get('listing') || '';
+  const category = input.searchParams.get('category') || '';
+  const rawPage = input.searchParams.get('page') || '';
+  const page = Number(rawPage);
+  if (!isDirectoryMarket(market) || !isMapListingId(listing) || !isDirectoryCategory(category) ||
+      !/^[1-9][0-9]{0,3}$/.test(rawPage) || page > 1000 ||
+      ['market', 'listing', 'category', 'page'].some(key => input.searchParams.getAll(key).length !== 1)) return null;
+  const result = new URLSearchParams({ market, listing, category, page: String(page) });
+  const ref = publicShareIdentity(input.searchParams.get('ref'));
+  if (ref) result.set('ref', ref);
+  return '/business/claim?' + result;
+}
+
 export function signupContinuationPath(path: string) {
-  return path === AFFILIATE_WORKSPACE ? AFFILIATE_WORKSPACE : publicSharePath(path);
+  return path === AFFILIATE_WORKSPACE ? AFFILIATE_WORKSPACE : directoryClaimContinuationPath(path) || publicSharePath(path);
 }
 
 const SIGNUP_SHARE_RETURN_KEY = 'beezio-signup-share-return:';
