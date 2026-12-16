@@ -296,7 +296,11 @@ export function mountDaytona(host, {preview=false,assetBase='./',now=Date.now(),
  const officialSections=officialPicks.map(group=>`<section class="orlando-official orlando-official-${group.color}" aria-label="${safe(group.label)}">
    <p class="kicker">${group.listing?'FROM THE SOURCE · CONTACT DIRECT':'PLAN AN EVENT'}</p><h2>${safe(group.label)}</h2>
    ${group.listing?'<p>See photos, current price and availability on the listing site. No Beezio checkout.</p>':''}
+   ${group.color==='venues'?'<p>Find a venue or browse Orlando vendors by specialty. Contact each business directly for prices and availability.</p>':''}
    <ul class="orlando-directory-links">${group.items.map(item=>`<li><a class="text-link" rel="noopener" href="${safe(item.url)}">${safe(item.title)} ↗</a> <small>${safe(item.provider)} · ${safe(item.text)}</small></li>`).join('')}</ul>
+   ${group.color==='venues'?`<nav class="orlando-post-grid" aria-label="Orlando wedding specialties">${[
+     ['venue','More venues'],['catering','Catering'],['photos','Photography & video'],['music','DJs & entertainment'],['flowers','Florists'],['cakes','Cakes & bakeries'],
+   ].map(([vendor,label])=>`<a class="button outline" href="${live(planning({plan:'wedding',vendor}))}">${label}</a>`).join('')}</nav>`:''}
  </section>`).join('');
  const nationalDeals=currentNationalCoupons(now);
  const townSearchMarkup=`<form class="town-search feed-search" role="search" data-town-search><label for="town-needle">Find it in ${safe(city)}</label><div><input type="search" id="town-needle" name="q" placeholder="Try wedding DJ, car detailing, or deals" autocomplete="off" required><button type="submit">Search local</button></div></form>`;

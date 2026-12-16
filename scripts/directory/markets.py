@@ -27,6 +27,10 @@ STATE_ABBREVIATIONS = dict(zip(
 EXCLUDED_STATES = {"11", "60", "66", "69", "72", "78"}
 
 
+# Owner-approved tourist towns below the normal 10,000 population threshold.
+TOURISM_MARKET_EXCEPTIONS = {"4728800", "4758080"}
+
+
 def eligible_places(content):
     """Complete incorporated-place rows, excluding county portions and split balances."""
     rows = csv.DictReader(io.StringIO(content.decode("cp1252")))
@@ -38,9 +42,9 @@ def eligible_places(content):
         if row["SUMLEV"] != "162" or row["STATE"] in EXCLUDED_STATES:
             continue
         population = int(row[f"POPESTIMATE{VINTAGE}"])
-        if population < 10_000 or row["NAME"].endswith("(balance)") or row["FUNCSTAT"] != "A":
-            continue
         geoid = row["STATE"] + row["PLACE"]
+        if (population < 10_000 and geoid not in TOURISM_MARKET_EXCEPTIONS) or row["NAME"].endswith("(balance)") or row["FUNCSTAT"] != "A":
+            continue
         if not re.fullmatch(r"[0-9]{7}", geoid) or geoid in places:
             raise ValueError(f"Invalid or duplicate Census GEOID {geoid}")
         places[geoid] = {

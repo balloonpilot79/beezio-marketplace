@@ -9,6 +9,7 @@ import BusinessActivityCards from './BusinessActivityCards';
 import { TownFeaturedShowcase } from './TownFeaturedShowcase';
 import PhotoFirstTownEntry from './PhotoFirstTownEntry';
 import TownLocalBusinesses from './TownLocalBusinesses';
+import TownVisitorGuide from './TownVisitorGuide';
 import { nationalCouponArt } from '../utils/reviewedDealPhoto';
 import { currentNationalCoupons } from './daytonaMarket.js';
 import { EditorialEventCard, selectEditorialEvents } from './EditorialLocalEvents';
@@ -171,6 +172,7 @@ export default function UnifiedStandardTownHome({
 
     <main className="unified-town-content town-home-body">
       <TownHomeShelf area={location} directoryPath={directoryPath} />
+      <TownVisitorGuide location={location} pathFor={scoped} now={now} />
       <div className="town-home-board">
       <div className="hm-section-heading town-home-feed-heading"><h2>Around {location.city}</h2></div>
       <section className="unified-town-section unified-town-events" aria-labelledby={uid + '-events'}>
