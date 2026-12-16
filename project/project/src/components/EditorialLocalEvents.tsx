@@ -77,7 +77,7 @@ export default function EditorialLocalEvents({location, businessEvents, home = f
 
 export function EditorialEventCard({ row, location }: { row: EditorialEvent; location: DirectoryLocation }) {
   const path = withDirectoryLocation('/events/local/' + encodeURIComponent(row.id), location);
-  return <article className="h-full rounded-xl border bg-white p-3">
+  return <div className="py-1">
     <h3 className="font-semibold"><Link to={path}>{row.title}</Link></h3>
     <p className="text-sm">{row.venue}</p>
     <p className="text-sm"><time dateTime={row.startsAt}>{new Intl.DateTimeFormat('en-US', {
@@ -88,5 +88,5 @@ export function EditorialEventCard({ row, location }: { row: EditorialEvent; loc
       <a className="bz-text-link" href={row.sourceUrl} target="_blank" rel="noopener noreferrer">Details from {row.sourceLabel}</a>
       <ActivityShareButton path={path} title={row.title} />
     </div>
-  </article>;
+  </div>;
 }

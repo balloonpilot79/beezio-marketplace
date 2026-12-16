@@ -1,3 +1,4 @@
+import TownPublishLinks from './TownPublishLinks';
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import TownHomeShelf from './TownHomeShelf';
@@ -6,7 +7,9 @@ import TownTodaySpotlight, { type TownTodayListings } from './TownTodaySpotlight
 import ActivityShareButton from './ActivityShareButton';
 import BusinessActivityCards from './BusinessActivityCards';
 import { TownFeaturedShowcase } from './TownFeaturedShowcase';
-import { reviewedDealPhoto } from '../utils/reviewedDealPhoto';
+import PhotoFirstTownEntry from './PhotoFirstTownEntry';
+import TownLocalBusinesses from './TownLocalBusinesses';
+import { nationalCouponArt } from '../utils/reviewedDealPhoto';
 import { currentNationalCoupons } from './daytonaMarket.js';
 import { EditorialEventCard, selectEditorialEvents } from './EditorialLocalEvents';
 import HomeLocalOffers, { useHomeLocalOffers, useLocalFulfillment } from './HomeLocalOffers';
@@ -94,10 +97,7 @@ export default function UnifiedStandardTownHome({
   const matches = merchant ? availableSpecials.filter(deal => deal.merchant === merchant) : [];
   const hasLocalDeals = Boolean(availableSpecials.length || specials.next || native);
   const national = !native && !merchant ? currentNationalCoupons(now).find(deal => deal.id === 'mcd-medium-fries') : undefined;
-  const reviewedPhoto = national ? reviewedDealPhoto(national) : null;
-  const localStores = townHomepageBusinesses(stores, location).filter(
-    (store): store is typeof store & { storePath: string } => Boolean(store.storePath),
-  ).slice(0, showMore ? 5 : 2);
+  const reviewedPhoto = national ? nationalCouponArt(national.id) : null;
   function approvedImage(value: string | null | undefined) {
     const photo = publicActivityPhoto(value);
     return photo && !isProductPlaceholder(photo) && !brokenPhotos.has(photo) ? photo : null;
@@ -196,15 +196,19 @@ export default function UnifiedStandardTownHome({
           to={inheritReferral(townSpecialPath(deal.id, location), search)}>{deal.title}</Link>)}
         {!merchant && native}
         {!hasLocalDeals && !specialsLoading && !offers.loading && <p>No current specials listed in {location.city}.</p>}
-        {national && reviewedPhoto && <article className="unified-national-deal">
-          <img src={reviewedPhoto.url} width="160" height="120" alt={reviewedPhoto.alt} loading="lazy" decoding="async" />
-          <div><small>National offer · Participating locations</small><h3>{national.merchant}: {national.offer}</h3>
+      </section>
+      {national && reviewedPhoto && <section className="unified-town-section" aria-label="Discounts and coupons">
+        <div className="hm-section-heading"><h2>Discounts &amp; Coupons</h2>
+          <Link className="hm-all-link" to={scoped('/deals') + '#national-coupons'}>See all coupons</Link></div>
+        <PhotoFirstTownEntry photos={[reviewedPhoto.url]} fallback={null}>{(photo, onError) => <article className="unified-national-deal">
+          <img src={photo} onError={onError} width="160" height="120" alt={reviewedPhoto.alt} loading="lazy" decoding="async" />
+          <div><img src={reviewedPhoto.logo} alt="" width="36" height="28" className="h-7 w-9 object-contain" onError={onError} /><small>National offer · Participating locations</small><h3>{national.merchant}: {national.offer}</h3>
             <p>{national.terms}</p>
             <a href={national.url} target="_blank" rel="noreferrer">See official offer</a>
             <small>Photo: <a href={reviewedPhoto.source}>{reviewedPhoto.credit}</a> · <a href={reviewedPhoto.license}>CC BY 2.0</a></small>
           </div>
-        </article>}
-      </section>
+        </article>}</PhotoFirstTownEntry>
+      </section>}
       {!hasLocalDeals && !specialsLoading && !offers.loading && needsNearbyEditorial && <TownNearbyEditorial location={location} geo={geo} now={now}
         kind="localDeals" nearbyGroups={nearbyGroups} hideNational={Boolean(national && reviewedPhoto)} />}
 
@@ -219,13 +223,7 @@ export default function UnifiedStandardTownHome({
       <section className="unified-town-section" aria-labelledby={uid + '-businesses'}>
         <div className="hm-section-heading"><h2 id={uid + '-businesses'}>Local Businesses</h2>
           <Link className="hm-all-link" to={inheritReferral(directoryPath, search)}>Browse businesses</Link></div>
-        {localStores.length > 0 && <div className="unified-town-grid">{localStores.map(store => {
-          const photo = approvedImage(store.cover || store.image);
-          return <article key={store.slug} data-photo={photo ? 'yes' : 'no'}>
-          {photo && <img src={photo} alt="" loading="lazy" decoding="async" onError={() => hideImage(photo)} />}
-          <h3>{store.name}</h3><p>{store.directory?.category || location.city}</p>
-          <Link className="bz-text-link inline-flex min-h-11 items-center" to={scoped(store.storePath)}>View storefront</Link>
-        </article>; })}</div>}
+        <TownLocalBusinesses location={location} stores={stores} limit={showMore ? 5 : 2} pathFor={scoped} />
       </section>
 
 
@@ -244,6 +242,7 @@ export default function UnifiedStandardTownHome({
           only={!needsMarketplace ? 'classifieds' : !needsClassifieds ? 'products' : undefined} />}
 
       <div className="town-home-footer-panels">
+      <TownPublishLinks area={location} />
       <section id={uid + '-sell'} className="unified-town-panel" aria-labelledby={uid + '-sell-title'}>
         <p className="unified-town-kicker">For everyday sellers</p><h2 id={uid + '-sell-title'}>Sell an item on Beezio</h2>
         <p>Start with one item. Add photos, set the price, and choose pickup or shipping. You don’t need a paid storefront.</p>

@@ -11,3 +11,7 @@ export function currentReviewedTown(city: string, state: string, now?: number): 
   upcoming: { id: string; title: string; place: string; when: string; desc: string; url: string; until: string }[];
   townBusinesses: { id: string; name: string; where: string; desc: string; url: string; label?: string; pic?: string }[];
 } | null;
+
+export function mergePublishedTownEvents<T extends { id: string; title: string; starts?: string; until: string }>(
+  reviewed: T[], published: T[], now?: number,
+): T[];

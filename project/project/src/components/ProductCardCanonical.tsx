@@ -1,3 +1,4 @@
+import { townCardPhoto } from '../utils/townCardPhoto';
 import type { OfferFulfillment } from '../../shared/marketplaceOffers';
 import { getCombinedShippingPolicy } from '../../shared/combinedShipping';
 import { isPublicAffiliateProduct, isPublicStoreProduct } from '../../shared/publicProductVisibility';
@@ -72,6 +73,7 @@ interface Props {
   compact?: boolean;
   phoneShopper?: boolean;
   businessView?: boolean;
+  photoFirst?: boolean;
   ctaMode?: 'marketplace' | 'storefront';
   forcePurchaseCtas?: boolean;
   promoterBadge?: React.ReactNode;
@@ -93,6 +95,7 @@ const CanonicalProductCard: React.FC<Props> = ({
   ctaMode = 'marketplace',
   forcePurchaseCtas = false,
   promoterBadge,
+  photoFirst = false,
 }) => {
   const compactMarketplace = compact && ctaMode === 'marketplace' && viewMode === 'grid';
   const { addToCart } = useCart();
@@ -100,6 +103,7 @@ const CanonicalProductCard: React.FC<Props> = ({
   const location = useLocation();
   const navigate = useNavigate();
   const [imageFailed, setImageFailed] = useState(false);
+  const [failedPhotos, setFailedPhotos] = useState<Set<string>>(() => new Set());
 
   const productUrl = useMemo(() => {
     const params = new URLSearchParams();
@@ -132,7 +136,8 @@ const CanonicalProductCard: React.FC<Props> = ({
     const source = product.images?.length ? product.images : product.image ? [product.image] : [];
     return normalizeProductImages(source);
   }, [product.images, product.image]);
-  const image = imageFailed ? getFallbackProductImage(product.id) : (images[0] || getFallbackProductImage(product.id));
+  const eligiblePhoto = photoFirst ? townCardPhoto(...images.filter(url => !failedPhotos.has(url))) : undefined;
+  const image = eligiblePhoto || (imageFailed ? getFallbackProductImage(product.id) : (images[0] || getFallbackProductImage(product.id)));
 
   const buyerPrice = useMemo(() => getBuyerFacingProductPrice(product as any), [product]);
   const commission = useMemo(() => resolveAffiliateCommission(product as any), [product]);
@@ -247,7 +252,7 @@ const CanonicalProductCard: React.FC<Props> = ({
   const commonImageProps = {
     src: image,
     alt: product.title,
-    onError: () => setImageFailed(true),
+    onError: () => photoFirst ? setFailedPhotos(previous => new Set(previous).add(image)) : setImageFailed(true),
     loading: 'lazy' as const,
     decoding: 'async' as const,
   };
@@ -257,6 +262,11 @@ const CanonicalProductCard: React.FC<Props> = ({
       {children}
     </Link>
   );
+
+  if (photoFirst && !eligiblePhoto) return <div className="border-b border-slate-200 px-2 py-2">
+    <Link to={productUrl} state={productNavigationState} className="bz-text-link">{product.title} ↗</Link>
+    <p className="text-sm text-slate-600">{new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(buyerPrice)}</p>
+  </div>;
 
   const productShare = <ProductShareActions productId={String(product.id)} productUrl={productUrl} title={product.title} price={buyerPrice} businessView={showBusinessOptions} commission={showBusinessOptions ? affiliateAmount : 0} canPromote={isPublicAffiliateProduct(product)} />;
 

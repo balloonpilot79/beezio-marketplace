@@ -1,3 +1,5 @@
+import PhotoFirstTownEntry from '../components/PhotoFirstTownEntry';
+import { townCardPhoto } from '../utils/townCardPhoto';
 import { directoryCategories, isDirectoryCategory, type DirectoryCategory } from '../../shared/directoryPilot';
 import DaytonaMarket from '../components/DaytonaMarket';
 import TownNearbyInventory from '../components/TownNearbyInventory';
@@ -95,15 +97,17 @@ export default function TownDirectoryPage({ homeTown, homeLocation }: { homeTown
   const ref = params.get('ref');
   if (ref && /^[A-Za-z0-9_-]{1,64}$/.test(ref)) join.set('ref', ref);
 
-  const illustratedDeals = data.rows.deals.filter(card => card.image);
+  const illustratedDeals = data.rows.deals.filter(card => townCardPhoto(card.image));
   const fallbackDeals = illustratedDeals.length ? <div className="grid gap-2">
-    {illustratedDeals.slice(0,2).map(card => <article key={card.id} className="town-native-fallback">
-      {card.image && <img src={card.image} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" />}
+    {illustratedDeals.slice(0,2).map(card => <PhotoFirstTownEntry key={card.id} photos={[card.image]} fallback={
+      <Link className="bz-text-link" to={card.href + '?' + area}>{card.title} ↗</Link>
+    }>{(photo, onError) => <article className="town-native-fallback">
+      <img src={photo} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={onError} />
       <Link className="font-semibold" to={card.href + '?' + area}>{card.title}
         {card.ends && <span className="block text-xs text-slate-600">Ends <time dateTime={new Date(card.ends).toISOString()}>{specialTime(card.ends)}</time></span>}
       </Link>
       <ActivityShareButton compact path={card.href + '?' + area} title={card.title} />
-    </article>)}
+    </article>}</PhotoFirstTownEntry>)}
   </div> : undefined;
 
   if (!showDirectory) return <div className="hm-page discovery-page discovery-town-page">
@@ -131,14 +135,18 @@ export default function TownDirectoryPage({ homeTown, homeLocation }: { homeTown
       {otherKinds.filter(kind => data.rows[kind].length).map(kind => <div key={kind} className="space-y-2">
         <h3 className="text-lg font-semibold">{sectionLabels[kind]}</h3>
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {data.rows[kind].map(card => <li key={card.id} className="min-w-0 overflow-hidden rounded-xl border bg-white">
-            <Link className="block px-3 pb-3 pt-2 underline" to={card.href + '?' + area}>
-              {card.image && <img src={card.image} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer"
-                className="mb-3 aspect-video w-full rounded-md object-cover" />}
-              <span className="block break-words font-semibold">{card.title}</span>
-              {card.price && <span className="block text-sm">{listingPrice(card.price)}</span>}
-            </Link>
-            <div className="px-3 pb-3"><ActivityShareButton path={card.href + '?' + area} title={card.title} /></div>
+          {data.rows[kind].map(card => <li key={card.id} className="min-w-0">
+            <PhotoFirstTownEntry photos={[card.image]} fallback={
+              <Link className="bz-text-link" to={card.href + '?' + area}>{card.title} ↗</Link>
+            }>{(photo, onError) => <article className="overflow-hidden rounded-xl border bg-white">
+              <Link className="block px-3 pb-3 pt-2 underline" to={card.href + '?' + area}>
+                <img src={photo} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={onError}
+                  className="mb-3 aspect-video w-full rounded-md object-cover" />
+                <span className="block break-words font-semibold">{card.title}</span>
+                {card.price && <span className="block text-sm">{listingPrice(card.price)}</span>}
+              </Link>
+              <div className="px-3 pb-3"><ActivityShareButton path={card.href + '?' + area} title={card.title} /></div>
+            </article>}</PhotoFirstTownEntry>
           </li>)}
         </ul>
       </div>)}

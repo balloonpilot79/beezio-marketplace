@@ -1,3 +1,5 @@
+import { townCardPhoto } from '../utils/townCardPhoto';
+import PhotoFirstTownEntry from './PhotoFirstTownEntry';
 import { createPortal } from 'react-dom';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -11,7 +13,7 @@ import { isDigitalMarketplaceProduct } from '../utils/marketplaceDigital';
 import { marketplaceEligible, marketplaceOrigin, marketplacePoint, type MarketplaceGeo } from '../utils/marketplaceNearby';
 import { rankTownRows } from '../utils/townNearby';
 import { trackTownListingClick } from '../lib/townDiscoveryAnalytics';
-import { isProductPlaceholder, resolveProductImageFromList } from '../utils/imageHelpers';
+import { resolveProductImageFromList } from '../utils/imageHelpers';
 import { getBuyerFacingProductPrice } from '../utils/buyerPrice';
 import type { SpotlightCard } from '../utils/townPowerhouseSpotlight';
 import { formatMoneyDisplay } from '../utils/moneyDisplay';
@@ -59,11 +61,11 @@ export default function TownNearbyInventory({ location, geo, marketplaceTarget, 
   const filteredProducts = products.filter(row => isPublicMarketplaceProduct(row) &&
     (DIGITAL_COMMERCE_ENABLED || !isDigitalMarketplaceProduct(row)) && marketplaceEligible(row, location));
   const showInside = compact || Boolean(marketplaceTarget);
-  const photoFor = (row: any) => resolveProductImageFromList(row.images);
-  const photographed = showInside ? filteredProducts.filter(row => {
+  const photoFor = (row: any) => townCardPhoto(resolveProductImageFromList(row.images));
+  const photographed = filteredProducts.filter(row => {
     const photo = photoFor(row);
-    return photo && !isProductPlaceholder(photo) && !failedPhotos.has(row.id);
-  }) : filteredProducts;
+    return photo && !failedPhotos.has(row.id);
+  });
   const rankedProducts = rankTownRows(photographed, marketplaceOrigin, location, geo);
   const nearbyProducts = showInside ? rankedProducts.slice(0, 5) : townFirst(rankedProducts);
   const marketplace = withDirectoryLocation('/marketplace', location);
@@ -71,7 +73,7 @@ export default function TownNearbyInventory({ location, geo, marketplaceTarget, 
       <div className="hm-section-heading"><h2>{showInside ? 'Marketplace Picks' : 'Marketplace picks'}</h2>{!showInside && <Link className="hm-all-link" to={marketplace}>Shop Marketplace</Link>}</div>
       <div className={showInside ? "orlando-picks-row" : "grid gap-2 sm:grid-cols-2"} tabIndex={showInside ? 0 : undefined}>
         {nearbyProducts.map(({ row, origin, proximity }) => {
-          const image = resolveProductImageFromList(row.images);
+          const image = photoFor(row);
           const productPath = withDirectoryLocation('/product/' + encodeURIComponent(row.id), location);
           const track = () => trackTownListingClick({ viewer: location, origin, kind: 'product', listingId: row.id });
           if (showInside && image) return <Link className="orlando-pick" to={productPath} key={row.id} onClick={track}>
@@ -82,7 +84,7 @@ export default function TownNearbyInventory({ location, geo, marketplaceTarget, 
             <small>{proximity.label || 'Ships to your area'}</small>
           </Link>;
           return <article key={row.id} className={cardClass}>
-            {image && <img className="mb-2 aspect-video w-full rounded-lg object-cover" src={image} alt="" loading="lazy" decoding="async" onError={showInside ? () => setFailedPhotos(previous => new Set(previous).add(row.id)) : undefined} />}
+            {image && <img className="mb-2 aspect-video w-full rounded-lg object-cover" src={image} alt="" loading="lazy" decoding="async" onError={() => setFailedPhotos(previous => new Set(previous).add(row.id))} />}
             <p className="text-sm">{proximity.label || 'Ships to your area'}</p>
             <h3 className="font-bold">{row.title}</h3>
             <p>{formatMoneyDisplay(getBuyerFacingProductPrice(row))}</p>
@@ -101,15 +103,20 @@ export default function TownNearbyInventory({ location, geo, marketplaceTarget, 
         <div className="hm-section-heading"><h2>{title}</h2>
           <Link className="hm-all-link" to={withDirectoryLocation(listingRoot(kind), location)}>See more</Link></div>
         <div className={classifiedTarget ? "orlando-post-grid" : "grid gap-2 sm:grid-cols-2"}>
-          {ranked.map(({ row, origin, proximity }) => <article key={row.id} className={classifiedTarget ? "orlando-classified" : cardClass}>
-            {classifiedPhotos.get(row.id) && !failedPhotos.has('classified:' + row.id) &&
-              <img className="town-classified-photo" width="320" height="180" src={classifiedPhotos.get(row.id)} alt="" loading="lazy" decoding="async"
-                onError={() => setFailedPhotos(previous => new Set(previous).add('classified:' + row.id))} />}
-            <p className="text-sm">{proximity.label || [row.city, row.state].filter(Boolean).join(', ')}</p>
-            <h3 className="font-bold">{row.title}</h3><p>{listingPrice(row.price_cents)}</p>
-            <Link className="bz-text-link inline-flex min-h-11 items-center" to={withDirectoryLocation(listingPath(kind, row.id), location)}
-              onClick={() => trackTownListingClick({ viewer: location, origin, kind, listingId: row.id })}>View listing</Link>
-          </article>)}
+          {ranked.map(({ row, origin, proximity }) => {
+            const path = withDirectoryLocation(listingPath(kind, row.id), location);
+            const originLabel = proximity.label || [row.city, row.state].filter(Boolean).join(', ');
+            const track = () => trackTownListingClick({ viewer: location, origin, kind, listingId: row.id });
+            return <PhotoFirstTownEntry key={row.id} photos={[classifiedPhotos.get(row.id), ...row.photos || []]} fallback={
+              <div className="py-1"><Link to={path} onClick={track} className="bz-text-link">{row.title} ↗</Link>
+                <small className="block text-slate-600">{originLabel} · {listingPrice(row.price_cents)}</small></div>
+            }>{(photo, onError) => <article className={classifiedTarget ? 'orlando-classified' : cardClass}>
+              <img className="town-classified-photo" width="320" height="180" src={photo} alt="" loading="lazy" onError={onError} />
+              <p className="text-sm">{originLabel}</p>
+              <h3 className="font-bold">{row.title}</h3><p>{listingPrice(row.price_cents)}</p>
+              <Link className="bz-text-link inline-flex min-h-11 items-center" to={path} onClick={track}>View listing</Link>
+            </article>}</PhotoFirstTownEntry>;
+          })}
         </div>
       </section>;
     });

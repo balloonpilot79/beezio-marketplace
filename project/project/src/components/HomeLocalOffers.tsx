@@ -1,3 +1,5 @@
+import PhotoFirstTownEntry from './PhotoFirstTownEntry';
+import { townCardPhoto } from '../utils/townCardPhoto';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
@@ -59,15 +61,15 @@ function OfferCards({ offers, location = null, share = false, horizontal = false
     {offers.map(offer => {
       const image = resolveProductImageFromList(offer.images);
       const path = withDirectoryLocation('/product/' + encodeURIComponent(offer.id), location);
-      const content = <Link key={offer.id} to={path} className="hm-spotlight-product">
-        {image && <div className="hm-spotlight-image"><img src={image} alt="" loading="lazy" /></div>}
+      const fallback = <div className="flex items-center gap-2 py-1"><Link to={path} className="bz-text-link">{offer.title}</Link>
+        {share && <ActivityShareButton path={path} title={offer.title} compact />}</div>;
+      return <PhotoFirstTownEntry key={offer.id} photos={[image]} fallback={fallback}>{(photo, onError) => !share ? <Link to={path} className="hm-spotlight-product">
+        <div className="hm-spotlight-image"><img src={photo} alt="" loading="lazy" onError={onError} /></div>
         <span className="hm-spotlight-title">{offer.title}</span>
         <strong>{formatMoneyDisplay(offer.price)}</strong>
-      </Link>;
-      if (!share) return content;
-      return <article key={offer.id} className={`relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-xl border bg-white p-2 sm:block sm:p-3 ${horizontal ? "hm-activity-horizontal" : ""}`}>
+      </Link> : <article className={`relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-xl border bg-white p-2 sm:block sm:p-3 ${horizontal ? "hm-activity-horizontal" : ""}`}>
         <Link to={path} className="hm-activity-link flex min-w-0 items-center gap-2 sm:block">
-          {image && <img src={image} alt="" loading="lazy" className={horizontal ? "hm-activity-flyer" : "h-14 w-14 shrink-0 rounded object-cover sm:mb-2 sm:h-32 sm:w-full"} />}
+          <img src={photo} alt="" loading="lazy" onError={onError} className={horizontal ? "hm-activity-flyer" : "h-14 w-14 shrink-0 rounded object-cover sm:mb-2 sm:h-32 sm:w-full"} />
           <div className="min-w-0">
             <h3 className="line-clamp-2 text-sm font-bold">{offer.title}</h3>
             <strong className="text-sm">{formatMoneyDisplay(offer.price)}</strong>
@@ -76,7 +78,7 @@ function OfferCards({ offers, location = null, share = false, horizontal = false
           </div>
         </Link>
         <div className="hm-activity-actions sm:mt-2"><ActivityShareButton path={path} title={offer.title} compact /></div>
-      </article>;
+      </article>}</PhotoFirstTownEntry>;
     })}
   </div>;
 }
@@ -120,7 +122,7 @@ export default function HomeLocalOffers({ location, stores, offers, bare = false
   if (!deals.length && !products.length) return null;
   const horizontal = deals.length + products.length < 3;
   const cards = <>
-    {spotlight && <div className="hm-deal-spotlight mb-4 rounded-xl border border-amber-400 bg-amber-50 p-3">
+    {spotlight && <div className={townCardPhoto(spotlight.image_url) ? 'hm-deal-spotlight mb-4 rounded-xl border border-amber-400 bg-amber-50 p-3' : 'mb-4'}>
       <h3 className="mb-2 font-semibold">Daily Deal Spotlight</h3>
       <BusinessActivityCards rows={[spotlight]} stores={stores} location={location} home horizontal showDealEnd={bare} />
     </div>}

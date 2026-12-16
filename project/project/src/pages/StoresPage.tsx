@@ -1,3 +1,5 @@
+import { resolveProductImageFromList } from '../utils/imageHelpers';
+import PhotoFirstTownEntry from '../components/PhotoFirstTownEntry';
 import B2BTownPlacements from '../components/B2BTownPlacements';
 import LocalTaggedDeals from '../components/LocalTaggedDeals';
 import ShareAndEarn from '../components/ShareAndEarn';
@@ -8,7 +10,7 @@ import { directoryCategories, isDirectoryCategory, publishedDirectoryMarket } fr
 import FollowBusinessButton from '../components/FollowBusinessButton';
 import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowRight, MapPin, Search, Store } from 'lucide-react';
+import { ArrowRight, MapPin, Search } from 'lucide-react';
 import BusinessStartOptions from '../components/BusinessStartOptions';
 import PublicLayout from '../components/layout/PublicLayout';
 
@@ -122,11 +124,16 @@ const DirectoryContent: React.FC = () => {
       {group === 'services' && bookable.length > 0 && <section className="mt-6" aria-labelledby="published-service-offers">
         <h2 id="published-service-offers" className="text-xl font-bold">Bookable services for {location?.zip}</h2>
         <ul className="mt-2 grid gap-3 sm:grid-cols-2">
-          {bookable.map(offer => <li className="bz-panel p-3" key={offer.id}>
+          {bookable.map(offer => <li key={offer.id}>
+            <PhotoFirstTownEntry photos={[resolveProductImageFromList(offer.images)]} fallback={
+              <Link className="bz-text-link" to={withDirectoryLocation('/product/' + offer.id, location)}>{offer.title} ↗</Link>
+            }>{(photo, onError) => <article className="bz-panel overflow-hidden p-3">
+            <img src={photo} alt="" width="440" height="240" className="mb-2 aspect-video w-full rounded object-cover" loading="lazy" onError={onError} />
             <h3 className="font-semibold">{offer.title}</h3>
             <p>{formatMoneyDisplay(offer.price)}</p>
             {offer.zip_codes?.length ? <p className="text-sm">Service ZIP codes {offer.zip_codes.join(', ')}</p> : null}
             <Link className="bz-text-link" to={withDirectoryLocation('/product/' + offer.id, location)}>View service and booking details</Link>
+            </article>}</PhotoFirstTownEntry>
           </li>)}
         </ul>
       </section>}
@@ -169,11 +176,17 @@ const DirectoryContent: React.FC = () => {
             targetPath={`/stores${params.size ? '?' + params.toString() : ''}`} />
           <div className="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {visibleStores.map(store => (
-              <article key={store.listingId || store.slug} className="bz-panel overflow-hidden">
+              <PhotoFirstTownEntry key={store.listingId || store.slug} photos={[store.cover, ...(store.gallery || []), store.image]} fallback={
+                <div className="border-b border-slate-200 py-2">
+                  {store.storePath ? <Link className="bz-text-link" to={withDirectoryLocation(store.storePath, location)}
+                    onClick={() => trackBusinessDirectoryEvent('directory_listing_open', store.slug)}>{store.name} ↗</Link> : <strong>{store.name}</strong>}
+                  {store.directory && <p className="text-sm text-slate-600">{store.directory.category} · {store.directory.city}, {store.directory.state}</p>}
+                  {store.directory?.website && <a className="bz-text-link mr-3" href={store.directory.website}>Website</a>}
+                  {store.directory?.phone && <a className="bz-text-link" href={`tel:${store.directory.phone}`}>Call</a>}
+                </div>
+              }>{(photo, onError) => <article className="bz-panel overflow-hidden">
                 <div className="flex h-56 items-center justify-center bg-[#faf9f5] p-5">
-                  {(store.cover || store.image)
-                    ? <img src={store.cover || store.image || ''} alt="" loading="lazy" onError={event => { event.currentTarget.style.display = 'none'; }} className="h-full w-full object-contain" />
-                    : <Store className="h-16 w-16 text-slate-400" aria-hidden="true" />}
+                  <img src={photo} alt="" loading="lazy" onError={onError} className="h-full w-full object-contain" />
                 </div>
                 <div className="p-6">
                   <h2 className="text-xl font-semibold">{store.name}</h2>{!!store.gallery?.length && <div className="my-2 grid grid-cols-4 gap-2">{store.gallery.map((url,i)=><img key={i} src={url} alt={store.name+" photo "+(i+1)} loading="lazy" className="aspect-square w-full rounded object-cover"/>)}</div>}
@@ -207,7 +220,7 @@ const DirectoryContent: React.FC = () => {
                     <PoweredByBeezioBadge ownerId={store.businessOwnerId} />
                   </div>}
                 </div>
-              </article>
+              </article>}</PhotoFirstTownEntry>
             ))}
           </div>
           {market && <TownMapBusinesses key={market + ':' + (mapCategory || '') + ':' + category} market={market} stores={stores} city={location?.city || ''} state={location?.state || ''} category={mapCategory}

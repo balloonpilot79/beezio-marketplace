@@ -6,7 +6,7 @@
 .town-home-shelf-title h2{font-size:clamp(1.14rem,3vw,1.5rem);letter-spacing:-.035em;line-height:1.1;margin:0;color:inherit;font-weight:900;overflow-wrap:anywhere}
 .town-home-shelf-title a{display:flex;align-items:center;gap:.22rem;color:#fff9e8;font-size:.76rem;font-weight:740;text-align:right;min-height:2.2rem;text-decoration:underline}
 .town-home-shelf-title a svg{flex:none}
-.town-home-shelf-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.38rem;padding:.5rem}
+.town-home-shelf-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.38rem;padding:.5rem}
 .town-home-shelf-grid>a{display:flex;flex-direction:column;justify-content:center;gap:.26rem;min-height:4rem;padding:.43rem .48rem;border:1px solid #e2d5bd;border-radius:.48rem;background:#fff8e8;color:#132843;text-decoration:none;font-size:.74rem;line-height:1.15;overflow-wrap:anywhere}
 .town-home-shelf-grid>a[data-tone=deals]{background:#ffedb1;border-color:#e3bc57}
 .town-home-shelf-grid>a[data-tone=shops],.town-home-shelf-grid>a[data-tone=cars]{background:#eef2f5;border-color:#d2dbe4}

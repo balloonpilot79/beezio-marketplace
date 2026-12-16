@@ -1,3 +1,4 @@
+import PhotoFirstTownEntry from './PhotoFirstTownEntry';
 import { useId, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import ActivityShareButton from './ActivityShareButton';
@@ -14,10 +15,14 @@ export function ClassifiedCard({ item, href, image }: { item: CardListing } & Ca
     : [details.acreage && details.acreage + ' acres', details.bedrooms && details.bedrooms + ' beds', details.sqft && details.sqft + ' sq ft'];
   const sponsored = item.featured_paid && item.featured_until && Date.parse(item.featured_until) > Date.now();
   const path = href ?? listingPath(item.kind, item.id);
-  return <article className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900">
+  return <PhotoFirstTownEntry photos={item.photos || []} fallback={
+    <div className="border-b border-slate-200 py-2"><Link className="bz-text-link" to={path}>{item.title} ↗</Link>
+      <small className="block text-slate-600">{listingPrice(item.price_cents)} · {[item.city,item.state].filter(Boolean).join(', ')}</small><ActivityShareButton path={path} title={item.title} compact />
+    </div>
+  }>{(photo, onError) => <article className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900">
     <Link className="block hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-600"
       to={path}>
-      {image ?? <img className="aspect-[16/10] w-full bg-slate-100 object-cover" src={item.photos[0]} alt="" loading="lazy" decoding="async" />}
+      {image ?? <img className="aspect-[16/10] w-full bg-slate-100 object-cover" src={photo} alt="" loading="lazy" decoding="async" onError={onError} />}
       <div className="space-y-0.5 p-2.5 sm:p-3">
         {sponsored && <p className="text-xs font-semibold text-amber-900">Sponsored</p>}
         <p className="text-sm font-bold sm:text-base">{listingPrice(item.price_cents)}</p>
@@ -29,7 +34,7 @@ export function ClassifiedCard({ item, href, image }: { item: CardListing } & Ca
       </div>
     </Link>
     <div className="px-2.5 pb-2.5 sm:px-3 sm:pb-3"><ActivityShareButton path={path} title={item.title} /></div>
-  </article>;
+  </article>}</PhotoFirstTownEntry>;
 }
 
 export function ClassifiedRail({ listings, title, kind, owner, home = false, href, cardOptions }: {

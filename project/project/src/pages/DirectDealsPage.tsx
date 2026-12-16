@@ -1,4 +1,6 @@
+import PhotoFirstTownEntry from '../components/PhotoFirstTownEntry';
 import { useState } from 'react';
+import { nationalCouponArt, reviewedDealPhoto } from '../utils/reviewedDealPhoto';
 import { currentNationalCoupons, currentReviewedTown } from '../components/daytonaMarket.js';
 import { TownSpecials, useTownSpecials } from '../components/TownSpecials';
 import { localDealLabels, readLocalDealTag } from '../../shared/localDealTags';
@@ -25,7 +27,12 @@ export default function DirectDealsPage() {
   const [params] = useSearchParams();
   const [shared, setShared] = useState('');
   const coupon = params.get('coupon');
-  const nationalCoupons = currentNationalCoupons();
+  const [failedCouponArt, setFailedCouponArt] = useState<Set<string>>(() => new Set());
+  const nationalCoupons = currentNationalCoupons().flatMap(offer => {
+    const art = nationalCouponArt(offer.id);
+    return art && !failedCouponArt.has(offer.id) ? [{ ...offer, art }] : [];
+  });
+  const hideBrokenCoupon = (id: string) => setFailedCouponArt(previous => previous.has(id) ? previous : new Set([...previous, id]));
   async function shareCoupon(id: string, title: string) {
     const url = new URL('/deals', window.location.origin);
     url.searchParams.set('coupon', id);
@@ -82,7 +89,15 @@ export default function DirectDealsPage() {
         <h2 id="reviewed-town-offers" className="text-2xl font-bold">Local Deals in {town?.city}</h2>
         <p className="mt-1 text-sm text-slate-600">These offers come from the businesses. Use the offer at the business, not through Beezio checkout.</p>
         <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {editorialOffers.map(offer => <li key={offer.id} className="bz-panel p-4">
+          {editorialOffers.map(offer => {
+            const photo = reviewedDealPhoto(offer);
+            if (!photo) return <li key={offer.id} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm">
+              <a href={offer.url} target="_blank" rel="noopener noreferrer" className="bz-text-link">{offer.merchant}: {offer.offer}</a>
+              <span className="ml-2 text-slate-600">{offer.sub}</span>
+            </li>;
+            return <li key={offer.id} className="bz-panel p-4">
+            <img src={photo.url} alt={photo.alt} width="520" height="260" loading="lazy" className="h-44 w-full rounded-lg object-cover" />
+            {photo.source && <p className="my-1 text-xs text-slate-600"><a href={photo.source} className="underline">Photo: {photo.credit}</a></p>}
             <p className="font-semibold text-slate-700">{offer.merchant}</p>
             <h3 className="text-xl font-bold">{offer.offer}</h3>
             <p className="mt-1 text-sm font-medium">{offer.sub}</p>
@@ -91,17 +106,30 @@ export default function DirectDealsPage() {
               <a className="bz-text-link inline-flex min-h-11 items-center" href={offer.url} target="_blank" rel="noopener noreferrer">See business offer</a>
               <ActivityShareButton compact path={reviewedTown.path + '?offer=' + encodeURIComponent(offer.id)} title={offer.offer} />
             </div>
-          </li>)}
+          </li>;
+          })}
         </ul>
       </section>}
       {(!tag || coupon) && nationalCoupons.length > 0 && <section className="mt-8" aria-labelledby="national-coupons">
         <h2 id="national-coupons" className="text-2xl font-bold">National Fast-Food Deals</h2>
-        <p className="mt-1 text-sm text-slate-600">Check your location before ordering. These offers aren’t sold through Beezio.</p>
+        <p className="mt-1 text-sm text-slate-600">Check your location before ordering. These offers aren’t sold through Beezio. Photos are representative.</p>
         {coupon && !nationalCoupons.some(offer => offer.id === coupon) && <p className="mt-2">That offer is no longer listed. Here’s what’s available now.</p>}
         <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {[...nationalCoupons].sort((a, b) => Number(b.id === coupon) - Number(a.id === coupon)).map(offer => (
-            <li id={'coupon-' + offer.id} key={offer.id} className="bz-panel p-4">
-              <p className="font-semibold text-slate-700">{offer.merchant}</p>
+            <li id={'coupon-' + offer.id} key={offer.id} className="bz-panel overflow-hidden">
+              <figure className="bg-amber-50">
+                <img src={offer.art.url} alt={offer.art.alt} className="h-44 w-full object-cover" width="520" height="260" loading="lazy"
+                  onError={() => hideBrokenCoupon(offer.id)} />
+                <figcaption className="px-4 py-1 text-xs text-slate-600">
+                  <a className="underline" href={offer.art.source}>Photo: {offer.art.credit}</a>
+                  {offer.art.license ? <> · <a className="underline" href={offer.art.license}>{offer.art.licenseLabel}</a></> : offer.art.licenseLabel ? ' · ' + offer.art.licenseLabel : null}
+                </figcaption>
+              </figure>
+              <div className="p-4">
+              <p className="mb-2 flex items-center gap-2 font-semibold text-slate-700">
+                <img src={offer.art.logo} alt="" width="50" height="32" className="h-8 w-[50px] shrink-0 object-contain" onError={() => hideBrokenCoupon(offer.id)} />
+                {offer.merchant}
+              </p>
               <h3 className="text-xl font-bold">{offer.offer}</h3>
               <p className="my-2 text-sm text-slate-600">{offer.terms}</p>
               <div className="flex flex-wrap items-center gap-3">
@@ -109,6 +137,7 @@ export default function DirectDealsPage() {
                 <button type="button" className="min-h-11 rounded-md border px-3" onClick={() => void shareCoupon(offer.id, offer.offer + ' at ' + offer.merchant)}>
                   {shared === offer.id ? 'Copied' : 'Share deal'}
                 </button>
+              </div>
               </div>
             </li>
           ))}
@@ -128,9 +157,15 @@ export default function DirectDealsPage() {
         <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {visibleOffers.map(offer => {
             const image = resolveProductImageFromList(offer.images);
+            const path = withDirectoryLocation(`/product/${offer.id}`, location);
             return (
-              <li key={offer.id} className="bz-panel overflow-hidden">
-                {image && <img src={image} alt="" loading="lazy" className="h-52 w-full bg-slate-50 object-contain" />}
+              <li key={offer.id} className="min-w-0">
+                <PhotoFirstTownEntry photos={[image]} fallback={<div className="border-b border-slate-200 py-2">
+                  <Link className="bz-text-link" to={path}>{offer.title} ↗</Link>
+                  <p className="text-sm text-slate-600">{formatMoneyDisplay(offer.price)}</p>
+                  <ActivityShareButton compact path={path} title={offer.title} />
+                </div>}>{(photo, onError) => <article className="bz-panel overflow-hidden">
+                <img src={photo} alt="" loading="lazy" className="h-52 w-full bg-slate-50 object-contain" onError={onError} />
                 <div className="p-5">
                   <p className="text-sm text-slate-600">{offer.seller}</p>
                   <h2 className="mt-1 text-xl font-semibold">{offer.title}</h2>
@@ -141,6 +176,7 @@ export default function DirectDealsPage() {
                     <ActivityShareButton path={`/product/${offer.id}`} title={offer.title} />
                   </div>
                 </div>
+                </article>}</PhotoFirstTownEntry>
               </li>
             );
           })}

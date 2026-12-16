@@ -1,14 +1,16 @@
-import { CalendarDays, CarFront, Home, MapPin, ShoppingBag, Store, Tag, ArrowUpRight } from 'lucide-react';
+import { CalendarDays, CarFront, Home, MapPin, ShoppingBag, Store, Tag, Percent, Wrench, ArrowUpRight } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { withDirectoryLocation, type DirectoryLocation } from '../utils/directoryLocation';
 import './townHomeBody.css';
 
 const sections = [
   { label: 'Daily Deals', Icon: Tag, path: '/deals', tone: 'deals' },
+  { label: 'Discounts', Icon: Percent, path: '/deals#national-coupons', tone: 'deals' },
   { label: 'Local Businesses', Icon: Store, path: '/stores?scope=local', tone: 'shops' },
   { label: 'Events', Icon: CalendarDays, path: '/events', tone: 'events' },
   { label: 'Homes', Icon: Home, path: '/real-estate', tone: 'homes' },
   { label: 'Cars', Icon: CarFront, path: '/vehicles', tone: 'cars' },
+  { label: 'Local Services', Icon: Wrench, path: '/stores?group=services&scope=local', tone: 'shops' },
   { label: 'Marketplace', Icon: ShoppingBag, path: '/marketplace?area=local&town_shop=1', tone: 'market' },
 ];
 

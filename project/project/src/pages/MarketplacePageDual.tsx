@@ -676,6 +676,7 @@ const MarketplacePageDual: React.FC = () => {
                 viewMode={viewMode}
                 compact={viewMode === 'grid'}
                 phoneShopper={phoneShopper}
+                photoFirst
                 locationLabel={product.proximity.label}
               />;
               return townShop && product.storefront_slug ? <div key={product.id} className="min-w-0 space-y-2">
