@@ -21,4 +21,6 @@
 /demo-town/*    /stores    301!
 /    /home-entry.html   200!
 /api/public/recruit/resolve /.netlify/functions/public-recruit-resolve 200
+/pricing    /promoters/    301!
+/plans    /promoters/    301!
 /*    /index.html   200

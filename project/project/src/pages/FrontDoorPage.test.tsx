@@ -146,9 +146,10 @@ describe('Beezio public entry', () => {
     expect(html).toContain('href="/signup?intent=community"');
     expect(html).toContain('href="/signup?intent=sell"');
     expect(html).toContain('href="#business-plans"');
-    expect(html).toContain('$29/month');
-    expect(html).toContain('$99/month');
-    expect(html).toContain('Claim a business to upgrade');
+    expect(html).not.toContain('$29/month');
+    expect(html).not.toContain('$99/month');
+    expect(html).toContain('href="/promoters/#pricing"');
+    expect(html).toContain('not open for public purchase');
     expect(html).toContain('href="/sellers"');
   });
   it('puts selling and product promotion first without promising referral rates', () => {
@@ -165,7 +166,7 @@ describe('Beezio public entry', () => {
     expect(html).not.toContain('every sale');
   });
   it('keeps public entry paths out of storefront lookup on direct requests', () => {
-    for (const path of ['sell', 'earn', 'directory']) expect(SEARCH_APP_ROUTES.has(path)).toBe(true);
+    for (const path of ['sell', 'earn', 'directory', 'pricing', 'plans', 'promoters']) expect(SEARCH_APP_ROUTES.has(path)).toBe(true);
   });
 });
 

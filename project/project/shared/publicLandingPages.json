@@ -15,13 +15,13 @@
     "title": "Build a Free Affiliate Storefront | Beezio",
     "heading": "Build a free affiliate storefront.",
     "description": "Choose eligible Beezio products and earn commissions when your recommendations lead to qualifying sales. The seller fulfills the orders.",
-    "links": [["Start your affiliate storefront", "/signup?intent=earn"], ["Browse the marketplace", "/marketplace"], ["Beezio Referral Program", "/referrals"]]
+    "links": [["Start your affiliate storefront", "/signup?intent=earn"], ["Browse the marketplace", "/marketplace"], ["Beezio Referral Program", "/referrals"], ["Promoter rates and business pricing", "/promoters/"]]
   },
   "/referrals": {
     "title": "Beezio Referral Program | Beezio",
     "heading": "Help grow Beezio. Earn from qualifying sales.",
     "description": "Join the Beezio Referral Program. Introduce shoppers, sellers, and affiliates using your personal referral link and earn from qualifying sales.",
-    "links": [["Join Beezio", "/signup?role=influencer"], ["Read referral program terms", "/legal/influencer-terms"]],
+    "links": [["Join Beezio", "/signup?role=influencer"], ["Read referral program terms", "/legal/influencer-terms"], ["Planned business promoter rates", "/promoters/"]],
     "ambassadorShare": true
   },
   "/earn-by-referring": {

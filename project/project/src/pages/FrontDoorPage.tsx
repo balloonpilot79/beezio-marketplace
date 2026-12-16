@@ -3,7 +3,6 @@ import TownHomeShelf from '../components/TownHomeShelf';
 import { ArrowRight, Megaphone, Store } from 'lucide-react';
 import { lazy, Suspense, type ReactNode } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
-import { claimPlans } from '../../shared/directoryClaim';
 import PublicLayout from '../components/layout/PublicLayout';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 import { useResolvedShoppingArea } from '../hooks/useResolvedShoppingArea';
@@ -77,9 +76,10 @@ export default function FrontDoorPage() {
       </div>
       <details className="bz-panel p-4 text-sm">
         <summary className="cursor-pointer py-2 font-semibold">Looking for referral links?</summary>
-        <p className="my-2 text-slate-700">Referrals are separate from product promotion. Referral rewards and business subscription rewards apply only to qualifying payments under their respective terms. Free signups, outside transactions, and free directory claims do not earn a payout.</p>
+        <p className="my-2 text-slate-700">Marketplace referrals, product commissions, and planned business promoter commissions are separate. The planned paid program is not open for public enrollment. Free signups, outside transactions, and free directory claims do not earn a payout.</p>
         <div className="flex flex-wrap gap-x-5 gap-y-2">
-          <Link className="bz-text-link" to="/referrals">How referrals work</Link>
+          <Link className="bz-text-link" to="/referrals">How marketplace referrals work</Link>
+          <a className="bz-text-link" href="/promoters/">Promoter rates and business pricing</a>
           <Link className="bz-text-link" to={user ? '/business/invites' : '/signup?role=influencer'}>Get my referral link</Link>
         </div>
       </details>
@@ -105,22 +105,8 @@ export default function FrontDoorPage() {
       <Link className="mt-5 inline-block bz-text-link" to={user ? '/business/community' : '/signup?intent=community'}>My business isn’t listed yet</Link>
       <section id="business-plans" className="mt-8 scroll-mt-20 border-t pt-6" aria-labelledby="business-plans-heading">
         <h2 id="business-plans-heading" className="text-2xl font-bold">Business plans</h2>
-        <p className="my-3">One directory membership covers your business. If you sell vehicles or list properties, Growth or Dominance unlocks bulk inventory tools after your claim is approved.</p>
-        <div className="grid gap-3 sm:grid-cols-3">
-          {(Object.keys(claimPlans) as (keyof typeof claimPlans)[]).map(key => {
-            const plan = claimPlans[key];
-            return <section className="bz-panel p-4" key={key}>
-              <h3 className="text-xl font-bold">{plan.name}</h3>
-              <p className="mt-1 font-semibold">${plan.price}{key !== 'free' && '/month'}</p>
-              <ul className="my-3 list-disc space-y-1 pl-5 text-sm">{plan.features.map(feature => <li key={feature}>{feature}</li>)}</ul>
-              <Link className={key === 'free' ? 'bz-button bz-button-outline' : 'bz-button bz-button-gold'}
-                to={key === 'free' || !user ? '/stores?scope=local' : '/business/claims'}>
-                {key === 'free' ? 'Find and claim free' : user ? 'View upgrade options' : 'Claim a business to upgrade'}
-              </Link>
-            </section>;
-          })}
-        </div>
-        <p className="mt-3 text-sm text-slate-600">Paid plans renew monthly through PayPal. Featured placement depends on availability. No subscription is started from this page.</p>
+        <p className="my-3">A basic directory listing and a seller storefront are free. Paid business plans and advertising are not open for public purchase. Compare planned pricing for local services, retailers, real estate and dealerships.</p>
+        <a className="bz-button bz-button-outline" href="/promoters/#pricing">View planned business pricing</a>
         <Link className="mt-2 inline-block bz-text-link" to={user ? '/business/claims' : '/auth/login?audience=business&next=%2Fbusiness%2Fclaims'}>
           {user ? 'Manage my business plan' : 'Already have a business account? Sign in to manage your plan'}
         </Link>

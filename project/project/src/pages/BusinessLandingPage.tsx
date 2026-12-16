@@ -133,6 +133,9 @@ export default function BusinessLandingPage({
             <Link to="/marketplace" className="bz-button bz-button-outline">
               Shop the marketplace
             </Link>
+            {audience === "affiliate" && (
+              <a href="/promoters/" className="bz-button bz-button-outline">Promoter rates and business pricing</a>
+            )}
           </div>
         </div>
         <aside className="bz-panel p-7">
