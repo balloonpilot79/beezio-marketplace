@@ -28,6 +28,13 @@ describe('classified social link previews', () => {
     expect(html).toContain('property="og:image" content="' + photo + '"');
     expect(html).toContain('rel="canonical" href="' + path + '"');
   });
+  it('uses a wordmark rather than the bee when a listing has no photo', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({
+      kind: 'property', title: 'Farm', city: 'Ottumwa', state: 'IA', photos: [],
+    })));
+    const result = await share(new Request(path), { next });
+    expect(await result?.text()).toContain('property="og:image" content="https://beezio.co/share/beezio-local-wordmark-v1.jpg"');
+  });
   it('returns a non-indexable 404 for an unavailable or incorrect listing link', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 404 })));
     const result = await share(new Request(path), { next });

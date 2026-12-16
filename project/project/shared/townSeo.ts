@@ -1,4 +1,4 @@
-import { escapeHtml, SEARCH_ORIGIN } from './searchMetadata.ts';
+import { DEFAULT_PUBLIC_SHARE_IMAGE, escapeHtml, SEARCH_ORIGIN } from './searchMetadata.ts';
 
 export const townSeoStorage = 'https://jzciypbdqkuwrepbfipx.supabase.co/storage/v1/object/public/directory-public/v1/';
 const marketPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*-[a-z]{2}$/;
@@ -104,7 +104,7 @@ export function townSearchData(slug: string, value: unknown, nearbyIndex?: unkno
     description,
     canonical: SEARCH_ORIGIN + path,
     noindex: distinct.length < 15,
-    image: SEARCH_ORIGIN + '/beezio-icon-512.png',
+    image: DEFAULT_PUBLIC_SHARE_IMAGE,
     ...(distinct.length >= 15 ? { schema: {
       '@context': 'https://schema.org', '@type': 'CollectionPage',
       name: townSeoTitle(name, state), url: SEARCH_ORIGIN + path,

@@ -31,7 +31,7 @@ describe('crawlable town directory', () => {
     expect(html).toContain('Shop &amp; 14');
     expect(html).toContain('14 Main Street');
     expect(html).toContain('OpenStreetMap contributors');
-    expect(html).toContain('https://beezio.co/beezio-icon-512.png');
+    expect(html).toContain('https://beezio.co/share/beezio-local-wordmark-v1.jpg');
     expect(html).toContain('"@type":"CollectionPage"');
     expect(html).not.toContain('ref=example');
   });

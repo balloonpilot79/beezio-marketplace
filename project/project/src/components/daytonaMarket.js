@@ -346,7 +346,7 @@ ${editorial?orlandoEditorialStyles:''}</style>`}
 
  <section id="promote" class="section" tabindex="-1"><aside class="ad-example" id="featured-example" hidden><span class="ad-label">SPONSORED · SAMPLE</span><strong>Your business in the town feed</strong><p>A labeled spotlight can take a shopper to a product, menu, or quote.</p><button class="button outline" type="button" data-dismiss-example>Hide example</button></aside><aside class="ad-example" id="deal-example" hidden><span class="ad-label">PROMOTED · SAMPLE</span><strong>Your offer in the town feed</strong><p>Offer amount, dates, a link, and a shareable card. This sample is not redeemable.</p><button class="button outline" type="button" data-dismiss-example>Hide example</button></aside><div class="promote"><div><p class="kicker">FOR ${safe(city.toUpperCase())} BUSINESSES</p><h2>Get your business in front of local shoppers.</h2><p>Help people in ${safe(city)} find your business, shop your products, or discover your next special.</p><div class="how-actions"><a class="button primary" href="${live(PATHS.list)}">List your business free</a><a class="button ghost" href="${live(PATHS.sell)}">Open a free store</a><a class="button ghost" href="${live(PATHS.promotions)}">Explore local promotions</a></div></div><div class="placement-menu"><p class="kicker">OPTIONAL WAYS TO STAND OUT</p><div><strong>Featured Business</strong><span>Show shoppers what you offer, with a link to your product, menu, or quote page.</span>${preview?'<button type="button" data-ad-example="featured-example">Preview featured spot</button>':''}</div><div><strong>Promoted Daily Deal</strong><span>Give local shoppers a reason to stop by with a special they can share.</span>${preview?'<button type="button" data-ad-example="deal-example">Preview promoted deal</button>':''}</div><p class="placement-note">See what’s available in Business Promotions.</p></div></div></section>
 </div>
- <dialog class="share-dialog" aria-labelledby="share-title"><div class="share-poster"><b>${bee()} BEEZIO <span>SHOP LOCAL</span></b><p data-poster-type></p><h2 id="share-title"></h2><strong data-poster-merchant></strong><p data-poster-terms></p><p data-beezio-signoff class="beezio-share-signoff" hidden>${shareSignoff}</p></div><div class="share-tools"><label for="share-url">Link to share</label><div class="share-link-row"><input id="share-url" readonly><button type="button" data-copy-share class="button primary">Copy link</button></div><p data-share-note></p><a data-exact-preview hidden class="text-link">Open this exact card privately</a><p data-share-status role="status"></p><details class="share-caption-preview" data-caption-preview hidden><summary>View share text</summary><textarea aria-label="Deal share text" data-caption-text readonly rows="4"></textarea></details><div class="share-controls"><button type="button" data-copy-caption class="button outline" hidden>Copy deal and link</button><button type="button" data-system-share class="button outline">Share…</button><button type="button" data-download-share class="button outline" hidden>Download deal card</button><button type="button" data-close-share class="button outline">Close</button></div></div></dialog>
+ <dialog class="share-dialog" aria-labelledby="share-title"><div class="share-poster"><b>Beezio <span>SHOP LOCAL</span></b><div data-share-photo hidden></div><p data-poster-type></p><h2 id="share-title"></h2><strong data-poster-merchant></strong><p data-poster-terms></p><p data-beezio-signoff class="beezio-share-signoff" hidden>${shareSignoff}</p></div><div class="share-tools"><label for="share-url">Link to share</label><div class="share-link-row"><input id="share-url" readonly><button type="button" data-copy-share class="button primary">Copy link</button></div><p data-share-note></p><a data-exact-preview hidden class="text-link">Open this exact card privately</a><p data-share-status role="status"></p><details class="share-caption-preview" data-caption-preview hidden><summary>View share text</summary><textarea aria-label="Deal share text" data-caption-text readonly rows="4"></textarea></details><div class="share-controls"><button type="button" data-copy-caption class="button outline" hidden>Copy deal and link</button><button type="button" data-system-share class="button outline">Share…</button><button type="button" data-download-share class="button outline" hidden>Download deal card</button><button type="button" data-close-share class="button outline">Close</button></div></div></dialog>
  </main><footer><div><a class="logo" href="https://beezio.co/">${bee()} Beezio</a><p>Shop local, sell everywhere.</p></div><details><summary>Photo credits</summary><p>Photos resized for this page.</p><ul>${(isDaytona?photos:cfg.credits).concat(isOrlando?[['Lake Eola Park in daylight','https://commons.wikimedia.org/wiki/File:Lake-eola-park-orlando-florida.jpg','OrlandoThings.com','https://creativecommons.org/licenses/by-sa/4.0/','CC BY-SA 4.0'],['Harry P. Leu Gardens','https://commons.wikimedia.org/wiki/File:Harry_P_Leu_Gardens_(9059614612).jpg','KimonBerlin','https://creativecommons.org/licenses/by-sa/2.0/','CC BY-SA 2.0']]:[]).map(([n,u,a,l,txt])=>`<li><a href="${u}">${n}</a> by ${a} · <a href="${l}">${txt}</a></li>`).join('')}</ul></details></footer>
  </section>`;
  const townChooser=root.querySelector('[data-town-chooser]');
@@ -527,6 +527,21 @@ ${editorial?orlandoEditorialStyles:''}</style>`}
  const shareUrl=shareDialog.querySelector('#share-url');
  const shareStatus=shareDialog.querySelector('[data-share-status]');
  let shareData=null,lastShare=null;
+ const posterPhoto=shareDialog.querySelector('[data-share-photo]');
+ function updateSharePhoto(share){
+  // Reuse only the displayed card photo, including its existing caption/credit.
+  const media=share.closest('.feed-post')?.querySelector('figure.post-media');
+  const source=media?.querySelector('img');
+  posterPhoto.replaceChildren();
+  posterPhoto.hidden=true;
+  if(!source?.getAttribute('src') || (source.complete && !source.naturalWidth))return;
+  const figure=media.cloneNode(true);
+  const photo=figure.querySelector('img');
+  photo.loading='eager';
+  photo.addEventListener('error',()=>{if(posterPhoto.contains(figure)){posterPhoto.replaceChildren();posterPhoto.hidden=true;}},{once:true});
+  posterPhoto.append(figure);
+  posterPhoto.hidden=false;
+ }
  shareDialog.querySelector('[data-system-share]').hidden=typeof navigator.share!=='function';
  shareDialog.addEventListener('close',()=>lastShare?.focus({preventScroll:true}));
  const cardSvg=(d)=>{
@@ -540,7 +555,6 @@ ${editorial?orlandoEditorialStyles:''}</style>`}
  async function downloadDeal(d){
   const vector=URL.createObjectURL(new Blob([cardSvg(d)],{type:'image/svg+xml;charset=utf-8'}));
   try{const img=new Image();img.src=vector;await img.decode();const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1080;const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);
-   const brand=new Image();brand.src=assetBase+'beezio-bee.png';try{await brand.decode();ctx.drawImage(brand,845,26,142,142);}catch{ /* The printed Beezio wordmark remains. */ }
    const file=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
    const url=URL.createObjectURL(file);const a=document.createElement('a');a.href=url;a.download='beezio-'+key+'-'+d.id+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),25000);
    shareStatus.textContent='Beezio deal card downloaded.';
@@ -560,7 +574,7 @@ ${editorial?orlandoEditorialStyles:''}</style>`}
   if(t?.closest('[data-close-search]')){searchSection.hidden=true;searchForm.reset();searchForm.elements.q.focus();return;}
   const jumpOffer=t?.closest('[data-jump-offer]');if(jumpOffer){showDeal(jumpOffer.dataset.jumpOffer);return;}
   const share=t?.closest('button[data-share]');
-  if(share){lastShare=share;const d=displayDeals.find(x=>x.id===share.dataset.shareOffer);const ev=activeEvents.find(x=>eventId(x)===share.closest('[data-event-key]')?.dataset.eventKey);
+  if(share){lastShare=share;updateSharePhoto(share);const d=displayDeals.find(x=>x.id===share.dataset.shareOffer);const ev=activeEvents.find(x=>eventId(x)===share.closest('[data-event-key]')?.dataset.eventKey);
    shareData={url:share.dataset.share,title:'Beezio '+city+': '+share.dataset.shareTitle,deal:d,event:ev};
    shareDialog.querySelector('[data-beezio-signoff]').hidden=!d;shareDialog.querySelector('[data-copy-caption]').hidden=!d;
    const captionPreview=shareDialog.querySelector('[data-caption-preview]');

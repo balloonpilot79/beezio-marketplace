@@ -1,6 +1,6 @@
 import { listingPath, type Listing } from '../../shared/classifiedListings.ts';
 import { isActivityId } from '../../shared/publicBusinessActivity.ts';
-import { escapeHtml, injectSearchPage, plainText, SEARCH_ORIGIN } from '../../shared/searchMetadata.ts';
+import { DEFAULT_PUBLIC_SHARE_IMAGE, escapeHtml, injectSearchPage, plainText, SEARCH_ORIGIN } from '../../shared/searchMetadata.ts';
 
 export default async (request: Request, context: { next: () => Promise<Response> }) => {
   const url = new URL(request.url);
@@ -21,7 +21,7 @@ export default async (request: Request, context: { next: () => Promise<Response>
     const html = injectSearchPage(await response.clone().text(), {
       title: title + ' | Beezio', description,
       canonical: SEARCH_ORIGIN + '/' + root + '/' + id,
-      image: row?.photos[0] || SEARCH_ORIGIN + '/beezio-icon-512.png',
+      image: row?.photos[0] || DEFAULT_PUBLIC_SHARE_IMAGE,
       content: `<h1>${escapeHtml(title)}</h1><p>${escapeHtml(description)}</p>`,
       noindex: !row,
     });

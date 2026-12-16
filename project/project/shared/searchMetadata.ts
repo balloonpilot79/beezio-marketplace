@@ -2,6 +2,7 @@ import { getProductShipping, priceBeforeShipping } from './productShipping.ts';
 import { productShareImage } from './productShareMetadata.ts';
 
 export const SEARCH_ORIGIN = 'https://beezio.co';
+export const DEFAULT_PUBLIC_SHARE_IMAGE = SEARCH_ORIGIN + '/share/beezio-local-wordmark-v1.jpg';
 export const escapeHtml = (value: unknown) => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 export const plainText = (value: unknown) => String(value ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 export const storeSearchUrl = (slug: string) => `${SEARCH_ORIGIN}/store/${encodeURIComponent(slug)}`;
