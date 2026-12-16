@@ -38,6 +38,7 @@ const ManageMenu = lazy(() => import('./components/BusinessMenu'));
 const EventsPage = lazy(() => import('./components/BusinessEvents').then(m => ({default:m.EventsPage})));
 const ManageEventsPage = lazy(() => import('./components/BusinessEvents').then(m => ({default:m.ManageEventsPage})));
 const FrontDoorPage = lazy(() => import('./pages/FrontDoorPage'));
+const SiteIndexPage = lazy(() => import('./pages/SiteIndexPage'));
 const HomePageBZO = lazy(() => import('./pages/HomePageBZO'));
 const Dashboard = lazy(() => import('./components/Dashboard'));
 const ProductForm = lazy(() => import('./components/ProductForm'));
@@ -831,6 +832,7 @@ const AppWorking: React.FC = () => {
                     <Route path="/insurance/agent/setup" element={<InsuranceAgentRoute><InsuranceAgentSetupPage /></InsuranceAgentRoute>} />
                     <Route path="/insurance/:slug" element={<InsurancePublicRoute><InsuranceListingPage /></InsurancePublicRoute>} />
                     <Route path="/stores" element={<StoresPage />} />
+                    <Route path="/site-index" element={<SiteIndexPage />} />
                     <Route path="/things-to-do" element={<ThingsToDoPage />} />
                     <Route path="/directory" element={<Navigate to="/stores" replace />} />
                     <Route path="/referrals" element={<AmbassadorPage />} />

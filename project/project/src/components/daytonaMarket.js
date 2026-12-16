@@ -1,3 +1,4 @@
+import { hotelSearchUrl } from '../utils/hotelSearch.js';
 import { townCardPhoto } from '../utils/townCardPhoto';
 import { orlandoOfficialPicks } from './orlandoOfficialPicks.js';
 import townBaseStyles from '../../public/daytona-market/style.css?raw';
@@ -268,7 +269,7 @@ export function mountDaytona(host, {preview=false,assetBase='./',now=Date.now(),
  const scopedSearchUrl=(target)=>{const url=new URL(target);const from=new URLSearchParams(location.search);
   for(const k of ['ref','ambassador','recruit','influencer','ic']) {const v=from.get(k);if(v&&/^[A-Za-z0-9_-]{1,64}$/.test(v))url.searchParams.set(k,v);}
   return url.href;};
- const townIndex='https://beezio.co/home#site-index';
+ const townIndex='https://beezio.co/site-index';
  const addItem='https://beezio.co/business/products/add?'+area;
  const root=host.shadowRoot||host.attachShadow({mode:'open'});
  const photoFor=d=>{const entry=reviewedDealPhoto(d);return entry&&townCardPhoto(entry.url)?entry:(preview&&restaurantReviewPhotos[d.merchant]?{url:assetBase+'restaurant-review/'+restaurantReviewPhotos[d.merchant][0]+'.webp',alt:restaurantReviewPhotos[d.merchant][1],source:restaurantReviewPhotos[d.merchant][2]}:null);};
@@ -335,8 +336,9 @@ ${editorial?orlandoEditorialStyles:''}</style>`}
  <section class="section search-results" id="town-search-results" aria-label="Search results" tabindex="-1" hidden><div class="section-header"><div><p class="kicker">FIND IT IN ${safe(city.toUpperCase())}</p><h2 data-search-heading>Search results</h2></div><button type="button" class="button outline" data-close-search>Clear search</button></div><div data-search-results aria-live="polite"></div></section>
  <section id="daytona-feed" class="feed-section town-home-board" tabindex="-1" aria-label="${safe(city)} town feed">
  <div class="feed-topline town-home-feed-heading"><div>${unifiedTown?'':'<p class="kicker">LOCAL DEALS · BUSINESSES · EVENTS</p>'}<h2 data-feed-title>${safe(city)} Local</h2></div><a class="text-link" href="${live(PATHS.town)}">Browse local businesses</a></div>
- <div data-feed-content></div><div class="feed-tail"><button class="button outline" type="button" data-feed-more>See more cards</button></div></section>
+ <div data-feed-content></div></section>
  ${editorial?'<div class="town-home-featured"><div data-town-today-spotlight></div></div>':''}
+ <div class="section"><a class="button outline" href="${safe(hotelSearchUrl(city,state))}" target="_blank" rel="noreferrer">Find hotels in ${safe(city)} on Hotels.com</a></div>
  <div data-town-marketplace-anchor></div>${unifiedTown?`<div data-town-marketplace-section>${marketDoor}</div>`: ''}
 
  ${editorial?'<div data-editorial-inventory-anchor></div><div class="editorial-inventory" data-editorial-inventory>':''}
@@ -351,7 +353,7 @@ ${editorial?orlandoEditorialStyles:''}</style>`}
  <section id="promote" class="section" tabindex="-1"><aside class="ad-example" id="featured-example" hidden><span class="ad-label">SPONSORED · SAMPLE</span><strong>Your business in the town feed</strong><p>A labeled spotlight can take a shopper to a product, menu, or quote.</p><button class="button outline" type="button" data-dismiss-example>Hide example</button></aside><aside class="ad-example" id="deal-example" hidden><span class="ad-label">PROMOTED · SAMPLE</span><strong>Your offer in the town feed</strong><p>Offer amount, dates, a link, and a shareable card. This sample is not redeemable.</p><button class="button outline" type="button" data-dismiss-example>Hide example</button></aside><div class="promote"><div><p class="kicker">FOR ${safe(city.toUpperCase())} BUSINESSES</p><h2>Get your business in front of local shoppers.</h2><p>Help people in ${safe(city)} find your business, shop your products, or discover your next special.</p><div class="how-actions"><a class="button primary" href="${live(PATHS.list)}">List your business free</a><a class="button ghost" href="${live(PATHS.sell)}">Open a free store</a><a class="button ghost" href="${live(PATHS.promotions)}">Explore local promotions</a></div></div><div class="placement-menu"><p class="kicker">OPTIONAL WAYS TO STAND OUT</p><div><strong>Featured Business</strong><span>Show shoppers what you offer, with a link to your product, menu, or quote page.</span>${preview?'<button type="button" data-ad-example="featured-example">Preview featured spot</button>':''}</div><div><strong>Promoted Daily Deal</strong><span>Give local shoppers a reason to stop by with a special they can share.</span>${preview?'<button type="button" data-ad-example="deal-example">Preview promoted deal</button>':''}</div><p class="placement-note">See what’s available in Business Promotions.</p></div></div></section>
 </div>
  <dialog class="share-dialog" aria-labelledby="share-title"><div class="share-poster"><b>Beezio <span>SHOP LOCAL</span></b><div data-share-photo hidden></div><p data-poster-type></p><h2 id="share-title"></h2><strong data-poster-merchant></strong><p data-poster-terms></p><p data-beezio-signoff class="beezio-share-signoff" hidden>${shareSignoff}</p></div><div class="share-tools"><label for="share-url">Link to share</label><div class="share-link-row"><input id="share-url" readonly><button type="button" data-copy-share class="button primary">Copy link</button></div><p data-share-note></p><a data-exact-preview hidden class="text-link">Open this exact card privately</a><p data-share-status role="status"></p><details class="share-caption-preview" data-caption-preview hidden><summary>View share text</summary><textarea aria-label="Deal share text" data-caption-text readonly rows="4"></textarea></details><div class="share-controls"><button type="button" data-copy-caption class="button outline" hidden>Copy deal and link</button><button type="button" data-system-share class="button outline">Share…</button><button type="button" data-download-share class="button outline" hidden>Download deal card</button><button type="button" data-close-share class="button outline">Close</button></div></div></dialog>
- </main><footer><div><a class="logo" href="https://beezio.co/">${bee()} Beezio</a><p>Shop local, sell everywhere.</p></div><details><summary>Photo credits</summary><p>Photos resized for this page.</p><ul>${(isDaytona?photos:cfg.credits).concat(isOrlando?[['Lake Eola Park in daylight','https://commons.wikimedia.org/wiki/File:Lake-eola-park-orlando-florida.jpg','OrlandoThings.com','https://creativecommons.org/licenses/by-sa/4.0/','CC BY-SA 4.0'],['Harry P. Leu Gardens','https://commons.wikimedia.org/wiki/File:Harry_P_Leu_Gardens_(9059614612).jpg','KimonBerlin','https://creativecommons.org/licenses/by-sa/2.0/','CC BY-SA 2.0']]:[]).map(([n,u,a,l,txt])=>`<li><a href="${u}">${n}</a> by ${a} · <a href="${l}">${txt}</a></li>`).join('')}</ul></details></footer>
+ </main><footer><div><a class="logo" href="https://beezio.co/">${bee()} Beezio</a><p>Shop local, sell everywhere.</p><a class="text-link town-index-footer" href="${live(townIndex)}">Site Index</a></div><details><summary>Photo credits</summary><p>Photos resized for this page.</p><ul>${(isDaytona?photos:cfg.credits).concat(isOrlando?[['Lake Eola Park in daylight','https://commons.wikimedia.org/wiki/File:Lake-eola-park-orlando-florida.jpg','OrlandoThings.com','https://creativecommons.org/licenses/by-sa/4.0/','CC BY-SA 4.0'],['Harry P. Leu Gardens','https://commons.wikimedia.org/wiki/File:Harry_P_Leu_Gardens_(9059614612).jpg','KimonBerlin','https://creativecommons.org/licenses/by-sa/2.0/','CC BY-SA 2.0']]:[]).map(([n,u,a,l,txt])=>`<li><a href="${u}">${n}</a> by ${a} · <a href="${l}">${txt}</a></li>`).join('')}</ul></details></footer>
  </section>`;
  const townChooser=root.querySelector('[data-town-chooser]');
  if(townChooser){
@@ -392,10 +394,9 @@ ${editorial?orlandoEditorialStyles:''}</style>`}
  const allBusinesses=[...businesses,...plusBusinesses].map(x=>post('Businesses',x));
  const eventRows=()=>isOrlando&&activeEvents.length>2?[activeEvents[0],...activeEvents.slice(1).filter(x=>x.id==='dazzling-nights'),...activeEvents.slice(1).filter(x=>x.id!=='dazzling-nights')]:activeEvents;
  const allEvents=()=>eventRows().map(x=>post('Events',x));
- const firstCount=7;
  const failedFeedPhotos=new Set();
  let selectedMerchant='';
- let feedMode='All',feedLimit=firstCount;
+ let feedMode='All';
  function feedArt(src,alt,contain=false,context=''){return `<figure class="post-media ${contain?'product-photo':''}"><img src="${src}" alt="${safe(alt)}" width="640" height="430" loading="lazy">${context?`<figcaption>${safe(context)}</figcaption>`:''}</figure>`;}
  function renderPost({type,record:x}){
   const deals=type==='Deals',evt=type==='Events';
@@ -431,7 +432,6 @@ ${editorial?orlandoEditorialStyles:''}</style>`}
  const inventoryAnchor=root.querySelector('[data-editorial-inventory-anchor]');
  const inventorySection=root.querySelector('[data-editorial-inventory]');
  const feedTitle=root.querySelector('[data-feed-title]');
- const feedMore=root.querySelector('[data-feed-more]');
  if(editorial) root.addEventListener('error',event=>{
   if(event.target instanceof HTMLImageElement) {
    const frame=event.target.closest('figure.post-media');
@@ -461,33 +461,29 @@ ${editorial?orlandoEditorialStyles:''}</style>`}
 
   feedContent.toggleAttribute('data-home-all',unifiedTown&&feedMode==='All');
   if(unifiedTown&&feedMode==='All'){
-   const each=Math.max(2,Math.floor(feedLimit/3));
    const shopDeals=[...liveDeals,...localDeals];
    const merchants=[...new Set(shopDeals.map(deal=>deal.merchant))].slice(0,6);
    const pictured=allDeals.filter(({record})=>record.kind!==nationalOfferKind&&photoFor(record)&&(!selectedMerchant||record.merchant===selectedMerchant));
    const merchantChoices=merchants.length>1?`<div class="town-deal-choices" aria-label="Filter daily deals by business">
     <button type="button" data-town-merchant="" aria-pressed="${!selectedMerchant}">All deals</button>
     ${merchants.map(name=>`<button type="button" data-town-merchant="${safe(name)}" aria-pressed="${name===selectedMerchant}">${safe(name)}</button>`).join('')}</div>`:'';
-   const chosenLinks=(selectedMerchant&&!pictured.length||key==='orlando'&&!selectedMerchant)?shopDeals.filter(deal=>!selectedMerchant||deal.merchant===selectedMerchant).slice(0,2)
+   const chosenLinks=(selectedMerchant&&!pictured.length||key==='orlando'&&!selectedMerchant)?shopDeals.filter(deal=>!selectedMerchant||deal.merchant===selectedMerchant)
     .map(deal=>`<button class="button outline" type="button" data-jump-offer="${safe(deal.id)}">${safe(dealTitle(deal))}</button>`).join(''):'';
-   const dealsSection=['Daily Deals',pictured,PATHS.deal,'See all daily deals','deals',each];
-   const couponSection=['Discounts &amp; Coupons',allDeals.filter(({record})=>record.kind===nationalOfferKind&&!failedFeedPhotos.has(record.id)&&photoFor(record)),PATHS.deal+'#national-coupons','See all coupons','discounts',each];
-   const businessSection=['Local Businesses',allBusinesses.filter(({record})=>record.id!==ottumwaIceCream.id),PATHS.town,'Browse local businesses','businesses',each];
-   const eventSection=['Upcoming Events',events,PATHS.events,'See all upcoming events','events',editorial?each+1:each];
-   const mainSections=editorial?[eventSection,dealsSection,couponSection,businessSection]:[dealsSection,businessSection,eventSection];
-   feedContent.innerHTML=mainSections.map(([label,posts,link,action,kind,limit],index)=>`<section class="orlando-local-section" data-town-section="${kind}" aria-labelledby="orlando-section-${index}">
+   const dealsSection=['Daily Deals',pictured,PATHS.deal,'See all daily deals','deals'];
+   const couponSection=['Discounts &amp; Coupons',allDeals.filter(({record})=>record.kind===nationalOfferKind&&!failedFeedPhotos.has(record.id)&&photoFor(record)),PATHS.deal+'#national-coupons','See all coupons','discounts'];
+   const businessSection=['Local Businesses',allBusinesses.filter(({record})=>record.id!==ottumwaIceCream.id),PATHS.town,'Browse local businesses','businesses'];
+   const eventSection=['Upcoming Events',events,PATHS.events,'See all upcoming events','events'];
+   const mainSections=editorial?[couponSection,eventSection,dealsSection,businessSection]:[dealsSection,businessSection,couponSection,eventSection];
+   feedContent.innerHTML=mainSections.map(([label,posts,link,action,kind],index)=>`<section class="orlando-local-section" data-town-section="${kind}" aria-labelledby="orlando-section-${index}">
     <div class="orlando-section-head"><h3 id="orlando-section-${index}">${label}</h3><a class="text-link" href="${live(link)}">${action}</a></div>
     ${kind==='deals'?merchantChoices+chosenLinks:''}
-    <div class="orlando-post-grid">${posts.slice(0,limit).map(renderPost).join('')}</div>${kind==='events'&&!posts.length?'<p class="editorial-empty-note">No upcoming events are listed yet. Check the events page for updates.</p>':''}${kind==='businesses'?'<div data-town-featured-businesses></div>':''}</section>`).join('');
-   if(marketplaceSection) feedContent.querySelector('[data-town-section=discounts]')?.after(marketplaceSection);
+    <div class="orlando-post-grid">${posts.map(renderPost).join('')}</div>${kind==='events'&&!posts.length?'<p class="editorial-empty-note">No upcoming events are listed yet. Check the events page for updates.</p>':''}${kind==='businesses'?'<div data-town-featured-businesses></div>':''}</section>`).join('');
+   if(marketplaceSection) feedContent.querySelector('[data-town-section=deals]')?.after(marketplaceSection);
    if(inventorySection&&marketplaceSection) marketplaceSection.after(inventorySection);
    feedContent.querySelector('[data-town-featured-businesses]')?.append(featuredTownMount);
-   const more=mainSections.reduce((total,[,posts,,,,limit])=>total+Math.max(0,posts.length-limit),0);
-   feedMore.hidden=!more;feedMore.textContent='See more cards ('+more+')';return;
+   return;
   }
-  feedContent.innerHTML=dataset.slice(0,feedLimit).map(renderPost).join('')||(feedMode==='Saved'?'<p>Tap Save on a local find to keep it here for later.</p>':`<p>There are no current cards in this section. <a href="${live(PATHS.nationwide)}">Browse the full marketplace</a>.</p>`);
-  feedMore.hidden=dataset.length<=feedLimit;
-  feedMore.textContent='See more cards ('+Math.max(0,dataset.length-feedLimit)+')';
+  feedContent.innerHTML=dataset.map(renderPost).join('')||(feedMode==='Saved'?'<p>Tap Save on a local find to keep it here for later.</p>':`<p>There are no current cards in this section. <a href="${live(PATHS.nationwide)}">Browse the full marketplace</a>.</p>`);
  }
  renderFeed();
  root.addEventListener('beezio:published-town-events',event=>{
@@ -564,9 +560,9 @@ ${editorial?orlandoEditorialStyles:''}</style>`}
    shareStatus.textContent='Beezio deal card downloaded.';
   }catch{shareStatus.textContent='Could not download the image. You can still copy the link.';}finally{URL.revokeObjectURL(vector);}
  }
- function showEvent(id){feedMode='Events';feedLimit=allEvents().length;renderFeed();const dst=root.getElementById('event-post-'+id);if(dst){dst.scrollIntoView({block:'center'});dst.focus({preventScroll:true});}}
+ function showEvent(id){feedMode='Events';renderFeed();const dst=root.getElementById('event-post-'+id);if(dst){dst.scrollIntoView({block:'center'});dst.focus({preventScroll:true});}}
  function showDeal(id){
-  feedMode='Deals';feedLimit=allDeals.length;renderFeed();
+  feedMode='Deals';renderFeed();
   const dst=root.getElementById('deal-post-'+id)||root.getElementById('daytona-feed');dst.scrollIntoView({block:'center'});dst.focus({preventScroll:true});
  }
  root.addEventListener('click',event=>{
@@ -601,8 +597,7 @@ ${editorial?orlandoEditorialStyles:''}</style>`}
   if(t?.closest('[data-system-share]')){navigator.share({title:shareData.title,text:shareData.deal?[dealTitle(shareData.deal)+' at '+shareData.deal.merchant,shareData.deal.sub,shareData.deal.terms,shareSignoff].join('\n\n'):shareData.event?shareData.event.title+' · '+shareData.event.when:shareData.title,url:shareData.url}).catch(e=>{if(e.name!=='AbortError')shareStatus.textContent='Use Copy link to share instead.';});return;}
   if(t?.closest('[data-download-share]')){if(shareData.deal)void downloadDeal(shareData.deal);return;}
   const feedTab=t?.closest('button[data-feed-tab]');
-  if(feedTab){feedMode=feedTab.dataset.feedTab;feedLimit=feedMode==='All'?firstCount:32;renderFeed();root.getElementById('daytona-feed').scrollIntoView({block:'start'});return;}
-  if(t?.closest('[data-feed-more]')){const old=feedLimit;feedLimit+=firstCount;renderFeed();feedContent.querySelectorAll('.feed-post')[old]?.focus({preventScroll:true});return;}
+  if(feedTab){feedMode=feedTab.dataset.feedTab;renderFeed();root.getElementById('daytona-feed').scrollIntoView({block:'start'});return;}
   const bookmark=t?.closest('button[data-save]');
   if(bookmark){const id=bookmark.dataset.save;if(saved.has(id))saved.delete(id);else saved.add(id);
    try{localStorage.setItem(ownerKey,JSON.stringify([...saved]));}catch{}

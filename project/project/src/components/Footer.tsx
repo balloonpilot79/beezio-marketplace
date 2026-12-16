@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import React from "react";
+import { Link, useLocation } from "react-router-dom";
 import SiteIndex from "./SiteIndex";
 import { BeezioMark } from "./brand/BeezioBrand";
 
@@ -48,7 +48,8 @@ const terms = [
 ];
 
 const Footer: React.FC<{ resolveHref?: (path: string) => string; compact?: boolean }> = ({ resolveHref = path => path, compact = false }) => {
-  const [siteIndexOpen, setSiteIndexOpen] = useState(() => typeof window !== "undefined" && window.location.hash === "#site-index");
+  const { hash, pathname } = useLocation();
+  const siteIndexOpen = hash === "#site-index" && pathname !== "/site-index";
   if (compact) return <footer className="border-t border-amber-200 bg-white text-slate-600">
     <div className="mx-auto max-w-7xl px-4 py-3 text-xs sm:px-6">
       <nav aria-label="Footer links" className="flex flex-wrap items-center gap-x-4">
@@ -57,8 +58,7 @@ const Footer: React.FC<{ resolveHref?: (path: string) => string; compact?: boole
         <Link className="py-3" to={resolveHref('/help-center')}>Help</Link>
         <Link className="py-3" to={resolveHref('/legal/terms')}>Terms</Link>
         <Link className="py-3" to={resolveHref('/legal/privacy')}>Privacy</Link>
-        <button type="button" id="site-index" aria-expanded={siteIndexOpen} aria-controls="site-index-panel"
-          className="py-3" onClick={() => setSiteIndexOpen(open => !open)}>Site Index</button>
+        <Link id={siteIndexOpen ? "site-index" : undefined} className="py-3" to={resolveHref("/site-index")}>Site Index</Link>
       </nav>
       <details>
         <summary className="cursor-pointer py-2">More site links</summary>
@@ -67,7 +67,7 @@ const Footer: React.FC<{ resolveHref?: (path: string) => string; compact?: boole
             <Link key={href} className="py-2" to={resolveHref(href)}>{label}</Link>)}
         </div>
       </details>
-      <SiteIndex open={siteIndexOpen} resolveHref={resolveHref} />
+      {siteIndexOpen && <SiteIndex open resolveHref={resolveHref} />}
     </div>
   </footer>;
   return (
@@ -111,11 +111,10 @@ const Footer: React.FC<{ resolveHref?: (path: string) => string; compact?: boole
       <div className="mt-10 flex flex-col justify-between gap-4 border-t border-slate-200 pt-6 text-[11px] lg:flex-row">
         <p>© {new Date().getFullYear()} Beezio. All rights reserved.</p>
         <nav aria-label="Footer links" className="flex flex-wrap gap-x-4 gap-y-3">
-          <button type="button" id="site-index" aria-expanded={siteIndexOpen} aria-controls="site-index-panel"
-            onClick={() => setSiteIndexOpen(open => !open)}
+          <Link id={siteIndexOpen ? "site-index" : undefined} to={resolveHref("/site-index")}
             className="scroll-mt-36 rounded text-slate-600 hover:text-amber-800 focus-visible:outline-2 focus-visible:outline-amber-600">
             Site Index
-          </button>
+          </Link>
           {terms.map(([label, href]) => (
             <Link
               key={href}
@@ -127,7 +126,7 @@ const Footer: React.FC<{ resolveHref?: (path: string) => string; compact?: boole
           ))}
         </nav>
       </div>
-      <SiteIndex open={siteIndexOpen} resolveHref={resolveHref} />
+      {siteIndexOpen && <SiteIndex open resolveHref={resolveHref} />}
     </div>
   </footer>
   );

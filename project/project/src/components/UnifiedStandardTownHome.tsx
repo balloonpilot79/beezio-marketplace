@@ -10,6 +10,7 @@ import { TownFeaturedShowcase } from './TownFeaturedShowcase';
 import PhotoFirstTownEntry from './PhotoFirstTownEntry';
 import TownLocalBusinesses from './TownLocalBusinesses';
 import TownVisitorGuide from './TownVisitorGuide';
+import { hotelSearchUrl } from '../utils/hotelSearch.js';
 import { nationalCouponArt } from '../utils/reviewedDealPhoto';
 import { currentNationalCoupons } from './daytonaMarket.js';
 import { EditorialEventCard, selectEditorialEvents } from './EditorialLocalEvents';
@@ -26,7 +27,6 @@ import { useTownNearbyGeo } from '../hooks/useTownNearbyGeo';
 import { withDirectoryLocation, type DirectoryLocation } from '../utils/directoryLocation';
 import { findShoppingAreas } from '../utils/homeShoppingArea';
 import { sameSpecialTown, townSpecialPath } from '../utils/townSpecials';
-import { townHomepageBusinesses } from '../utils/townHomepageMedia';
 import { isProductPlaceholder } from '../utils/imageHelpers';
 import { publicActivityPhoto } from '../utils/localActivity';
 import { isUpcomingBusinessEvent } from '../utils/upcomingBusinessEvents';
@@ -63,7 +63,6 @@ export default function UnifiedStandardTownHome({
   const { search } = useLocation();
   const [brokenPhotos, setBrokenPhotos] = useState<Set<string>>(() => new Set());
   const townMedia = useTownHomepageMedia(location);
-  const [showMore, setShowMore] = useState(false);
   const [merchant, setMerchant] = useState('');
   const [choices, setChoices] = useState<DirectoryLocation[]>([]);
   const [placeMessage, setPlaceMessage] = useState('');
@@ -97,7 +96,7 @@ export default function UnifiedStandardTownHome({
   const merchants = [...new Set(availableSpecials.map(deal => deal.merchant))].slice(0, 6);
   const matches = merchant ? availableSpecials.filter(deal => deal.merchant === merchant) : [];
   const hasLocalDeals = Boolean(availableSpecials.length || specials.next || native);
-  const national = !native && !merchant ? currentNationalCoupons(now).find(deal => deal.id === 'mcd-medium-fries') : undefined;
+  const national = currentNationalCoupons(now).find(deal => deal.id === 'mcd-medium-fries');
   const reviewedPhoto = national ? nationalCouponArt(national.id) : null;
   function approvedImage(value: string | null | undefined) {
     const photo = publicActivityPhoto(value);
@@ -172,19 +171,35 @@ export default function UnifiedStandardTownHome({
 
     <main className="unified-town-content town-home-body">
       <TownHomeShelf area={location} directoryPath={directoryPath} />
-      <TownVisitorGuide location={location} pathFor={scoped} now={now} />
       <div className="town-home-board">
       <div className="hm-section-heading town-home-feed-heading"><h2>Around {location.city}</h2></div>
+      <section className="unified-town-section" aria-label="Discounts and coupons">
+        <div className="hm-section-heading"><h2>Discounts &amp; Coupons</h2>
+          <Link className="hm-all-link" to={scoped('/deals') + '#national-coupons'}>See all coupons</Link></div>
+        {national && reviewedPhoto && <PhotoFirstTownEntry photos={[reviewedPhoto.url]} fallback={null}>{(photo, onError) => <article className="unified-national-deal">
+          <img src={photo} onError={onError} width="160" height="120" alt={reviewedPhoto.alt} loading="lazy" decoding="async" />
+          <div><img src={reviewedPhoto.logo} alt="" width="36" height="28" className="h-7 w-9 object-contain" onError={onError} /><small>National offer · Participating locations</small><h3>{national.merchant}: {national.offer}</h3>
+            <p>{national.terms}</p>
+            <a href={national.url} target="_blank" rel="noreferrer">See official offer</a>
+            <small>Photo: <a href={reviewedPhoto.source}>{reviewedPhoto.credit}</a> · <a href={reviewedPhoto.license}>CC BY 2.0</a></small>
+          </div>
+        </article>}</PhotoFirstTownEntry>}
+      </section>
       <section className="unified-town-section unified-town-events" aria-labelledby={uid + '-events'}>
         <div className="hm-section-heading"><h2 id={uid + '-events'}>Upcoming Events</h2>
           <Link className="hm-all-link" to={scoped('/events')}>See more events</Link></div>
-        {upcoming.length > 0 && <div className="unified-town-grid">{upcoming.slice(0, showMore ? 5 : 3).map(item => item.kind === 'business'
+        {upcoming.length > 0 && <div className="unified-town-grid">{upcoming.map(item => item.kind === 'business'
           ? <BusinessActivityCards key={`business:${item.row.id}`} rows={[item.row]} stores={stores} location={location} home horizontal events />
           : <EditorialEventCard key={`editorial:${item.row.id}`} row={item.row} location={location} />)}</div>}
         {!eventsLoading && !upcoming.length && <p>No upcoming events listed in {location.city}.</p>}
       </section>
       {needsNearbyEditorial && !eventsLoading && !upcoming.length &&
         <TownNearbyEditorial location={location} geo={geo} now={now} kind="upcoming" />}
+      <TownVisitorGuide location={location} pathFor={scoped} now={now} />
+      <div className="unified-town-section">
+        <a className="bz-text-link inline-flex min-h-11 items-center" href={hotelSearchUrl(location.city, location.state)}
+          target="_blank" rel="noreferrer">Find hotels in {location.city} on Hotels.com</a>
+      </div>
       {spotlight && <div className="town-home-featured"><TownTodaySpotlight location={location} rows={spotlight} /></div>}
 
       <section className="unified-town-section unified-town-deals" aria-labelledby={uid + '-deals'}>
@@ -199,18 +214,6 @@ export default function UnifiedStandardTownHome({
         {!merchant && native}
         {!hasLocalDeals && !specialsLoading && !offers.loading && <p>No current specials listed in {location.city}.</p>}
       </section>
-      {national && reviewedPhoto && <section className="unified-town-section" aria-label="Discounts and coupons">
-        <div className="hm-section-heading"><h2>Discounts &amp; Coupons</h2>
-          <Link className="hm-all-link" to={scoped('/deals') + '#national-coupons'}>See all coupons</Link></div>
-        <PhotoFirstTownEntry photos={[reviewedPhoto.url]} fallback={null}>{(photo, onError) => <article className="unified-national-deal">
-          <img src={photo} onError={onError} width="160" height="120" alt={reviewedPhoto.alt} loading="lazy" decoding="async" />
-          <div><img src={reviewedPhoto.logo} alt="" width="36" height="28" className="h-7 w-9 object-contain" onError={onError} /><small>National offer · Participating locations</small><h3>{national.merchant}: {national.offer}</h3>
-            <p>{national.terms}</p>
-            <a href={national.url} target="_blank" rel="noreferrer">See official offer</a>
-            <small>Photo: <a href={reviewedPhoto.source}>{reviewedPhoto.credit}</a> · <a href={reviewedPhoto.license}>CC BY 2.0</a></small>
-          </div>
-        </article>}</PhotoFirstTownEntry>
-      </section>}
       {!hasLocalDeals && !specialsLoading && !offers.loading && needsNearbyEditorial && <TownNearbyEditorial location={location} geo={geo} now={now}
         kind="localDeals" nearbyGroups={nearbyGroups} hideNational={Boolean(national && reviewedPhoto)} />}
 
@@ -225,14 +228,11 @@ export default function UnifiedStandardTownHome({
       <section className="unified-town-section" aria-labelledby={uid + '-businesses'}>
         <div className="hm-section-heading"><h2 id={uid + '-businesses'}>Local Businesses</h2>
           <Link className="hm-all-link" to={inheritReferral(directoryPath, search)}>Browse businesses</Link></div>
-        <TownLocalBusinesses location={location} stores={stores} limit={showMore ? 5 : 2} pathFor={scoped} />
+        <TownLocalBusinesses location={location} stores={stores} limit={Infinity} pathFor={scoped} />
       </section>
 
 
       </div>
-      {(upcoming.length > 3 || (!showMore && townHomepageBusinesses(stores, location).length > 2) || showMore) &&
-        <button type="button" className="unified-town-more-cards" aria-expanded={showMore}
-          onClick={() => setShowMore(value => !value)}>{showMore ? 'See fewer cards' : 'See more cards'}</button>}
 
       <nav className="unified-town-classified-links town-home-realty" aria-label="Local homes and cars">
         <Link to={scoped('/real-estate')}><strong>Homes &amp; land</strong><small>Browse properties in and around {location.city}</small></Link>
