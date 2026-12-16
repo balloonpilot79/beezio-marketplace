@@ -1,0 +1,84 @@
+/* Photo-led Orlando town entry. Other town templates and shopping flows are unchanged. */
+.market.town-editorial{--editorial-max:1200px;--editorial-paper:#f5f2eb;background:var(--editorial-paper);color:#1f1c15}
+.town-editorial>.bar{background:#171611;color:#fffaf0}
+.town-editorial .feed-mast{background:radial-gradient(ellipse at 87% 6%,#544316 0,transparent 65%),#171611}
+.town-editorial .town-standard-hero{width:min(100%,var(--editorial-max));grid-template-columns:minmax(0,1.03fr) minmax(0,1fr);gap:clamp(1rem,4vw,3.2rem);padding:clamp(1.45rem,4.2vw,3.55rem) clamp(.9rem,3vw,2rem) clamp(1.25rem,3.2vw,2.7rem)}
+.town-editorial .town-standard-hero h1{font-size:clamp(2.85rem,6.4vw,5.2rem);line-height:.95;letter-spacing:-.077em;color:#fffaf2}
+.town-editorial .feed-welcome>p:not(.kicker){max-width:40ch;margin:.65rem 0 1rem;font-size:clamp(.93rem,1.6vw,1.13rem);line-height:1.4;color:#ece5d4}
+.town-editorial .feed-welcome .town-search{width:100%;max-width:none;min-width:0;margin:0 0 .62rem;padding:0;color:white}
+.town-editorial .feed-welcome .town-search>label{display:none}
+.town-editorial .feed-welcome .town-search>div{display:flex;background:#fffdf7;border-radius:.67rem;padding:.22rem;gap:.25rem}
+.town-editorial .feed-welcome .town-search input{flex:1;min-width:0;color:#292317;background:#fffdf7;border:0;border-radius:.4rem;padding:.6rem .58rem}
+.town-editorial .feed-welcome .town-search button{font-weight:850;background:#ffc838;color:#251b0b;border:0;min-height:2.55rem;white-space:nowrap}
+.town-editorial .feed-top-actions{gap:.36rem}
+.town-editorial .feed-top-actions>a{min-height:2.35rem;border-radius:2rem}
+.town-editorial .editorial-mosaic{min-height:clamp(12rem,26vw,21rem);grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr));gap:.58rem}
+.town-editorial .editorial-mosaic>a{border-radius:.85rem;padding:.7rem;background:linear-gradient(145deg,#765022,#2a2419);font-size:clamp(.8rem,1.6vw,1.08rem)}
+.town-editorial .editorial-mosaic>a:first-child{grid-row:span 2}
+.town-editorial .editorial-mosaic>a:last-child{background:radial-gradient(ellipse at 70% 0%,#68521f,transparent 70%),#2b2215}
+.town-editorial .feed-tabs,.town-editorial>.bar,.market.town-editorial>.town-home-body{width:min(100%,var(--editorial-max));max-width:var(--editorial-max);margin-inline:auto}
+.town-editorial .bar{width:auto;max-width:none;padding-inline:max(.9rem,calc((100vw - 1136px)/2))}
+.market.town-editorial>.town-home-body{padding:.85rem clamp(.88rem,3vw,2rem) 2rem}
+.town-editorial .feed-sticky{position:static;border-bottom-color:#e6d6af}
+.town-editorial .feed-tabs{padding:.42rem clamp(.88rem,3vw,2rem);min-height:2.8rem}
+.town-editorial .town-home-shelf{background:none;border:0;overflow:visible;margin-bottom:.9rem}
+.town-editorial .town-home-shelf-title{background:none;color:#211d14;border:0;padding:.14rem .05rem .35rem}
+.town-editorial .town-home-shelf-title :is(p,a){color:#5f461a}
+.town-editorial .town-home-shelf-title h2{color:#211d14}
+.town-editorial .town-home-shelf-grid{padding:0}
+.town-editorial .town-home-shelf-grid>a{background:#fffdf7;color:#252016;min-height:3.7rem;border-radius:.65rem;border-color:#ded1b5;box-shadow:0 2px 4px #30200d0e}
+.town-editorial .town-home-shelf-grid>a:first-child{background:#ffefbc}
+.town-editorial .town-home-featured{display:block!important;margin:0 0 1.1rem}
+.town-editorial .town-home-featured:has(.town-today) .editorial-highlights{display:none}
+.town-editorial .editorial-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:0 .5rem;margin-bottom:.55rem;color:#271d0f}
+.town-editorial .editorial-heading .kicker{grid-column:1/-1;color:#735318;font-weight:850;letter-spacing:.14em}
+.town-editorial .editorial-heading h2{font-size:clamp(1.6rem,3.8vw,2.65rem);line-height:1.05;letter-spacing:-.052em;margin:0}
+.town-editorial .editorial-heading>a{color:#644509;font-weight:850;font-size:.8rem;text-decoration:underline}
+.town-editorial .editorial-feature-grid{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr) minmax(0,1fr);gap:.65rem;align-items:stretch}
+.town-editorial .editorial-cover,.town-editorial .town-today-lead{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:end;border-radius:.82rem;background:#29251b;color:white;text-decoration:none;min-height:clamp(14rem,28vw,21rem)}
+.town-editorial .editorial-cover::after,.town-editorial .town-today-lead::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#111009ef,transparent 92%)}
+.town-editorial :is(.editorial-cover,.town-today-lead)>img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;max-height:none;object-fit:cover}
+.town-editorial :is(.editorial-cover,.town-today-lead)>div{width:100%;padding:clamp(.82rem,2.7vw,1.6rem);color:#fff}
+.town-editorial .editorial-cover h3,.town-editorial .town-today-lead h3{font-size:clamp(1.4rem,3.2vw,2.5rem);letter-spacing:-.055em;line-height:1.03;margin:.35rem 0}
+.town-editorial .editorial-cover p{font-size:.9rem;margin:.2rem 0 .55rem}
+.town-editorial .editorial-cover small{display:block;margin-top:.35rem;font-size:.65rem;color:#f4ecd8}
+.town-editorial .editorial-pill,.town-editorial .editorial-link{background:#ffcb3b;color:#231b0d;border-radius:.6rem;display:inline-block;padding:.31rem .54rem;font-weight:870;font-size:.74rem}
+.town-editorial .editorial-side-card{display:flex;min-width:0;overflow:hidden;flex-direction:column;border:1px solid #e0d4ba;background:#fffdf8;color:#21190f;border-radius:.82rem;text-decoration:none;box-shadow:0 3px 10px #2b1c1510}
+.town-editorial .editorial-side-card>a{text-decoration:none;color:inherit}
+.town-editorial .editorial-side-card>img,.town-editorial .editorial-side-card>a>img{width:100%;height:auto;aspect-ratio:1.65;object-fit:cover;display:block}
+.town-editorial .editorial-side-card div{padding:.72rem;overflow-wrap:anywhere}
+.town-editorial .editorial-side-card div>h3{font-size:clamp(.96rem,2.2vw,1.36rem);line-height:1.1;margin:.25rem 0 .45rem;letter-spacing:-.025em}
+.town-editorial .editorial-side-card div>span{font-size:.78rem;font-weight:820;color:#60400a;text-decoration:underline}
+.town-editorial .editorial-side-card small{font-size:.66rem;padding:0 .72rem .45rem;color:#59451e}
+.town-editorial .editorial-emblem{display:grid;place-items:center;aspect-ratio:1.65;background:radial-gradient(ellipse at 72% 18%,#e6ae48,transparent 64%),#4d321e;color:#ffe3a0}
+.town-editorial .editorial-emblem svg{width:32%;height:auto;max-height:65%}
+.town-editorial .town-today{max-width:none!important;display:grid;grid-template-columns:minmax(0,1.52fr) minmax(0,1fr);gap:.6rem;margin:0}
+.town-editorial .town-today>h2,.town-editorial .town-today:not(:has(.town-today-side)) .town-today-lead{grid-column:1/-1}
+.town-editorial .town-today>h2{font-size:clamp(1.6rem,3vw,2.4rem);background:none;border:0;padding:0;margin:0;color:#21190f}
+.town-editorial .town-today-side{margin:0;align-items:stretch}
+.town-editorial .town-home-board [data-home-all]{display:flex;flex-direction:column;align-items:stretch;gap:1rem}
+.town-editorial [data-home-all]>.orlando-local-section{margin:0}
+.town-editorial .town-home-board :is(.orlando-section-head,.hm-section-heading){background:none!important;color:#261b11;border:0!important;padding:.25rem 0;min-height:2.3rem}
+.town-editorial .town-home-board :is(.orlando-section-head,.hm-section-heading) :is(h2,h3){font-size:clamp(1.25rem,3.2vw,2.02rem);font-weight:930;letter-spacing:-.05em}
+.town-editorial [data-home-all] [data-town-marketplace-section] .market-door{margin:0}
+.town-editorial .orlando-picks-row .orlando-pick{padding:.45rem;gap:.27rem}
+.town-editorial .orlando-pick img{width:100%;height:auto;aspect-ratio:1.6;object-fit:contain}
+.town-editorial .editorial-inventory{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
+.town-editorial .editorial-inventory>:not(.orlando-official-homes,.orlando-official-cars){grid-column:1/-1}
+.town-editorial .editorial-inventory .orlando-official{margin:0;background:#fffdf8;border-color:#e0d4ba}
+.town-editorial .editorial-inventory .orlando-official-venues{background:linear-gradient(90deg,#18150fe8,#19151061),url('/daytona-market/leu-gardens-cc.webp') center 55%/cover;color:#fff8e7;padding:clamp(.8rem,3vw,1.6rem)}
+.town-editorial .orlando-official-venues :is(.kicker,h2){color:#fff8e7}
+.town-editorial .orlando-official-venues .orlando-post-grid article{max-width:30rem;background:#fffdf7;border-color:#dfc88a;color:#20190d}
+.town-editorial .orlando-other-businesses{margin:.2rem 0}
+@media(max-width:650px){
+ .town-editorial .town-standard-hero{grid-template-columns:minmax(0,1fr);gap:.9rem;padding-bottom:1rem}
+ .town-editorial .editorial-mosaic{min-height:10.5rem;gap:.36rem}
+ .town-editorial .editorial-mosaic a{padding:.42rem;min-height:0}
+ .town-editorial .editorial-feature-grid,.town-editorial .town-today{grid-template-columns:repeat(2,minmax(0,1fr));gap:.42rem}
+ .town-editorial :is(.editorial-feature-cover,.town-today-lead,.town-today-side){grid-column:1/-1}
+ .town-editorial .editorial-cover{min-height:12rem}
+ .town-editorial .editorial-side-card div{padding:.49rem}
+ .town-editorial .editorial-inventory{grid-template-columns:minmax(0,1fr)}
+ .town-editorial .town-home-shelf-grid>a{min-height:2.9rem}
+ .town-editorial .editorial-heading>a{font-size:.72rem}
+}

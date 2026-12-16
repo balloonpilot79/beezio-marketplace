@@ -1,0 +1,24 @@
+/* Shared editorial storefront. Custom-branded, custom-domain, and minimal layouts keep their existing design. */
+.storefront-editorial.discovery-page{background:#f6f0e6;color:#201c18}
+.storefront-editorial .discovery-store-intro{max-width:1280px;width:100%;margin:0 auto;padding:20px clamp(12px,3vw,36px);display:block}
+.store-editorial-hero{display:grid;border:1px solid #d8cab9;border-radius:24px;background:#fff9ee;overflow:hidden;min-width:0}
+.store-editorial-hero.has-photo{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.store-editorial-heading{padding:clamp(22px,4.7vw,60px);display:flex;align-items:start;justify-content:center;flex-direction:column;gap:10px;min-width:0}
+.store-editorial-heading h1{font-family:Georgia,serif;font-size:clamp(30px,5.7vw,70px);line-height:.98;letter-spacing:-.045em;overflow-wrap:anywhere}
+.store-editorial-eyebrow{text-transform:uppercase;letter-spacing:.14em;font-size:.7rem;font-weight:800;color:#724b2c}
+.store-editorial-cover{height:100%;width:100%;aspect-ratio:4/3;max-height:490px;object-fit:cover}
+.store-editorial-cover[hidden],.store-editorial-gallery img[hidden]{display:none}
+.storefront-editorial .discovery-store-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:5px}
+.storefront-editorial .discovery-store-intro>nav{padding:12px;margin:10px 0;border:1px solid #e4d7c8;border-radius:12px;background:#fffdf8}
+.store-editorial-gallery,.store-editorial-visit{margin:16px 0;border:1px solid #e4d7c8;border-radius:18px;background:#fffdf8;padding:clamp(14px,2.5vw,26px);scroll-margin-top:96px}
+.store-editorial-gallery h2,.store-editorial-visit h2{font-family:Georgia,serif;font-size:clamp(23px,3vw,34px);margin-bottom:8px}
+.store-editorial-gallery>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:8px}
+.store-editorial-gallery img{width:100%;aspect-ratio:1.2;object-fit:cover;border-radius:10px}
+.store-editorial-visit{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;background:#f2e4d3}
+.storefront-editorial #products>div{border-color:#e8d9c8}
+.storefront-editorial #products h3{font-family:Georgia,serif}
+@media(max-width:620px){
+ .store-editorial-hero.has-photo{grid-template-columns:1fr}
+ .store-editorial-cover{grid-row:1;max-height:235px}
+ .store-editorial-heading{padding:18px 14px}
+}

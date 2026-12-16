@@ -1,3 +1,4 @@
+import './storefrontEditorial.css';
 import DiscoveryHeader from '../components/DiscoveryHeader';
 import { DIGITAL_COMMERCE_ENABLED } from '../../shared/digitalCommerce';
 import ShareAndEarn from '../components/ShareAndEarn';
@@ -1166,10 +1167,16 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
   }
 
   const storeBackgroundImage = storeBackgroundUrl;
+  const businessGallery = Array.isArray(seller.layout_config?.business_gallery)
+    ? [...new Set((seller.layout_config.business_gallery as unknown[]).map(safePublicUrl).filter((url): url is string => Boolean(url)))].slice(0, 4)
+    : [];
+  const editorialHeroPhoto = storeHeroImage || businessGallery[0];
+  const galleryPhotos = businessGallery.filter(url => url !== editorialHeroPhoto);
+  const hasPublicDetails = Boolean(directoryInfo?.publicAddress || directoryInfo?.hours || directoryInfo?.phone || directoryInfo?.website || showContactButton);
 
   return (
     <div
-      className={standardDiscovery ? "min-h-screen discovery-page" : "min-h-screen"}
+      className={standardDiscovery ? "min-h-screen discovery-page storefront-editorial" : "min-h-screen"}
       style={standardDiscovery ? undefined : {
         backgroundColor,
         backgroundImage: storeBackgroundImage
@@ -1310,14 +1317,12 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
       </header></>}
 
       {standardDiscovery && <section className="discovery-store-intro">
-        <header className="discovery-hero discovery-store-title"><h1>{displayStoreName}</h1></header>
-        {storeHeroImage && <img className="discovery-store-photo" src={storeHeroImage} alt="" />}
-        <div className="discovery-store-details space-y-2">
+        <div className={`store-editorial-hero${editorialHeroPhoto ? ' has-photo' : ''}`}>
+        <div className="store-editorial-heading">
+          <p className="store-editorial-eyebrow">{directoryInfo?.category || 'Beezio storefront'}</p>
+          <h1>{displayStoreName}</h1>
           {directoryInfo && <p className="text-sm font-semibold">{directoryInfo.city}, {directoryInfo.state}</p>}
           {storeTagline && <p className="whitespace-pre-line text-slate-700">{storeTagline}</p>}
-          {directoryInfo?.publicAddress && <p>{directoryInfo.publicAddress}</p>}
-          {directoryInfo?.hours && <p className="whitespace-pre-line text-sm">{directoryInfo.hours}</p>}
-          {directoryInfo?.phone && <p className="text-sm">{directoryInfo.phone}</p>}
           <div className="discovery-store-actions">
             {products.length > 0 && <a className="discovery-button discovery-gold" href="#products">Shop products</a>}
             {storeRouteId && <ActivityShareButton path={publicStoreSharePath} title={`${displayStoreName} store`} />}
@@ -1327,13 +1332,31 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
             {directoryInfo?.publicAddress && <a className="discovery-text-link" href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([directoryInfo.publicAddress, directoryInfo.city, directoryInfo.state].join(' '))}>Get directions</a>}
             {showContactButton && <button className="discovery-button" onClick={() => { trackInquiry(); setContactModal(true); }}>Contact</button>}
           </div>
+        </div>
+          {editorialHeroPhoto && <img className="store-editorial-cover" src={editorialHeroPhoto} alt="" onError={event => { event.currentTarget.hidden = true; event.currentTarget.parentElement?.classList.remove('has-photo'); }} />}
+        </div>
           <nav aria-label="Store links" className="flex flex-wrap items-center gap-x-4">
+            {products.length > 0 && <a className="discovery-text-link" href="#products">Shop</a>}
+            {galleryPhotos.length > 0 && <a className="discovery-text-link" href="#store-gallery">Gallery</a>}
+            {hasPublicDetails && <a className="discovery-text-link" href="#store-visit">Hours &amp; contact</a>}
             <Link className="discovery-text-link" to={aboutCustomPage ? storeHomePath + '/' + aboutCustomPage.page_slug : aboutPath}>About</Link>
             {navPages.slice(0, 2).filter(page => page.page_slug !== aboutCustomPage?.page_slug).map(page => <Link className="discovery-text-link" key={page.page_slug} to={storeHomePath + '/' + page.page_slug}>{page.page_title}</Link>)}
             {hasPolicies && <a className="discovery-text-link" href="#policies">Policies</a>}
           </nav>
-        </div>
-        {Array.isArray(seller.layout_config?.business_gallery) && <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{(seller.layout_config.business_gallery as string[]).filter(url => typeof url === 'string' && /^https?:\/\//i.test(url)).slice(0, 4).map((url, index) => <img key={index} src={url} alt="" className="aspect-square w-full rounded-xl object-cover" loading="lazy" />)}</div>}
+        {galleryPhotos.length > 0 && <section className="store-editorial-gallery" id="store-gallery" aria-label="Business gallery">
+          <h2>See our work</h2><div>{galleryPhotos.map((url, index) => <img key={url} src={url} alt={`${displayStoreName} gallery photo ${index + 1}`} loading="lazy" decoding="async" onError={event => { event.currentTarget.hidden = true; }} />)}</div>
+        </section>}
+        {hasPublicDetails && <section className="store-editorial-visit" id="store-visit" aria-label="Hours and contact">
+          <div><p className="store-editorial-eyebrow">Plan your visit</p><h2>Hours &amp; contact</h2>
+            {directoryInfo?.publicAddress && <p>{directoryInfo.publicAddress}</p>}
+            {directoryInfo?.hours && <p className="whitespace-pre-line">{directoryInfo.hours}</p>}
+          </div>
+          <div className="discovery-store-actions">
+            {directoryInfo?.website && <a className="discovery-button" href={directoryInfo.website} onClick={trackInquiry} target="_blank" rel="noopener noreferrer">Visit website</a>}
+            {directoryInfo?.phone && <a className="discovery-button" href={'tel:' + directoryInfo.phone} onClick={trackInquiry}>Call {directoryInfo.phone}</a>}
+            {showContactButton && <button type="button" className="discovery-button discovery-gold" onClick={() => { trackInquiry(); setContactModal(true); }}>Contact this business</button>}
+          </div>
+        </section>}
         {directoryInfo && <PublicBusinessMenu ownerId={String(seller?.user_id || resolvedSellerId)} />}
       </section>}
 
