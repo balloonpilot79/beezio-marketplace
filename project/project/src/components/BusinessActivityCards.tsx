@@ -1,3 +1,5 @@
+import { CalendarDays } from 'lucide-react';
+import { LocalDealIllustration } from './LocalDealVisual';
 import PhotoFirstTownEntry from './PhotoFirstTownEntry';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
@@ -28,7 +30,20 @@ export default function BusinessActivityCards({ rows, stores = [], onStore = fal
         const imageClass = horizontal ? 'hm-activity-flyer' : compact
           ? `h-14 w-14 shrink-0 rounded-md bg-slate-50 object-cover sm:h-auto sm:w-full sm:rounded-none ${row.image_url ? 'sm:aspect-[4/3] sm:object-contain' : 'sm:aspect-video'}`
           : 'aspect-video w-full object-cover';
-        const fallback = <div className="flex flex-wrap items-center gap-x-2 py-1">
+        const fallback = !home && !compact ? <article className="bz-panel overflow-hidden">
+          <Link to={path} className="block">
+            {events ? <div className="bz-event-date-art"><CalendarDays size={25} aria-hidden="true" />
+              {Number.isFinite(Date.parse(row.starts_at)) && <time dateTime={row.starts_at}>{eventTime.format(new Date(row.starts_at))}</time>}</div>
+              : <LocalDealIllustration label="Local offer" />}
+            <div className="space-y-1 p-4">
+              <h3 className="font-bold">{row.title}</h3>
+              <p className="text-sm text-slate-600">{[row.venue, row.city, row.state].filter(Boolean).join(' · ')}</p>
+              {description && <p className="text-sm">{description}</p>}
+              <p className="text-sm font-semibold underline">{events ? 'Event details' : 'View offer'}</p>
+            </div>
+          </Link>
+          {(canShare?.(row) ?? true) && <div className="px-4 pb-3"><ActivityShareButton path={path} title={row.title} compact /></div>}
+        </article> : <div className="flex flex-wrap items-center gap-x-2 py-1">
           <Link to={path} className="bz-text-link min-h-11 inline-flex items-center">{row.title}</Link>
           {events && Number.isFinite(Date.parse(row.starts_at)) && <time dateTime={row.starts_at} className="text-xs text-slate-600">{eventTime.format(new Date(row.starts_at))}</time>}
           {(canShare?.(row) ?? true) && <ActivityShareButton path={path} title={row.title} compact />}

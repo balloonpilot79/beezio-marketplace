@@ -19,3 +19,5 @@
     font-size: 14px;
   }
 }
+
+.bz-event-date-art{display:flex;align-items:center;justify-content:center;gap:.55rem;min-height:5.6rem;padding:.65rem;background:#e9f4fa;color:#12394f;font-weight:750;text-align:center}

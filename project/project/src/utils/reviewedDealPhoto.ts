@@ -17,10 +17,22 @@ const couponArt: Record<string, CouponArt> = {
   'dominos-mix-match': { url: folder + 'domino-food.webp', alt: 'Pepperoni pizza, representative photo',
     source: commons('Pepperoni_Pizza.jpg'), credit: 'Jon Sullivan · resized', licenseLabel: 'Public domain', logo: folder + 'domino-logo.svg' },
 };
+const cco = 'https://creativecommons.org/publicdomain/zero/1.0/';
+const pier: Photo = {url: '/deal-art/verified-local/sunglow-pier.webp', alt: 'Crabby Joe’s at Sunglow Pier, archival venue photo',
+  source: 'https://www.flickr.com/photos/31195825@N07/3227641605', credit: 'gamiziuk · archival venue photo (2008) · cropped and resized',
+  license: 'https://creativecommons.org/licenses/by/2.0/', licenseLabel: 'CC BY 2.0'};
+const localArt: Record<string, Photo> = {
+  'pier-dinner': pier,
+  'crabby-holiday-voucher': pier,
+  'mcks-burger': {url: '/deal-art/verified-local/mcks-burger.webp', alt: 'Burger and fries, representative food photo',
+    source: commons('Hamburger_and_fries.jpg'), credit: 'Petey21 · representative food photo · resized', license: cco, licenseLabel: 'CC0'},
+  'caribbean-jacks-apps': {url: '/deal-art/verified-local/caribbean-apps.webp', alt: 'Appetizer platter, representative food photo',
+    source: commons('Party_food_dish_1.jpg'), credit: 'Tomwsulcer · representative food photo · resized', license: cco, licenseLabel: 'CC0'},
+};
 export function nationalCouponArt(id: string): CouponArt | undefined {
   return Object.hasOwn(couponArt, id) ? couponArt[id] : undefined;
 }
 export function reviewedDealPhoto(deal: { id: string; image?: string; offer?: string }): Photo | null {
   if (deal.image && /^https:\/\//.test(deal.image)) return { url: deal.image, alt: deal.offer || '' };
-  return nationalCouponArt(deal.id) ?? null;
+  return nationalCouponArt(deal.id) ?? (Object.hasOwn(localArt, deal.id) ? localArt[deal.id] : null);
 }

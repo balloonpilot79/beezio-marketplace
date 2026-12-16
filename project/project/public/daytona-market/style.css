@@ -134,3 +134,15 @@
 .town-featured-showcase{margin:.55rem 0}.town-featured-showcase header{display:flex;justify-content:space-between;align-items:center;gap:.35rem}.town-featured-showcase header h3{font-size:1rem;margin:.25rem 0}.town-featured-showcase button{min-height:44px;background:none;border:0;text-decoration:underline;cursor:pointer;color:#164977}.town-featured-row,.town-featured-expanded{display:flex;overflow:auto;gap:.5rem;scroll-snap-type:x mandatory;padding:.2rem .1rem .45rem}.town-featured-expanded{flex-wrap:wrap}.town-featured-showcase a{display:block;scroll-snap-align:start;flex:0 0 10rem;border-radius:.55rem;background:white;padding:.35rem;border:1px solid #cbdbe8;color:#112f47;text-decoration:none}.town-featured-showcase img{width:100%;height:5.6rem;object-fit:cover;border-radius:.35rem}.town-featured-showcase small,.town-featured-showcase strong{display:block}.town-featured-showcase small{font-size:.73rem}
 
 .share-poster [data-share-photo]:not([hidden]){margin-top:.75rem}.share-poster [data-share-photo] .post-media{margin:0;border-radius:.4rem;overflow:hidden}.share-poster [data-share-photo] img{display:block;width:100%;height:auto;max-height:180px;object-fit:contain;background:#0e2036}.share-poster [data-share-photo] figcaption{color:#e5edf5;background:#142842;font-size:.72rem}.share-poster [data-share-photo] figcaption a{color:#fff}
+
+/* Compact directory entries sit together instead of beside tall photo cards. */
+.market [data-town-photo-grid][hidden],.market [data-town-compact-grid][hidden]{display:none!important}
+.market .town-compact-post-grid{display:flex;flex-wrap:wrap;align-items:flex-start;gap:.45rem .65rem}
+.market [data-town-photo-grid]:not([hidden]) + .town-compact-post-grid:not([hidden]){margin-top:.65rem}
+.market .town-compact-post-grid .orlando-directory-links{display:flex;align-items:center;flex-wrap:wrap;gap:.28rem .42rem;min-width:0;max-width:100%}
+.market .town-compact-post-grid .orlando-directory-links .button{white-space:normal;overflow-wrap:anywhere}
+.market .town-deal-ticket{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.45rem;padding:.7rem;min-height:6rem;background:linear-gradient(125deg,#fff6cb,#ffda74);color:#32240e;text-align:center}
+.market .town-deal-ticket strong{font-size:clamp(1.2rem,2.9vw,1.95rem)}
+.market .town-deal-ticket small{flex-basis:100%;font-size:.71rem}
+@media(min-width:620px){.market [data-town-section="businesses"] [data-town-photo-grid]>article:nth-child(odd):last-child{grid-column:1/-1}.market [data-town-section="businesses"] [data-town-photo-grid]>article:nth-child(odd):last-child .post-media{max-height:17.5rem}}
+.market .post-photo-offer{display:block;width:100%;height:100%}.market .town-deal-ticket{text-decoration:none}.market :is(.post-photo-offer,.town-deal-ticket):focus-visible{outline:3px solid #915507;outline-offset:-4px}

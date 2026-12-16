@@ -10,7 +10,7 @@ import { TownFeaturedShowcase } from './TownFeaturedShowcase';
 import PhotoFirstTownEntry from './PhotoFirstTownEntry';
 import TownLocalBusinesses from './TownLocalBusinesses';
 import TownVisitorGuide from './TownVisitorGuide';
-import { hotelSearchUrl } from '../utils/hotelSearch.js';
+import TownDirectStays from './TownDirectStays';
 import { nationalCouponArt } from '../utils/reviewedDealPhoto';
 import { currentNationalCoupons } from './daytonaMarket.js';
 import { EditorialEventCard, selectEditorialEvents } from './EditorialLocalEvents';
@@ -18,15 +18,16 @@ import HomeLocalOffers, { useHomeLocalOffers, useLocalFulfillment } from './Home
 import TownNearbyEditorial from './TownNearbyEditorial';
 import TownNearbyInventory from './TownNearbyInventory';
 import type { SpotlightCard } from '../utils/townPowerhouseSpotlight';
-import { useTownDiscoverySpecials } from './TownSpecials';
+import { SpecialCard, useTownDiscoverySpecials } from './TownSpecials';
 import { useBusinessActivity } from '../hooks/useBusinessActivity';
 import { usePublicStores } from '../hooks/usePublicStores';
 import { browseShoppingArea } from '../hooks/useShoppingArea';
 import { useTownHomepageMedia } from '../hooks/useTownHomepageMedia';
+import { townHomepageBusinesses } from '../utils/townHomepageMedia';
 import { useTownNearbyGeo } from '../hooks/useTownNearbyGeo';
 import { withDirectoryLocation, type DirectoryLocation } from '../utils/directoryLocation';
 import { findShoppingAreas } from '../utils/homeShoppingArea';
-import { sameSpecialTown, townSpecialPath } from '../utils/townSpecials';
+import { sameSpecialTown } from '../utils/townSpecials';
 import { isProductPlaceholder } from '../utils/imageHelpers';
 import { publicActivityPhoto } from '../utils/localActivity';
 import { isUpcomingBusinessEvent } from '../utils/upcomingBusinessEvents';
@@ -94,7 +95,8 @@ export default function UnifiedStandardTownHome({
     offers={{ ...offers, spotlight: undefined, deals: illustrated, products: [] }} bare /> : fallbackDeals;
   const availableSpecials = specials.active || [];
   const merchants = [...new Set(availableSpecials.map(deal => deal.merchant))].slice(0, 6);
-  const matches = merchant ? availableSpecials.filter(deal => deal.merchant === merchant) : [];
+  const matches = merchant ? availableSpecials.filter(deal => deal.merchant === merchant) : availableSpecials;
+  const storefrontCount = townHomepageBusinesses(stores, location).length;
   const hasLocalDeals = Boolean(availableSpecials.length || specials.next || native);
   const national = currentNationalCoupons(now).find(deal => deal.id === 'mcd-medium-fries');
   const reviewedPhoto = national ? nationalCouponArt(national.id) : null;
@@ -173,12 +175,28 @@ export default function UnifiedStandardTownHome({
       <TownHomeShelf area={location} directoryPath={directoryPath} />
       <div className="town-home-board">
       <div className="hm-section-heading town-home-feed-heading"><h2>Around {location.city}</h2></div>
+      <section className="unified-town-section unified-town-deals" aria-labelledby={uid + '-deals'}>
+        <div className="hm-section-heading"><h2 id={uid + '-deals'}>Daily Deals</h2>
+          <Link className="hm-all-link" to={scoped('/deals')}>See all daily deals</Link></div>
+        {merchants.length > 0 && <div className="town-deal-choices" aria-label="Filter daily deals by business">
+          <button type="button" aria-pressed={!merchant} onClick={() => setMerchant('')}>All deals</button>
+          {merchants.map(name => <button key={name} type="button" aria-pressed={merchant === name} onClick={() => setMerchant(name)}>{name}</button>)}
+        </div>}
+        {matches.length > 0 && <div className="unified-town-grid">{matches.map(deal =>
+          <SpecialCard key={deal.id} deal={deal} city={location.city} state={location.state} upcoming={false} />)}</div>}
+        {!matches.length && !merchant && specials.next && <SpecialCard deal={specials.next} city={location.city} state={location.state} upcoming /> }
+        {!merchant && native}
+        {!hasLocalDeals && !specialsLoading && !offers.loading && <p>No current specials listed in {location.city}.</p>}
+      </section>
+      {!hasLocalDeals && !specialsLoading && !offers.loading && needsNearbyEditorial && <TownNearbyEditorial location={location} geo={geo} now={now}
+        kind="localDeals" nearbyGroups={nearbyGroups} hideNational={Boolean(national && reviewedPhoto)} />}
+
       <section className="unified-town-section" aria-label="Discounts and coupons">
         <div className="hm-section-heading"><h2>Discounts &amp; Coupons</h2>
           <Link className="hm-all-link" to={scoped('/deals') + '#national-coupons'}>See all coupons</Link></div>
         {national && reviewedPhoto && <PhotoFirstTownEntry photos={[reviewedPhoto.url]} fallback={null}>{(photo, onError) => <article className="unified-national-deal">
           <img src={photo} onError={onError} width="160" height="120" alt={reviewedPhoto.alt} loading="lazy" decoding="async" />
-          <div><img src={reviewedPhoto.logo} alt="" width="36" height="28" className="h-7 w-9 object-contain" onError={onError} /><small>National offer · Participating locations</small><h3>{national.merchant}: {national.offer}</h3>
+          <div><img src={reviewedPhoto.logo} alt="" width="36" height="28" className="h-7 w-9 object-contain" onError={event => { event.currentTarget.hidden = true; }} /><small>National offer · Participating locations</small><h3>{national.merchant}: {national.offer}</h3>
             <p>{national.terms}</p>
             <a href={national.url} target="_blank" rel="noreferrer">See official offer</a>
             <small>Photo: <a href={reviewedPhoto.source}>{reviewedPhoto.credit}</a> · <a href={reviewedPhoto.license}>CC BY 2.0</a></small>
@@ -196,26 +214,8 @@ export default function UnifiedStandardTownHome({
       {needsNearbyEditorial && !eventsLoading && !upcoming.length &&
         <TownNearbyEditorial location={location} geo={geo} now={now} kind="upcoming" />}
       <TownVisitorGuide location={location} pathFor={scoped} now={now} />
-      <div className="unified-town-section">
-        <a className="bz-text-link inline-flex min-h-11 items-center" href={hotelSearchUrl(location.city, location.state)}
-          target="_blank" rel="noreferrer">Find hotels in {location.city} on Hotels.com</a>
-      </div>
+      <TownDirectStays location={location} />
       {spotlight && <div className="town-home-featured"><TownTodaySpotlight location={location} rows={spotlight} /></div>}
-
-      <section className="unified-town-section unified-town-deals" aria-labelledby={uid + '-deals'}>
-        <div className="hm-section-heading"><h2 id={uid + '-deals'}>Daily Deals</h2>
-          <Link className="hm-all-link" to={scoped('/deals')}>See all daily deals</Link></div>
-        {merchants.length > 0 && <div className="town-deal-choices" aria-label="Filter daily deals by business">
-          <button type="button" aria-pressed={!merchant} onClick={() => setMerchant('')}>All deals</button>
-          {merchants.map(name => <button key={name} type="button" aria-pressed={merchant === name} onClick={() => setMerchant(name)}>{name}</button>)}
-        </div>}
-        {matches.map(deal => <Link className="bz-text-link inline-flex min-h-11 items-center" key={deal.id}
-          to={inheritReferral(townSpecialPath(deal.id, location), search)}>{deal.title}</Link>)}
-        {!merchant && native}
-        {!hasLocalDeals && !specialsLoading && !offers.loading && <p>No current specials listed in {location.city}.</p>}
-      </section>
-      {!hasLocalDeals && !specialsLoading && !offers.loading && needsNearbyEditorial && <TownNearbyEditorial location={location} geo={geo} now={now}
-        kind="localDeals" nearbyGroups={nearbyGroups} hideNational={Boolean(national && reviewedPhoto)} />}
 
       <section className="unified-town-market" aria-label="Shop the Marketplace">
         <div className="hm-section-heading"><h2>Beezio Marketplace</h2>
@@ -229,6 +229,8 @@ export default function UnifiedStandardTownHome({
         <div className="hm-section-heading"><h2 id={uid + '-businesses'}>Local Businesses</h2>
           <Link className="hm-all-link" to={inheritReferral(directoryPath, search)}>Browse businesses</Link></div>
         <TownLocalBusinesses location={location} stores={stores} limit={Infinity} pathFor={scoped} />
+        {!storefrontCount && <p>Explore the <Link className="bz-text-link" to={inheritReferral(directoryPath, search)}>local business directory</Link>
+          {' or '}<Link className="bz-text-link" to={scoped('/signup?intent=community')}>add your business free</Link>.</p>}
       </section>
 
 
@@ -238,7 +240,7 @@ export default function UnifiedStandardTownHome({
         <Link to={scoped('/real-estate')}><strong>Homes &amp; land</strong><small>Browse properties in and around {location.city}</small></Link>
         <Link to={scoped('/vehicles')}><strong>Cars &amp; trucks</strong><small>Browse vehicles in and around {location.city}</small></Link>
       </nav>
-      {children}<div ref={setClassifiedTarget} hidden={!needsClassifieds} />
+      {children}<div data-town-classified-picks ref={setClassifiedTarget} hidden={!needsClassifieds} />
       {(needsMarketplace || needsClassifieds) && marketplaceTarget && classifiedTarget &&
         <TownNearbyInventory location={location} geo={geo} compact marketplaceTarget={needsMarketplace ? marketplaceTarget : undefined} classifiedTarget={needsClassifieds ? classifiedTarget : undefined} spotlightPhotos={spotlightPhotos}
           only={!needsMarketplace ? 'classifieds' : !needsClassifieds ? 'products' : undefined} />}

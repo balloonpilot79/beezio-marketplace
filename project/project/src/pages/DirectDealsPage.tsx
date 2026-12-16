@@ -1,6 +1,7 @@
 import PhotoFirstTownEntry from '../components/PhotoFirstTownEntry';
 import { useState } from 'react';
-import { nationalCouponArt, reviewedDealPhoto } from '../utils/reviewedDealPhoto';
+import { nationalCouponArt } from '../utils/reviewedDealPhoto';
+import { LocalDealIllustration, ReviewedLocalDealCard } from '../components/LocalDealVisual';
 import { currentNationalCoupons, currentReviewedTown } from '../components/daytonaMarket.js';
 import { TownSpecials, useTownSpecials } from '../components/TownSpecials';
 import { localDealLabels, readLocalDealTag } from '../../shared/localDealTags';
@@ -89,25 +90,9 @@ export default function DirectDealsPage() {
         <h2 id="reviewed-town-offers" className="text-2xl font-bold">Local Deals in {town?.city}</h2>
         <p className="mt-1 text-sm text-slate-600">These offers come from the businesses. Use the offer at the business, not through Beezio checkout.</p>
         <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {editorialOffers.map(offer => {
-            const photo = reviewedDealPhoto(offer);
-            if (!photo) return <li key={offer.id} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm">
-              <a href={offer.url} target="_blank" rel="noopener noreferrer" className="bz-text-link">{offer.merchant}: {offer.offer}</a>
-              <span className="ml-2 text-slate-600">{offer.sub}</span>
-            </li>;
-            return <li key={offer.id} className="bz-panel p-4">
-            <img src={photo.url} alt={photo.alt} width="520" height="260" loading="lazy" className="h-44 w-full rounded-lg object-cover" />
-            {photo.source && <p className="my-1 text-xs text-slate-600"><a href={photo.source} className="underline">Photo: {photo.credit}</a></p>}
-            <p className="font-semibold text-slate-700">{offer.merchant}</p>
-            <h3 className="text-xl font-bold">{offer.offer}</h3>
-            <p className="mt-1 text-sm font-medium">{offer.sub}</p>
-            <p className="my-2 text-sm text-slate-600">{offer.terms}</p>
-            <div className="flex flex-wrap items-center gap-3">
-              <a className="bz-text-link inline-flex min-h-11 items-center" href={offer.url} target="_blank" rel="noopener noreferrer">See business offer</a>
-              <ActivityShareButton compact path={reviewedTown.path + '?offer=' + encodeURIComponent(offer.id)} title={offer.offer} />
-            </div>
-          </li>;
-          })}
+          {editorialOffers.map(offer => <li key={offer.id} className="min-w-0">
+            <ReviewedLocalDealCard offer={offer} sharePath={reviewedTown.path + '?offer=' + encodeURIComponent(offer.id)} />
+          </li>)}
         </ul>
       </section>}
       {(!tag || coupon) && nationalCoupons.length > 0 && <section className="mt-8" aria-labelledby="national-coupons">
@@ -160,10 +145,11 @@ export default function DirectDealsPage() {
             const path = withDirectoryLocation(`/product/${offer.id}`, location);
             return (
               <li key={offer.id} className="min-w-0">
-                <PhotoFirstTownEntry photos={[image]} fallback={<div className="border-b border-slate-200 py-2">
-                  <Link className="bz-text-link" to={path}>{offer.title} ↗</Link>
+                <PhotoFirstTownEntry photos={[image]} fallback={<div className="bz-panel overflow-hidden">
+                  <Link className="bz-deal-image-link" to={path} aria-label={offer.title}><LocalDealIllustration label={formatMoneyDisplay(offer.price)} /></Link>
+                  <div className="p-4"><Link className="bz-text-link" to={path}>{offer.title} ↗</Link>
                   <p className="text-sm text-slate-600">{formatMoneyDisplay(offer.price)}</p>
-                  <ActivityShareButton compact path={path} title={offer.title} />
+                  <ActivityShareButton compact path={path} title={offer.title} /></div>
                 </div>}>{(photo, onError) => <article className="bz-panel overflow-hidden">
                 <img src={photo} alt="" loading="lazy" className="h-52 w-full bg-slate-50 object-contain" onError={onError} />
                 <div className="p-5">

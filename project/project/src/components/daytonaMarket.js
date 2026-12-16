@@ -1,4 +1,3 @@
-import { hotelSearchUrl } from '../utils/hotelSearch.js';
 import { townCardPhoto } from '../utils/townCardPhoto';
 import { orlandoOfficialPicks } from './orlandoOfficialPicks.js';
 import townBaseStyles from '../../public/daytona-market/style.css?raw';
@@ -130,6 +129,7 @@ deals:[
 events:[
  ['boat-parade','Christmas Boat Parade','Halifax River','Sat, Dec. 19 · 6 p.m. ET','Decorated boats head south from Granada Bridge toward Halifax Harbor Marina. Check official viewing details.','https://riverfrontshopsofdaytona.com/event/2026-christmas-boat-parade/','2026-12-20T00:00:00-05:00'],
  ['howliday-pet-parade','Howliday Pet Parade','Riverfront Esplanade','Wed, Dec. 16 · 6–7:30 p.m. ET','Watch costumed dogs and enjoy the riverfront holiday lights.','https://www.riverfrontesplanade.com/events-calendar/howliday-pet-parade-presented-by-woof-gang-bakery-grooming','2026-12-16T19:30:00-05:00'],
+ ['nyes-main-street','New Year’s Eve on Main Street','Main Street, Daytona Beach','Dec. 31 · 6 p.m.–2 a.m. ET','Free beachside block party with live entertainment, a midnight ball drop, and fireworks.','https://www.daytonabeach.com/event/new-years-eve-on-main-street/54313/','2027-01-01T02:00:00-05:00'],
  ['rolex-24','Rolex 24 at Daytona','Daytona International Speedway','Jan. 28–31, 2027','The main endurance race is Jan. 30–31. See the official schedule and ticket options.','https://www.daytonainternationalspeedway.com/events/rolex24-at-daytona/','2027-02-01T00:00:00-05:00']
 ]};
 const cityData={
@@ -145,6 +145,7 @@ const cityData={
  events:[
  ['farmers-market','Orlando Farmers Market','Lake Eola Park','Sun, Dec. 13 · 10 a.m.–3 p.m. ET','Browse local produce, food, and vendors in the City’s weekly market.','https://www.orlando.gov/Events/Orlando-Farmers-Market','2026-12-13T15:00:00-05:00'],
  ['polar-express','Free Polar Express screening','Luminary Green Park','Wed, Dec. 16 · 5:30–9 p.m. ET','Downtown market and free outdoor film at 7 p.m.','https://www.orlando.gov/Events/Kaleidoscope-360-The-Polar-Express-2026','2026-12-16T21:00:00-05:00'],
+ ['lake-eola-holiday-train','Free Lake Eola Holiday Train','Lake Eola Park','Dec. 19–20 · 5:30–9 p.m. ET','Ride the holiday train at Lake Eola Park. See the city event page for the boarding location.','https://www.orlando.gov/Events/Holiday-Train-2026','2026-12-20T21:00:00-05:00'],
  ['snowfall-downtown','Snowfall in Downtown','Lake Eola Park','Dec. 18–19 · 6–9 p.m. ET','Free, recurring snowfall displays. See the city page for times and location.','https://www.orlando.gov/Events/Snowfall-2026','2026-12-19T21:00:00-05:00'],
  ['holiday-milk-mart','Holiday Milk Mart','The Milk District','Sun, Dec. 20 · noon–6 p.m. ET','Free admission to the neighborhood market. See the city page for the map.','https://www.orlando.gov/Events/Holiday-Milk-Mart','2026-12-20T18:00:00-05:00'],
  ['dazzling-nights','Dazzling Nights at Leu Gardens','Harry P. Leu Gardens','Through Jan. 3, 2027 · Timed entry','Walk through the garden light displays. Separate ticket required; check dates and availability with the organizer.','https://www.dazzlingorlando.com/','2027-01-04T00:00:00-05:00'],
@@ -257,6 +258,12 @@ export function currentReviewedTown(city, state, now=Date.now()) {
  return {key,path:'/directory/'+state.toLowerCase()+'/'+key,localDeals,upcoming,townBusinesses};
 }
 
+export function groupTownFeedMarkup(markup, photoClass = 'orlando-post-grid') {
+ const photos=[], compact=[];
+ for (const item of markup) (item.startsWith('<article ') ? photos : compact).push(item);
+ return `<div class="${photoClass}" data-town-photo-grid${photos.length?'':' hidden'}>${photos.join('')}</div><div class="town-compact-post-grid" data-town-compact-grid${compact.length?'':' hidden'}>${compact.join('')}</div>`;
+}
+
 export function mountDaytona(host, {preview=false,assetBase='./',now=Date.now(),town='daytona-beach',platformDeals=[],findTowns}={}) {
  const key=Object.hasOwn(cityData,town)?town:'daytona-beach';
  const cfg=cityData[key];const city=cfg.name;const isDaytona=key==='daytona-beach';const unifiedTown=true; const editorial=true; const isOrlando=key==='orlando';
@@ -338,7 +345,6 @@ ${editorial?orlandoEditorialStyles:''}</style>`}
  <div class="feed-topline town-home-feed-heading"><div>${unifiedTown?'':'<p class="kicker">LOCAL DEALS · BUSINESSES · EVENTS</p>'}<h2 data-feed-title>${safe(city)} Local</h2></div><a class="text-link" href="${live(PATHS.town)}">Browse local businesses</a></div>
  <div data-feed-content></div></section>
  ${editorial?'<div class="town-home-featured"><div data-town-today-spotlight></div></div>':''}
- <div class="section"><a class="button outline" href="${safe(hotelSearchUrl(city,state))}" target="_blank" rel="noreferrer">Find hotels in ${safe(city)} on Hotels.com</a></div>
  <div data-town-marketplace-anchor></div>${unifiedTown?`<div data-town-marketplace-section>${marketDoor}</div>`: ''}
 
  ${editorial?'<div data-editorial-inventory-anchor></div><div class="editorial-inventory" data-editorial-inventory>':''}
@@ -414,14 +420,17 @@ ${editorial?orlandoEditorialStyles:''}</style>`}
         ? feedArt(pic('orlando-day-cc'),'Lake Eola Park, Orlando',false,'Lake Eola Park · venue photo')
         : feedArt(pic(cfg.body),cfg.bodyCaption,false,'Orlando · area photo')
     : (x.id==='dazzling-nights'?'':feedArt(pic(cfg.body),cfg.bodyCaption,false,cfg.bodyCaption));
-  const hero=deals?(restaurantPhoto?`<figure class="post-media restaurant-photo"><img src="${safe(restaurantPhoto.url)}" alt="${safe(restaurantPhoto.alt)}" width="640" height="390" loading="lazy">${restaurantPhoto.source?`<figcaption><a href="${safe(restaurantPhoto.source)}" rel="noreferrer">Photo: ${safe(restaurantPhoto.credit||x.merchant)}</a>${restaurantPhoto.license?` · <a href="${safe(restaurantPhoto.license)}" rel="noreferrer">${safe(restaurantPhoto.licenseLabel||'Photo license')}</a>`: " "}</figcaption>`:''}</figure>`:''):evt?eventMedia:x.pic?feedArt(pic(x.pic),x.caption||x.shop,false,x.caption||''):'';
+  const chosenHero=deals?(restaurantPhoto?`<figure class="post-media restaurant-photo"><a class="post-photo-offer" href="${live(x.url)}" aria-label="${safe(name)}"><img src="${safe(restaurantPhoto.url)}" alt="${safe(restaurantPhoto.alt)}" width="640" height="390" loading="lazy"></a>${restaurantPhoto.source?`<figcaption><a href="${safe(restaurantPhoto.source)}" rel="noreferrer">Photo: ${safe(restaurantPhoto.credit||x.merchant)}</a>${restaurantPhoto.license?` · <a href="${safe(restaurantPhoto.license)}" rel="noreferrer">${safe(restaurantPhoto.licenseLabel||'Photo license')}</a>`: " "}</figcaption>`:''}</figure>`:''):evt?eventMedia:x.pic?feedArt(pic(x.pic),x.caption||x.shop,false,x.caption||''):'';
+  const offerArt = deals && (!chosenHero || failedFeedPhotos.has(x.id))
+    ? `<a class="town-deal-ticket" href="${live(x.url)}" aria-label="${safe(name)}">${icon(x.kind==='Gift cards'?'gift':'tag')}<strong>${safe(x.art||'Local deal')}</strong><small>Beezio offer graphic</small></a>` : '';
+  const hero=offerArt || chosenHero;
   const price=x.price;
   const eventDate=evt&&!/^Through\b/i.test(meta)&&/\b([A-Z][a-z]{2})\.? (\d{1,2})\b/.exec(meta);
   const avatar=chain?`<span class="post-avatar"><img src="${safe(chain.logo)}" alt="" width="28" height="28" style="object-fit:contain"></span>`:eventDate?'<span class="post-date" aria-hidden="true"><span>'+safe(eventDate[1])+'</span><b>'+safe(eventDate[2])+'</b></span>':'<span class="post-avatar">'+(deals?bee():icon(evt?'calendar':x.art||'pin'))+'</span>';
   const label=deals?(x.app?'Check official offers':'Get the deal'):evt?'Event details':x.action;
   const savedItem=!evt&&!deals&&activeGoods.some(i=>i.id===x.id);
   const shareMarkup=evt?`<span data-event-key="${safe(eventId(x))}">${shareButton(name,eventLink(x))}</span>`:shareButton(name,deals?offerLink(x):x.url,deals?x.id:'');
-  if(!hero || failedFeedPhotos.has(x.id)) return `<div class="orlando-directory-links" id="${deals?'deal-':evt?'event-':''}post-${safe(evt?eventId(x):x.id)}" tabindex="-1"><a class="button outline" href="${live(x.url)}">${safe(name)} ${evt?'· '+safe(meta):''} ↗</a> ${shareMarkup}</div>`;
+  if(!hero || (!deals && failedFeedPhotos.has(x.id))) return `<div class="orlando-directory-links" id="${deals?'deal-':evt?'event-':''}post-${safe(evt?eventId(x):x.id)}" tabindex="-1"><a class="button outline" href="${live(x.url)}">${safe(name)} ${evt?'· '+safe(meta):''} ↗</a> ${shareMarkup}</div>`;
   return `<article ${chain?'data-national-coupon':''} data-feed-photo-id="${safe(x.id)}" class="feed-post ${deals?'deal-post':evt?'event-post':'business-post'}" id="${deals?'deal-':evt?'event-':''}post-${safe(evt?eventId(x):x.id)}" tabindex="-1"><div class="post-by">${avatar}<div><strong>${safe(merchant)}</strong><small>${tag}${meta?' · '+safe(meta):''}</small></div></div>${hero}<div class="post-copy"><h3>${safe(name)}</h3>${price?`<p class="post-price">${safe(price)}</p>`:''}<p>${safe(desc)}</p></div><div class="post-actions"><a class="button primary" href="${live(x.url)}" aria-label="${safe(label+' · '+name)}">${safe(label)}</a>${evt?`<span data-event-key="${eventId(x)}">${shareButton(name,eventLink(x))}</span>`:shareButton(name,deals?offerLink(x):x.url,deals?x.id:'')}${savedItem?`<button class="save-item" type="button" data-save="${x.id}" aria-pressed="${saved.has(x.id)}" aria-label="${saved.has(x.id)?'Remove':'Save'} ${safe(name)}">${icon('heart')} ${saved.has(x.id)?'Saved':'Save'}</button>`:''}</div></article>`;
  }
  const feedContent=root.querySelector('[data-feed-content]');
@@ -443,8 +452,15 @@ ${editorial?orlandoEditorialStyles:''}</style>`}
      failedFeedPhotos.add(recordId);
      const entry=[...allDeals,...allBusinesses,...allEvents()].find(({record})=>record.id===recordId);
      const failedCard=national||card;
+     const photoGrid=failedCard.closest('[data-town-photo-grid]');
+     const compactGrid=photoGrid?.nextElementSibling;
      if(national) failedCard.remove();
-     else if(entry) failedCard.outerHTML=renderPost(entry);
+     else if(entry&&entry.type!=='Deals'&&compactGrid?.matches('[data-town-compact-grid]')) {
+      compactGrid.insertAdjacentHTML('beforeend',renderPost(entry));
+      compactGrid.hidden=false;
+      failedCard.remove();
+     } else if(entry) failedCard.outerHTML=renderPost(entry);
+     if(photoGrid&&!photoGrid.childElementCount) photoGrid.hidden=true;
     }
    } else if(frame) frame.hidden=true;
   }
@@ -463,21 +479,19 @@ ${editorial?orlandoEditorialStyles:''}</style>`}
   if(unifiedTown&&feedMode==='All'){
    const shopDeals=[...liveDeals,...localDeals];
    const merchants=[...new Set(shopDeals.map(deal=>deal.merchant))].slice(0,6);
-   const pictured=allDeals.filter(({record})=>record.kind!==nationalOfferKind&&photoFor(record)&&(!selectedMerchant||record.merchant===selectedMerchant));
+   const featuredDeals=allDeals.filter(({record})=>record.kind!==nationalOfferKind&&(!selectedMerchant||record.merchant===selectedMerchant));
    const merchantChoices=merchants.length>1?`<div class="town-deal-choices" aria-label="Filter daily deals by business">
     <button type="button" data-town-merchant="" aria-pressed="${!selectedMerchant}">All deals</button>
     ${merchants.map(name=>`<button type="button" data-town-merchant="${safe(name)}" aria-pressed="${name===selectedMerchant}">${safe(name)}</button>`).join('')}</div>`:'';
-   const chosenLinks=(selectedMerchant&&!pictured.length||key==='orlando'&&!selectedMerchant)?shopDeals.filter(deal=>!selectedMerchant||deal.merchant===selectedMerchant)
-    .map(deal=>`<button class="button outline" type="button" data-jump-offer="${safe(deal.id)}">${safe(dealTitle(deal))}</button>`).join(''):'';
-   const dealsSection=['Daily Deals',pictured,PATHS.deal,'See all daily deals','deals'];
+   const dealsSection=['Daily Deals',featuredDeals,PATHS.deal,'See all daily deals','deals'];
    const couponSection=['Discounts &amp; Coupons',allDeals.filter(({record})=>record.kind===nationalOfferKind&&!failedFeedPhotos.has(record.id)&&photoFor(record)),PATHS.deal+'#national-coupons','See all coupons','discounts'];
    const businessSection=['Local Businesses',allBusinesses.filter(({record})=>record.id!==ottumwaIceCream.id),PATHS.town,'Browse local businesses','businesses'];
    const eventSection=['Upcoming Events',events,PATHS.events,'See all upcoming events','events'];
-   const mainSections=editorial?[couponSection,eventSection,dealsSection,businessSection]:[dealsSection,businessSection,couponSection,eventSection];
+   const mainSections=editorial?[dealsSection,couponSection,eventSection,businessSection]:[dealsSection,businessSection,couponSection,eventSection];
    feedContent.innerHTML=mainSections.map(([label,posts,link,action,kind],index)=>`<section class="orlando-local-section" data-town-section="${kind}" aria-labelledby="orlando-section-${index}">
     <div class="orlando-section-head"><h3 id="orlando-section-${index}">${label}</h3><a class="text-link" href="${live(link)}">${action}</a></div>
-    ${kind==='deals'?merchantChoices+chosenLinks:''}
-    <div class="orlando-post-grid">${posts.map(renderPost).join('')}</div>${kind==='events'&&!posts.length?'<p class="editorial-empty-note">No upcoming events are listed yet. Check the events page for updates.</p>':''}${kind==='businesses'?'<div data-town-featured-businesses></div>':''}</section>`).join('');
+    ${kind==='deals'?merchantChoices:''}
+    ${groupTownFeedMarkup(posts.map(renderPost))}${kind==='events'&&!posts.length?'<p class="editorial-empty-note">No upcoming events are listed yet. Check the events page for updates.</p>':''}${kind==='businesses'?'<div data-town-featured-businesses></div>':''}</section>`).join('');
    if(marketplaceSection) feedContent.querySelector('[data-town-section=deals]')?.after(marketplaceSection);
    if(inventorySection&&marketplaceSection) marketplaceSection.after(inventorySection);
    feedContent.querySelector('[data-town-featured-businesses]')?.append(featuredTownMount);

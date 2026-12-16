@@ -1,3 +1,6 @@
+import { CalendarDays } from 'lucide-react';
+import { currentReviewedTown } from './daytonaMarket.js';
+import PhotoFirstTownEntry from './PhotoFirstTownEntry';
 import { isUpcomingBusinessEvent } from '../utils/upcomingBusinessEvents';
 import FollowBusinessButton from './FollowBusinessButton';
 import BusinessListStatus from './BusinessListStatus';
@@ -52,6 +55,50 @@ export function EventSections({ rows, stores, location, home = false, loading, f
   });
 }
 
+const reviewedVenuePhotos = {
+  lake: {url:'/daytona-market/orlando-day-cc.webp', caption:'Lake Eola Park · venue photo', source:'https://commons.wikimedia.org/wiki/File:Lake-eola-park-orlando-florida.jpg', credit:'OrlandoThings.com', license:'https://creativecommons.org/licenses/by-sa/4.0/'},
+  leu: {url:'/daytona-market/leu-gardens-cc.webp', caption:'Harry P. Leu Gardens · venue photo', source:'https://commons.wikimedia.org/wiki/File:Harry_P._Leu_Gardens_(9059614612).jpg', credit:'KimonBerlin', license:'https://creativecommons.org/licenses/by-sa/2.0/'},
+} as const;
+type ReviewedEvent = {id: string; title: string; place: string; when: string; desc: string; url: string};
+
+export function reviewedTownEventCards(location: DirectoryLocation | null, native: Pick<PublicActivity, 'title'>[], now = Date.now()): ReviewedEvent[] {
+  if (!location?.city) return [];
+  const key = (title: string) => title.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const seen = new Set(native.map(event => key(event.title)));
+  return (currentReviewedTown(location.city, location.state, now)?.upcoming ?? []).flatMap(row => {
+    const titleKey = key(row.title);
+    const url = publicWebUrl(row.url);
+    if (!url || seen.has(titleKey)) return [];
+    seen.add(titleKey);
+    return [{id: row.id, title: row.title, place: row.place, when: row.when, desc: row.desc, url}];
+  });
+}
+
+function ReviewedTownEvents({ events }: { events: ReviewedEvent[] }) {
+  if (!events.length) return null;
+  return <section className="mb-8" aria-label="Featured upcoming local events">
+    <h2 className="mb-3 text-2xl font-bold">Featured upcoming events</h2>
+    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {events.map(row => {
+        const photo = /^Lake Eola Park/i.test(row.place) ? reviewedVenuePhotos.lake :
+          /Leu Gardens/i.test(row.place) ? reviewedVenuePhotos.leu : undefined;
+        const dateArt = <div className="bz-event-date-art" aria-hidden="true"><CalendarDays size={25} /><strong>{row.when}</strong></div>;
+        return <li className="bz-panel overflow-hidden" key={row.id}>
+          <PhotoFirstTownEntry photos={[photo?.url]} fallback={dateArt}>{(url,onError) => <figure className="m-0">
+            <a href={row.url} target="_blank" rel="noreferrer" aria-label={row.title}><img src={url} onError={onError}
+              className="aspect-video w-full object-cover" width="640" height="360" loading="lazy" alt={photo?.caption || ''} /></a>
+            {photo && <figcaption className="px-3 py-1 text-xs text-slate-600">{photo.caption} · <a className="underline" href={photo.source}>{photo.credit}</a> · <a className="underline" href={photo.license}>License</a></figcaption>}
+          </figure>}</PhotoFirstTownEntry>
+          <div className="space-y-1 p-4"><p className="text-sm font-semibold">{row.when}</p><h3 className="text-lg font-bold">{row.title}</h3>
+            <p className="text-sm text-slate-600">{row.place}</p><p className="text-sm">{row.desc}</p>
+            <a className="bz-text-link inline-flex min-h-11 items-center" href={row.url} target="_blank" rel="noreferrer">See organizer details</a>
+          </div>
+        </li>;
+      })}
+    </ul>
+  </section>;
+}
+
 function EventDiscovery({ location, stores, coordinates, communityOnly }: {
   location: DirectoryLocation | null; stores: PublicStore[]; coordinates: ZipCoordinates | null; communityOnly: boolean;
 }) {
@@ -62,7 +109,8 @@ function EventDiscovery({ location, stores, coordinates, communityOnly }: {
     getLocalActivity(relevant, location, coordinates, relevant.length)
       .filter(event => directoryPriority(event, location, coordinates).rank <= (scope === 'nearby' ? 1 : 0));
   const showEditorial = scope === 'local';
-  const hasEditorial = showEditorial && selectEditorialEvents(location, events).length > 0;
+  const reviewed = showEditorial && !communityOnly ? reviewedTownEventCards(location, events) : [];
+  const hasEditorial = reviewed.length > 0 || (showEditorial && selectEditorialEvents(location, events).length > 0);
   return <>
     <div className="mb-6 space-y-4">
       <h1 className="text-3xl font-bold sm:text-5xl">{location?.city ? `Events in ${location.city}` : 'Events'}</h1>
@@ -79,6 +127,7 @@ function EventDiscovery({ location, stores, coordinates, communityOnly }: {
         <Link className="bz-text-link" to={withDirectoryLocation('/things-to-do', location)}>Things to Do</Link>
       </div>}
     </div>
+    <ReviewedTownEvents events={reviewed} />
     {events.length ? <EventSections rows={events} stores={stores} location={location} communityOnly={communityOnly} />
       : hasEditorial ? null : <p className="mb-6" role="status">{loading ? 'Loading events…' : failed ? 'Events are temporarily unavailable.' :
         `No matching events ${scope === 'local' && location?.city ? 'in ' + location.city : 'in this area'} yet.`}</p>}

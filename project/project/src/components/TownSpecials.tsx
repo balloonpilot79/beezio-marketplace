@@ -3,6 +3,8 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { trackSpecialOutbound } from '../lib/shoppingAnalytics';
 import { activeTownSpecialGroups, findTownSpecial, holidaySpecialOrder, selectTownSpecials, specialTime, townSpecialPath, type TownSpecial } from '../utils/townSpecials';
 import ActivityShareButton from './ActivityShareButton';
+import { DealCardVisual } from './LocalDealVisual';
+import { reviewedDealPhoto } from '../utils/reviewedDealPhoto';
 
 type Area = { city: string; state: string };
 export type SpecialsSelection = ReturnType<typeof selectTownSpecials>;
@@ -83,7 +85,9 @@ export function SpecialCard({ deal, upcoming, city, state, compact = false }: { 
     </a>
     <div className="discovery-special-share"><ActivityShareButton compact path={townSpecialPath(deal.id, { city, state })} title={deal.title} /></div>
   </article>;
-  return <article className="min-w-0 rounded-xl border border-slate-200 bg-white p-3 text-slate-900 sm:p-4">
+  return <article className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900">
+    <DealCardVisual photo={reviewedDealPhoto({ id: deal.id, offer: deal.title })} label={deal.priceLabel} href={deal.sourceUrl} title={deal.title} />
+    <div className="p-3 sm:p-4">
     <p className="break-words text-sm font-semibold text-slate-600">{deal.merchant}</p>
     <p className="text-xs text-slate-600">Public offer · Redeem with the business</p>
     {deal.audience === 'resident-only' && <p className="text-xs font-bold text-amber-900">Resident eligibility required</p>}
@@ -99,6 +103,7 @@ export function SpecialCard({ deal, upcoming, city, state, compact = false }: { 
       aria-label={`See official offer: ${deal.title} at ${deal.merchant}`}
       onClick={() => trackSpecialOutbound(deal.id, city, state)}>See official offer</a>
       <ActivityShareButton path={townSpecialPath(deal.id, { city, state })} title={deal.title} />
+    </div>
     </div>
   </article>;
 }

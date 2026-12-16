@@ -125,9 +125,9 @@
 .discovery-front .town-home-shelf-title :is(p,a){color:#245a70}
 .discovery-front .discovery-home-hero.town-home-secondary-panel{background:#e7f4fa;border-color:#cedfe9;color:#172d3d}
 
-/* Orlando owner actions: keep each panel on its own row on tablets too. */
-:host([data-town="orlando"]) .town-sunlight .town-home-footer-panels{grid-template-columns:minmax(0,1fr);align-items:stretch}
-:host([data-town="orlando"]) .town-sunlight .town-home-footer-panels [data-town-publish-links]:not(:empty){padding:.65rem;border:1px solid #e7d5ad;border-radius:.75rem;background:#fffaf0}
-:host([data-town="orlando"]) .town-sunlight .town-home-footer-panels [data-town-publish-links] nav{display:flex;flex-wrap:wrap;gap:.38rem;margin:0}
-:host([data-town="orlando"]) .town-sunlight .town-home-footer-panels [data-town-publish-links] a{display:inline-flex;align-items:center;min-width:0;min-height:2.75rem;padding:.35rem .63rem;border:1px solid #e0c48b;border-radius:.6rem;background:#fff;color:#382a13;font-weight:700;text-decoration:none;overflow-wrap:anywhere}
-@media (max-width:880px){:host([data-town="orlando"]) .town-sunlight .town-home-footer-panels .promote{grid-template-columns:minmax(0,1fr)}}
+/* Owner actions stay on their own rows in every pilot town. */
+:host .town-sunlight .town-home-footer-panels{grid-template-columns:minmax(0,1fr);align-items:stretch}
+:host .town-sunlight .town-home-footer-panels [data-town-publish-links]:not(:empty){padding:.65rem;border:1px solid #e7d5ad;border-radius:.75rem;background:#fffaf0}
+:host .town-sunlight .town-home-footer-panels [data-town-publish-links] nav{display:flex;flex-wrap:wrap;gap:.38rem;margin:0}
+:host .town-sunlight .town-home-footer-panels [data-town-publish-links] a{display:inline-flex;align-items:center;min-width:0;min-height:2.75rem;padding:.35rem .63rem;border:1px solid #e0c48b;border-radius:.6rem;background:#fff;color:#382a13;font-weight:700;text-decoration:none;overflow-wrap:anywhere}
+@media (max-width:880px){:host .town-sunlight .town-home-footer-panels .promote{grid-template-columns:minmax(0,1fr)}}

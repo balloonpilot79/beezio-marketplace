@@ -1,0 +1,12 @@
+.bz-deal-card{overflow:hidden;min-width:0}
+.bz-deal-image-link{display:block;color:inherit;text-decoration:none}
+.bz-deal-image-link:focus-visible{outline:3px solid #8d5507;outline-offset:-4px}
+.bz-deal-photo{margin:0;background:#fffbeb}
+.bz-deal-photo img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+.bz-deal-photo figcaption{padding:.23rem .65rem;color:#4d3d25;font-size:.72rem}
+.bz-deal-photo figcaption a{text-decoration:underline}
+.bz-deal-art{display:flex;align-items:center;justify-content:center;gap:.55rem;flex-wrap:wrap;min-height:6.6rem;padding:.7rem;color:#402607;background:radial-gradient(ellipse at 7% 1%,#fff3cf,transparent 72%),linear-gradient(125deg,#ffe7a0,#ffd15e)}
+.bz-deal-art b{font-size:clamp(1.28rem,3vw,1.95rem);overflow-wrap:anywhere}
+.bz-deal-art small{flex-basis:100%;line-height:1;text-align:center;font-size:.7rem}
+.bz-deal-art-food{background:linear-gradient(125deg,#ffe8c7,#ffc780)}
+.bz-deal-art-gift{background:linear-gradient(125deg,#efe3ff,#cfc1ff);color:#312359}
