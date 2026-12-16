@@ -43,13 +43,16 @@ describe('standard town entry', () => {
     for (const text of ['Shop Marketplace','Sell an item','Earn with Beezio','Advertise locally','Change town or ZIP']) expect(page).toContain(text);
     expect(page).toContain('/marketplace?area=local&amp;town_shop=1&amp;city=Pella&amp;state=IA&amp;zip=50219&amp;ref=demo123');
     expect(page).toContain('/directory/ia/pella?view=directory&amp;ref=demo123#businesses');
-    const ordered = ['Around Pella','>Daily Deals<','Sample picks slot','>Local Businesses<','>Upcoming Events<','Local homes and cars','Classified listing slot','For everyday sellers','For local businesses'];
+    const ordered = ['Around Pella','>Upcoming Events<','>Daily Deals<','Sample picks slot','>Local Businesses<','Local homes and cars','Classified listing slot','For everyday sellers','For local businesses'];
     let cursor = page.indexOf('town-home-board');
     for(const marker of ordered) {
       const next = page.indexOf(marker,cursor+1);
       expect(next,marker).toBeGreaterThan(cursor);
       cursor = next;
     }
+    expect(page).toContain('town-sunlight');
+    expect(page).toContain('Discover <span>Pella Local</span>');
+    expect(page).not.toContain('editorial-sun-photo town-approved-photo');
     expect(page).toContain('Town categories');
     expect(page).toContain('Explore Pella');
     expect(page).toContain('No current specials listed in Pella');

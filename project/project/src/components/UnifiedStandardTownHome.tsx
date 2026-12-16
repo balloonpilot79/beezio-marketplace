@@ -17,16 +17,19 @@ import { useTownDiscoverySpecials } from './TownSpecials';
 import { useBusinessActivity } from '../hooks/useBusinessActivity';
 import { usePublicStores } from '../hooks/usePublicStores';
 import { browseShoppingArea } from '../hooks/useShoppingArea';
+import { useTownHomepageMedia } from '../hooks/useTownHomepageMedia';
 import { useTownNearbyGeo } from '../hooks/useTownNearbyGeo';
 import { withDirectoryLocation, type DirectoryLocation } from '../utils/directoryLocation';
 import { findShoppingAreas } from '../utils/homeShoppingArea';
 import { sameSpecialTown, townSpecialPath } from '../utils/townSpecials';
 import { townHomepageBusinesses } from '../utils/townHomepageMedia';
+import { isProductPlaceholder } from '../utils/imageHelpers';
 import { publicActivityPhoto } from '../utils/localActivity';
 import { isUpcomingBusinessEvent } from '../utils/upcomingBusinessEvents';
 import '../styles/beezio-home.css';
 import './unifiedStandardTownHome.css';
 import './townShowcase.css';
+import './orlandoEditorialHome.css';
 
 export type UnifiedStandardTownHomeProps = {
   location: DirectoryLocation;
@@ -54,6 +57,8 @@ export default function UnifiedStandardTownHome({
   const uid = useId();
   const navigate = useNavigate();
   const { search } = useLocation();
+  const [brokenPhotos, setBrokenPhotos] = useState<Set<string>>(() => new Set());
+  const townMedia = useTownHomepageMedia(location);
   const [showMore, setShowMore] = useState(false);
   const [merchant, setMerchant] = useState('');
   const [choices, setChoices] = useState<DirectoryLocation[]>([]);
@@ -93,6 +98,12 @@ export default function UnifiedStandardTownHome({
   const localStores = townHomepageBusinesses(stores, location).filter(
     (store): store is typeof store & { storePath: string } => Boolean(store.storePath),
   ).slice(0, showMore ? 5 : 2);
+  function approvedImage(value: string | null | undefined) {
+    const photo = publicActivityPhoto(value);
+    return photo && !isProductPlaceholder(photo) && !brokenPhotos.has(photo) ? photo : null;
+  }
+  const townPhoto = approvedImage(townMedia?.photo_url);
+  function hideImage(url: string) { setBrokenPhotos(previous => new Set(previous).add(url)); }
   const businessEvents = rows.filter(row => sameSpecialTown(row, location) && isUpcomingBusinessEvent(row, now));
   const editorialEvents = selectEditorialEvents(location, businessEvents, now).filter(row => Date.parse(row.startsAt) >= now);
   const upcoming = [
@@ -127,10 +138,10 @@ export default function UnifiedStandardTownHome({
     }
   }
 
-  return <div className="unified-town town-standard-dark" aria-label={`Local highlights in ${location.city}, ${location.state}`}>
+  return <div className="unified-town town-standard-dark town-sunlight" aria-label={`Local highlights in ${location.city}, ${location.state}`}>
     <header className="unified-town-mast">
-      <div className="town-standard-title"><p className="unified-town-kicker">Beezio · Shop Local</p><h1><span>{location.city},</span><br />all in one place.</h1>
-        <p>Shop local. Sell everywhere.</p>
+      <div className="town-standard-title"><p className="unified-town-kicker">Beezio · Shop Local</p><h1>Discover <span>{location.city} Local</span></h1>
+        <p>Upcoming events, local deals, and independent businesses near you.</p>
       </div>
       <form className="unified-town-chooser" role="search" aria-label="Change town or ZIP" onSubmit={changeTown}>
         <label htmlFor={uid + '-town'}>Change town or ZIP</label>
@@ -147,18 +158,33 @@ export default function UnifiedStandardTownHome({
         <Link to={earnPath}>Earn with Beezio</Link>
         <a href={'#' + uid + '-advertise'}>Advertise locally</a>
       </nav>
-      <div className="town-standard-mosaic town-standard-shortcuts">
+      {townPhoto ? <div className="editorial-sun-photo town-approved-photo">
+        <img src={townPhoto} width="960" height="600" alt={townMedia?.photo_alt || location.city}
+          onError={() => hideImage(townPhoto)} />
+        <Link to={inheritReferral(directoryPath, search)}>Explore {location.city} ↗</Link>
+      </div> : <div className="town-standard-mosaic town-standard-shortcuts sun-compact-shortcuts">
         <Link className="town-mosaic-primary" to={inheritReferral(directoryPath, search)}><strong>Explore {location.city} <span aria-hidden="true">↗</span></strong></Link>
         <Link to={scoped('/deals')}><strong>Daily Deals <span aria-hidden="true">↗</span></strong></Link>
         <Link to={scoped('/local-plan?plan=wedding')}><strong>Plan a Wedding <span aria-hidden="true">↗</span></strong></Link>
-      </div>
+      </div>}
     </header>
 
     <main className="unified-town-content town-home-body">
-      <div className="town-home-featured">{spotlight && <TownTodaySpotlight location={location} rows={spotlight} />}</div>
       <TownHomeShelf area={location} directoryPath={directoryPath} />
       <div className="town-home-board">
       <div className="hm-section-heading town-home-feed-heading"><h2>Around {location.city}</h2></div>
+      <section className="unified-town-section unified-town-events" aria-labelledby={uid + '-events'}>
+        <div className="hm-section-heading"><h2 id={uid + '-events'}>Upcoming Events</h2>
+          <Link className="hm-all-link" to={scoped('/events')}>See more events</Link></div>
+        {upcoming.length > 0 && <div className="unified-town-grid">{upcoming.slice(0, showMore ? 5 : 3).map(item => item.kind === 'business'
+          ? <BusinessActivityCards key={`business:${item.row.id}`} rows={[item.row]} stores={stores} location={location} home horizontal events />
+          : <EditorialEventCard key={`editorial:${item.row.id}`} row={item.row} location={location} />)}</div>}
+        {!eventsLoading && !upcoming.length && <p>No upcoming events listed in {location.city}.</p>}
+      </section>
+      {needsNearbyEditorial && !eventsLoading && !upcoming.length &&
+        <TownNearbyEditorial location={location} geo={geo} now={now} kind="upcoming" />}
+      {spotlight && <div className="town-home-featured"><TownTodaySpotlight location={location} rows={spotlight} /></div>}
+
       <section className="unified-town-section unified-town-deals" aria-labelledby={uid + '-deals'}>
         <div className="hm-section-heading"><h2 id={uid + '-deals'}>Daily Deals</h2>
           <Link className="hm-all-link" to={scoped('/deals')}>See all daily deals</Link></div>
@@ -193,26 +219,18 @@ export default function UnifiedStandardTownHome({
       <section className="unified-town-section" aria-labelledby={uid + '-businesses'}>
         <div className="hm-section-heading"><h2 id={uid + '-businesses'}>Local Businesses</h2>
           <Link className="hm-all-link" to={inheritReferral(directoryPath, search)}>Browse businesses</Link></div>
-        {localStores.length > 0 && <div className="unified-town-grid">{localStores.map(store => <article key={store.slug}>
-          {(store.cover || store.image) && <img src={store.cover || store.image || undefined} alt="" loading="lazy" decoding="async" />}
+        {localStores.length > 0 && <div className="unified-town-grid">{localStores.map(store => {
+          const photo = approvedImage(store.cover || store.image);
+          return <article key={store.slug} data-photo={photo ? 'yes' : 'no'}>
+          {photo && <img src={photo} alt="" loading="lazy" decoding="async" onError={() => hideImage(photo)} />}
           <h3>{store.name}</h3><p>{store.directory?.category || location.city}</p>
           <Link className="bz-text-link inline-flex min-h-11 items-center" to={scoped(store.storePath)}>View storefront</Link>
-        </article>)}</div>}
+        </article>; })}</div>}
       </section>
 
-      <section className="unified-town-section unified-town-events" aria-labelledby={uid + '-events'}>
-        <div className="hm-section-heading"><h2 id={uid + '-events'}>Upcoming Events</h2>
-          <Link className="hm-all-link" to={scoped('/events')}>See more events</Link></div>
-        {upcoming.length > 0 && <div className="unified-town-grid">{upcoming.slice(0, showMore ? 5 : 2).map(item => item.kind === 'business'
-          ? <BusinessActivityCards key={`business:${item.row.id}`} rows={[item.row]} stores={stores} location={location} home horizontal events />
-          : <EditorialEventCard key={`editorial:${item.row.id}`} row={item.row} location={location} />)}</div>}
-        {!eventsLoading && !upcoming.length && <p>No upcoming events listed in {location.city}.</p>}
-      </section>
-      {needsNearbyEditorial && !eventsLoading && !upcoming.length &&
-        <TownNearbyEditorial location={location} geo={geo} now={now} kind="upcoming" />}
 
       </div>
-      {(upcoming.length > 2 || (!showMore && townHomepageBusinesses(stores, location).length > 2) || showMore) &&
+      {(upcoming.length > 3 || (!showMore && townHomepageBusinesses(stores, location).length > 2) || showMore) &&
         <button type="button" className="unified-town-more-cards" aria-expanded={showMore}
           onClick={() => setShowMore(value => !value)}>{showMore ? 'See fewer cards' : 'See more cards'}</button>}
 

@@ -1,4 +1,4 @@
-/* Orlando's daylight homepage. The other town and storefront layouts are intentionally unchanged. */
+/* Shared daylight homepage theme for curated and directory-backed Beezio towns. */
 .market.town-sunlight{--sun-width:1240px;--ink:#172d3d;--gold:#ffcc38;--border:#dce7eb;background:#f7fbfc;color:var(--ink)}
 .market.town-sunlight>.bar{background:#fff;color:var(--ink);border-bottom:1px solid #d8e6ed;padding-inline:max(1rem,calc((100vw - 1160px)/2))}
 .town-sunlight>.bar .logo,.town-sunlight>.bar .brand-label,.town-sunlight>.bar .orlando-town-chooser label{color:var(--ink)}
@@ -80,3 +80,47 @@
  .town-sunlight [data-town-section=events] .orlando-post-grid>article:first-child{grid-column:1/-1}
  .town-sunlight [data-town-section=events] .orlando-post-grid>article:first-child .post-media{aspect-ratio:2.25}
 }
+
+/* The same daylight palette and event hierarchy on directory-backed town pages. */
+.unified-town.town-sunlight{--sun-width:1240px;--ink:#172d3d;--gold:#ffcc38;--border:#dce7eb;background:#f7fbfc;color:var(--ink)}
+.unified-town.town-sunlight .unified-town-mast{
+ width:min(100%,var(--sun-width));max-width:var(--sun-width);margin-inline:auto;
+ grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:.65rem 1.45rem;
+ background:#e7f4fa;color:var(--ink);border:1px solid #d3e8f1;border-radius:.9rem;padding:clamp(.9rem,2.5vw,1.9rem)
+}
+.unified-town.town-sunlight .unified-town-mast:has(.town-approved-photo){grid-template-rows:auto auto auto}
+.unified-town.town-sunlight .unified-town-mast .town-standard-title{grid-column:1;grid-row:1;align-self:end}
+.unified-town.town-sunlight .unified-town-mast h1{font-size:clamp(2.2rem,5.25vw,4.8rem);color:var(--ink);line-height:.96;letter-spacing:-.066em}
+.unified-town.town-sunlight .unified-town-mast h1 span{display:block;color:#075b80}
+.unified-town.town-sunlight .unified-town-mast p{color:#2d5166}
+.unified-town.town-sunlight .unified-town-mast .unified-town-kicker{color:#165e7e}
+.unified-town.town-sunlight .unified-town-mast .unified-town-chooser{grid-column:2;grid-row:1;justify-self:end;width:min(100%,21rem);max-width:none}
+.unified-town.town-sunlight .unified-town-mast:has(.town-approved-photo) .unified-town-chooser{grid-column:1;grid-row:2;justify-self:start}
+.unified-town.town-sunlight .unified-town-chooser label,.unified-town.town-sunlight .unified-town-chooser p{color:var(--ink)}
+.unified-town.town-sunlight .unified-town-actions{grid-column:1/-1;grid-row:2}
+.unified-town.town-sunlight .unified-town-mast:has(.town-approved-photo) .unified-town-actions{grid-row:3;grid-column:1}
+.unified-town.town-sunlight .unified-town-actions a{border-color:#c5dce8;background:#fff;color:var(--ink);border-radius:1.2rem}
+.unified-town.town-sunlight .unified-town-actions .unified-town-primary,.unified-town.town-sunlight .unified-town-market .unified-town-primary{background:var(--gold);border-color:#e1b42e;color:#2a220a}
+.unified-town.town-sunlight .town-approved-photo{grid-column:2;grid-row:1/4;min-height:15rem}
+.unified-town.town-sunlight .sun-compact-shortcuts{grid-column:1/-1;grid-row:3;gap:.4rem}
+.unified-town.town-sunlight .sun-compact-shortcuts>a{color:var(--ink);border:1px solid #c6deeb;border-radius:.55rem;background:#f9fcfd}
+.unified-town.town-sunlight .sun-compact-shortcuts>a:first-child{background:#fff2c6;color:#34260d;border-color:#e7d198}
+.unified-town.town-sunlight>.town-home-body{box-sizing:border-box;width:min(100%,var(--sun-width));max-width:var(--sun-width);margin-inline:auto;padding:.7rem clamp(.78rem,3vw,1.9rem) 1.6rem}
+.unified-town.town-sunlight .town-home-board{display:flex;flex-direction:column;gap:.8rem}
+.unified-town.town-sunlight .town-home-board .hm-section-heading{padding:.3rem 0;background:none;border:0;color:var(--ink)}
+.unified-town.town-sunlight .unified-town-events .unified-town-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.55rem}
+.unified-town.town-sunlight .unified-town-grid>article{border-color:var(--border);background:#fff}
+.unified-town.town-sunlight .unified-town-grid>article[data-photo=no]{border-width:0 0 1px;border-radius:.42rem;box-shadow:none}
+.unified-town.town-sunlight .unified-national-deal img{object-fit:contain;background:#fff6de}
+.unified-town.town-sunlight .unified-town-market{background:#fff3ce;border-color:#f0d486;color:var(--ink)}
+.unified-town.town-sunlight .unified-town-promote{background:#ffda58;border-color:#edc446;color:#2d260f}
+.unified-town.town-sunlight .unified-town-promote p,.unified-town.town-sunlight .unified-town-promote h2{color:inherit}
+@media(max-width:625px){
+ .unified-town.town-sunlight .unified-town-mast{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;gap:.52rem}
+ .unified-town.town-sunlight .unified-town-mast :is(.town-standard-title,.unified-town-chooser,.unified-town-actions,.sun-compact-shortcuts,.town-approved-photo){grid-column:1!important;grid-row:auto!important;justify-self:stretch}
+ .unified-town.town-sunlight .town-approved-photo{min-height:9rem}
+ .unified-town.town-sunlight .unified-town-mast h1{font-size:clamp(2.25rem,9.6vw,3.6rem)}
+}
+.discovery-front .town-home-shelf-title{background:#e7f4fa;color:#172d3d;border-bottom-color:#ffcc38}
+.discovery-front .town-home-shelf-title :is(p,a){color:#245a70}
+.discovery-front .discovery-home-hero.town-home-secondary-panel{background:#e7f4fa;border-color:#cedfe9;color:#172d3d}

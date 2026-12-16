@@ -1,3 +1,4 @@
+import '../components/orlandoEditorialHome.css';
 import TownHomeShelf from '../components/TownHomeShelf';
 import { ArrowRight, Megaphone, Store } from 'lucide-react';
 import { lazy, Suspense, type ReactNode } from 'react';
