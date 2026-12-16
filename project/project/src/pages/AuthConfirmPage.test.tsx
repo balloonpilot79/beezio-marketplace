@@ -98,3 +98,72 @@ it('returns a Share & Earn signup to the original verified public page after ema
   expect(mocks.navigate).toHaveBeenCalledWith(path, { replace: true });
   expect(localStorage.removeItem).toHaveBeenCalledWith('beezio-signup-share-return:test');
 });
+
+const pendingEmail = 'test@example.test';
+const pendingId = 'pending-001';
+function pendingSignup() {
+  (window.location as any).search = '?flow=signup&email=' + encodeURIComponent(pendingEmail) + '&email_sent=1';
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => key === 'beezio-pending-signup-bootstrap' ? JSON.stringify({
+      email: pendingEmail, userId: pendingId, role: 'seller', communityBusiness: true
+    }) : null,
+    removeItem: vi.fn(),
+  });
+}
+const result = (obj: object, status = 200) => new Response(JSON.stringify(obj), { status });
+it('does not bootstrap until email verification is confirmed and allows sign-in while waiting', async () => {
+  pendingSignup();
+  const requests = vi.fn().mockImplementation(() => Promise.resolve(result({ confirmed: false })));
+  vi.stubGlobal('fetch', requests);
+  await act(async () => { view = create(<Page />); });
+  await act(async () => { await vi.advanceTimersByTimeAsync(3_000); });
+  expect(requests).toHaveBeenCalledTimes(1);
+  expect(requests.mock.calls[0][0]).toBe('/api/signup/check-verification');
+  expect(JSON.stringify(view.toJSON())).toContain('Go to sign in');
+  expect(JSON.stringify(view.toJSON())).toContain('Check confirmation');
+  expect(JSON.stringify(view.toJSON())).not.toContain('Email confirmed');
+});
+
+it('finishes verified signup even when the original browser now has the matching session', async () => {
+  pendingSignup();
+  mocks.session.mockReset().mockResolvedValueOnce({data:{session:null}})
+    .mockResolvedValue({data:{session:{user:{id:pendingId,email:pendingEmail,email_confirmed_at:'2026-12-16T22:00:00Z'}}}});
+  const requests = vi.fn().mockImplementation((path: string) =>
+    Promise.resolve(path.endsWith('check-verification') ? result({confirmed:true}) : result({role:'seller'})));
+  vi.stubGlobal('fetch', requests);
+  await act(async () => { view = create(<Page />); });
+  await act(async () => { await vi.advanceTimersByTimeAsync(3_000); });
+  expect(requests.mock.calls.map(call=>call[0])).toEqual(['/api/signup/check-verification','/api/signup/bootstrap']);
+  expect(JSON.parse(requests.mock.calls[1][1].body).communityBusiness).toBe(true);
+  expect(JSON.stringify(view.toJSON())).toContain('Email confirmed');
+  await act(async () => view.root.findAllByType('button').find(v=>v.children.includes('Set up your business page'))!.props.onClick());
+  expect(mocks.navigate).toHaveBeenCalledWith('/business/community', {replace:true});
+});
+
+it('does not bootstrap another signed-in account or hide a verified setup error', async () => {
+  pendingSignup();
+  mocks.session.mockReset().mockResolvedValue({data:{session:{user:{id:'someone-else',email:'other@example.test',email_confirmed_at:'2026-12-16T22:00:00Z'}}}});
+  const requests = vi.fn().mockImplementation((path: string) =>
+    Promise.resolve(path.endsWith('check-verification') ? result({confirmed:true}) : result({error:'Unavailable'},503)));
+  vi.stubGlobal('fetch', requests);
+  await act(async () => { view = create(<Page />); });
+  expect(requests).not.toHaveBeenCalled();
+  await act(async () => { await vi.advanceTimersByTimeAsync(3_000); });
+  const html = JSON.stringify(view.toJSON());
+  expect(html).toContain('Account setup interrupted');
+  expect(html).toContain('Retry account setup');
+  expect(html).toContain('Go to sign in');
+  expect(JSON.parse(requests.mock.calls[1][1].body).userId).toBe(pendingId);
+  expect(mocks.navigate).not.toHaveBeenCalled();
+});
+
+it('offers explicit recovery for an unmatched pending signup without quietly polling forever', async () => {
+  pendingSignup();
+  const requests = vi.fn().mockImplementation(() => Promise.resolve(result({},404)));
+  vi.stubGlobal('fetch', requests);
+  await act(async () => { view = create(<Page />); });
+  await act(async () => { await vi.advanceTimersByTimeAsync(25_000); });
+  expect(requests).toHaveBeenCalledTimes(1);
+  expect(JSON.stringify(view.toJSON())).toContain('couldn’t match this pending request');
+  expect(JSON.stringify(view.toJSON())).toContain('Go to sign in');
+});

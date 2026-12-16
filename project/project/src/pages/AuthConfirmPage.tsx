@@ -10,6 +10,7 @@ import { confirmSignupEmail } from '../services/signupVerificationClient';
 
 const PENDING_SIGNUP_KEY = 'beezio-pending-signup-bootstrap';
 const VERIFY_STATUS_POLL_MS = 3000;
+const VERIFY_STATUS_MAX_WAIT_MS = 120_000;
 
 type ConfirmState = 'ready' | 'pending' | 'checking' | 'success' | 'error';
 
@@ -46,6 +47,8 @@ const AuthConfirmPage: React.FC = () => {
   const [resendBusy, setResendBusy] = useState(false);
   const [deliveryMessage, setDeliveryMessage] = useState('');
   const [confirmationRequested, setConfirmationRequested] = useState(false);
+  const [verificationCheck, setVerificationCheck] = useState(0);
+  const [retrySetup, setRetrySetup] = useState(false);
   const [confirmedDestination, setConfirmedDestination] = useState<{ path: string; signedIn: boolean } | null>(null);
   // A single-use token must only be exchanged once, including effect reruns.
   const confirmationRequest = useRef<ReturnType<typeof supabase.auth.verifyOtp> | null>(null);
@@ -73,7 +76,7 @@ const AuthConfirmPage: React.FC = () => {
   const pendingUserId = String(storedPayload?.userId || '').trim();
   const shareReturn = authParams.get('flow') === 'signup' ? signupContinuationPath(authParams.get('share_next') || '') : null;
 
-  const completePendingSignupWithoutSession = async () => {
+  const completePendingSignup = async (signal: AbortSignal) => {
     if (!pendingUserId || !storedPayload?.email) {
       throw new Error('Verified email detected, but signup details were missing on this device.');
     }
@@ -86,6 +89,7 @@ const AuthConfirmPage: React.FC = () => {
       storeName: String(storedPayload.storeName || ''),
       storeSlug: String(storedPayload.storeSlug || ''),
       localSeller: storedPayload.localSeller === true,
+      communityBusiness: storedPayload.communityBusiness === true,
       phone: String(storedPayload.phone || ''),
       paypalEmail: String(storedPayload.paypalEmail || ''),
       paypalConfirmed: Boolean(storedPayload.paypalConfirmed),
@@ -97,6 +101,7 @@ const AuthConfirmPage: React.FC = () => {
 
     const bootstrapResponse = await fetch('/api/signup/bootstrap', {
       method: 'POST',
+      signal,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
@@ -105,18 +110,26 @@ const AuthConfirmPage: React.FC = () => {
       throw new Error(String(bootstrapError?.details || bootstrapError?.error || 'Account setup could not be completed after email confirmation.'));
     }
 
+    const bootstrapData = await bootstrapResponse.json().catch(() => ({}));
+    const current = await supabase.auth.getSession().catch(() => null);
+    const sessionUser = current?.data.session?.user;
+    const signedIn = sessionUser?.id === payload.userId && sessionUser.email?.trim().toLowerCase() === payload.email;
+    const next = pendingSignupShareReturn(payload.userId) || shareReturn;
+    const signup = { ...payload, role: bootstrapData?.role || payload.role };
+    const path = signedIn ? resolveDashboardTarget(signup, next) : resolveSignInTarget(signup, next);
+    if (signal.aborted) return;
     try {
       localStorage.removeItem(PENDING_SIGNUP_KEY);
     } catch {
       // ignore
     }
-
+    if (next) clearSignupShareReturn(payload.userId);
+    setConfirmedDestination({ path, signedIn });
+    setRetrySetup(false);
     setState('success');
-    setMessage(
-      isBusinessSignupPayload(payload)
-        ? 'Your email was verified. Sign in on this device to open your Beezio business dashboard.'
-        : 'Your email was verified. Sign in on this device to open your buyer dashboard.'
-    );
+    setMessage(signedIn
+      ? 'Your email is confirmed and your Beezio account is ready.'
+      : 'Your email was verified. Sign in to continue with your Beezio account.');
   };
 
   useEffect(() => {
@@ -284,8 +297,12 @@ const AuthConfirmPage: React.FC = () => {
 
         if (!hasTokenPayload) {
           const { data } = await supabase.auth.getSession();
-          if (data.session?.user?.email_confirmed_at) {
-            await completeConfirmedSignup(data.session.user);
+          const sessionUser = data.session?.user;
+          const samePendingUser = Boolean(resolvedPendingEmail || pendingUserId) &&
+            (!pendingUserId || sessionUser?.id === pendingUserId) &&
+            (!resolvedPendingEmail || sessionUser?.email?.trim().toLowerCase() === resolvedPendingEmail);
+          if (sessionUser?.email_confirmed_at && (flow !== 'signup' || samePendingUser)) {
+            await completeConfirmedSignup(sessionUser);
             return;
           }
 
@@ -294,9 +311,9 @@ const AuthConfirmPage: React.FC = () => {
           if (explicitSendError) {
             setDeliveryMessage(`We could not send the verification email automatically: ${explicitSendError}`);
           } else if (emailSent && resolvedPendingEmail) {
-            setDeliveryMessage(`Verification email sent to ${resolvedPendingEmail}`);
+            setDeliveryMessage(`Check ${resolvedPendingEmail} for the newest Beezio email. If you already have an account, sign in instead.`);
           } else if (resolvedPendingEmail) {
-            setDeliveryMessage('We created the account, but the verification email was not confirmed as sent. Use resend below.');
+            setDeliveryMessage('Check your inbox. If you do not receive a message, request a new link or sign in if you already have an account.');
           }
           setState('pending');
           setMessage('Thank you for signing up. Please verify your email to activate your Beezio account.');
@@ -360,47 +377,54 @@ const AuthConfirmPage: React.FC = () => {
   }, [authParams, confirmationRequested, pendingUserId, resendVerificationEmail, shareReturn, storedPayload, user?.email]);
 
   useEffect(() => {
-    if (state !== 'pending' || !pendingUserId || !pendingEmail) return;
+    const savedEmail = String(storedPayload?.email || '').trim().toLowerCase();
+    if (state !== 'pending' || !pendingUserId || !savedEmail || pendingEmail.trim().toLowerCase() !== savedEmail) return;
 
-    let active = true;
-    const poll = window.setInterval(async () => {
+    const controller = new AbortController();
+    let timer: ReturnType<typeof window.setTimeout> | undefined;
+    const deadline = Date.now() + VERIFY_STATUS_MAX_WAIT_MS;
+    let confirmed = false;
+    const poll = async () => {
       try {
         const response = await fetch('/api/signup/check-verification', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            userId: pendingUserId,
-            email: pendingEmail,
-          }),
+          signal: controller.signal,
+          body: JSON.stringify({ userId: pendingUserId, email: savedEmail }),
         });
-        if (!response.ok) return;
-        const data = await response.json().catch(() => ({}));
-        if (!active || !data?.confirmed) return;
-
-        window.clearInterval(poll);
-
-        const { data: sessionData } = await supabase.auth.getSession();
-        if (sessionData.session?.user) {
-          await supabase.auth.refreshSession();
-          const { data: refreshedData } = await supabase.auth.getSession();
-          if (refreshedData.session?.user) {
-            setState('checking');
-            setMessage('Email verified. Finalizing your Beezio account...');
+        if (controller.signal.aborted) return;
+        if (response.status === 404) {
+          setDeliveryMessage('We couldn’t match this pending request. Open the newest email, or sign in if you already confirmed.');
+          return;
+        }
+        if (response.ok) {
+          const data = await response.json().catch(() => ({}));
+          if (controller.signal.aborted) return;
+          if (data?.confirmed === true) {
+            confirmed = true;
+            await completePendingSignup(controller.signal);
             return;
           }
         }
-
-        await completePendingSignupWithoutSession();
       } catch {
-        // keep polling quietly
+        if (controller.signal.aborted) return;
+        if (confirmed) {
+          setRetrySetup(true);
+          setState('error');
+          setMessage('Your email is confirmed, but account setup did not finish. Retry setup or sign in with the same email.');
+          return;
+        }
       }
-    }, VERIFY_STATUS_POLL_MS);
-
-    return () => {
-      active = false;
-      window.clearInterval(poll);
+      if (controller.signal.aborted) return;
+      if (Date.now() < deadline) timer = window.setTimeout(poll, VERIFY_STATUS_POLL_MS);
+      else setDeliveryMessage('Still waiting for confirmation. Open the newest email or check the status again.');
     };
-  }, [pendingEmail, pendingUserId, state]);
+    timer = window.setTimeout(poll, verificationCheck ? 0 : VERIFY_STATUS_POLL_MS);
+    return () => {
+      controller.abort();
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [pendingEmail, pendingUserId, state, verificationCheck, storedPayload]);
 
   const primaryTarget =
     confirmedDestination?.path ?? (user || profile
@@ -415,6 +439,7 @@ const AuthConfirmPage: React.FC = () => {
   const primaryLabel = (confirmedDestination?.signedIn ?? Boolean(user || profile))
     ? (shareReturn || !/^\/(?:business|sell-local|dashboard)(?:[/?]|$)/.test(primaryTarget)) ? 'Return to the page' : primaryTarget === '/business/community' ? 'Set up your business page' : primaryTarget === '/sell-local' ? 'Continue to local listing' : 'Continue to dashboard'
     : 'Go to sign in';
+  const safeSignIn = resolveSignInTarget(storedPayload, shareReturn);
 
   return (
     <div className="min-h-screen bg-gray-50 px-4 py-16">
@@ -440,7 +465,7 @@ const AuthConfirmPage: React.FC = () => {
             ? 'Confirming your account'
             : state === 'success'
             ? 'Email confirmed'
-            : 'Confirmation failed'}
+            : retrySetup ? 'Account setup interrupted' : 'Confirmation failed'}
         </h1>
 
         <p className="mb-6 text-center text-gray-700">{message}</p>
@@ -485,16 +510,28 @@ const AuthConfirmPage: React.FC = () => {
         )}
 
         <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
+          {state === 'pending' && (
+            <>
+              <Link to={safeSignIn} className="inline-flex min-h-11 items-center justify-center rounded-lg border border-gray-300 px-4 font-semibold">Go to sign in</Link>
+              {pendingUserId && <button type="button" onClick={() => setVerificationCheck(value => value + 1)}
+                className="inline-flex min-h-11 items-center justify-center rounded-lg border border-gray-300 px-4 font-semibold">Check confirmation</button>}
+            </>
+          )}
+          {state === 'error' && retrySetup && <button type="button" onClick={() => {
+            setRetrySetup(false);
+            setState('pending');
+            setVerificationCheck(value => value + 1);
+          }} className="inline-flex min-h-11 items-center justify-center rounded-lg border border-gray-300 px-4 font-semibold">Retry account setup</button>}
           {state !== 'ready' && state !== 'checking' && state !== 'pending' && (
             <button
               type="button"
-              onClick={() => navigate(primaryTarget, { replace: true })}
+              onClick={() => navigate(retrySetup ? safeSignIn : primaryTarget, { replace: true })}
               className="inline-flex items-center justify-center rounded-lg bg-amber-500 px-5 py-3 font-semibold text-black transition-colors hover:bg-amber-600"
             >
-              {primaryLabel}
+              {retrySetup ? 'Go to sign in' : primaryLabel}
             </button>
           )}
-          {state === 'error' && (
+          {state === 'error' && !retrySetup && (
             <Link
               to="/signup"
               className="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-5 py-3 font-semibold text-gray-900 transition-colors hover:bg-gray-50"
