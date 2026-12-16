@@ -97,3 +97,27 @@
 }
 .town-home-body .town-home-board [data-town-marketplace-section]{grid-column:1/-1}
 .town-home-body .town-home-board [data-town-marketplace-section] .market-door{margin:.2rem 0 .35rem}
+
+/* Different formats for different shopping decisions; real inventory only. */
+.town-standard-dark .town-home-board .deal-post,.town-standard-dark .unified-national-deal{
+ background:#fff1c6;border:1px solid #c99e39;border-radius:.8rem}
+.town-standard-dark .deal-post .post-actions{border-top:2px dashed #ad8128}
+.town-standard-dark .deal-post .post-price{font-size:1.23rem;color:#644200;font-weight:900}
+.town-standard-dark .town-home-board .business-post{border:1px solid #d1ddce;border-left:4px solid #437258;background:#f9fcf7;border-radius:.46rem}
+.town-standard-dark .business-post .post-avatar{background:#dcebdc;color:#25513b;border-radius:50%}
+.town-standard-dark .business-post .post-actions>a{background:transparent;color:#224d36;border-color:#4b725c;box-shadow:none}
+.town-standard-dark .town-home-board .event-post{background:#eaf1fa;border:1px solid #99adc4;border-radius:.5rem}
+.town-standard-dark .event-post .post-by{background:#16304d;color:#fffefd}
+.town-standard-dark .event-post .post-by :is(strong,small){color:#fffefd}
+.town-standard-dark .event-post .post-actions>a{background:#16304d;border-color:#16304d;color:white;box-shadow:none}
+.town-standard-dark .post-date{display:grid;place-items:center;flex:0 0 auto;align-content:center;min-width:2.6rem;padding:.25rem .35rem;background:#fff;color:#16304d;border-radius:.35rem;line-height:1;text-transform:uppercase;font-size:.68rem;font-weight:850}
+.town-standard-dark .post-date b{font-size:1.25rem}
+.town-standard-dark .event-post .post-media img{max-height:10rem;object-fit:cover}
+.town-standard-dark .unified-town-events .unified-town-grid>article{border-color:#99adc4;background:#eaf1fa;border-top:3px solid #16304d}
+.town-standard-dark .unified-town-grid>article:has(a[href*="/store"]){border-left:4px solid #437258;background:#f9fcf7}
+.town-standard-dark :is(.orlando-official-homes,.town-listings[data-listing-kind="property"]) article{border-top:4px solid #822e48;background:#fff8fa}
+.town-standard-dark .orlando-official-homes .post-price{color:#822e48}
+.town-standard-dark .orlando-official-homes article>a{background:#fff;color:#6b253b;border-color:#822e48;box-shadow:none}
+.town-standard-dark :is(.orlando-official-cars,.town-listings[data-listing-kind="vehicle"]) article{border-left:4px solid #315b7e;background:#f1f6fa;border-radius:.45rem}
+.town-standard-dark .orlando-official-cars article>a{background:transparent;color:#204b73;border-color:#54758d;box-shadow:none}
+.town-standard-dark .orlando-pick{border-color:#dac48f;background:#fffdf7}

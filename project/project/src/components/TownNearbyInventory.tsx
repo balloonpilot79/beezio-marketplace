@@ -97,7 +97,7 @@ export default function TownNearbyInventory({ location, geo, marketplaceTarget, 
       const ranked = townFirst(rankTownRows(listings.filter(row => row.kind === kind),
         row => ({ city: row.city, state: row.state, zip: row.zip }), location, geo));
       if (!ranked.length) return null;
-      return <section className="hm-shop" aria-label={title} key={kind}>
+      return <section className="hm-shop town-listings" data-listing-kind={kind} aria-label={title} key={kind}>
         <div className="hm-section-heading"><h2>{title}</h2>
           <Link className="hm-all-link" to={withDirectoryLocation(listingRoot(kind), location)}>See more</Link></div>
         <div className={classifiedTarget ? "orlando-post-grid" : "grid gap-2 sm:grid-cols-2"}>
