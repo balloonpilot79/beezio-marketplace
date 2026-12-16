@@ -91,7 +91,7 @@ export default function TownMapBusinesses({ market, stores, city, state, categor
             category: business.category, page: String(business.page),
           });
           return <li key={business.id} className="rounded-xl border border-slate-200 bg-white p-3">
-            <h4 className="font-semibold">{business.name}</h4>
+            <h4 className="font-semibold"><Link className="hover:underline focus-visible:underline" to={claimedPath || listingPath}>{business.name}</Link></h4>
             <p className="mt-1 text-sm text-slate-600"><Link className="underline" to={directoryLink(business.category)}>{directoryCategories[business.category]}</Link> · {city}, {state}</p>
             {business.address?.line1 && <p className="mt-1 text-sm text-slate-600">{business.address.line1}</p>}
             <div className="mt-3 flex flex-wrap gap-4 text-sm">

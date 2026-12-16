@@ -1,3 +1,4 @@
+import { businessSearchPage } from '../../shared/directoryBusinessSeo.ts';
 import { townDirectDeals, townDirectDealSearchData } from '../../shared/townDirectDeals.ts';
 import { injectSearchPage } from '../../shared/searchMetadata.ts';
 import { townSearchData, townSeoStorage, validTownSeoPreview } from '../../shared/townSeo.ts';
@@ -20,6 +21,31 @@ export default async (request: Request, context: { next: () => Promise<Response>
     headers.set('cache-control', 'public, max-age=60');
     if (page.noindex) headers.set('x-robots-tag', 'noindex, follow');
     return new Response(injectSearchPage(await response.text(), page), { status: response.status, headers });
+  }
+  const individual = /^\/directory\/([a-z]{2})\/([a-z0-9]+(?:-[a-z0-9]+)*)\/((?:node|way|relation)-[0-9]{1,20})\/?$/.exec(path);
+  if (individual && individual[2].length <= 97) {
+    const requestUrl = new URL(request.url);
+    const market = individual[2] + '-' + individual[1];
+    const api = new URL('/.netlify/functions/directory-claims', requestUrl.origin);
+    api.search = new URLSearchParams({
+      action: 'listing', stable: '1', market, listing: individual[3],
+      category: requestUrl.searchParams.get('category') || '', page: requestUrl.searchParams.get('page') || '',
+    }).toString();
+    const [response, result] = await Promise.all([
+      context.next(), fetch(api, { signal: AbortSignal.timeout(4500) }).catch(() => null),
+    ]);
+    if (!response.ok || !response.headers.get('content-type')?.includes('text/html')) return response;
+    const row = result?.ok ? (await result.json().catch(() => null))?.listing : undefined;
+    const page = businessSearchPage(market, individual[3], row);
+    if (!page) return response;
+    const headers = new Headers(response.headers);
+    for (const key of ['content-length', 'content-encoding', 'etag', 'x-robots-tag']) headers.delete(key);
+    // Do not serve another user's claim query/referral from shared cache.
+    headers.set('cache-control', 'no-store');
+    if (page.noindex) headers.set('x-robots-tag', 'noindex, follow');
+    return new Response(injectSearchPage(await response.text(), page), {
+      status: row ? response.status : result?.status === 404 ? 404 : 503, headers,
+    });
   }
   // Match only the town itself. Claims, dashboards, and content shares keep
   // their own handling; query/referral parameters never enter the canonical.

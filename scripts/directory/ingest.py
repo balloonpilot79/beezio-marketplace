@@ -371,8 +371,24 @@ def publish(market, artifacts, manifest, source, raw, storage=None):
         storage.write("directory-source", f"{private_root}/raw.json", raw)
     for path, body in artifacts.items():
         storage.write("directory-public", f"{root}/{path}", body)
+    # Keep the lookup version-bound. Stable IDs resolve to the same current
+    # public record even if category or page changes during a new ingest.
+    from business_seo import build_business_index, business_objects, record_ready_market
+    business_index = None
+    try:
+        index = build_business_index(manifest, artifacts.__getitem__)
+        for path, body in business_objects(index, encode).items():
+            storage.write("directory-public", f"{root}/{manifest['version']}/{path}", body)
+        business_index = index
+    except (ValueError, OSError, KeyError, TypeError) as error:
+        print(f"Business SEO deferred for {market['slug']}: {type(error).__name__}", flush=True)
     # The external publisher workflow serializes all writes to this pointer.
     storage.write("directory-public", manifest_path, encode(manifest), manifest=True)
+    if business_index is not None:
+        try:
+            record_ready_market(storage, business_index)
+        except (ValueError, OSError, KeyError, TypeError) as error:
+            print(f"Business sitemap deferred for {market['slug']}: {type(error).__name__}", flush=True)
     from town_seo import update_after_publication
     try:
         update_after_publication(storage, manifest)

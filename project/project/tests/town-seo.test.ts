@@ -73,10 +73,11 @@ describe('crawlable town directory', () => {
     expect(await response!.text()).not.toContain('noindex');
   });
 
-  it('does not touch a claim route', async () => {
+  it('does not touch the private claim route or unrelated town child routes', async () => {
     const fetch = vi.fn();
     vi.stubGlobal('fetch', fetch);
-    expect(await townEdge(new Request(url + '/node-1'), { next })).toBeUndefined();
+    expect(await townEdge(new Request('https://beezio.co/business/claim?listing=node-1'), { next })).toBeUndefined();
+    expect(await townEdge(new Request(url + '/not-an-imported-listing'), { next })).toBeUndefined();
     expect(fetch).not.toHaveBeenCalled();
   });
 

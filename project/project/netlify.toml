@@ -64,6 +64,12 @@
   status = 200
   force = true
 
+[[redirects]]
+  from = "/business-sitemap.xml"
+  to = "/.netlify/functions/public-business-sitemap"
+  status = 200
+  force = true
+
 # Core health + public commerce API routes
 [[redirects]]
   from = "/api/health"

@@ -5,6 +5,7 @@ import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import PublicLayout from '../components/layout/PublicLayout';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 import { directoryClaimRequest } from '../utils/directoryClaimsClient';
+import { publicWebUrl } from '../../shared/publicWebUrl';
 import { setPostAuthPath } from '../utils/storefrontScope';
 
 const field = 'mt-1 w-full rounded-lg border border-slate-300 bg-white p-3';
@@ -20,21 +21,28 @@ export default function DirectoryClaimPage() {
   }
   const listingQuery = params.toString();
   const { user, loading } = useAuth();
-  const [listing, setListing] = useState<{ name: string; address: string; city: string; state: string }>();
+  const [listing, setListing] = useState<{ name: string; address: string; city: string; state: string; category: string; page: number; directory?: { category?: string; phone?: string; website?: string } }>();
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const next = '/business/claim?' + listingQuery;
+  const resolved = new URLSearchParams(listingQuery);
+  if (listing) {
+    resolved.set('category', listing.category);
+    resolved.set('page', String(listing.page));
+  }
+  const next = '/business/claim?' + resolved.toString();
   const signup = '/signup?' + new URLSearchParams({ intent: 'community', next, city: listing?.city || '', state: listing?.state || '' });
   const login = '/auth/login?' + new URLSearchParams({ audience: 'business', next });
+  const website = publicWebUrl(listing?.directory?.website);
+  const phone = /^1?\d{10}$/.test(listing?.directory?.phone || '') ? listing?.directory?.phone : undefined;
   const backTo = '/stores?' + new URLSearchParams({ city: listing?.city || '', state: listing?.state || '', scope: 'local' });
   useEffect(() => {
     const request = new AbortController();
-    directoryClaimRequest<{ listing: NonNullable<typeof listing> }>('listing', { params: new URLSearchParams(listingQuery), signal: request.signal })
+    directoryClaimRequest<{ listing: NonNullable<typeof listing> }>('listing', { params: new URLSearchParams(listingQuery + (businessSlug ? '&stable=1' : '')), signal: request.signal })
       .then(result => { if (!request.signal.aborted) { setListing(result.listing); setError(''); } })
       .catch(reason => { if (!request.signal.aborted) setError(reason.message); });
     return () => request.abort();
-  }, [listingQuery]);
+  }, [listingQuery, businessSlug]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -44,7 +52,7 @@ export default function DirectoryClaimPage() {
     setError('');
     try {
       await directoryClaimRequest('submit', {
-        body: { ...Object.fromEntries(params), ref: params.get('ref') || localStorage.getItem('bz_ref'), plan: 'free', authorized: form.get('authorized') === 'on', details: form.get('details') },
+        body: { ...Object.fromEntries(resolved), ref: params.get('ref') || localStorage.getItem('bz_ref'), plan: 'free', authorized: form.get('authorized') === 'on', details: form.get('details') },
       });
       setStatus('Your claim was submitted. You can track it while Beezio verifies ownership.');
     } catch (reason) {
@@ -54,8 +62,14 @@ export default function DirectoryClaimPage() {
 
   return <PublicLayout contentClassName="max-w-4xl">
     <Link to={backTo} className="bz-text-link">Back to businesses</Link>
-    <h1 className="mt-4 text-3xl font-bold">Claim This Business Free</h1>
+    <h1 className="mt-4 text-3xl font-bold">{businessSlug && listing ? listing.name : 'Claim This Business Free'}</h1>
+    {businessSlug && listing?.directory?.category && <p className="mt-2">{listing.directory.category}</p>}
     {listing && <p className="mt-2"><strong>{listing.name}</strong> · {[listing.address, listing.city, listing.state].filter(Boolean).join(', ')}</p>}
+    {businessSlug && (website || phone) && <div className="mt-3 flex flex-wrap gap-4">
+      {website && <a className="bz-text-link" href={website} target="_blank" rel="noopener noreferrer">Official website</a>}
+      {phone && <a className="bz-text-link" href={`tel:${phone}`}>Call business</a>}
+    </div>}
+    {businessSlug && listing && <h2 className="mt-5 text-xl font-semibold">Claim This Business Free</h2>}
     {!listing && !error && <p role="status" className="mt-3">Loading listing…</p>}
     {error && <p role="alert" className="mt-3 text-red-700">{error}</p>}
     {status ? <div className="mt-5 space-y-3">

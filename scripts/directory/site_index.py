@@ -120,3 +120,6 @@ if __name__ == "__main__":
     folders = list_market_folders(storage)
     publish_site_index(storage, folders)
     backfill_public_towns(storage, folders)
+    # Already-public directories: versioned storage reads only, no Geofabrik or database query.
+    from backfill_business_seo import backfill_existing_markets
+    backfill_existing_markets(storage, folders)
