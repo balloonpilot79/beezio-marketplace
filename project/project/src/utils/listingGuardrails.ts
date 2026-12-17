@@ -22,6 +22,7 @@ type ListingGuardrailInput = {
   sellerAsk: number;
   listingPrice: number;
   stockQuantity: number;
+  showcaseOnly?: boolean;
 };
 
 type ListingGuardrailContext = {
@@ -160,14 +161,14 @@ export function evaluateListingGuardrailsSync(
     riskScore += 2;
   }
 
-  if (input.listingPrice < 1 || input.sellerAsk < 0.5) {
+  if (!input.showcaseOnly && (input.listingPrice < 1 || input.sellerAsk < 0.5)) {
     hardReasons.push('Listing price is unrealistically low for a legitimate product.');
-  } else if (input.listingPrice < categoryFloor) {
+  } else if (!input.showcaseOnly && input.listingPrice < categoryFloor) {
     reviewReasons.push(`Listing price is below the expected floor for ${input.categoryName || 'this category'}.`);
     riskScore += 2;
   }
 
-  if ((context.peerSampleSize || 0) >= 5 && context.peerMedianPrice && context.peerMedianPrice > 0) {
+  if (!input.showcaseOnly && (context.peerSampleSize || 0) >= 5 && context.peerMedianPrice && context.peerMedianPrice > 0) {
     if (input.listingPrice < context.peerMedianPrice * 0.2) {
       reviewReasons.push('Listing price is far below similar products already on Beezio.');
       riskScore += 3;

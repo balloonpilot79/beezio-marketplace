@@ -239,6 +239,7 @@ const handler: Handler = async (event) => {
       if (!error) break;
       const missing = extractMissingColumnName(String((error as any)?.message || ''));
       if (missing && selectFields.includes(missing)) {
+        if (missing === 'tags') break;
         selectFields = selectFields.filter((field) => field !== missing);
         continue;
       }

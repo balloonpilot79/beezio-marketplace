@@ -2,6 +2,7 @@ import { isMarketplaceOrderPricingV3 } from '../../shared/marketplaceOrderV3';
 import { MARKETPLACE_ITEM_PRICING_V2, matchesMarketplacePayment } from '../../shared/marketplaceSaleV2';
 import { orderEmailNotification, resolveSaleNotificationEmail } from './_lib/order-email-notification';
 import { loadPayPalCaptureOrder } from './_lib/paypal-capture-order-record';
+import { isShowcaseOnlyProduct } from '../../shared/productListingMode';
 import { createHash } from 'node:crypto';
 import type { Handler } from '@netlify/functions';
 import { createSupabaseAdmin } from './_lib/supabase';
@@ -309,10 +310,16 @@ export const handler: Handler = async (event) => {
     const variantInventorySource = new Map<string, string>();
 
     if (productIds.length) {
-      const { data: products } = await supabaseAdmin
+      const { data: products, error: productsError } = await supabaseAdmin
         .from('products')
-        .select('id,inventory_source')
+        .select('id,inventory_source,tags')
         .in('id', productIds);
+      if (productsError) return json(503, { error: 'Product availability could not be checked. Please retry.' });
+      if ((products || []).some(isShowcaseOnlyProduct)) return json(409, {
+        error: 'An item in this order is now showcase only. No payment was captured.',
+        code: 'PRODUCT_UNAVAILABLE',
+        payment_not_captured: true,
+      });
       for (const row of (products as any[]) || []) {
         const id = String(row?.id || '').trim();
         const inventorySource = String(row?.inventory_source || '').trim().toLowerCase();

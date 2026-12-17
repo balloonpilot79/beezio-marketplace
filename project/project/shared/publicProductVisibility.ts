@@ -1,3 +1,4 @@
+import { isShowcaseOnlyProduct } from './productListingMode';
 import { isDigitalCommercePaused } from './digitalCommerce';
 export const PUBLIC_TEST_PRODUCT_IDS = new Set(['721f1a14-645b-4aee-97b2-ec9ae780eeca']);
 
@@ -25,11 +26,15 @@ export function isProductInStock(product: any): boolean {
 }
 
 export function isPublicStoreProduct(product: any): boolean {
-  return !isDigitalCommercePaused(product) && isProductPublished(product) && isProductInStock(product);
+  return !isDigitalCommercePaused(product) && isProductPublished(product) && (isShowcaseOnlyProduct(product) || isProductInStock(product));
+}
+
+export function isCheckoutProduct(product: any): boolean {
+  return !isShowcaseOnlyProduct(product) && isPublicStoreProduct(product);
 }
 
 export function isPublicAffiliateProduct(product: any): boolean {
-  return isPublicStoreProduct(product) &&
+  return isCheckoutProduct(product) &&
     String(product.status || '').trim().toLowerCase() !== 'store_only' &&
     product.is_promotable !== false && product.affiliate_enabled !== false;
 }
@@ -48,6 +53,6 @@ export function isPublicMarketplaceProduct(product: any): boolean {
     product?.affiliate_enabled === false &&
     product?.status === 'active' &&
     product?.is_active === true &&
-    isPublicStoreProduct(product)
+    isCheckoutProduct(product)
   );
 }

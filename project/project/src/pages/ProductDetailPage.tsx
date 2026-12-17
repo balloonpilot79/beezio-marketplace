@@ -9,6 +9,7 @@ import { productSearchData } from '../../shared/searchMetadata';
 import { getProductTerms } from '../utils/productTerms';
 import { getCombinedShippingPolicy } from '../../shared/combinedShipping';
 import { productWithSelectedVariant } from '../../shared/productShipping';
+import { isShowcaseOnlyProduct } from '../../shared/productListingMode';
 import { isPublicAffiliateProduct, isPublicStoreProduct } from '../../shared/publicProductVisibility';
 import { getProductInventoryLimit } from '../../shared/productInventoryLimit';
 import React, { useState, useEffect, useMemo } from 'react';
@@ -54,6 +55,7 @@ import {
 const PLACEHOLDER_IMAGE = PRODUCT_PLACEHOLDER_IMAGE;
 
 interface Product {
+  tags?: unknown;
   id: string;
   title: string;
   description?: string;
@@ -516,7 +518,8 @@ const ProductDetailPage: React.FC = () => {
     searchParams.get('promo') === '1'
   );
   const isMainMarketplaceProductView = !isStorefrontProductView && !isCustomDomainHost;
-  const showBuyerCtas = isMainMarketplaceProductView || isStorefrontProductView || isCustomDomainHost || isTrackedPromotion;
+  const showcaseOnly = isShowcaseOnlyProduct(product);
+  const showBuyerCtas = !showcaseOnly && (isMainMarketplaceProductView || isStorefrontProductView || isCustomDomainHost || isTrackedPromotion);
   const businessView = Boolean(user?.id) && businessRoles.length > 0 &&
     isMainMarketplaceProductView && searchParams.get('view') !== 'buyer';
   const showStoreAddCtas = businessView && (canAddToAffiliateStore || canAddToSellerStore);
@@ -1367,7 +1370,7 @@ const ProductDetailPage: React.FC = () => {
   const handleRetry = () => setLoadAttempt((n) => n + 1);
 
   const addToCart = async (options?: { silent?: boolean }) => {
-    if (!product) return;
+    if (!product || isShowcaseOnlyProduct(product)) return false;
     
     if (variantOptions.length > 1 && !selectedVariant) {
       if (!options?.silent) {
@@ -1644,7 +1647,7 @@ const ProductDetailPage: React.FC = () => {
     );
   }
 
-  if (!isListed && !canManageListing && !canViewStoreScopedUnlisted) {
+  if (!showcaseOnly && !isListed && !canManageListing && !canViewStoreScopedUnlisted) {
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 text-center">
         <h1 className="text-2xl font-bold text-gray-900 mb-4">Product Not Found</h1>
@@ -1931,7 +1934,7 @@ const ProductDetailPage: React.FC = () => {
 
 
             <div className="space-y-1">
-              <div className="flex items-center space-x-3">
+              {showcaseOnly ? <p className="rounded-lg bg-amber-50 p-3 font-semibold">Showcase only. This item is not sold through Beezio.</p> : <div className="flex items-center space-x-3">
                 <span data-testid="product-detail-price" className="text-3xl font-bold text-gray-900">
                   {formatMoneyDisplay(finalDisplayPrice)}
                 </span>
@@ -1943,15 +1946,15 @@ const ProductDetailPage: React.FC = () => {
                 {showBuyerCtas && product.is_digital && (
                   <span className="text-sm font-medium text-amber-700">Secure digital download</span>
                 )}
-              </div>
+              </div>}
 
-              {!showBuyerCtas && (
+              {!showBuyerCtas && !showcaseOnly && (
                 <div className="space-y-1">
                   <div className="text-xs text-gray-500">Storefront buyer price</div>
                 </div>
               )}
 
-              {showAffiliatePayoutPreview && (
+              {showAffiliatePayoutPreview && !showcaseOnly && (
                 <div className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">
                   <p className="font-semibold">Earn {formatMoneyDisplay(affiliateEarnings)} per sale</p>
                 </div>
@@ -2237,7 +2240,7 @@ const ProductDetailPage: React.FC = () => {
                 </div>
               )}
 
-              {!user && !showBuyerCtas && (
+              {!user && !showBuyerCtas && !showcaseOnly && (
                 <div className="rounded-xl border border-purple-200 bg-purple-50 p-4 text-center">
                   <p className="font-semibold text-gray-900">Want to sell or promote this product?</p>
                   <p className="mt-1 text-sm text-gray-600">

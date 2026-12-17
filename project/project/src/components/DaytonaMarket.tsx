@@ -75,7 +75,7 @@ export default function DaytonaMarket({ town, deals, setMarketplaceTarget, setCl
     {publishTarget && createPortal(<TownPublishLinks area={area} />, publishTarget)}
     {browseTarget && createPortal(<TownHomeShelf area={area} independentDealsPath={'/directory/' + state.toLowerCase() + '/' + town + '/deals'} directoryPath={'/directory/' + state.toLowerCase() + '/' + town + '?view=directory#businesses'} />, browseTarget)}
     {todayTarget && spotlight && createPortal(<TownTodaySpotlight location={area} rows={spotlight} />, todayTarget)}
-    {staysTarget && createPortal(<TownDirectStays location={area} />, staysTarget)}
+    {staysTarget && createPortal(<TownDirectStays location={area} embedded />, staysTarget)}
     {featuredTarget && createPortal(<><TownFeaturedShowcase location={area} stores={stores} /><TownLocalBusinesses location={area} stores={stores} exclude={town === 'ottumwa' ? ['christiansicecream'] : []} limit={Infinity} photosOnly /></>, featuredTarget)}
     <h1>{name}, {state}</h1>
     <a href={'/directory/' + state.toLowerCase() + '/' + town + '?view=directory'}>Browse the local business directory</a>

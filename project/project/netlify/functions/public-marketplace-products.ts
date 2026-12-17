@@ -85,9 +85,11 @@ function isLovingNutritionPreview(product: any): boolean {
   );
 }
 
+import { isShowcaseOnlyProduct } from '../../shared/productListingMode';
+
 function isLiveMarketplaceProduct(product: any): boolean {
   return (
-    product?.is_active === true &&
+    !isShowcaseOnlyProduct(product) && product?.is_active === true &&
     ((product?.is_promotable === true && product?.affiliate_enabled === true) ||
       (product?.direct_marketplace_listing === true && product?.affiliate_enabled === false)) &&
     text(product?.status).toLowerCase() === 'active'
@@ -146,6 +148,7 @@ const handler: Handler = async (event) => {
       'is_promotable',
       'affiliate_enabled',
       'status',
+      'tags',
       'lineage',
       'dropship_provider',
       'source_platform',
@@ -164,7 +167,7 @@ const handler: Handler = async (event) => {
     let query = supabaseAdmin
       .from('products')
       .select(storesOnly
-        ? 'id,seller_id,images,is_active,is_promotable,affiliate_enabled,direct_marketplace_listing,local_listing_standalone,status,is_digital,in_stock,track_inventory,stock_quantity,total_inventory'
+        ? 'id,seller_id,images,tags,is_active,is_promotable,affiliate_enabled,direct_marketplace_listing,local_listing_standalone,status,is_digital,in_stock,track_inventory,stock_quantity,total_inventory'
         : selectFields)
       .eq('is_active', true)
       .eq('status', 'active');

@@ -14,7 +14,7 @@ import { allocateCombinedShipping, applyShippingAllocations, getCombinedShipping
 import { DOLLAR_CHECKOUT_TEST, isDollarCheckoutTest } from '../../shared/dollarCheckoutTest';
 import { resolvePlacedStorefrontAffiliate } from './_lib/storefront-affiliate-attribution';
 import { isSellerStorefrontSale } from '../../shared/storefrontProductAttribution';
-import { isPublicStoreProduct } from '../../shared/publicProductVisibility';
+import { isCheckoutProduct } from '../../shared/publicProductVisibility';
 import { isPublicTestProduct } from '../../shared/publicProductVisibility';
 import type { Handler } from '@netlify/functions';
 import { createSupabaseAdmin } from './_lib/supabase';
@@ -119,6 +119,7 @@ const PRODUCT_SELECT_COLUMNS = [
   'pickup_zip',
   'is_digital',
   'is_active',
+  'tags',
   'status',
   'digital_download_path',
   'digital_download_bucket',
@@ -272,7 +273,7 @@ const fetchProductsByField = async (
     if (!error) return { rows: (data as any[]) || [], errorMessage: null };
     lastError = error;
     const missing = extractMissingColumnName(String((error as any)?.message || ''));
-    if (missing && selected.includes(missing)) {
+    if (missing && missing !== 'tags' && selected.includes(missing)) {
       selected = selected.filter((col) => col !== missing);
       continue;
     }
@@ -298,7 +299,7 @@ const fetchVariantsByField = async (
     if (!error) return { rows: (data as any[]) || [], errorMessage: null };
     lastError = error;
     const missing = extractMissingColumnName(String((error as any)?.message || ''));
-    if (missing && selected.includes(missing)) {
+    if (missing && missing !== 'tags' && selected.includes(missing)) {
       selected = selected.filter((col) => col !== missing);
       continue;
     }
@@ -879,7 +880,7 @@ export const handler: Handler = async (event) => {
       if (body.fulfillment_method === 'pickup') return json(400, {error: 'Digital downloads cannot use local pickup.'});
       for (const product of productMap.values()) {
         if (!product.is_digital) continue;
-        if (!isPublicStoreProduct(product) || product.digital_download_bucket !== 'digital-products-private' || !product.digital_download_path) return json(409,{error:'A digital product is no longer available.'});
+        if (!isCheckoutProduct(product) || product.digital_download_bucket !== 'digital-products-private' || !product.digital_download_path) return json(409,{error:'A digital product is no longer available.'});
         const {data:file,error:fileError} = await supabaseAdmin.from('digital_file_uploads').select('storage_path').eq('storage_path',product.digital_download_path).maybeSingle();
         if (fileError || !file) return json(409,{error:'A digital delivery file is unavailable. No payment was created.'});
       }
@@ -1208,7 +1209,7 @@ export const handler: Handler = async (event) => {
           },
         });
       }
-      if (!isPublicStoreProduct(prod)) {
+      if (!isCheckoutProduct(prod)) {
         return json(409, { error: 'This product is no longer available. Please remove it from your cart.', code: 'PRODUCT_UNAVAILABLE' });
       }
       const cjItem = isCJProduct(prod, variant);

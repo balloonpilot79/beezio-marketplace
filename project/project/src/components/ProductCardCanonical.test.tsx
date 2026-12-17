@@ -2,6 +2,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { StaticRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SHOWCASE_ONLY_TAG } from '../../shared/productListingMode';
 import CanonicalProductCard from './ProductCardCanonical';
 
 const account = vi.hoisted(() => ({ role: 'buyer' }));
@@ -28,10 +29,10 @@ const product = {
   flat_commission_amount: 8,
 };
 
-function renderCard(businessView: boolean, overrides = {}, viewMode: 'grid' | 'list' = 'grid', location = '/marketplace') {
+function renderCard(businessView: boolean, overrides = {}, viewMode: 'grid' | 'list' = 'grid', location = '/marketplace', ctaMode: 'marketplace' | 'storefront' = 'marketplace') {
   return renderToStaticMarkup(
     <StaticRouter location={location}>
-      <CanonicalProductCard product={{ ...product, ...overrides }} viewMode={viewMode} businessView={businessView} />
+      <CanonicalProductCard product={{ ...product, ...overrides }} viewMode={viewMode} businessView={businessView} ctaMode={ctaMode} />
     </StaticRouter>,
   );
 }
@@ -78,6 +79,15 @@ describe('marketplace card account views', () => {
     expect(renderCard(false, { is_digital: true, shipping_cost: 0 })).toBe('');
     expect(renderCard(false, { source_platform: 'supplyline_plus', shipping_cost: 0 })).toContain('See shipping by option');
     expect(renderCard(false, { average_rating: 5, review_count: 0 })).not.toContain('out of 5');
+  });
+
+  it('renders a showcased item only in its storefront, with no cart or promoter action', () => {
+    const listing = { tags: [SHOWCASE_ONLY_TAG], status: 'store_only', price: 0, stock_quantity: 0 };
+    expect(renderCard(true, listing)).toBe('');
+    const markup = renderCard(true, listing, 'grid', '/store/acme', 'storefront');
+    expect(markup).toContain('Showcase only');
+    expect(markup).toContain('/store/acme/product/product-id');
+    expect(markup).not.toMatch(/Buy Now|Add to Cart|Promote this product|\$0\.00/);
   });
 
   it('honors a seller’s affiliate opt-out in the business view', () => {

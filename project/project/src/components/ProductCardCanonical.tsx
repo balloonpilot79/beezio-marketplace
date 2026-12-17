@@ -1,6 +1,7 @@
 import { townCardPhoto } from '../utils/townCardPhoto';
 import type { OfferFulfillment } from '../../shared/marketplaceOffers';
 import { getCombinedShippingPolicy } from '../../shared/combinedShipping';
+import { isShowcaseOnlyProduct } from '../../shared/productListingMode';
 import { isPublicAffiliateProduct, isPublicStoreProduct } from '../../shared/publicProductVisibility';
 import { shouldOpenProductDetailsBeforePurchase } from '../../shared/productOptionSelection';
 import { getProductInventoryLimit } from '../../shared/productInventoryLimit';
@@ -60,6 +61,7 @@ export interface CanonicalProductCardProduct {
   affiliate_commission_value?: number;
   affiliate_payout_amount?: number;
   affiliate_enabled?: boolean;
+  tags?: unknown;
   profiles?: { full_name?: string } | null;
   average_rating?: number;
   review_count?: number;
@@ -161,7 +163,8 @@ const CanonicalProductCard: React.FC<Props> = ({
     from: `${location.pathname}${location.search}`,
     fromDiscovery: ['/marketplace', '/products'].includes(location.pathname.replace(/\/$/, '')),
   };
-  const purchaseVisible = forcePurchaseCtas || ctaMode === 'storefront' || product.is_active === true || product.is_promotable === true || String(product.status || '').toLowerCase() === 'active';
+  const showcaseOnly = isShowcaseOnlyProduct(product);
+  const purchaseVisible = !showcaseOnly && (forcePurchaseCtas || ctaMode === 'storefront' || product.is_active === true || product.is_promotable === true || String(product.status || '').toLowerCase() === 'active');
   const hasVariants = Boolean(product.has_variants) || (Array.isArray(product.product_variants) && product.product_variants.length > 0) || (Array.isArray(product.variants) && product.variants.length > 0);
   const requiresProductDetails = shouldOpenProductDetailsBeforePurchase(product);
   const shippingCost = getProductShipping(product);
@@ -229,7 +232,7 @@ const CanonicalProductCard: React.FC<Props> = ({
 
   const handleAddToCart = (event: React.MouseEvent) => {
     stop(event);
-    if (outOfStock) return;
+    if (outOfStock || showcaseOnly) return;
     if (requiresProductDetails) {
       navigate(productUrl, { state: productNavigationState });
       return;
@@ -240,7 +243,7 @@ const CanonicalProductCard: React.FC<Props> = ({
 
   const handleBuyNow = (event: React.MouseEvent) => {
     stop(event);
-    if (outOfStock) return;
+    if (outOfStock || showcaseOnly) return;
     if (requiresProductDetails) {
       navigate(productUrl, { state: productNavigationState });
       return;
@@ -360,6 +363,13 @@ const CanonicalProductCard: React.FC<Props> = ({
   );
 
   if (!isPublicStoreProduct(product)) return null;
+  if (showcaseOnly) return ctaMode === 'storefront' ? <article className="overflow-hidden rounded-xl border bg-white">
+    <ProductLink>
+      <img {...commonImageProps} className="aspect-square w-full object-contain p-2" />
+      <div className="p-4"><p className="text-xs font-semibold text-amber-800">Showcase only</p>
+        <h3 className="font-semibold">{product.title}</h3></div>
+    </ProductLink>
+  </article> : null;
   return <div className={`${compactMarketplace ? 'marketplace-compact-card ' : ''}${phoneShopper ? 'marketplace-phone-card ' : ''}bg-white rounded-2xl shadow-sm hover:shadow-xl border border-gray-100 overflow-hidden transition-all duration-300`}>{content}</div>;
 };
 

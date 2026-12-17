@@ -4,6 +4,7 @@ import { DIGITAL_COMMERCE_ENABLED, DIGITAL_COMMERCE_PAUSED, isDigitalCommercePau
 import { readBusinessDirectoryListing } from '../../shared/businessDirectoryListing';
 import { normalizeUsState } from '../utils/locationMatching';
 import { productMarketChoices, readProductDistributionScope, type ProductDistributionScope } from '../../shared/marketplaceDistribution';
+import { isShowcaseOnlyProduct, listingModeTags, SHOWCASE_ONLY_TAG } from '../../shared/productListingMode';
 import { DIRECT_DEAL_TAG } from '../../shared/marketplaceOffers';
 import { parseRestaurantWindow, toLocalWindowInput } from '../../shared/restaurantWindow';
 import { parseServiceDetails, serviceKinds, servicePricing, type ServiceFunding, type ServiceKind } from '../../shared/serviceBookings';
@@ -279,6 +280,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
   const [conditionNotes, setConditionNotes] = useState('');
   const [merchandiseType, setMerchandiseType] = useState('');
   const [directMarketplace, setDirectMarketplace] = useState(true);
+  const [listingMode, setListingMode] = useState<'sell' | 'showcase' | 'legacy'>('sell');
   const [distributionScope, setDistributionScope] = useState<ProductDistributionScope | null>(null);
   const [directDeal, setDirectDeal] = useState(directDealOffer);
   const [loading, setLoading] = useState(false);
@@ -316,7 +318,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
     stock_quantity: product?.stock_quantity ?? 1,
     is_subscription: product?.is_subscription || false,
     subscription_interval: product?.subscription_interval || '',
-    affiliate_enabled: !directDealOffer && !localListing,
+    affiliate_enabled: (restaurantPickup || serviceOffer) && !directDealOffer && !localListing,
     shipping_options: normalizeShippingOptions(product?.shipping_options, product?.shipping_price ?? (product as any)?.shipping_cost ?? 0, true),
     requires_shipping: product?.requires_shipping !== false,
     shipping_price: product?.shipping_price ?? (product as any)?.shipping_cost ?? 0,
@@ -351,6 +353,8 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
     customColor: '',
   });
 
+  const offersListingChoice = !isService && !isRestaurantSpecial && !isLocalListing && !directDealOffer && !formData.is_subscription && !formData.is_digital && !adminUrlImport;
+  const showcaseOnly = offersListingChoice && listingMode === 'showcase';
   const [savedItemPricingV2, setSavedItemPricingV2] = useState(false);
   const [itemPricingConsent, setItemPricingConsent] = useState(false);
   const [savedHasVariants, setSavedHasVariants] = useState(false);
@@ -439,7 +443,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
       stock_quantity: 1,
       is_subscription: false,
       subscription_interval: '',
-      affiliate_enabled: !directDealOffer && !localListing,
+      affiliate_enabled: (restaurantPickup || serviceOffer) && !directDealOffer && !localListing,
       shipping_options: buildSingleShippingOption(0, true),
       requires_shipping: true,
       shipping_price: 0,
@@ -596,6 +600,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
           setConditionNotes(data.condition_notes || '');
           setMerchandiseType(data.merchandise_types?.[0] || '');
           setDirectMarketplace(data.direct_marketplace_listing === true);
+          setListingMode(isShowcaseOnlyProduct(data) ? 'showcase' : data.status === 'store_only' ? 'legacy' : 'sell');
           setSavedItemPricingV2(data.marketplace_pricing_version === MARKETPLACE_ITEM_PRICING_V2);
           setSavedHasVariants(data.has_variants === true);
           setDistributionScope(readProductDistributionScope(data.distribution_scope));
@@ -616,7 +621,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
             description: data.description,
             images: imageUrls,
             videos: normalizeProductVideos(data.videos),
-            tags: Array.isArray(data.tags) ? data.tags.filter((tag: string) => tag !== DIRECT_DEAL_TAG) : [],
+            tags: Array.isArray(data.tags) ? data.tags.filter((tag: string) => tag !== DIRECT_DEAL_TAG && tag !== SHOWCASE_ONLY_TAG) : [],
             category_id: data.beezio_category_id || data.category_id || '',
             stock_quantity: data.stock_quantity ?? 1,
             is_subscription: data.is_subscription || false,
@@ -1320,12 +1325,19 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
     const storefrontIdsForSave = selectedStorefrontIds.length
       ? selectedStorefrontIds
       : storefrontsForSave.length === 1 ? [storefrontsForSave[0].id] : [];
-    if (!isLocalListing && storefrontsForSave.length > 0 && storefrontIdsForSave.length === 0) {
+    if ((!isLocalListing && storefrontsForSave.length > 0 && storefrontIdsForSave.length === 0) || (showcaseOnly && storefrontsForSave.length > 1 && !selectedStorefrontIds.length)) {
       abortSubmit('Choose which brand storefront should show this product.');
       return;
     }
 
-    if (!pricingBreakdown) {
+    const checkoutPricing = pricingBreakdown;
+    const showcasePricing = {
+      ...calculatePricing({ sellerDesiredAmount: 0, affiliateRate: 0 }),
+      listingPrice: 0, taxAmount: 0, estimatedCheckoutTotal: 0, platformFee: 0,
+      processingFee: 0, referralAmount: 0, influencerPerSlot: 0,
+    };
+    const savedPricing = showcaseOnly ? showcasePricing : checkoutPricing;
+    if (!savedPricing) {
       abortSubmit('Please configure your pricing first');
       return;
     }
@@ -1337,14 +1349,14 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
       abortSubmit('Enter valid service pricing, ZIP codes and terms, then confirm the commission and seller payout.');
       return;
     }
-    if (useItemPricingV2 && (!canSelectItemPricingV2 ||
-        pricingBreakdown.affiliateAmount > pricingBreakdown.sellerAmount)) {
+    if (!showcaseOnly && useItemPricingV2 && (!canSelectItemPricingV2 ||
+        savedPricing.affiliateAmount > savedPricing.sellerAmount)) {
       abortSubmit('Use eligible product and delivery settings, and set the affiliate commission no higher than your item price.');
       return;
     }
-    const affiliateEnabled = formData.affiliate_enabled !== false && pricingBreakdown.affiliateAmount > 0;
-    const listDirect = !affiliateEnabled && (isLocalListing || directMarketplace);
-    const effectivePickupMode = isRestaurantSpecial || isLocalListing ? 'pickup' : formData.is_digital || isService ? 'shipping' : pickupMode;
+    const affiliateEnabled = !showcaseOnly && formData.affiliate_enabled !== false && savedPricing.affiliateAmount > 0;
+    const listDirect = !showcaseOnly && !affiliateEnabled && (isLocalListing || (offersListingChoice ? listingMode === 'sell' : directMarketplace));
+    const effectivePickupMode = isRestaurantSpecial || isLocalListing ? 'pickup' : formData.is_digital || isService || showcaseOnly ? 'shipping' : pickupMode;
     if (isLocalListing && (!pickupEnabled || !localCity.trim() || !normalizeUsState(pickupState) ||
       (!managedStock && (!Number.isInteger(formData.stock_quantity) || formData.stock_quantity < 1)))) {
       abortSubmit('Enter a pickup city, valid U.S. state, and an available whole-number quantity.');
@@ -1379,8 +1391,9 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
       pickup_zip: effectivePickupMode === 'shipping' ? null : pickupZip,
     } : {};
     const appliesDistribution = (listDirect || affiliateEnabled) && !isLocalListing && !isRestaurantSpecial && !isService && !formData.is_digital;
-    const selectedDistribution = appliesDistribution && distributionScope
-      ? effectivePickupMode === 'pickup' ? 'local' : distributionScope : null;
+    const selectedDistribution = appliesDistribution
+      ? effectivePickupMode === 'pickup' ? 'local' : (distributionScope ?? (offersListingChoice && listingMode === 'sell' ? 'nationwide' : null))
+      : null;
     if (selectedDistribution && selectedDistribution !== 'nationwide' && !hasBusinessPage && effectivePickupMode !== 'pickup') {
       abortSubmit('Publish your free business page with its home town before choosing Local or Statewide.');
       return;
@@ -1395,7 +1408,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
       merchandise_types: !formData.is_digital && merchandiseType ? [merchandiseType] : null,
       direct_marketplace_listing: listDirect,
     };
-    if (affiliateEnabled && pricingBreakdown.affiliateAmount < MIN_AFFILIATE_PAYOUT) {
+    if (affiliateEnabled && savedPricing.affiliateAmount < MIN_AFFILIATE_PAYOUT) {
       abortSubmit(`Affiliate payout cannot be negative.`);
       return;
     }
@@ -1421,7 +1434,8 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
     }
 
     const isDigitalProduct = (formData as any).is_digital === true;
-    const shipsProduct = !isDigitalProduct && !isService && !isRestaurantSpecial && !isLocalListing;
+    const shipsProduct = !showcaseOnly && !isDigitalProduct && !isService && !isRestaurantSpecial && !isLocalListing && effectivePickupMode !== 'pickup';
+    const requiresShipping = shipsProduct && (formData.requires_shipping || (offersListingChoice && listingMode === 'sell'));
     if (shipsProduct && (formData.shipping_options as any)?.[0]?.bundle_shipping === true && !getCombinedShippingPolicy(formData)) {
       abortSubmit('Enter an additional-item shipping cost from $0 up to your single-item shipping cost. Supplier-quoted products cannot use combined shipping.');
       return;
@@ -1436,7 +1450,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
         );
 
     if (shipsProduct) {
-      const termsError = validateProductTerms(normalizedShippingOptions, formData.requires_shipping);
+      const termsError = validateProductTerms(normalizedShippingOptions, requiresShipping);
       if (termsError) {
         abortSubmit(termsError);
         return;
@@ -1446,13 +1460,13 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
     const shippingCharge = !shipsProduct
       ? 0
       : (Number(formData.shipping_price) || 0);
-    const adminOnlyPriceError = getAdminOnlyLowPriceMessage({
+    const adminOnlyPriceError = showcaseOnly ? null : getAdminOnlyLowPriceMessage({
       isAdmin: isAdminUser({ profile, user, userRoles }),
-      listingPrice: pricingBreakdown.listingPrice,
-      sellerAmount: pricingBreakdown.sellerAmount,
+      listingPrice: savedPricing.listingPrice,
+      sellerAmount: savedPricing.sellerAmount,
       shippingAmount: shippingCharge,
       flatCommissionAmount:
-        pricingBreakdown.affiliateType === 'flat_rate' ? pricingBreakdown.affiliateAmount : 0,
+        savedPricing.affiliateType === 'flat_rate' ? savedPricing.affiliateAmount : 0,
     });
     if (adminOnlyPriceError) {
       abortSubmit(adminOnlyPriceError);
@@ -1460,7 +1474,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
     }
 
     // Validate shipping configuration
-    if (shipsProduct && formData.requires_shipping) {
+    if (requiresShipping) {
       if (!normalizedShippingOptions || normalizedShippingOptions.length === 0) {
         abortSubmit('Please add at least one shipping option');
         return;
@@ -1484,7 +1498,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
       return;
     }
 
-    if (shipsProduct && formData.requires_shipping) {
+    if (requiresShipping) {
       if ((Number(formData.shipping_price) || 0) < 0) {
         abortSubmit('Shipping price cannot be negative');
         return;
@@ -1512,9 +1526,10 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
       tags: formData.tags,
       categoryId: categorySelection || null,
       categoryName: selectedCategoryName,
-      sellerAsk: Number(pricingBreakdown.sellerAmount || 0),
-      listingPrice: Number(pricingBreakdown.listingPrice || 0),
+      sellerAsk: Number(savedPricing.sellerAmount || 0),
+      listingPrice: Number(savedPricing.listingPrice || 0),
       stockQuantity: Number(formData.stock_quantity || 0),
+      showcaseOnly,
     });
 
     if (listingGuardrailResult.action === 'block') {
@@ -1543,7 +1558,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
             ? categorySelection
             : null;
       const normalizedCategoryName = selectedCategoryName;
-      const mergedTags = [...new Set(formData.tags.filter(tag => tag !== DIRECT_DEAL_TAG))];
+      const mergedTags = listingModeTags(formData.tags.filter(tag => tag !== DIRECT_DEAL_TAG), showcaseOnly);
       if (listDirect && directDeal && !isLocalListing && !isRestaurantSpecial && !isService) mergedTags.push(DIRECT_DEAL_TAG);
       const hasVariants = shipsProduct && Boolean(adminUrlImport?.variants?.length || variantConfig.enabled);
       const importedSourcePayload = adminUrlImport ? {
@@ -1563,7 +1578,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
         currency: adminUrlImport.currency || 'USD',
         primary_image_url: formData.images[0] || null,
         base_cost_cents: Math.round(Math.max(0, Number(adminUrlImport.wholesalePrice || 0)) * 100),
-        retail_price_cents: Math.round(Math.max(0, Number(pricingBreakdown.listingPrice || 0)) * 100),
+        retail_price_cents: Math.round(Math.max(0, Number(savedPricing.listingPrice || 0)) * 100),
         markup_type: adminUrlImport.markupType,
         markup_value: adminUrlImport.markupType === 'percent'
           ? Math.round(Math.max(0, Number(adminUrlImport.markupValue || 0)))
@@ -1579,10 +1594,10 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
         const updatePayload: any = {
             title: formData.title,
             description: formData.description,
-            price: pricingBreakdown.listingPrice,
+            price: savedPricing.listingPrice,
             commission_rate: 0,
             commission_type: 'flat_rate',
-            flat_commission_amount: affiliateEnabled ? pricingBreakdown.affiliateAmount : 0,
+            flat_commission_amount: affiliateEnabled ? savedPricing.affiliateAmount : 0,
             images: formData.images,
             videos: formData.videos,
             tags: mergedTags,
@@ -1595,24 +1610,24 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
             }),
             is_subscription: formData.is_subscription,
             subscription_interval: formData.is_subscription ? formData.subscription_interval : null,
-            seller_amount: pricingBreakdown.sellerAmount,
-            seller_ask: pricingBreakdown.sellerAmount,
-            seller_ask_price: pricingBreakdown.sellerAmount,
-            supplier_cost_amount: pricingBreakdown.supplierCost,
-            seller_markup_amount: pricingBreakdown.sellerMarkup,
-            affiliate_payout_amount: affiliateEnabled ? pricingBreakdown.affiliateAmount : 0,
-            shipping_reserve_amount: pricingBreakdown.shippingIncludedAmount,
-            influencer_allocation_amount: pricingBreakdown.referralAmount,
-            paypal_processing_allowance: pricingBreakdown.processingFee,
-            base_cost_cents: Math.round(pricingBreakdown.supplierCost * 100),
+            seller_amount: savedPricing.sellerAmount,
+            seller_ask: savedPricing.sellerAmount,
+            seller_ask_price: savedPricing.sellerAmount,
+            supplier_cost_amount: savedPricing.supplierCost,
+            seller_markup_amount: savedPricing.sellerMarkup,
+            affiliate_payout_amount: affiliateEnabled ? savedPricing.affiliateAmount : 0,
+            shipping_reserve_amount: savedPricing.shippingIncludedAmount,
+            influencer_allocation_amount: savedPricing.referralAmount,
+            paypal_processing_allowance: savedPricing.processingFee,
+            base_cost_cents: Math.round(savedPricing.supplierCost * 100),
             markup_type: 'flat',
-            markup_value: Math.round(pricingBreakdown.sellerMarkup * 100),
-            platform_fee: pricingBreakdown.platformFee,
-            processing_fee: pricingBreakdown.processingFee,
+            markup_value: Math.round(savedPricing.sellerMarkup * 100),
+            platform_fee: savedPricing.platformFee,
+            processing_fee: savedPricing.processingFee,
             ...vendorDetails,
             ...pickupDetails,
             shipping_options: normalizedShippingOptions,
-            requires_shipping: shipsProduct && formData.requires_shipping,
+            requires_shipping: requiresShipping,
             shipping_price: shippingCharge,
             shipping_cost: shippingCharge,
             base_weight_oz: isDigitalProduct ? 0 : Number(formData.base_weight_oz) || 0,
@@ -1630,8 +1645,8 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
             digital_return_policy_notice: isDigitalProduct ? (formData as any).digital_return_policy_notice : null,
             affiliate_enabled: affiliateEnabled,
             affiliate_commission_type: 'flat',
-            affiliate_commission_value: affiliateEnabled ? pricingBreakdown.affiliateAmount : 0,
-             calculated_customer_price: pricingBreakdown.listingPrice,
+            affiliate_commission_value: affiliateEnabled ? savedPricing.affiliateAmount : 0,
+             calculated_customer_price: savedPricing.listingPrice,
              status: requiresManualReview ? 'draft' : (affiliateEnabled || listDirect) ? 'active' : 'store_only',
              is_promotable: affiliateEnabled && !requiresManualReview,
              is_active: !requiresManualReview,
@@ -1650,7 +1665,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
           lastError = error;
           const message = String((error as any)?.message || '');
           const missing = extractMissingColumnName(message);
-          if (missing && missing !== 'distribution_scope' && missing !== 'marketplace_pricing_version' && !isLocalListing && Object.prototype.hasOwnProperty.call(updatePayload, missing)) {
+          if (missing && missing !== 'distribution_scope' && missing !== 'marketplace_pricing_version' && (!showcaseOnly || !['tags', 'status', 'is_active', 'affiliate_enabled', 'is_promotable', 'direct_marketplace_listing'].includes(missing)) && !isLocalListing && Object.prototype.hasOwnProperty.call(updatePayload, missing)) {
             delete updatePayload[missing];
             continue;
           }
@@ -1670,7 +1685,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
               ? generateImportedVariantRows(productId)
               : generateVariantRows({
                   productId,
-                  basePrice: Number(pricingBreakdown.listingPrice || 0),
+                  basePrice: Number(savedPricing.listingPrice || 0),
                   totalStock: Number(formData.stock_quantity || 0),
                 });
             if (variantRows.length) {
@@ -1723,10 +1738,10 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
             id: createProductIdRef.current,
             title: formData.title,
             description: formData.description,
-            price: pricingBreakdown.listingPrice,
+            price: savedPricing.listingPrice,
             commission_rate: 0,
             commission_type: 'flat_rate',
-            flat_commission_amount: affiliateEnabled ? pricingBreakdown.affiliateAmount : 0,
+            flat_commission_amount: affiliateEnabled ? savedPricing.affiliateAmount : 0,
             images: formData.images,
             videos: formData.videos,
             tags: mergedTags,
@@ -1736,25 +1751,25 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
             stock_quantity: restaurantWindow?.capacity ?? formData.stock_quantity,
             is_subscription: formData.is_subscription,
             subscription_interval: formData.is_subscription ? formData.subscription_interval : null,
-            seller_amount: pricingBreakdown.sellerAmount,
-            seller_ask: pricingBreakdown.sellerAmount,
-            seller_ask_price: pricingBreakdown.sellerAmount,
-            supplier_cost_amount: pricingBreakdown.supplierCost,
-            seller_markup_amount: pricingBreakdown.sellerMarkup,
-            affiliate_payout_amount: affiliateEnabled ? pricingBreakdown.affiliateAmount : 0,
-            shipping_reserve_amount: pricingBreakdown.shippingIncludedAmount,
-            influencer_allocation_amount: pricingBreakdown.referralAmount,
-            paypal_processing_allowance: pricingBreakdown.processingFee,
-            base_cost_cents: Math.round(pricingBreakdown.supplierCost * 100),
+            seller_amount: savedPricing.sellerAmount,
+            seller_ask: savedPricing.sellerAmount,
+            seller_ask_price: savedPricing.sellerAmount,
+            supplier_cost_amount: savedPricing.supplierCost,
+            seller_markup_amount: savedPricing.sellerMarkup,
+            affiliate_payout_amount: affiliateEnabled ? savedPricing.affiliateAmount : 0,
+            shipping_reserve_amount: savedPricing.shippingIncludedAmount,
+            influencer_allocation_amount: savedPricing.referralAmount,
+            paypal_processing_allowance: savedPricing.processingFee,
+            base_cost_cents: Math.round(savedPricing.supplierCost * 100),
             markup_type: 'flat',
-            markup_value: Math.round(pricingBreakdown.sellerMarkup * 100),
-            platform_fee: pricingBreakdown.platformFee,
-            processing_fee: pricingBreakdown.processingFee,
+            markup_value: Math.round(savedPricing.sellerMarkup * 100),
+            platform_fee: savedPricing.platformFee,
+            processing_fee: savedPricing.processingFee,
             seller_id: user.id,
             ...vendorDetails,
             ...pickupDetails,
             shipping_options: normalizedShippingOptions,
-            requires_shipping: shipsProduct && formData.requires_shipping,
+            requires_shipping: requiresShipping,
             shipping_price: shippingCharge,
             shipping_cost: shippingCharge,
             base_weight_oz: isDigitalProduct ? 0 : Number(formData.base_weight_oz) || 0,
@@ -1772,8 +1787,8 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
             digital_return_policy_notice: isDigitalProduct ? (formData as any).digital_return_policy_notice : null,
             affiliate_enabled: affiliateEnabled,
             affiliate_commission_type: 'flat',
-            affiliate_commission_value: affiliateEnabled ? pricingBreakdown.affiliateAmount : 0,
-             calculated_customer_price: pricingBreakdown.listingPrice,
+            affiliate_commission_value: affiliateEnabled ? savedPricing.affiliateAmount : 0,
+             calculated_customer_price: savedPricing.listingPrice,
              status: requiresManualReview ? 'draft' : (affiliateEnabled || listDirect) ? 'active' : 'store_only',
              is_promotable: affiliateEnabled && !requiresManualReview,
              is_active: !requiresManualReview,
@@ -1802,7 +1817,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
             error = res.error;
             const message = String((res.error as any)?.message || '');
             const missing = extractMissingColumnName(message);
-            if (missing && missing !== 'distribution_scope' && missing !== 'marketplace_pricing_version' && !isLocalListing && Object.prototype.hasOwnProperty.call(working, missing)) {
+            if (missing && missing !== 'distribution_scope' && missing !== 'marketplace_pricing_version' && (!showcaseOnly || !['tags', 'status', 'is_active', 'affiliate_enabled', 'is_promotable', 'direct_marketplace_listing'].includes(missing)) && !isLocalListing && Object.prototype.hasOwnProperty.call(working, missing)) {
               delete working[missing];
               continue;
             }
@@ -1850,7 +1865,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
                 ? generateImportedVariantRows(newProduct.id)
                 : generateVariantRows({
                     productId: newProduct.id,
-                    basePrice: Number(pricingBreakdown.listingPrice || 0),
+                    basePrice: Number(savedPricing.listingPrice || 0),
                     totalStock: Number(formData.stock_quantity || 0),
                   });
               if (variantRows.length) {
@@ -1922,6 +1937,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
       setSuccess(
         requiresManualReview
           ? `${isService ? 'Service' : 'Restaurant special'} saved for review. ${reviewSummary}`
+          : showcaseOnly ? 'Showcase saved to your storefront. Shoppers cannot buy it on Beezio.'
           : affiliateEnabled
           ? 'Product saved. Eligible affiliates can find it in Find affiliate offers when it is available.'
           : marketplaceStatus === 'marketplace'
@@ -1944,6 +1960,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
         setConditionNotes('');
         setMerchandiseType('');
         setDirectMarketplace(true);
+        setListingMode('sell');
         setDirectDeal(directDealOffer);
         setTimeout(() => {
           resetForm();
@@ -2378,7 +2395,20 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
             </fieldset>
           )}
 
-          {pickupEnabled && !isService && !formData.is_digital && (
+          {offersListingChoice && <fieldset className="grid gap-3 rounded-xl border p-4">
+            <legend className="px-2 font-bold">Where should this product appear?</legend>
+            <label className="flex items-start gap-2">
+              <input type="radio" name="product-listing-mode" value="showcase" checked={showcaseOnly} onChange={() => setListingMode('showcase')} />
+              <span><strong>Showcase only</strong><br />Show it in your free storefront. No Beezio checkout or affiliate promotion.</span>
+            </label>
+            <label className="flex items-start gap-2">
+              <input type="radio" name="product-listing-mode" value="sell" checked={listingMode === 'sell'} onChange={() => setListingMode('sell')} />
+              <span><strong>Sell on Beezio</strong><br />Show it in your storefront and Marketplace. Choose delivery and whether to offer affiliate commission.</span>
+            </label>
+            {listingMode === 'legacy' && <p>Currently sold through your storefront only. Choose an option to change that.</p>}
+          </fieldset>}
+
+          {!showcaseOnly && pickupEnabled && !isService && !formData.is_digital && (
             <fieldset className="grid gap-3 rounded-xl border p-4">
               <legend className="px-2 font-bold">{isLocalListing ? 'Local pickup location' : isRestaurantSpecial ? 'Restaurant location' : 'Delivery options'}</legend>
               {!isLocalListing && !isRestaurantSpecial && <label className="grid gap-1">
@@ -2438,7 +2468,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
             </label>
           )}
 
-          {!isService && !formData.is_digital && <div>
+          {!showcaseOnly && !isService && !formData.is_digital && <div>
             <label className="block text-sm font-bold text-gray-900 mb-2">
               Stock Quantity
             </label>
@@ -2578,7 +2608,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
           )}
 
           {/* Pricing */}
-          <div className="border-t border-gray-200 pt-6">
+          {!showcaseOnly && <div className="border-t border-gray-200 pt-6">
             <label className="block text-sm font-bold text-gray-900 mb-3">
               Pricing <span className="text-red-500">*</span>
             </label>
@@ -2608,12 +2638,12 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
                 <p className="text-sm text-gray-600">Set a payout and save. Once the listing is active and available, it appears automatically in Find affiliate offers. Affiliates can then promote it with a tracked link.</p>
                 {(!formData.affiliate_enabled || pricingSeed.affiliateAmount <= 0) && !isLocalListing && !isRestaurantSpecial && !isService && (
                   <>
-                    <label className="flex items-center gap-3 text-sm font-semibold">
+                    {!offersListingChoice && <label className="flex items-center gap-3 text-sm font-semibold">
                       <input type="checkbox" checked={directMarketplace}
                         onChange={event => setDirectMarketplace(event.target.checked)} />
                       List in the marketplace for direct purchase
-                    </label>
-                    {directMarketplace && (
+                    </label>}
+                    {(offersListingChoice ? listingMode === 'sell' : directMarketplace) && (
                       <>
                         <label className="flex items-center gap-3 text-sm font-semibold">
                           <input type="checkbox" checked={directDeal} onChange={event => setDirectDeal(event.target.checked)} />
@@ -2625,7 +2655,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
                   </>
                 )}
                 {!formData.is_digital && !isLocalListing && !isRestaurantSpecial && !isService &&
-                  (directMarketplace || (formData.affiliate_enabled && pricingSeed.affiliateAmount > 0)) && (pickupMode === 'pickup' ?
+                  ((offersListingChoice ? listingMode === 'sell' : directMarketplace) || (formData.affiliate_enabled && pricingSeed.affiliateAmount > 0)) && (pickupMode === 'pickup' ?
                   <p className="rounded-lg bg-amber-50 p-3 text-sm">Pickup-only listings stay local.</p> :
                   <fieldset className="my-3 rounded-xl border border-amber-200 bg-amber-50/40 p-3">
                     <legend className="px-2 text-sm font-bold">Where shoppers can find this product</legend>
@@ -2695,9 +2725,9 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
                   {pricingSeed.affiliateAmount <= 0 && <div className="mt-1 text-xs text-gray-600">With no affiliate payout, this item can sell directly but will not be offered for affiliate promotion.</div>}
                 </div>}
               </div>
-          </div>
+          </div>}
 
-          {!isLocalListing && !isService && !isRestaurantSpecial && !formData.is_digital && (
+          {!showcaseOnly && (!pickupEnabled || pickupMode !== 'pickup') && !isLocalListing && !isService && !isRestaurantSpecial && !formData.is_digital && (
             <section className="rounded-xl border-2 border-amber-300 bg-amber-50 p-4">
               <div className="font-bold text-gray-950">Shipping cost</div>
               <p className="mt-1 text-sm leading-6 text-gray-700">
@@ -2834,7 +2864,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
             </fieldset>
           )}
 
-          {pricingBreakdown && (
+          {!showcaseOnly && pricingBreakdown && (
             <section className="rounded-xl border-2 border-slate-900 bg-slate-950 p-5 text-white">
               <div className="text-lg font-black">Your listing price</div>
               <p className="mt-1 text-sm text-slate-300">

@@ -48,6 +48,7 @@
  .town-home-body .town-home-board [data-home-all]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem;align-items:start}
  .town-home-body .town-home-board:has(>.unified-town-section)>:not(.unified-town-section),
  .town-home-body .town-home-board>.unified-town-deals,
+ .town-home-body .town-home-board>.town-lodging,
  .town-home-body .town-home-board [data-home-all]>.orlando-local-section:first-child{grid-column:1/-1}
  .town-home-body .town-home-board .orlando-local-section{margin:0}
  .town-home-body .town-home-footer-panels{grid-template-columns:minmax(0,1fr);align-items:stretch}

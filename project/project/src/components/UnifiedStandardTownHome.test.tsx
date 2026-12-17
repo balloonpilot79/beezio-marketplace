@@ -51,7 +51,7 @@ describe('standard town entry', () => {
     expect(page).toMatch(/href="\/directory\/ia\/pella\/deals\?ref=demo123"[^>]*>See all daily deals/);
     expect(page).toContain('href="/national-deals?ref=demo123"');
     expect(page).not.toContain('McDonald’s');
-    const ordered = ['>Daily Deals<','National coupons','Homes, Cars &amp; Stays','Classified listing slot','Around Pella','>Upcoming Events<','>Shop Local Storefronts<','Sample picks slot','For everyday sellers','For local businesses'];
+    const ordered = ['>Daily Deals<','National coupons','>Lodging<','Places to stay','Homes, Land, Cars, Trucks &amp; Rentals','Classified listing slot','Around Pella','>Upcoming Events<','>Shop Local Storefronts<','Sample picks slot','For everyday sellers','For local businesses'];
     let cursor = page.indexOf('town-home-board');
     for(const marker of ordered) {
       const next = page.indexOf(marker,cursor+1);
@@ -67,6 +67,12 @@ describe('standard town entry', () => {
     expect(page).toContain('/directory/ia/pella/deals?ref=demo123');
     expect(page).toContain('/directory/ia/pella/events?ref=demo123');
     expect(page).toContain('category=rentals');
+    const lodging = page.split('>Lodging<')[1].split('Homes, Land, Cars, Trucks')[0];
+    expect(lodging).toContain('q=hotel');
+    const inventory = page.split('Homes, Land, Cars, Trucks')[1].split('Classified listing slot')[0];
+    expect(inventory).toContain('category=rentals');
+    expect(inventory).not.toContain('Places to stay');
+    expect(inventory).not.toContain('q=hotel');
   });
   it('uses the existing native deal slot rather than incorrectly showing empty local deals', () => {
     const page = render(true);

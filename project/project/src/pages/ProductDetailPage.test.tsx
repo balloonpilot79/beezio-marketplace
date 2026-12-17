@@ -2,6 +2,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { parsePath, Route, Routes, StaticRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SHOWCASE_ONLY_TAG } from '../../shared/productListingMode';
 import ProductDetailPage from './ProductDetailPage';
 
 const account = vi.hoisted(() => ({ role: 'affiliate' }));
@@ -65,6 +66,12 @@ describe('product detail affiliate earnings', () => {
     'hides earnings on %s even for a business account',
     (url) => expect(renderProduct(url)).not.toContain('per sale'),
   );
+
+  it.each(['/product/product-id', '/acme/product/product-id'])('shows no purchase or promotion for a showcase at %s', url => {
+    const markup = renderProduct(url, { tags: [SHOWCASE_ONLY_TAG], status: 'store_only', stock_quantity: 0 });
+    expect(markup).toContain('Showcase only');
+    expect(markup).not.toMatch(/Add to Cart|Buy Now|Earn \$|data-testid="product-detail-price"/);
+  });
 
   it('honors the seller’s affiliate opt-out', () => {
     expect(renderProduct('/product/product-id', { affiliate_enabled: false })).not.toContain('per sale');

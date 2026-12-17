@@ -35,12 +35,10 @@ export function townDirectStays({ city, state }: Pick<DirectoryLocation, 'city' 
   return stays.filter(stay => stay.city.toLowerCase() === city.toLowerCase().trim() && stay.state === state.toUpperCase().trim());
 }
 
-export default function TownDirectStays({ location }: { location: DirectoryLocation }) {
+export default function TownDirectStays({ location, embedded = false }: { location: DirectoryLocation; embedded?: boolean }) {
   const matches = townDirectStays(location);
   if (!matches.length) return null;
-  return <section className="unified-town-section bz-visitor-guide" aria-label={`Local stays in ${location.city}`}>
-    <div className="hm-section-heading"><h2>Local Places to Stay</h2></div>
-    <div className="bz-stays-grid">{matches.map(stay => <PhotoFirstTownEntry key={stay.name} photos={[stay.photo]} fallback={null}>
+  const cards = <div className="bz-stays-grid">{matches.map(stay => <PhotoFirstTownEntry key={stay.name} photos={[stay.photo]} fallback={null}>
       {(photo, onError) => <article className="bz-stay">
         <a href={stay.site} target="_blank" rel="noreferrer">
           <img src={photo} alt={stay.alt} width={800} height={510} decoding="async" loading="lazy" onError={onError} />
@@ -48,6 +46,10 @@ export default function TownDirectStays({ location }: { location: DirectoryLocat
         </a>
         <small className="bz-stay-credit">Photo: <a href={stay.source}>{stay.credit}</a> · resized · <a href={stay.license}>License</a></small>
       </article>}
-    </PhotoFirstTownEntry>)}</div>
+    </PhotoFirstTownEntry>)}</div>;
+  if (embedded) return cards;
+  return <section className="unified-town-section bz-visitor-guide" aria-label={`Local stays in ${location.city}`}>
+    <div className="hm-section-heading"><h2>Local Places to Stay</h2></div>
+    {cards}
   </section>;
 }

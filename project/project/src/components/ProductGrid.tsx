@@ -1,3 +1,4 @@
+import { isShowcaseOnlyProduct } from '../../shared/productListingMode';
 import { isPublicStoreProduct } from '../../shared/publicProductVisibility';
 ﻿import React, { useMemo, useState, useEffect } from 'react';
 import { flushSync } from 'react-dom';
@@ -147,7 +148,7 @@ const ProductGrid: React.FC<ProductGridProps> = ({
 
   useEffect(() => {
     if (externalProducts) {
-      setProducts(externalProducts.filter(isPublicStoreProduct));
+      setProducts(externalProducts.filter(p => isPublicStoreProduct(p) && (isStorefrontCtas || !isShowcaseOnlyProduct(p as { tags?: unknown }))));
       setLoading(false);
       setError(null);
     } else {
@@ -181,7 +182,7 @@ const ProductGrid: React.FC<ProductGridProps> = ({
         console.log('ProductGrid: Supabase error (no sample fallback):', error);
         setError('Unable to load products yet.');
       } else {
-        setProducts((data || []).filter(isPublicStoreProduct));
+        setProducts((data || []).filter(p => isPublicStoreProduct(p) && (isStorefrontCtas || !isShowcaseOnlyProduct(p as { tags?: unknown }))));
         setError(null);
       }
     } catch (error) {
@@ -388,6 +389,19 @@ const ProductGrid: React.FC<ProductGridProps> = ({
             return query ? `?${query}` : '';
           })();
           const productPathWithAttribution = `${productPath}${attributionSearch}`;
+
+          if (isShowcaseOnlyProduct(normalizedProduct as any)) {
+            return <article key={normalizedProduct.id} className="overflow-hidden rounded-xl border bg-white">
+              <Link to={productPathWithAttribution} className="block">
+                <img src={heroImage} alt={normalizedProduct.title} className="aspect-square w-full object-contain p-2" loading="lazy" />
+                <div className="space-y-1 p-4">
+                  <p className="text-xs font-semibold text-amber-800">Showcase only</p>
+                  <h3 className="font-semibold text-gray-900">{normalizedProduct.title}</h3>
+                  {normalizedProduct.description && <p className="line-clamp-2 text-sm text-gray-700">{normalizedProduct.description}</p>}
+                </div>
+              </Link>
+            </article>;
+          }
 
           const rawVariants = (normalizedProduct as any)?.variants;
           const hasVariants =

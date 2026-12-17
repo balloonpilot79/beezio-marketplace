@@ -156,20 +156,20 @@
  .daytona-first-deals .town-deal-choices button { flex-shrink:0; }
 }
 
-.market.town-sunlight>.daytona-nearby-inventory {
+.market.town-sunlight>:is(.daytona-lodging,.daytona-nearby-inventory) {
  width:min(100%,var(--sun-width)); margin-inline:auto; padding:.2rem clamp(.8rem,3vw,1.9rem) .75rem;
 }
-.daytona-nearby-inventory .town-home-realty { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.45rem; }
+.daytona-nearby-inventory .town-home-realty { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.45rem; }
 .daytona-nearby-inventory .town-home-realty a { display:flex; align-items:center; min-height:44px; min-width:0; }
-.daytona-nearby-inventory .bz-stays-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap:.55rem; }
-.daytona-nearby-inventory .bz-stay { max-width:29rem; overflow:hidden; border:1px solid var(--border); border-radius:.8rem; background:#fff; }
-.daytona-nearby-inventory .bz-stay img { display:block; width:100%; height:auto; aspect-ratio:2.4; object-fit:cover; }
-.daytona-nearby-inventory .bz-stay-body { display:grid; gap:.15rem; padding:.55rem .75rem; }
-.daytona-nearby-inventory .bz-stay-credit { display:block; padding:0 .75rem .5rem; }
+.daytona-lodging .bz-stays-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap:.55rem; }
+.daytona-lodging .bz-stay { max-width:29rem; overflow:hidden; border:1px solid var(--border); border-radius:.8rem; background:#fff; }
+.daytona-lodging .bz-stay img { display:block; width:100%; height:auto; aspect-ratio:2.4; object-fit:cover; }
+.daytona-lodging .bz-stay-body { display:grid; gap:.15rem; padding:.55rem .75rem; }
+.daytona-lodging .bz-stay-credit { display:block; padding:0 .75rem .5rem; }
 @media(max-width:625px) {
  .daytona-nearby-inventory .town-home-realty { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 .town-national-coupons-link { display:inline-block; margin:.1rem 0 .5rem; }
-.town-nearby-inventory .town-home-realty { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.45rem; }
+.town-nearby-inventory .town-home-realty { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.45rem; }
 .town-nearby-inventory .town-home-realty a { display:flex; align-items:center; min-height:44px; min-width:0; }
 @media(max-width:625px) { .town-nearby-inventory .town-home-realty { grid-template-columns:repeat(2,minmax(0,1fr)); } }

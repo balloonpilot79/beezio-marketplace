@@ -1,3 +1,4 @@
+import { isShowcaseOnlyProduct } from '../../shared/productListingMode';
 import { getCombinedShippingTotal, getCombinedShippingPolicy, type CombinedShippingPolicy } from '../../shared/combinedShipping';
 import { getCartUnitPrice as getOrderCartUnitPrice } from '../../shared/orderPricing';
 import { productWithSelectedVariant } from '../../shared/productShipping';
@@ -250,7 +251,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (controller.signal.aborted) return;
       const products = new Map<string, any>();
       for (const row of results) if (row) products.set(row[0], row[1]);
-      setItems(current => current.map(item => {
+      setItems(current => current.filter(item => !isShowcaseOnlyProduct(products.get(item.productId))).map(item => {
         const product = products.get(item.productId);
         if (!product || item.isSample) return item;
         const variant = item.variantId ? (product.variants || product.product_variants || []).find((v: any) => v.id === item.variantId) : null;

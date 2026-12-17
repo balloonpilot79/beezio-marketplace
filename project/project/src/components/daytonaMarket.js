@@ -235,16 +235,19 @@ ${editorial?orlandoEditorialStyles:''}</style>`}
  <header class="feed-mast"><div class="town-standard-hero"><div class="feed-welcome"><p class="kicker">BEEZIO · SHOP LOCAL</p><h1>${editorial?'Discover <span>'+safe(city)+' Local</span>':'<span>'+safe(city)+',</span><br>all in one place.'}</h1><p>${editorial?'This week’s events, local deals, and independent businesses. Find what’s happening near you.':'Shop local. Sell everywhere.'}</p>${editorial?townSearchMarkup:''}<div class="feed-top-actions${unifiedTown?' orlando-header-actions':''}"><a class="button primary" href="${live(PATHS.local)}">Shop Marketplace</a><a class="button ghost" href="#sell-a-product" data-section="sell-a-product">Sell an item</a><a class="button ghost" href="${live(PATHS.earn)}">Earn with Beezio</a><a class="button ghost" href="#promote" data-section="promote">Advertise locally</a></div></div>
  ${editorial?townMosaic:`<div class="town-standard-mosaic"><a class="town-mosaic-primary" href="${live(PATHS.town)}"><img src="${pic(cfg.photo)}" alt="${safe(cfg.caption)}" width="700" height="460" fetchpriority="high"><strong>Explore ${safe(city)} <span aria-hidden="true">↗</span></strong></a><a href="${live(preview?PATHS.deal:scopedSearchUrl(townDealsPath))}"><strong>Daily Deals <span aria-hidden="true">↗</span></strong></a><a href="${live(planning({plan:'wedding'}))}"><strong>Plan a Wedding <span aria-hidden="true">↗</span></strong></a></div>`}</div></header>
  <div class="daytona-first-deals town-home-board" data-daytona-first-deals hidden></div>
- <section class="daytona-nearby-inventory" aria-label="${safe(city)} homes, cars and stays">
- <div class="orlando-section-head"><h2>Homes, Cars &amp; Stays</h2></div>
+ <section class="daytona-lodging" id="daytona-places-to-stay" aria-labelledby="daytona-lodging-heading" tabindex="-1">
+ <div class="orlando-section-head"><h2 id="daytona-lodging-heading">Lodging</h2>
+ <a class="text-link" href="${live('https://beezio.co/stores?directoryCategory=things-to-do&q=hotel&scope=local&'+area)}">Places to stay</a></div>
+ <div data-daytona-stays></div>
+ </section>
+ <section class="daytona-nearby-inventory" aria-label="${safe(city)} homes, land, cars, trucks and rentals">
+ <div class="orlando-section-head"><h2>Homes, Land, Cars, Trucks &amp; Rentals</h2></div>
  <nav class="orlando-local-links town-home-realty" aria-label="Browse ${safe(city)} listings">
  <a href="${live(PATHS.homes)}"><span><strong>Homes &amp; land</strong></span></a>
  <a href="${live('https://beezio.co/vehicles?'+area)}"><span><strong>Cars &amp; trucks</strong></span></a>
  <a href="${live(PATHS.homes+'&category=rentals')}"><span><strong>Rentals</strong></span></a>
- <a href="${live('https://beezio.co/stores?directoryCategory=things-to-do&q=hotel&scope=local&'+area)}"><span><strong>Places to stay</strong></span></a>
  </nav>
  <div data-town-classified-picks></div>
- <div id="daytona-places-to-stay" tabindex="-1"><div data-daytona-stays></div></div>
  </section>
  <div class="feed-sticky">${editorial?'':townSearchMarkup}
  <nav class="feed-tabs" aria-label="Feed filters"><a class="market-tab" href="${live(PATHS.local)}">${icon('bag')} Marketplace</a><a class="market-tab" href="${live(PATHS.homes)}">Homes</a><a class="market-tab" href="${live('https://beezio.co/vehicles?'+area)}">Cars</a>${[['All','All'],['Deals','Daily Deals'],['Businesses','Local Businesses'],['Events','Events'],['Saved','Saved']].map(([key,label],i)=>`<button type="button" data-feed-tab="${key}" aria-pressed="${i===0}">${label}</button>`).join('')}</nav></div>
