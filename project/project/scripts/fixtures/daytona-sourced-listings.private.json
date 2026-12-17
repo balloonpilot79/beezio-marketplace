@@ -1,0 +1,13 @@
+[
+ {"category":"homes","title":"1330 S Paradise Lane","price_cents":29000000,"price_unit":"total","beds":3,"baths":2,"source_name":"Realty Pros Assured","source_url":"https://realtyprosassured.com/homes-for-sale-details/1330-S-PARADISE-LANE-DAYTONA-BEACH-FL-32119/1230692/256/"},
+ {"category":"homes","title":"143 Magnolia Avenue","price_cents":60500000,"price_unit":"total","beds":3,"source_name":"Realty Pros Assured","source_url":"https://realtyprosassured.com/homes-for-sale-details/143-MAGNOLIA-AVENUE-DAYTONA-BEACH-FL-32114/1229987/256/"},
+ {"category":"homes","title":"330 Hartford Avenue","price_cents":57400000,"price_unit":"total","beds":3,"baths":3,"source_name":"Realty Pros Assured","source_url":"https://realtyprosassured.com/homes-for-sale-details/330-HARTFORD-AVENUE-DAYTONA-BEACH-FL-32118/1228096/256/"},
+ {"category":"homes","title":"1222 Champions Drive","price_cents":47990000,"price_unit":"total","beds":3,"baths":2,"source_name":"Realty Pros Assured","source_url":"https://realtyprosassured.com/homes-for-sale-details/1222-CHAMPIONS-DRIVE-DAYTONA-BEACH-FL-32124/1232087/256/"},
+ {"category":"homes","title":"100 Links Terrace Boulevard","price_cents":41500000,"price_unit":"total","beds":4,"baths":2.5,"source_name":"Realty Pros Assured","source_url":"https://realtyprosassured.com/homes-for-sale-details/100-LINKS-TERRACE-BOULEVARD-DAYTONA-BEACH-FL-32124/1229642/256/"},
+ {"category":"vehicles","title":"2025 Kia Sportage EX","model_year":2025,"make":"Kia","model":"Sportage EX","source_name":"Daytona Kia","source_url":"https://www.daytonakia.com/viewdetails/used/5xyk33df8sg289187/2025-kia-sportage-sport-utility"},
+ {"category":"vehicles","title":"2022 Kia Telluride SX","model_year":2022,"make":"Kia","model":"Telluride SX","source_name":"Daytona Kia","source_url":"https://www.daytonakia.com/viewdetails/used/5xyp5dhc9ng236203/2022-kia-telluride-sport-utility"},
+ {"category":"vehicles","title":"2025 Kia Sorento S","price_cents":3056300,"price_unit":"total","model_year":2025,"make":"Kia","model":"Sorento S","source_name":"Daytona Kia","source_url":"https://www.daytonakia.com/viewdetails/used/5xyrl4jc1sg361068/2025-kia-sorento-sport-utility"},
+ {"category":"stays","title":"Sun Viking Lodge","source_name":"Sun Viking Lodge","source_url":"https://www.sunviking.com/"},
+ {"category":"stays","title":"Bahama House","source_name":"Bahama House","source_url":"https://www.daytonabahamahouse.com/"},
+ {"category":"stays","title":"Perry’s Ocean Edge Resort","source_name":"Perry’s Ocean Edge Resort","source_url":"https://www.perrysoceanedge.com/"}
+]

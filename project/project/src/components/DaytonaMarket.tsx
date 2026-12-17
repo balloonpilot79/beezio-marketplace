@@ -1,4 +1,6 @@
 import TownDirectStays from './TownDirectStays';
+import TownSourcedListings, { useSourcedTownCards } from './TownSourcedListings';
+import { normalizeSourcedTitle } from '../../shared/sourcedTownListings';
 import TownPublishLinks from './TownPublishLinks';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -27,6 +29,8 @@ export default function DaytonaMarket({ town, deals, setMarketplaceTarget, setCl
   const [todayTarget, setTodayTarget] = useState<Element | null>(null);
   const [browseTarget, setBrowseTarget] = useState<Element | null>(null);
   const [publishTarget, setPublishTarget] = useState<Element | null>(null);
+  const sourcedCards = useSourcedTownCards(area);
+  const [sourcedTarget, setSourcedTarget] = useState<Element | null>(null);
   const [staysTarget, setStaysTarget] = useState<Element | null>(null);
   const [featuredTarget, setFeaturedTarget] = useState<Element | null>(null);
   useEffect(() => {
@@ -37,6 +41,7 @@ export default function DaytonaMarket({ town, deals, setMarketplaceTarget, setCl
     setTodayTarget(root.querySelector('[data-town-today-spotlight]'));
     setPublishTarget(root.querySelector('[data-town-publish-links]'));
     setStaysTarget(root.querySelector('[data-daytona-stays]'));
+    setSourcedTarget(root.querySelector('[data-town-sourced-listings]'));
     setFeaturedTarget(root.querySelector('[data-town-featured-mount]'));
     setMarketplaceTarget?.(root.querySelector('[data-town-marketplace-picks]'));
     setClassifiedTarget?.(root.querySelector('[data-town-classified-picks]'));
@@ -75,7 +80,11 @@ export default function DaytonaMarket({ town, deals, setMarketplaceTarget, setCl
     {publishTarget && createPortal(<TownPublishLinks area={area} />, publishTarget)}
     {browseTarget && createPortal(<TownHomeShelf area={area} independentDealsPath={'/directory/' + state.toLowerCase() + '/' + town + '/deals'} directoryPath={'/directory/' + state.toLowerCase() + '/' + town + '?view=directory#businesses'} />, browseTarget)}
     {todayTarget && spotlight && createPortal(<TownTodaySpotlight location={area} rows={spotlight} />, todayTarget)}
-    {staysTarget && createPortal(<TownDirectStays location={area} embedded />, staysTarget)}
+    {staysTarget && createPortal(<>
+      <TownDirectStays location={area} embedded exclude={sourcedCards.filter(l => l.category === 'stays').map(l => normalizeSourcedTitle(l.title))} />
+      <TownSourcedListings rows={sourcedCards} stays />
+    </>, staysTarget)}
+    {sourcedTarget && createPortal(<TownSourcedListings rows={sourcedCards} />, sourcedTarget)}
     {featuredTarget && createPortal(<><TownFeaturedShowcase location={area} stores={stores} /><TownLocalBusinesses location={area} stores={stores} exclude={town === 'ottumwa' ? ['christiansicecream'] : []} limit={Infinity} photosOnly /></>, featuredTarget)}
     <h1>{name}, {state}</h1>
     <a href={'/directory/' + state.toLowerCase() + '/' + town + '?view=directory'}>Browse the local business directory</a>

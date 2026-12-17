@@ -15,6 +15,8 @@ import PhotoFirstTownEntry from './PhotoFirstTownEntry';
 import TownLocalBusinesses from './TownLocalBusinesses';
 import TownVisitorGuide from './TownVisitorGuide';
 import TownDirectStays from './TownDirectStays';
+import TownSourcedListings, { useSourcedTownCards } from './TownSourcedListings';
+import { normalizeSourcedTitle } from '../../shared/sourcedTownListings';
 import { reviewedDealPhoto } from '../utils/reviewedDealPhoto';
 import { townCardPhoto } from '../utils/townCardPhoto';
 import HomeLocalOffers, { useHomeLocalOffers, useLocalFulfillment } from './HomeLocalOffers';
@@ -60,6 +62,7 @@ function inheritReferral(path: string, search: string) {
 export default function UnifiedStandardTownHome({
   location, directoryPath, fallbackDeals, marketplacePicks, children, spotlightPhotos, spotlight,
 }: UnifiedStandardTownHomeProps) {
+  const sourcedCards = useSourcedTownCards(location);
   const uid = useId();
   const navigate = useNavigate();
   const { search } = useLocation();
@@ -204,7 +207,8 @@ export default function UnifiedStandardTownHome({
       <section className="unified-town-section town-lodging" aria-labelledby={uid + '-lodging'}>
         <div className="hm-section-heading"><h2 id={uid + '-lodging'}>Lodging</h2>
           <Link className="hm-all-link" to={scoped('/stores?directoryCategory=things-to-do&q=hotel&scope=local')}>Places to stay</Link></div>
-        <TownDirectStays location={location} embedded />
+        <TownDirectStays location={location} embedded exclude={sourcedCards.filter(l => l.category === 'stays').map(l => normalizeSourcedTitle(l.title))} />
+        <TownSourcedListings rows={sourcedCards} stays />
       </section>
       <section className="unified-town-section town-nearby-inventory" aria-label={`${location.city} homes, land, cars, trucks and rentals`}>
         <div className="hm-section-heading"><h2>Homes, Land, Cars, Trucks &amp; Rentals</h2></div>
@@ -214,6 +218,7 @@ export default function UnifiedStandardTownHome({
           <Link to={scoped('/real-estate?category=rentals')}><strong>Rentals</strong></Link>
         </nav>
         {children}<div data-town-classified-picks ref={setClassifiedTarget} hidden={!needsClassifieds} />
+        <TownSourcedListings rows={sourcedCards} />
       </section>
       <TownHomeShelf area={location} directoryPath={directoryPath} independentDealsPath={townDealsPath} />
       <div className="hm-section-heading town-home-feed-heading"><h2>Around {location.city}</h2></div>

@@ -35,8 +35,8 @@ export function townDirectStays({ city, state }: Pick<DirectoryLocation, 'city' 
   return stays.filter(stay => stay.city.toLowerCase() === city.toLowerCase().trim() && stay.state === state.toUpperCase().trim());
 }
 
-export default function TownDirectStays({ location, embedded = false }: { location: DirectoryLocation; embedded?: boolean }) {
-  const matches = townDirectStays(location);
+export default function TownDirectStays({ location, embedded = false, exclude = [] }: { location: DirectoryLocation; embedded?: boolean; exclude?: readonly string[] }) {
+  const matches = townDirectStays(location).filter(stay => !exclude.includes(stay.name.toLowerCase().replace(/[^a-z0-9]/g,'')));
   if (!matches.length) return null;
   const cards = <div className="bz-stays-grid">{matches.map(stay => <PhotoFirstTownEntry key={stay.name} photos={[stay.photo]} fallback={null}>
       {(photo, onError) => <article className="bz-stay">
