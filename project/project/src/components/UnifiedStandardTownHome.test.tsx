@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import UnifiedStandardTownHome from './UnifiedStandardTownHome';
 
 vi.mock('../hooks/usePublicStores', () => ({ usePublicStores: () => ({ stores: [] }) }));
@@ -28,9 +28,9 @@ vi.mock('../utils/townHomepageMedia', () => ({ townHomepageBusinesses: () => [],
 
 const location = { city: 'Pella', state: 'IA', zip: '50219' };
 const directoryPath = '/directory/ia/pella?view=directory#businesses';
-function render(withDeal = false) {
+function render(withDeal = false, town = location) {
   return renderToStaticMarkup(<MemoryRouter initialEntries={['/directory/ia/pella?ref=demo123']}>
-    <UnifiedStandardTownHome location={location} directoryPath={directoryPath} fallbackDeals={withDeal ? <p>Approved local deal</p> : undefined}
+    <UnifiedStandardTownHome location={town} directoryPath={town === location ? directoryPath : '/directory/ia/unlisted-town'} fallbackDeals={withDeal ? <p>Approved local deal</p> : undefined}
       marketplacePicks={<p>Sample picks slot</p>}>
       <p>Classified listing slot</p>
     </UnifiedStandardTownHome>
@@ -38,6 +38,11 @@ function render(withDeal = false) {
 }
 
 describe('standard town entry', () => {
+  beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date('2026-12-17T12:00:00Z')); });
+  afterEach(() => vi.useRealTimers());
+  it('does not invent content for towns without reviewed or native offers', () => {
+    expect(render(false, { city: 'Unlisted Town', state: 'IA', zip: '50000' })).toContain('No current specials listed in Unlisted Town');
+  });
   it('preserves the common town section order and keeps Marketplace options scoped', () => {
     const page = render();
     for (const text of ['Shop Marketplace','Sell an item','Earn with Beezio','Advertise locally','Change town or ZIP']) expect(page).toContain(text);
@@ -58,7 +63,9 @@ describe('standard town entry', () => {
     expect(page).toContain('Town categories');
     expect(page).toContain('Explore Pella');
     expect(page).not.toMatch(/See (more|fewer) cards/i);
-    expect(page).toContain('No current specials listed in Pella');
+    expect(page).toContain('/directory/ia/pella/deals/pella-flatbreads?ref=demo123');
+    expect(page).toContain('/directory/ia/pella/events/pajamas-pancakes?ref=demo123');
+    expect(page).not.toContain('No current specials listed in Pella');
   });
   it('uses the existing native deal slot rather than incorrectly showing empty local deals', () => {
     const page = render(true);

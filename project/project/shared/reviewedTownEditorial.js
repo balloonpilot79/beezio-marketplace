@@ -6,6 +6,7 @@ const deals=[
 ];
 const daytonaExtras={
 deals:[
+ ['hard-deck-half-price-pizza','The Hard Deck Tiki Bar','Half-price pizzas','50% off','2900 Bellevue Ave · Mon–Fri, 3–6 p.m. ET','Order at The Hard Deck during happy hour. Closed Christmas Day; check the restaurant for holiday hours.','https://harddecktiki.com/','2027-01-04T00:00:00-05:00'],
  ['mcks-burger','McK’s Tavern','$6 half-pound burgers and $1 sides','$6','218 S Beach St · Thursdays, 5–10 p.m. ET','Order at McK’s Tavern during Burger Night. Check the official specials page before visiting.','https://www.mckstavernandbrewery.com/daily-specials/','2027-01-11T00:00:00-05:00'],
  ['caribbean-jacks-apps','Caribbean Jack’s','$10 select appetizers','$10','Daytona Beach · Daily 3–6 p.m.','Select happy-hour appetizers at 721 Ballough Rd. Check the current menu.','https://www.caribbeanjacks.com/'],
  ['shores-taco-tuesday','The Shores Resort & Spa','Tacos from $4 each','$4','Daytona Beach Shores · Tuesdays from 5 p.m.','Beef, carnitas, or chicken $4 each; shrimp $6. At Azure, Oceanview Lounge or Tiki Hut.','https://www.shoresresort.com/events/taco-tuesdays/'],
@@ -15,6 +16,7 @@ deals:[
  ['lagoon-arcade-double','Daytona Lagoon','$200 arcade credit for $100','2× credit','Daytona Beach · Through Dec. 31','Applies to arcade games, not waterpark admission. Confirm purchase terms on the promotion page.','https://daytonalagoon.com/promotions/200-for-100/','2027-01-01T00:00:00-05:00','Things to do']
 ],
 events:[
+ ['one-daytona-mixtape','The Mixtape Kids at ONE DAYTONA','Victory Circle · ONE DAYTONA','Sat, Dec. 19 · 5:30–8 p.m. ET','Free live music. Check the venue page before heading out.','https://www.onedaytona.com/events-calendar/a-not-so-silent-night-featuring-the-mixtape-kids/','2026-12-19T20:00:00-05:00'],
  ['boat-parade','Christmas Boat Parade','Halifax River','Sat, Dec. 19 · 6 p.m. ET','Decorated boats head south from Granada Bridge toward Halifax Harbor Marina. Check official viewing details.','https://riverfrontshopsofdaytona.com/event/2026-christmas-boat-parade/','2026-12-20T00:00:00-05:00'],
  ['howliday-pet-parade','Howliday Pet Parade','Riverfront Esplanade','Wed, Dec. 16 · 6–7:30 p.m. ET','Watch costumed dogs and enjoy the riverfront holiday lights.','https://www.riverfrontesplanade.com/events-calendar/howliday-pet-parade-presented-by-woof-gang-bakery-grooming','2026-12-16T19:30:00-05:00'],
  ['nyes-main-street','New Year’s Eve on Main Street','Main Street, Daytona Beach','Dec. 31 · 6 p.m.–2 a.m. ET','Free beachside block party with live entertainment, a midnight ball drop, and fireworks.','https://www.daytonabeach.com/event/new-years-eve-on-main-street/54313/','2027-01-01T02:00:00-05:00'],
@@ -33,6 +35,7 @@ const cityData={
  events:[
  ['farmers-market','Orlando Farmers Market','Lake Eola Park','Sun, Dec. 13 · 10 a.m.–3 p.m. ET','Browse local produce, food, and vendors in the City’s weekly market.','https://www.orlando.gov/Events/Orlando-Farmers-Market','2026-12-13T15:00:00-05:00'],
  ['polar-express','Free Polar Express screening','Luminary Green Park','Wed, Dec. 16 · 5:30–9 p.m. ET','Downtown market and free outdoor film at 7 p.m.','https://www.orlando.gov/Events/Kaleidoscope-360-The-Polar-Express-2026','2026-12-16T21:00:00-05:00'],
+ ['baldwin-park-merry-movie','Baldwin Park Community Market: Merry Movie Night','Mayor Glenda Hood Park · 4980 New Broad St','Sat, Dec. 19 · 5:30–9:30 p.m. ET','Free admission. Shop local makers and stay for the outdoor holiday movie.','https://www.orlando.gov/Events/Baldwin-Park-Community-Market-Merry-Movie-Night','2026-12-19T21:30:00-05:00'],
  ['lake-eola-holiday-train','Free Lake Eola Holiday Train','Lake Eola Park','Dec. 19–20 · 5:30–9 p.m. ET','Ride the holiday train at Lake Eola Park. See the city event page for the boarding location.','https://www.orlando.gov/Events/Holiday-Train-2026','2026-12-20T21:00:00-05:00'],
  ['snowfall-downtown','Snowfall in Downtown','Lake Eola Park','Dec. 18–19 · 6–9 p.m. ET','Free, recurring snowfall displays. See the city page for times and location.','https://www.orlando.gov/Events/Snowfall-2026','2026-12-19T21:00:00-05:00'],
  ['holiday-milk-mart','Holiday Milk Mart','The Milk District','Sun, Dec. 20 · noon–6 p.m. ET','Free admission to the neighborhood market. See the city page for the map.','https://www.orlando.gov/Events/Holiday-Milk-Mart','2026-12-20T18:00:00-05:00'],

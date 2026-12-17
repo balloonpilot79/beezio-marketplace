@@ -1,4 +1,5 @@
-import { townDirectDealSitemapUrls } from '../../shared/townDirectDeals';
+import { townReviewedEventSitemapUrls } from "../../shared/townReviewedEvents";
+import { townDirectDealSitemapUrls, townIndividualDealSitemapUrls } from '../../shared/townDirectDeals';
 import { loadPublicSearchStores } from './_lib/publicSearchStores';
 import { isPublicMarketplaceProduct } from '../../shared/publicProductVisibility';
 import publicLandingPages from "../../shared/publicLandingPages.json";
@@ -21,6 +22,8 @@ const handler: Handler = async () => {
       SEARCH_ORIGIN + '/stores',
       ...towns,
       ...townDirectDealSitemapUrls(),
+      ...townIndividualDealSitemapUrls(),
+      ...townReviewedEventSitemapUrls(),
       ...stores.map(store => storeSearchUrl(store.slug)),
     ]);
     const maxUrls = 50_000;

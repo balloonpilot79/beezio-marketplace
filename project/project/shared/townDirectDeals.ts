@@ -1,6 +1,7 @@
 import curatedFeed from '../public/data/local-specials.json' with { type: 'json' };
-import { currentTownSpecials, specialTime, townSpecialPath } from '../src/utils/townSpecials.ts';
+import { currentTownSpecials, specialTime } from '../src/utils/townSpecials.ts';
 import { normalizeUsState } from '../src/utils/locationMatching.ts';
+import { validContentId } from './townContentPaths.ts';
 import { townPath } from './townSeo.ts';
 import { reviewedDealPhoto } from '../src/utils/reviewedDealPhoto.ts';
 import { cityData, currentEditorialDeals } from './reviewedTownEditorial.js';
@@ -56,12 +57,12 @@ export function townDirectDeals(state: string | undefined, city: string | undefi
     id: deal.id, merchant: deal.merchant, offer: deal.title, terms: deal.description, art: deal.priceLabel,
     sub: [deal.availabilityLabel ?? ('Ends ' + specialTime(deal.ends - 1, deal.timezone)),
       deal.audience === 'resident-only' ? 'Resident eligibility required' : undefined].filter(Boolean).join(' · '),
-    url: deal.sourceUrl, sharePath: townSpecialPath(deal.id, area),
+    url: deal.sourceUrl,
     photo: reviewedDealPhoto({ id: deal.id, offer: deal.title }),
   }));
   const { localDeals } = currentEditorialDeals(town.market.slice(0, -3), town.state, now);
   const merged: LocalDeal[] = localDeals.map((deal: LocalDeal) => ({
-    ...deal, sharePath: path + '#offer-' + deal.id, photo: reviewedDealPhoto(deal),
+    ...deal, photo: reviewedDealPhoto(deal),
   }));
   const visitor = visitorMarket(area);
   if (visitor && now < visitorOffersReviewBy) {
@@ -69,13 +70,13 @@ export function townDirectDeals(state: string | undefined, city: string | undefi
     const id = 'visitor-' + visitor.photo;
     merged.push({
       id, merchant, offer: offer.join(': '), terms: visitor.terms, url: visitor.redeem,
-      kind: 'Things to do', sharePath: path + '#offer-' + id,
+      kind: 'Things to do',
       photo: { url: '/tourism/' + visitor.photo + '.webp', alt: visitor.alt, source: visitor.source,
         credit: visitor.credit, license: visitor.license },
     });
   }
   const deals = Array.from(new Map([...merged, ...curated].map(deal => [deal.id, deal])).values());
-  return { path, townPath: town.path, area, deals };
+  return { path, townPath: town.path, area, deals: deals.filter(deal => validContentId(deal.id)).map(deal => ({ ...deal, sharePath: path + '/' + deal.id })) };
 }
 
 export function townDirectDealSitemapUrls(now = Date.now()) {
@@ -85,24 +86,34 @@ export function townDirectDealSitemapUrls(now = Date.now()) {
   });
 }
 
-export function townDirectDealSearchData(state: string, city: string, now = Date.now()) {
+export function townIndividualDealSitemapUrls(now = Date.now()) {
+  return [...areas.keys()].sort().flatMap(market => {
+    const page = townDirectDeals(market.slice(-2), market.slice(0, -3), now);
+    return page?.deals.map(deal => SEARCH_ORIGIN + deal.sharePath) ?? [];
+  });
+}
+
+export function townDirectDealSearchData(state: string, city: string, now = Date.now(), id?: string) {
   const page = townDirectDeals(state, city, now);
   if (!page) return;
   const place = page.area.city + ', ' + page.area.state;
-  const title = `Direct Deals in ${place} | Beezio`;
-  const canonical = SEARCH_ORIGIN + page.path;
-  const description = page.deals.length ?
+  const deal = id ? page.deals.find(row => row.id === id) : undefined;
+  const visible = id ? (deal ? [deal] : []) : page.deals;
+  const title = id ? (deal ? `${deal.offer} at ${deal.merchant} in ${place} | Beezio` : 'Offer no longer listed | Beezio')
+    : `Direct Deals in ${place} | Beezio`;
+  const canonical = SEARCH_ORIGIN + page.path + (id ? '/' + id : '');
+  const description = deal ? [deal.terms, deal.sub].filter(Boolean).join(' ') : visible.length ?
     `See current local deals in ${place}, with prices, restrictions and direct links to the businesses.` :
     `No verified local deals in ${place} right now. Browse other Beezio offers.`;
-  const cards = page.deals.map(deal => {
+  const cards = visible.map(deal => {
     const photo = deal.photo;
     const photoHtml = photo ? `<figure style="margin:0"><img src="${escapeHtml(photo.url)}" alt="${escapeHtml(photo.alt)}" width="640" height="360" loading="lazy" style="display:block;width:100%;height:auto;object-fit:cover">${photo.source ? `<figcaption><a href="${escapeHtml(photo.source)}">Photo: ${escapeHtml(photo.credit)}</a>${photo.license ? ` · <a href="${escapeHtml(photo.license)}">${escapeHtml(photo.licenseLabel || 'License')}</a>` : ''}</figcaption>` : ''}</figure>` : '';
-    return `<article id="offer-${escapeHtml(deal.id)}" style="border:1px solid #ddd;border-radius:12px;padding:16px;overflow-wrap:anywhere">${photoHtml}<p><strong>${escapeHtml(deal.merchant)}</strong></p><h2>${escapeHtml(deal.offer)}</h2>${deal.art ? `<p><strong>${escapeHtml(deal.art)}</strong></p>` : ''}${deal.sub ? `<p>${escapeHtml(deal.sub)}</p>` : ''}<p>${escapeHtml(deal.terms)}</p><p><a href="${escapeHtml(deal.url)}">See official offer</a></p></article>`;
+    return `<article id="offer-${escapeHtml(deal.id)}" style="border:1px solid #ddd;border-radius:12px;padding:16px;overflow-wrap:anywhere">${photoHtml}<p><strong>${escapeHtml(deal.merchant)}</strong></p>${id ? '' : `<h2><a href="${escapeHtml(deal.sharePath)}">${escapeHtml(deal.offer)}</a></h2>`}${deal.art ? `<p><strong>${escapeHtml(deal.art)}</strong></p>` : ''}${deal.sub ? `<p>${escapeHtml(deal.sub)}</p>` : ''}<p>${escapeHtml(deal.terms)}</p><p><a href="${escapeHtml(deal.url)}">See official offer</a></p></article>`;
   }).join('');
-  const firstPhoto = page.deals.find(deal => deal.photo)?.photo?.url;
+  const firstPhoto = visible.find(deal => deal.photo)?.photo?.url;
   return {
-    title, description, canonical, noindex: !page.deals.length,
+    title, description, canonical, noindex: !visible.length, missing: Boolean(id && !deal),
     image: firstPhoto ? new URL(firstPhoto, SEARCH_ORIGIN).href : DEFAULT_PUBLIC_SHARE_IMAGE,
-    content: `<p><a href="${page.townPath}">${escapeHtml(page.area.city)} directory</a></p><h1>Direct Deals in ${escapeHtml(place)}</h1><p>Redeem these offers with the business, not in Beezio checkout.</p>${cards ? `<div style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))">${cards}</div>` : '<p>No verified local deals right now.</p>'}<p><a href="/deals">Browse all Beezio deals</a></p>`,
+    content: `<p><a href="${page.townPath}">${escapeHtml(page.area.city)} directory</a></p><h1>${escapeHtml(id ? (deal?.offer ?? 'Offer no longer listed') : 'Direct Deals in ' + place)}</h1>${id ? `<p><a href="${page.path}">Current offers in ${escapeHtml(page.area.city)}</a></p>` : ''}<p>Redeem these offers with the business, not in Beezio checkout.</p>${cards ? `<div style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))">${cards}</div>` : '<p>No verified local deals right now.</p>'}<p><a href="/deals">Browse all Beezio deals</a></p>`,
   };
 }

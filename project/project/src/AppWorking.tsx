@@ -121,6 +121,7 @@ const LocalNewsletterPage = lazy(() => import('./pages/LocalNewsletterPage'));
 const BusinessActivityPage = lazy(() => import('./pages/BusinessActivityPage'));
 const DirectDealsPage = lazy(() => import('./pages/DirectDealsPage'));
 const TownDirectDealsPage = lazy(() => import('./pages/TownDirectDealsPage'));
+const TownReviewedEventsPage = lazy(() => import('./pages/TownReviewedEventsPage'));
 const StoresPage = lazy(() => import('./pages/StoresPage'));
 const ThingsToDoPage = lazy(() => import('./pages/ThingsToDoPage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
@@ -847,6 +848,9 @@ const AppWorking: React.FC = () => {
                     <Route path="/business/claim" element={<DirectoryClaimPage />} />
                     <Route path="/directory/:state/:city" element={<TownDirectoryPage />} />
                     <Route path="/directory/:state/:city/deals" element={<TownDirectDealsPage />} />
+                    <Route path="/directory/:state/:city/deals/:id" element={<TownDirectDealsPage />} />
+                    <Route path="/directory/:state/:city/events" element={<TownReviewedEventsPage />} />
+                    <Route path="/directory/:state/:city/events/:id" element={<TownReviewedEventsPage />} />
                     <Route path="/directory/:state/:city/:businessSlug" element={<DirectoryClaimPage />} />
                     <Route path="/local-business/:id" element={<B2BLocalBusinessPage />} />
                     <Route path="/join-business" element={<JoinBusinessBillingPage />} />

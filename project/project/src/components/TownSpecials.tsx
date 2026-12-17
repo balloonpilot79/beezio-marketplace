@@ -2,6 +2,7 @@ import { Tag } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { trackSpecialOutbound } from '../lib/shoppingAnalytics';
 import { activeTownSpecialGroups, findTownSpecial, holidaySpecialOrder, selectTownSpecials, specialTime, townSpecialPath, type TownSpecial } from '../utils/townSpecials';
+import { townContentPath } from '../../shared/townContentPaths';
 import ActivityShareButton from './ActivityShareButton';
 import { DealCardVisual } from './LocalDealVisual';
 import { reviewedDealPhoto } from '../utils/reviewedDealPhoto';
@@ -67,6 +68,7 @@ const artwork: Record<string, string> = {
 
 export function SpecialCard({ deal, upcoming, city, state, compact = false }: { deal: TownSpecial; upcoming: boolean; city: string; state: string; compact?: boolean }) {
   const when = upcoming ? deal.starts : deal.ends;
+  const sharePath = (!upcoming && townContentPath({city, state}, 'deals', deal.id)) || townSpecialPath(deal.id, {city, state});
   if (compact) return <article className="discovery-special">
     <div className={`discovery-special-art ${artwork[deal.id] || ''}`} aria-hidden="true">
       {!artwork[deal.id] && <Tag size={25} />}
@@ -83,7 +85,7 @@ export function SpecialCard({ deal, upcoming, city, state, compact = false }: { 
       </p>
       <span className="mt-1 inline-block text-xs font-semibold underline">See official offer</span>
     </a>
-    <div className="discovery-special-share"><ActivityShareButton compact path={townSpecialPath(deal.id, { city, state })} title={deal.title} /></div>
+    <div className="discovery-special-share"><ActivityShareButton compact path={sharePath} title={deal.title} /></div>
   </article>;
   return <article className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900">
     <DealCardVisual photo={reviewedDealPhoto({ id: deal.id, offer: deal.title })} label={deal.priceLabel} href={deal.sourceUrl} title={deal.title} />
@@ -102,7 +104,7 @@ export function SpecialCard({ deal, upcoming, city, state, compact = false }: { 
       href={deal.sourceUrl} target="_blank" rel="noreferrer"
       aria-label={`See official offer: ${deal.title} at ${deal.merchant}`}
       onClick={() => trackSpecialOutbound(deal.id, city, state)}>See official offer</a>
-      <ActivityShareButton path={townSpecialPath(deal.id, { city, state })} title={deal.title} />
+      <ActivityShareButton path={sharePath} title={deal.title} />
     </div>
     </div>
   </article>;

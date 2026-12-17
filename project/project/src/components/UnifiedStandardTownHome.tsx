@@ -1,3 +1,7 @@
+import { townDirectDeals } from '../../shared/townDirectDeals';
+import { townReviewedEvents } from '../../shared/townReviewedEvents';
+import { contentSlug } from '../../shared/townContentPaths';
+import { DealCardVisual } from './LocalDealVisual';
 import TownPublishLinks from './TownPublishLinks';
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -98,7 +102,9 @@ export default function UnifiedStandardTownHome({
   const merchants = [...new Set(availableSpecials.map(deal => deal.merchant))].slice(0, 6);
   const matches = merchant ? availableSpecials.filter(deal => deal.merchant === merchant) : availableSpecials;
   const storefrontCount = townHomepageBusinesses(stores, location).length;
-  const hasLocalDeals = Boolean(availableSpecials.length || specials.next || native);
+  const reviewedDeals = townDirectDeals(location.state, contentSlug(location.city), now)?.deals
+    .filter(deal => !availableSpecials.some(special => special.id === deal.id) && specials.next?.id !== deal.id) ?? [];
+  const hasLocalDeals = Boolean(availableSpecials.length || specials.next || native || reviewedDeals.length);
   const national = currentNationalCoupons(now).find(deal => deal.id === 'mcd-medium-fries');
   const reviewedPhoto = national ? nationalCouponArt(national.id) : null;
   function approvedImage(value: string | null | undefined) {
@@ -109,6 +115,9 @@ export default function UnifiedStandardTownHome({
   function hideImage(url: string) { setBrokenPhotos(previous => new Set(previous).add(url)); }
   const businessEvents = rows.filter(row => sameSpecialTown(row, location) && isUpcomingBusinessEvent(row, now));
   const editorialEvents = selectEditorialEvents(location, businessEvents, now).filter(row => Date.parse(row.startsAt) >= now);
+  const reviewedEvents = townReviewedEvents(location.state, contentSlug(location.city), now);
+  const existingEventTitles = new Set([...businessEvents, ...editorialEvents].map(row => contentSlug(row.title)));
+  const townEvents = (reviewedEvents?.events ?? []).filter(row => !existingEventTitles.has(contentSlug(row.title)));
   const upcoming = [
     ...businessEvents.map(row => ({ kind: 'business' as const, date: row.starts_at, row })),
     ...editorialEvents.map(row => ({ kind: 'editorial' as const, date: row.startsAt, row })),
@@ -186,6 +195,15 @@ export default function UnifiedStandardTownHome({
         {matches.length > 0 && <div className="unified-town-grid">{matches.map(deal =>
           <SpecialCard key={deal.id} deal={deal} city={location.city} state={location.state} upcoming={false} />)}</div>}
         {!matches.length && !merchant && specials.next && <SpecialCard deal={specials.next} city={location.city} state={location.state} upcoming /> }
+        {!merchant && reviewedDeals.length > 0 && <div className="unified-town-grid">{reviewedDeals.map(featuredDeal => <article key={featuredDeal.id} className="bz-panel bz-deal-card">
+          <DealCardVisual photo={featuredDeal.photo ?? null} href={inheritReferral(featuredDeal.sharePath, search)} title={featuredDeal.offer}
+            label={featuredDeal.art || 'Local offer'} kind={featuredDeal.kind} />
+          <div className="p-4"><p className="text-sm font-semibold">{featuredDeal.merchant}</p>
+            <h3 className="font-bold"><Link className="bz-text-link" to={inheritReferral(featuredDeal.sharePath, search)}>{featuredDeal.offer}</Link></h3>
+            {featuredDeal.sub && <p className="mt-1 text-sm">{featuredDeal.sub}</p>}
+            <p className="mt-2 text-sm">{featuredDeal.terms}</p>
+            <ActivityShareButton compact path={featuredDeal.sharePath} title={featuredDeal.offer} />
+          </div></article>)}</div>}
         {!merchant && native}
         {!hasLocalDeals && !specialsLoading && !offers.loading && <p>No current specials listed in {location.city}.</p>}
       </section>
@@ -206,13 +224,19 @@ export default function UnifiedStandardTownHome({
       </section>
       <section className="unified-town-section unified-town-events" aria-labelledby={uid + '-events'}>
         <div className="hm-section-heading"><h2 id={uid + '-events'}>Upcoming Events</h2>
-          <Link className="hm-all-link" to={scoped('/events')}>See more events</Link></div>
+          <Link className="hm-all-link" to={reviewedEvents?.events.length ? inheritReferral(reviewedEvents.path, search) : scoped('/events')}>See more events</Link></div>
         {upcoming.length > 0 && <div className="unified-town-grid">{upcoming.map(item => item.kind === 'business'
           ? <BusinessActivityCards key={`business:${item.row.id}`} rows={[item.row]} stores={stores} location={location} home horizontal events />
           : <EditorialEventCard key={`editorial:${item.row.id}`} row={item.row} location={location} />)}</div>}
-        {!eventsLoading && !upcoming.length && <p>No upcoming events listed in {location.city}.</p>}
+        {townEvents.length > 0 && <div className="unified-town-grid">{townEvents.map(row =>
+          <article key={row.id} className="bz-panel overflow-hidden">
+            <p className="bg-amber-100 px-3 py-2 text-sm font-semibold text-amber-950">{row.when}</p>
+            <div className="p-3"><h3 className="font-bold"><Link className="bz-text-link" to={inheritReferral(row.path, search)}>{row.title}</Link></h3>
+              <p className="mt-1 text-sm">{row.place}</p><ActivityShareButton compact path={row.path} title={row.title} /></div>
+          </article>)}</div>}
+        {!eventsLoading && !upcoming.length && !townEvents.length && <p>No upcoming events listed in {location.city}.</p>}
       </section>
-      {needsNearbyEditorial && !eventsLoading && !upcoming.length &&
+      {needsNearbyEditorial && !eventsLoading && !upcoming.length && !townEvents.length &&
         <TownNearbyEditorial location={location} geo={geo} now={now} kind="upcoming" />}
       <TownVisitorGuide location={location} pathFor={scoped} now={now} />
       <TownDirectStays location={location} />

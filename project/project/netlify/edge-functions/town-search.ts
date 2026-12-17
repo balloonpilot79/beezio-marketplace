@@ -1,5 +1,6 @@
 import { businessSearchPage } from '../../shared/directoryBusinessSeo.ts';
 import { townDirectDeals, townDirectDealSearchData } from '../../shared/townDirectDeals.ts';
+import { townReviewedEvents, townReviewedEventSearchData } from '../../shared/townReviewedEvents.ts';
 import { injectSearchPage } from '../../shared/searchMetadata.ts';
 import { townSearchData, townSeoStorage, validTownSeoPreview } from '../../shared/townSeo.ts';
 import { loadLegacyTownPreview, readTownObject } from '../../shared/townSeoLegacy.ts';
@@ -7,9 +8,11 @@ import { loadLegacyTownPreview, readTownObject } from '../../shared/townSeoLegac
 export default async (request: Request, context: { next: () => Promise<Response> }) => {
   if (request.method !== 'GET') return;
   const path = new URL(request.url).pathname;
-  const directDeals = /^\/directory\/([a-zA-Z]{2})\/([a-z0-9]+(?:-[a-z0-9]+)*)\/deals\/?$/.exec(path);
-  if (directDeals) {
-    const page = townDirectDealSearchData(directDeals[1], directDeals[2]);
+  const directDeals = /^\/directory\/([a-zA-Z]{2})\/([a-z0-9]+(?:-[a-z0-9]+)*)\/(deals|events)(?:\/([a-z0-9]+(?:-[a-z0-9]+)*))?\/?$/.exec(path);
+  if (directDeals && directDeals[2].length <= 97 && (directDeals[4]?.length ?? 0) <= 120) {
+    const [, state, city, kind, id] = directDeals;
+    const page = kind === 'events' ? townReviewedEventSearchData(state, city, Date.now(), id)
+      : townDirectDealSearchData(state, city, Date.now(), id);
     const response = await context.next();
     if (!response.ok || !response.headers.get('content-type')?.includes('text/html')) return response;
     const headers = new Headers(response.headers);
@@ -17,10 +20,10 @@ export default async (request: Request, context: { next: () => Promise<Response>
       headers.set('x-robots-tag', 'noindex, follow');
       return new Response(response.body, { status: response.status, headers });
     }
-    for (const key of ['content-length', 'content-encoding', 'etag']) headers.delete(key);
+    for (const key of ['content-length', 'content-encoding', 'etag', 'x-robots-tag']) headers.delete(key);
     headers.set('cache-control', 'public, max-age=60');
     if (page.noindex) headers.set('x-robots-tag', 'noindex, follow');
-    return new Response(injectSearchPage(await response.text(), page), { status: response.status, headers });
+    return new Response(injectSearchPage(await response.text(), page), { status: page.missing ? 404 : response.status, headers });
   }
   const individual = /^\/directory\/([a-z]{2})\/([a-z0-9]+(?:-[a-z0-9]+)*)\/((?:node|way|relation)-[0-9]{1,20})\/?$/.exec(path);
   if (individual && individual[2].length <= 97) {
@@ -74,6 +77,8 @@ export default async (request: Request, context: { next: () => Promise<Response>
   if (directPage?.deals.length) {
     page.content += `<nav aria-label="Shopping in town"><a href="${directPage.path}">Direct deals in town</a></nav>`;
   }
+  const eventsPage = townReviewedEvents(match[1], match[2]);
+  if (eventsPage?.events.length) page.content += `<p><a href="${eventsPage.path}">Upcoming events in town</a></p>`;
   const headers = new Headers(response.headers);
   ['content-length', 'content-encoding', 'etag'].forEach(name => headers.delete(name));
   headers.set('cache-control', 'public, max-age=60');
