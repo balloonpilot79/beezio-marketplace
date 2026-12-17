@@ -1,0 +1,35 @@
+.main-street-grid {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));
+  gap:1rem; align-items:start;
+}
+.main-street-grid > * { min-width:0; }
+.main-street-card { display:grid; min-width:0; overflow:hidden; border:1px solid #e4dfd2; border-radius:1rem; background:#fff; color:#162319; }
+.main-street-card > a:first-child { display:block; color:inherit; }
+.main-street-card img { width:100%; aspect-ratio:16/9; object-fit:cover; display:block; }
+.main-street-card .main-street-copy { display:grid; gap:.28rem; padding:.85rem 1rem 1rem; overflow-wrap:anywhere; }
+.main-street-copy small { color:#44564d; }
+.main-street-card:hover { border-color:#527866; }
+.main-street-card a:focus-visible, .main-street-art:focus-visible { outline:3px solid #1b684e; outline-offset:-3px; }
+.main-street-art {
+  --paper:#cfe9df; --ink:#174a3f; --stripe:#90c9b7;
+  position:relative; display:grid; place-items:center; width:100%; aspect-ratio:16/7;
+  overflow:hidden; color:var(--ink); background:var(--paper); isolation:isolate;
+}
+.main-street-art::before {
+  content:""; position:absolute; z-index:-1; inset:0 0 auto; height:25%;
+  background:repeating-linear-gradient(90deg,var(--stripe) 0 8%,var(--paper) 8% 16%);
+  border-bottom:3px solid var(--ink); opacity:.62;
+}
+.main-street-art > span {
+  display:grid; place-items:center; width:24%; max-width:4.5rem; aspect-ratio:1;
+  border:2px solid currentColor; border-radius:30%; background:var(--paper);
+  box-shadow:.26rem .26rem 0 var(--stripe);
+}
+.main-street-art svg { width:60%; height:60%; }
+.main-street-art[data-street-art="dining"] { --paper:#ffe6ae; --ink:#623b17; --stripe:#efaf63; }
+.main-street-art[data-street-art="shops"],.main-street-art[data-street-art="deals"] { --paper:#fff0bc; --ink:#5d4211; --stripe:#efcb60; }
+.main-street-art[data-street-art="automotive"],.main-street-art[data-street-art="services"] { --paper:#dae9fa; --ink:#193b63; --stripe:#a6c2e1; }
+.main-street-art[data-street-art="events"],.main-street-art[data-street-art="places"] { --paper:#eedffa; --ink:#4c305e; --stripe:#d2b7e5; }
+.main-street-art[data-street-art="homes"] { --paper:#f9e1d5; --ink:#683c34; --stripe:#edb8a4; }
+.town-main-street-note { margin:.15rem 0 .85rem; color:#475a4f; }
+.town-main-street + .unified-town-market { margin-top:1rem; }

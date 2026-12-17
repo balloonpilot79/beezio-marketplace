@@ -30,9 +30,10 @@ export default function BusinessActivityCards({ rows, stores = [], onStore = fal
         const imageClass = horizontal ? 'hm-activity-flyer' : compact
           ? `h-14 w-14 shrink-0 rounded-md bg-slate-50 object-cover sm:h-auto sm:w-full sm:rounded-none ${row.image_url ? 'sm:aspect-[4/3] sm:object-contain' : 'sm:aspect-video'}`
           : 'aspect-video w-full object-cover';
-        const fallback = !home && !compact ? <article className="bz-panel overflow-hidden">
+        const fallback = <article className="bz-panel overflow-hidden">
           <Link to={path} className="block">
             {events ? <div className="bz-event-date-art"><CalendarDays size={25} aria-hidden="true" />
+              {!Number.isFinite(Date.parse(row.starts_at)) && <span>Local event</span>}
               {Number.isFinite(Date.parse(row.starts_at)) && <time dateTime={row.starts_at}>{eventTime.format(new Date(row.starts_at))}</time>}</div>
               : <LocalDealIllustration label="Local offer" />}
             <div className="space-y-1 p-4">
@@ -43,13 +44,9 @@ export default function BusinessActivityCards({ rows, stores = [], onStore = fal
             </div>
           </Link>
           {(canShare?.(row) ?? true) && <div className="px-4 pb-3"><ActivityShareButton path={path} title={row.title} compact /></div>}
-        </article> : <div className="flex flex-wrap items-center gap-x-2 py-1">
-          <Link to={path} className="bz-text-link min-h-11 inline-flex items-center">{row.title}</Link>
-          {events && Number.isFinite(Date.parse(row.starts_at)) && <time dateTime={row.starts_at} className="text-xs text-slate-600">{eventTime.format(new Date(row.starts_at))}</time>}
-          {(canShare?.(row) ?? true) && <ActivityShareButton path={path} title={row.title} compact />}
-          {!onStore && store?.storePath && <Link className="bz-text-link" to={withDirectoryLocation(store.storePath, location)}>Visit business</Link>}
-          {row.product_id && <Link className="bz-text-link" to={withDirectoryLocation(`/product/${row.product_id}`, location)}>Shop this offer</Link>}
-        </div>;
+          {!onStore && store?.storePath && <Link className="bz-text-link mx-4 mb-3 inline-block" to={withDirectoryLocation(store.storePath, location)}>Visit business</Link>}
+          {row.product_id && <Link className="bz-text-link mx-4 mb-3 inline-block" to={withDirectoryLocation(`/product/${row.product_id}`, location)}>Shop this offer</Link>}
+        </article>;
         return (
           <PhotoFirstTownEntry key={row.id} photos={[publicActivityPhoto(row.image_url), store?.cover, store?.image]} fallback={fallback}>
           {(photo, onError) => <article className={`overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900 ${home ? 'hm-activity-card' : ''} ${horizontal ? 'hm-activity-horizontal' : ''} ${compact ? 'relative grid grid-cols-[minmax(0,1fr)_auto] items-center sm:block' : ''}`}>

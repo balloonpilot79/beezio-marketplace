@@ -1,3 +1,4 @@
+import MainStreetArt from './MainStreetArt';
 import { townCardPhoto } from '../utils/townCardPhoto';
 import PhotoFirstTownEntry from './PhotoFirstTownEntry';
 import { createPortal } from 'react-dom';
@@ -101,15 +102,16 @@ export default function TownNearbyInventory({ location, geo, marketplaceTarget, 
       if (!ranked.length) return null;
       return <section className="hm-shop town-listings" data-listing-kind={kind} aria-label={title} key={kind}>
         <div className="hm-section-heading"><h2>{title}</h2>
-          <Link className="hm-all-link" to={withDirectoryLocation(listingRoot(kind), location)}>See more</Link></div>
+          <Link className="hm-all-link" to={withDirectoryLocation(listingRoot(kind), location)}>{kind === 'property' ? 'Browse more properties' : 'Browse more vehicles'}</Link></div>
         <div className={classifiedTarget ? "orlando-post-grid" : "grid gap-2 sm:grid-cols-2"}>
           {ranked.map(({ row, origin, proximity }) => {
             const path = withDirectoryLocation(listingPath(kind, row.id), location);
             const originLabel = proximity.label || [row.city, row.state].filter(Boolean).join(', ');
             const track = () => trackTownListingClick({ viewer: location, origin, kind, listingId: row.id });
             return <PhotoFirstTownEntry key={row.id} photos={[classifiedPhotos.get(row.id), ...row.photos || []]} fallback={
-              <div className="py-1"><Link to={path} onClick={track} className="bz-text-link">{row.title} ↗</Link>
-                <small className="block text-slate-600">{originLabel} · {listingPrice(row.price_cents)}</small></div>
+              <div className="main-street-card"><Link to={path} onClick={track}><MainStreetArt category={kind === 'property' ? 'Homes' : 'Vehicles'} />
+                <span className="main-street-copy"><strong>{row.title}</strong><small>{originLabel} · {listingPrice(row.price_cents)}</small>
+                  <span className="bz-text-link">View listing <span aria-hidden="true">→</span></span></span></Link></div>
             }>{(photo, onError) => <article className={classifiedTarget ? 'orlando-classified' : cardClass}>
               <img className="town-classified-photo" width="320" height="180" src={photo} alt="" loading="lazy" onError={onError} />
               <p className="text-sm">{originLabel}</p>

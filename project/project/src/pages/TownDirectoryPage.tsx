@@ -1,3 +1,4 @@
+import MainStreetArt from '../components/MainStreetArt';
 import PhotoFirstTownEntry from '../components/PhotoFirstTownEntry';
 import { townCardPhoto } from '../utils/townCardPhoto';
 import { directoryCategories, isDirectoryCategory, type DirectoryCategory } from '../../shared/directoryPilot';
@@ -78,11 +79,16 @@ export default function TownDirectoryPage({ homeTown, homeLocation }: { homeTown
   const location = { city: townName, state: town.state, zip: homeLocation?.zip || '' };
   const directoryParams = new URLSearchParams(params);
   directoryParams.set('view', 'directory');
+  const directoryPath = town.path + '?' + directoryParams;
   const data = readTownPowerhouseSpotlight(validTown ? snapshot?.spotlight : undefined, market, now);
+  const localDirectoryPreview = validTown && snapshot?.pages.length
+    ? <TownMapBusinesses market={market} city={townName} state={town.state} stores={noRuntimeStores}
+        preloadedPages={snapshot.pages} claimedStorePaths={data.claims} preview previewDirectoryPath={directoryPath + '#businesses'} />
+    : null;
   if (isPilotTown(city, town.state) && !showDirectory) {
     const dealKeys = data.rows.deals.map(card => card.id + ':' + (card.ends ?? 0) + ':' + card.title + ':' + (card.image ?? '')).join('|');
     const reviewed = currentReviewedTown(townName, town.state, now);
-    return <><DaytonaMarket key={city + '|' + dealKeys} town={city} deals={data.rows.deals} spotlight={data.rows} setMarketplaceTarget={setMarketplaceTarget} setClassifiedTarget={setClassifiedTarget} />
+    return <><DaytonaMarket key={city + '|' + dealKeys} town={city} localDirectoryPreview={localDirectoryPreview} deals={data.rows.deals} spotlight={data.rows} setMarketplaceTarget={setMarketplaceTarget} setClassifiedTarget={setClassifiedTarget} />
       {<div className="hm-wrap town-compact-wrap">
         {!dealKeys && !reviewed?.localDeals.length && <TownNearbyEditorial location={location} geo={nearbyGeo} now={now} kind="localDeals" />}
         {!reviewed?.upcoming.length && <TownNearbyEditorial location={location} geo={nearbyGeo} now={now} kind="upcoming" />}
@@ -100,7 +106,7 @@ export default function TownDirectoryPage({ homeTown, homeLocation }: { homeTown
   const illustratedDeals = data.rows.deals.filter(card => townCardPhoto(card.image));
   const fallbackDeals = illustratedDeals.length ? <div className="grid gap-2">
     {illustratedDeals.slice(0,2).map(card => <PhotoFirstTownEntry key={card.id} photos={[card.image]} fallback={
-      <Link className="bz-text-link" to={card.href + '?' + area}>{card.title} ↗</Link>
+      <Link className="main-street-card" to={card.href + '?' + area}><MainStreetArt category="Deals" /><strong className="main-street-copy">{card.title} ↗</strong></Link>
     }>{(photo, onError) => <article className="town-native-fallback">
       <img src={photo} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={onError} />
       <Link className="font-semibold" to={card.href + '?' + area}>{card.title}
@@ -112,7 +118,7 @@ export default function TownDirectoryPage({ homeTown, homeLocation }: { homeTown
 
   if (!showDirectory) return <div className="hm-page discovery-page discovery-town-page">
     <DiscoveryHeader area={location} showSectionLinks={false} />
-    <UnifiedStandardTownHome key={market} location={location} directoryPath={town.path + '?' + directoryParams}
+    <UnifiedStandardTownHome key={market} location={location} directoryPath={directoryPath} localDirectoryPreview={localDirectoryPreview}
       fallbackDeals={fallbackDeals} spotlight={data.rows} spotlightPhotos={[...data.rows.properties, ...data.rows.vehicles]} />
   </div>;
 
@@ -137,7 +143,7 @@ export default function TownDirectoryPage({ homeTown, homeLocation }: { homeTown
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {data.rows[kind].map(card => <li key={card.id} className="min-w-0">
             <PhotoFirstTownEntry photos={[card.image]} fallback={
-              <Link className="bz-text-link" to={card.href + '?' + area}>{card.title} ↗</Link>
+              <Link className="main-street-card" to={card.href + '?' + area}><MainStreetArt category={sectionLabels[kind]} /><strong className="main-street-copy">{card.title} ↗</strong></Link>
             }>{(photo, onError) => <article className="overflow-hidden rounded-xl border bg-white">
               <Link className="block px-3 pb-3 pt-2 underline" to={card.href + '?' + area}>
                 <img src={photo} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={onError}

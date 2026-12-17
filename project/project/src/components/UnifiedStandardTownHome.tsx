@@ -47,6 +47,7 @@ export type UnifiedStandardTownHomeProps = {
   spotlightPhotos?: SpotlightCard[];
   spotlight?: TownTodayListings;
   marketplacePicks?: ReactNode;
+  localDirectoryPreview?: ReactNode;
   children?: ReactNode;
 };
 
@@ -61,7 +62,7 @@ function inheritReferral(path: string, search: string) {
 }
 
 export default function UnifiedStandardTownHome({
-  location, directoryPath, fallbackDeals, marketplacePicks, children, spotlightPhotos, spotlight,
+  location, directoryPath, fallbackDeals, marketplacePicks, children, spotlightPhotos, spotlight, localDirectoryPreview,
 }: UnifiedStandardTownHomeProps) {
   const uid = useId();
   const navigate = useNavigate();
@@ -238,9 +239,17 @@ export default function UnifiedStandardTownHome({
       </section>
       {needsNearbyEditorial && !eventsLoading && !upcoming.length && !townEvents.length &&
         <TownNearbyEditorial location={location} geo={geo} now={now} kind="upcoming" />}
-      <TownVisitorGuide location={location} pathFor={scoped} now={now} />
-      <TownDirectStays location={location} />
       {spotlight && <div className="town-home-featured"><TownTodaySpotlight location={location} rows={spotlight} /></div>}
+
+      <TownFeaturedShowcase location={location} stores={stores} />
+      <section className="unified-town-section town-main-street" aria-labelledby={uid + '-businesses'}>
+        <div className="hm-section-heading"><h2 id={uid + '-businesses'}>Shop Local Storefronts</h2>
+          <Link className="hm-all-link" to={inheritReferral(directoryPath, search)}>Browse businesses</Link></div>
+        <p className="town-main-street-note">Browse {location.city} before you head out. Find a shop, a place to eat, or your next local favorite.</p>
+        <TownLocalBusinesses location={location} stores={stores} limit={Infinity} pathFor={scoped} />
+        {localDirectoryPreview}
+        {!storefrontCount && !localDirectoryPreview && <Link className="bz-text-link" to={scoped('/signup?intent=community')}>Add your business free</Link>}
+      </section>
 
       <section className="unified-town-market" aria-label="Shop the Marketplace">
         <div className="hm-section-heading"><h2>Beezio Marketplace</h2>
@@ -249,14 +258,8 @@ export default function UnifiedStandardTownHome({
         <Link className="bz-text-link inline-flex min-h-11 items-center" to="/marketplace?area=nationwide">Browse the nationwide marketplace</Link>
       </section>
 
-      <TownFeaturedShowcase location={location} stores={stores} />
-      <section className="unified-town-section" aria-labelledby={uid + '-businesses'}>
-        <div className="hm-section-heading"><h2 id={uid + '-businesses'}>Local Businesses</h2>
-          <Link className="hm-all-link" to={inheritReferral(directoryPath, search)}>Browse businesses</Link></div>
-        <TownLocalBusinesses location={location} stores={stores} limit={Infinity} pathFor={scoped} />
-        {!storefrontCount && <p>Explore the <Link className="bz-text-link" to={inheritReferral(directoryPath, search)}>local business directory</Link>
-          {' or '}<Link className="bz-text-link" to={scoped('/signup?intent=community')}>add your business free</Link>.</p>}
-      </section>
+      <TownVisitorGuide location={location} pathFor={scoped} now={now} />
+      <TownDirectStays location={location} />
 
 
       </div>

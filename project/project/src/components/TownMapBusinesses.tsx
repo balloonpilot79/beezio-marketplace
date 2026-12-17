@@ -1,3 +1,4 @@
+import MainStreetArt from './MainStreetArt';
 import ActivityShareButton from './ActivityShareButton';
 import { Link } from 'react-router-dom';
 import { useEffect, useMemo, useState } from 'react';
@@ -9,7 +10,7 @@ import { matchesTownDirectory } from '../utils/townDirectory';
 
 const pageSize = 12;
 
-export default function TownMapBusinesses({ market, stores, city, state, category, query = '', categoryFilter = '', serviceFilter, announceEmpty = false, preview = false, previewLimit = 4, onMissing, preloadedPages, claimedStorePaths }: {
+export default function TownMapBusinesses({ market, stores, city, state, category, query = '', categoryFilter = '', serviceFilter, announceEmpty = false, preview = false, previewLimit = 4, previewDirectoryPath, onMissing, preloadedPages, claimedStorePaths }: {
   market: DirectoryMarket;
   stores: readonly PublicStore[];
   city: string;
@@ -21,6 +22,7 @@ export default function TownMapBusinesses({ market, stores, city, state, categor
   announceEmpty?: boolean;
   preview?: boolean;
   previewLimit?: number;
+  previewDirectoryPath?: string;
   onMissing?: (market: DirectoryMarket) => void;
   preloadedPages?: readonly MapPage[];
   claimedStorePaths?: ReadonlyMap<string, string | null>;
@@ -44,7 +46,7 @@ export default function TownMapBusinesses({ market, stores, city, state, categor
         const allPages = preloadedPages ?? await readMapPages(base, market, controller.signal);
         if (!allPages && !controller.signal.aborted) onMissing?.(market);
         const pages = (allPages || []).filter(page => !category || category === page.category);
-        const requested = preview ? pages.filter(page => page.page === 1).slice(0, 4) : searching ? pages : pages.slice(0, pageCount);
+        const requested = preview ? pages.filter(page => page.page === 1).slice(0, previewLimit) : searching ? pages : pages.slice(0, pageCount);
         const businesses: MapBusiness[] = [];
         // Bound concurrent static requests on mobile, including full-town searches.
         for (let index = 0; index < requested.length; index += 4) {
@@ -59,7 +61,7 @@ export default function TownMapBusinesses({ market, stores, city, state, categor
       })().catch(() => { if (!controller.signal.aborted) setFailedKey(key); });
     }, searching ? 250 : 0);
     return () => { window.clearTimeout(timer); controller.abort(); };
-  }, [attempt, category, key, market, onMissing, pageCount, searching, preview, preloadedPages]);
+  }, [attempt, category, key, market, onMissing, pageCount, searching, preview, previewLimit, preloadedPages]);
 
   const identities = useMemo(() => identitiesInTown(stores, city, state), [stores, city, state]);
   const matching = useMemo(() => removeKnownBusinesses((rows?.key === key ? rows.businesses : []).filter(business => {
@@ -81,8 +83,8 @@ export default function TownMapBusinesses({ market, stores, city, state, categor
   return (
     <section className="mt-6" aria-label={heading}>
       <h3 className="text-lg font-semibold">{heading}</h3>
-      {preview && <Link className="underline text-sm" to={directoryLink()}>Browse all local businesses</Link>}
-      <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {preview && <Link className="underline text-sm" to={previewDirectoryPath || directoryLink()}>Browse all local businesses</Link>}
+      <ul className="main-street-grid mt-3">
         {shown.map(business => {
           const website = listingWebsite(business.website);
           const phone = listingPhone(business.phone);
@@ -90,8 +92,9 @@ export default function TownMapBusinesses({ market, stores, city, state, categor
           const listingPath = `/directory/${market.slice(-2)}/${market.slice(0, -3)}/${business.id}?` + new URLSearchParams({
             category: business.category, page: String(business.page),
           });
-          return <li key={business.id} className="rounded-xl border border-slate-200 bg-white p-3">
-            <h4 className="font-semibold"><Link className="hover:underline focus-visible:underline" to={claimedPath || listingPath}>{business.name}</Link></h4>
+          return <li key={business.id} className="main-street-card">
+            <Link to={claimedPath || listingPath}><MainStreetArt category={directoryCategories[business.category]} /><strong className="main-street-copy">{business.name}</strong></Link>
+            <div className="px-4 pb-4">
             <p className="mt-1 text-sm text-slate-600"><Link className="underline" to={directoryLink(business.category)}>{directoryCategories[business.category]}</Link> · {city}, {state}</p>
             {business.address?.line1 && <p className="mt-1 text-sm text-slate-600">{business.address.line1}</p>}
             <div className="mt-3 flex flex-wrap gap-4 text-sm">
@@ -103,6 +106,7 @@ export default function TownMapBusinesses({ market, stores, city, state, categor
                 : <Link className="font-semibold underline" aria-label={`Claim this business: ${business.name}`}
                 to={listingPath}>Claim This Business Free</Link>}
               <ActivityShareButton path={claimedPath || listingPath} title={business.name} />
+            </div>
             </div>
           </li>;
         })}

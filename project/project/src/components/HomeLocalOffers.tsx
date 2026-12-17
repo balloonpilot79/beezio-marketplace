@@ -1,3 +1,4 @@
+import MainStreetArt from './MainStreetArt';
 import PhotoFirstTownEntry from './PhotoFirstTownEntry';
 import { townCardPhoto } from '../utils/townCardPhoto';
 import { useEffect, useState } from 'react';
@@ -61,8 +62,8 @@ function OfferCards({ offers, location = null, share = false, horizontal = false
     {offers.map(offer => {
       const image = resolveProductImageFromList(offer.images);
       const path = withDirectoryLocation('/product/' + encodeURIComponent(offer.id), location);
-      const fallback = <div className="flex items-center gap-2 py-1"><Link to={path} className="bz-text-link">{offer.title}</Link>
-        {share && <ActivityShareButton path={path} title={offer.title} compact />}</div>;
+      const fallback = <div className="main-street-card"><Link to={path}><MainStreetArt category={share ? 'Deals' : 'Shops'} /><span className="main-street-copy"><strong>{offer.title}</strong><small>{formatMoneyDisplay(offer.price)}</small></span></Link>
+        {share && <div className="px-4 pb-3"><ActivityShareButton path={path} title={offer.title} compact /></div>}</div>;
       return <PhotoFirstTownEntry key={offer.id} photos={[image]} fallback={fallback}>{(photo, onError) => !share ? <Link to={path} className="hm-spotlight-product">
         <div className="hm-spotlight-image"><img src={photo} alt="" loading="lazy" onError={onError} /></div>
         <span className="hm-spotlight-title">{offer.title}</span>
