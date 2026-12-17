@@ -50,6 +50,7 @@ export type Listing = {
   id: string; owner_id: string; kind: ListingKind; category: string; title: string; description: string;
   price_cents: number; city: string; state: string; zip: string; county: string; address: string;
   latitude: number | null; longitude: number | null; details: Record<string, string>;
+  private_owner?: boolean;
   photos: string[]; business_name: string; agent_name: string; contact_email: string; contact_phone: string;
   external_url: string; test_drive_url: string; availability: 'available' | 'pending' | 'sold' | 'unavailable';
   moderation: 'review' | 'approved' | 'rejected'; reach: ListingReach; radius_miles: number | null;

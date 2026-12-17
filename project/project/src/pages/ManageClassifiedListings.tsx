@@ -41,7 +41,7 @@ function VerificationRequest({ kind, verification, onSaved }: {
     <h2 className="text-lg font-bold">{kind === 'property' ? 'Real estate verification' : 'Dealership verification'}</h2>
     <p>{verification?.status === 'review' ? 'Your verification is awaiting review.' :
       verification?.status === 'rejected' ? 'Verification was declined. You can update your details and resubmit.' :
-        'Enter your license details to request verification.'}</p>
+        'Optional for private owners. Professionals can request verification for business inventory tools.'}</p>
     {verification?.status !== 'review' && <form onSubmit={save} className="grid gap-3 sm:grid-cols-3">
       <label>{kind === 'property' ? 'Licensed brokerage name' : 'Licensed dealership name'}
         <input name="name" className={inputClass} required maxLength={150} defaultValue={verification?.business_name} />
@@ -54,8 +54,8 @@ function VerificationRequest({ kind, verification, onSaved }: {
   </section>;
 }
 
-function ListingEditor({ kind, item, owner, config, onSaved, onCancel }: {
-  kind: ListingKind; item?: Listing; owner: string; config: ReachConfig; onSaved: () => void; onCancel: () => void;
+function ListingEditor({ kind, item, owner, privateOwner, config, onSaved, onCancel }: {
+  kind: ListingKind; item?: Listing; owner: string; privateOwner: boolean; config: ReachConfig; onSaved: () => void; onCancel: () => void;
 }) {
   const [category, setCategory] = useState(item?.category || Object.keys(categories[kind])[0]);
   const [reach, setReach] = useState<ListingReach>(item?.reach || 'local');
@@ -118,15 +118,15 @@ function ListingEditor({ kind, item, owner, config, onSaved, onCancel }: {
     const { error } = await supabase.rpc('classified_save', {
       listing_id: item?.id || null,
       fields: {
-        kind, category, title: value('title'), description: value('description'),
+        kind, category, private_owner: privateOwner, owner_attestation: value('owner_attestation') === 'on', title: value('title'), description: value('description'),
         price_cents: Math.round(Number(value('price')) * 100),
         city: value('city'), state: value('state').toUpperCase(), zip: value('zip'),
         county: value('county').replace(/ County$/i, ''), address: value('address'),
         latitude: radius === null ? null : Number(value('latitude')),
         longitude: radius === null ? null : Number(value('longitude')),
         photos, details, agent_name: value('agent_name'), contact_email: value('contact_email'),
-        contact_phone: value('contact_phone').replace(/[^+0-9]/g, ''), external_url: value('external_url'),
-        test_drive_url: value('test_drive_url'), reach: scope, radius_miles: radius,
+        contact_phone: value('contact_phone').replace(/[^+0-9]/g, ''), external_url: privateOwner ? '' : value('external_url'),
+        test_drive_url: privateOwner ? '' : value('test_drive_url'), reach: scope, radius_miles: radius,
         targets: ['cities', 'counties'].includes(scope) ? value('targets').split(/\r?\n/).map(line => line.trim()).filter(Boolean) : [],
         availability: value('availability'),
       },
@@ -163,11 +163,11 @@ function ListingEditor({ kind, item, owner, config, onSaved, onCancel }: {
       <label>State<input className={inputClass} name="state" pattern="[A-Za-z]{2}" maxLength={2} defaultValue={item?.state} required /></label>
       <label>ZIP code<input className={inputClass} name="zip" pattern="[0-9]{5}" inputMode="numeric" maxLength={5} defaultValue={item?.zip} required /></label>
       <label>County<input className={inputClass} name="county" maxLength={100} defaultValue={item?.county} required={land} /></label>
-      {kind === 'property' && <label>Agent name<input className={inputClass} name="agent_name" maxLength={150} defaultValue={item?.agent_name} required /></label>}
+      {(privateOwner || kind === 'property') && <label>{privateOwner ? 'Your public contact name' : 'Agent name'}<input className={inputClass} name="agent_name" maxLength={150} defaultValue={item?.agent_name} required /></label>}
       <label>Public contact email<input className={inputClass} name="contact_email" type="email" defaultValue={item?.contact_email} /></label>
       <label>Public contact phone<input className={inputClass} name="contact_phone" type="tel" defaultValue={item?.contact_phone} /></label>
-      <label>External listing URL<input className={inputClass} name="external_url" type="url" pattern="https://.+" defaultValue={item?.external_url} /></label>
-      {kind === 'vehicle' && <label>Test drive request URL<input className={inputClass} name="test_drive_url" type="url" pattern="https://.+" defaultValue={item?.test_drive_url} /></label>}
+      {!privateOwner && <label>External listing URL<input className={inputClass} name="external_url" type="url" pattern="https://.+" defaultValue={item?.external_url} /></label>}
+      {kind === 'vehicle' && !privateOwner && <label>Test drive request URL<input className={inputClass} name="test_drive_url" type="url" pattern="https://.+" defaultValue={item?.test_drive_url} /></label>}
       <label>Availability<select className={inputClass} name="availability" defaultValue={item?.availability || 'available'}>
         {Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </select></label>
@@ -190,6 +190,10 @@ function ListingEditor({ kind, item, owner, config, onSaved, onCancel }: {
         <textarea className={inputClass} name="targets" defaultValue={item?.targets.join('\n')} maxLength={3000} rows={3} required />
       </label>}
     </fieldset>
+    {privateOwner && <label className="flex items-start gap-2">
+      <input type="checkbox" name="owner_attestation" required />
+      <span>I own this vehicle or property, or am its landlord, and I’m listing it for myself. I’m responsible for following the rules that apply to my listing.</span>
+    </label>}
     <p className="text-sm">Enter at least one public contact method. Changes to listing content go through review.</p>
     {kind === 'property' && !config.property_targeting_enabled && <p className="text-sm">Property ads can appear on local, statewide or nationwide community pages during launch. All approved listings appear in public search.</p>}
     <fieldset disabled={busy} className="space-y-2">
@@ -311,7 +315,7 @@ export default function ManageClassifiedListings() {
   const [refresh, setRefresh] = useState(0);
   const [page, setPage] = useState(0);
   const [loaded, setLoaded] = useState<{ scope: string; verifications: Verification[]; items: Listing[]; config: ReachConfig; balance: number }>();
-  const [editor, setEditor] = useState<Listing | 'new'>();
+  const [editor, setEditor] = useState<Listing | 'new-private' | 'new-professional'>();
   const [analytics, setAnalytics] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -362,36 +366,48 @@ export default function ManageClassifiedListings() {
         {(Object.keys(kindName) as ListingKind[]).map(value => <button key={value} className={buttonClass + ' aria-pressed:bg-amber-300'} aria-pressed={kind === value}
           onClick={() => { setKind(value); setEditor(undefined); setAnalytics(''); setPage(0); setMessage(''); }}>{kindName[value]}</button>)}
       </div>
-      {data && <p>{kind === 'property' ? 'Standard property listings and your business page are free. Published listings require verification and review.' : data.config.fees_enabled ? 'Advertising credit balance · ' + listingPrice(data.balance) : 'Advertising fees are waived during launch.'}</p>}
+      {data && <p>{kind === 'property' ? 'Standard property listings are free. Private owners do not need a professional license to submit a listing for review.' : data.config.fees_enabled ? 'Advertising credit balance · ' + listingPrice(data.balance) : 'Advertising fees are waived during launch.'}</p>}
       {message && <p role="status">{message}</p>}
       {error && <p role="alert">Couldn’t load advertising listings. <button className="underline" onClick={reload}>Try again</button></p>}
       {!data && !error && <p role="status">Loading your listings…</p>}
-      {data && verification?.status !== 'verified' && <VerificationRequest key={kind} kind={kind} verification={verification} onSaved={reload} />}
+
       {data && verification?.status === 'verified' && <p className="font-semibold">Verified for {verification.business_name}</p>}
       {data && verification?.status === 'verified' && <ClassifiedInventoryImport key={owner + ':' + kind} kind={kind} onImported={() => { setPage(0); reload(); }} />}
-      {data && verification?.status === 'verified' && (editor
-        ? <ListingEditor key={editor === 'new' ? kind : editor.id} kind={kind} item={editor === 'new' ? undefined : editor}
+      {data && (editor
+        ? <ListingEditor key={typeof editor === 'string' ? editor + kind : editor.id} kind={kind}
+          item={typeof editor === 'string' ? undefined : editor}
+          privateOwner={editor === 'new-private' || (typeof editor !== 'string' && editor.private_owner === true)}
           owner={owner!} config={data.config} onCancel={() => setEditor(undefined)}
           onSaved={() => { setEditor(undefined); setMessage('Listing submitted for review.'); setPage(0); reload(); }} />
-        : <button className={buttonClass + ' bg-amber-400'} onClick={() => setEditor('new')}>{kind === 'property' ? 'Add property' : 'Add vehicle'}</button>)}
+        : <div className="space-y-3">
+          <button className={buttonClass + ' bg-amber-400'} onClick={() => setEditor('new-private')}>
+            {kind === 'property' ? 'List my property or rental' : 'List my vehicle'}
+          </button>
+          <p className="text-sm text-slate-600">Free, contact-only listing for your own property or vehicle. No agent, brokerage or dealer license required.</p>
+          {verification?.status === 'verified'
+            ? <button className={buttonClass} onClick={() => setEditor('new-professional')}>{kind === 'property' ? 'Add brokerage listing' : 'Add dealership listing'}</button>
+            : <details><summary className="cursor-pointer font-semibold">Professional listing tools and verification</summary>
+                <VerificationRequest key={kind} kind={kind} verification={verification} onSaved={reload} />
+              </details>}
+        </div>)}
       {data?.items.slice(0, 24).map(item => {
         const expired = item.expires_at !== null && Date.parse(item.expires_at) <= Date.now();
-        const publicListing = !expired && item.moderation === 'approved' && ['available', 'pending'].includes(item.availability) && verification?.status === 'verified';
+        const publicListing = !expired && item.moderation === 'approved' && ['available', 'pending'].includes(item.availability) && (item.private_owner || verification?.status === 'verified');
         return <section className={cardClass} key={item.id}>
           <h2 className="text-lg font-bold">{item.title}</h2>
           <p>{categoryLabel(kind, item.category)} · {statuses[item.availability]} · {expired && item.moderation === 'approved' ? 'Expired' : item.moderation === 'review' ? 'Awaiting review' : item.moderation === 'approved' ? 'Approved' : 'Declined'}</p>
           {item.expires_at && <p className="text-sm">Advertising period ends {new Date(item.expires_at).toLocaleDateString()}</p>}
           <div className="flex flex-wrap gap-2">
-            {verification?.status === 'verified' && <button className={buttonClass} onClick={() => { setEditor(item); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Edit</button>}
+            {(item.private_owner || verification?.status === 'verified') && <button className={buttonClass} onClick={() => { setEditor(item); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Edit</button>}
             <label className="flex items-center gap-2">Status<select className={inputClass} value={item.availability} disabled={busy}
               onChange={event => void changeStatus(item, event.target.value)}>{Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-            {expired && item.moderation !== 'review' && verification?.status === 'verified' && <button className={buttonClass} disabled={busy} onClick={() => void changeStatus(item, 'available', true)}>Request renewal</button>}
+            {expired && item.moderation !== 'review' && (item.private_owner || verification?.status === 'verified') && <button className={buttonClass} disabled={busy} onClick={() => void changeStatus(item, 'available', true)}>Request renewal</button>}
             {publicListing && <Link className={buttonClass} to={listingPath(kind, item.id)}>View public listing</Link>}
             <button className={buttonClass} aria-expanded={analytics === item.id} onClick={() => setAnalytics(analytics === item.id ? '' : item.id)}>Analytics</button>
           </div>
           {analytics === item.id && <ListingAnalytics id={item.id} />}
-          {kind === 'vehicle' && data.config.fees_enabled && verification?.status === 'verified' && <AdvertisingAuthorization item={item} config={data.config} />}
-          {kind === 'property' && publicListing && item.availability === 'available' && item.address && <OpenHouse listing={item} />}
+          {kind === 'vehicle' && !item.private_owner && data.config.fees_enabled && verification?.status === 'verified' && <AdvertisingAuthorization item={item} config={data.config} />}
+          {kind === 'property' && !item.private_owner && publicListing && item.availability === 'available' && item.address && <OpenHouse listing={item} />}
         </section>;
       })}
       {data && (page > 0 || data.items.length > 24) && <nav className="flex gap-3" aria-label="Your listing pages">

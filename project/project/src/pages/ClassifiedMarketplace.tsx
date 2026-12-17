@@ -75,7 +75,7 @@ export function ClassifiedMarketplace({ kind }: { kind: ListingKind }) {
       <h1 className="text-3xl font-bold sm:text-5xl">{kind === 'property' && location?.city ? `Homes & land in ${location.city}` : kind === 'vehicle' && location?.city ? `Vehicles in ${location.city}` : title}</h1>
       {kind === 'property' && <p className="beezio-listing-summary">Browse homes, land, and other local properties listed on Beezio. Contact the listing representative directly. Standard listings are free.</p>}
       {kind === 'vehicle' && <p className="beezio-listing-summary">Browse vehicles listed on Beezio. Contact the seller directly to ask about availability or a test drive.</p>}
-      <Link className="beezio-listing-primary" to={kind === 'property' ? '/business/listings?kind=property' : '/sell'}>{kind === 'property' ? 'List a property for free' : 'List vehicles or compare dealership plans'}</Link>
+      <Link className="beezio-listing-primary" to={'/business/listings?kind=' + kind}>{kind === 'property' ? 'List a home or rental for free' : 'List a vehicle for free'}</Link>
       </header>
       {business && <Link className="underline" to={listingRoot(kind)}>Browse all businesses</Link>}
       <form key={kind + params.toString()} onSubmit={search} className="grid grid-cols-2 gap-3 rounded-xl border bg-white p-3 sm:grid-cols-4">
@@ -198,7 +198,7 @@ export function ClassifiedDetail({ kind }: { kind: ListingKind }) {
       </header>
       <ListingPhotoGallery key={item.id} photos={item.photos} title={item.title} />
       {item.availability !== 'sold' && <>
-        <p className="text-sm text-slate-600">Contact the listing representative to arrange the sale. Beezio adds no buyer fees.</p>
+        <p className="text-sm text-slate-600">{item.private_owner ? 'Contact the owner directly about this listing. There is no Beezio checkout.' : 'Contact the listing representative to arrange the sale. Beezio adds no buyer fees.'}</p>
         <ListingContact item={item} />
       </>}
       <dl className="grid grid-cols-2 gap-3 rounded-xl border bg-white p-4 sm:grid-cols-4">
@@ -207,8 +207,8 @@ export function ClassifiedDetail({ kind }: { kind: ListingKind }) {
         </div>)}
       </dl>
       <p className="whitespace-pre-line break-words">{item.description}</p>
-      <Link to={withDirectoryLocation('/store/id/' + item.owner_id, location)} className="font-semibold underline">Visit {item.business_name}</Link>
-      {item.availability === 'available' && <div className="rounded-xl border bg-white p-4"><FollowBusinessButton listing={item.id} name={item.business_name} /></div>}
+      {!item.private_owner && <Link to={withDirectoryLocation('/store/id/' + item.owner_id, location)} className="font-semibold underline">Visit {item.business_name}</Link>}
+      {!item.private_owner && item.availability === 'available' && <div className="rounded-xl border bg-white p-4"><FollowBusinessButton listing={item.id} name={item.business_name} /></div>}
       <ListingSharing item={item} />
       <div className="flex flex-wrap items-start gap-3">
         <ShareAndEarn targetPath={withDirectoryLocation(listingPath(kind, item.id), location)} title={item.title} onShare={() => track(item.id, 'share')} />

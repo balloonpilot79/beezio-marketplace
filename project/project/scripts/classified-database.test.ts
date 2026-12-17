@@ -27,7 +27,7 @@ const fixtures = {
   },
 };
 type Fixture = (typeof fixtures.property | Omit<typeof fixtures.vehicle, 'radius_miles'> & { radius_miles: number | null })
-  & { targets?: string[] };
+  & { targets?: string[]; private_owner?: boolean; owner_attestation?: boolean };
 const save = (fields: Fixture, id: string | null = null) =>
   scalar('select public.classified_save($1,$2) result', [id, JSON.stringify(fields)]) as Promise<string>;
 const detail = (id: string) => scalar('select count(*)::int result from public.classified_detail($1)', [id]);
@@ -195,6 +195,51 @@ describe.sequential('classified listings through production SQL entry points', (
     }
     await save({ ...fixtures.vehicle, photos: photos(8) }, legacy);
     await expect(save({ ...fixtures.vehicle, photos: photos(12) }, legacy)).rejects.toThrow('up to 8 photos');
+  });
+
+  it('keeps homes, rentals and cars open to private owners without bypassing moderation, fees or ownership', async () => {
+    await db.exec(`reset role;
+      create table public.b2b_businesses(owner_user_id uuid, created_at timestamptz);
+      create function public.has_directory_powerhouse(uuid) returns boolean language sql stable as $$ select false $$;
+      create table public.business_entitlements(owner_user_id uuid, status text, period_end timestamptz, plan_slug text, max_listings int);
+    `);
+    for (const migration of [
+      '20261206000300_business_classified_entitlements.sql',
+      '20261211155000_free_standard_property_listings.sql',
+      '20261217160353_private_owner_classified_listings.sql',
+    ]) await db.exec(await readFile(new URL('../supabase/migrations/' + migration, import.meta.url), 'utf8'));
+    await db.exec(`insert into public.b2b_businesses values ('${other}', now() - interval '1 day');`);
+    await session('authenticated', other);
+    const privateFields = { private_owner: true, owner_attestation: true, agent_name: 'Owner Contact' };
+    const home = { ...fixtures.property, ...privateFields, category: 'homes', title: 'Owner listed home', details: { bedrooms: '3' } };
+    await expect(save({ ...home, owner_attestation: false })).rejects.toThrow('Confirm you own');
+    await expect(save({ ...home, private_owner: false })).rejects.toThrow('verification');
+    const homeId = await save(home);
+    const rentalId = await save({ ...home, title: 'Owner listed rental', category: 'rentals', details: { price_type: 'Lease' } });
+    const carId = await save({ ...fixtures.vehicle, ...privateFields, category: 'cars' });
+    await expect(save({ ...home, private_owner: false }, homeId)).rejects.toThrow('cannot switch');
+    await expect(db.query('select public.classified_authorize_ad($1,100,0,7,300)', [carId])).rejects.toThrow('free');
+    const ids = [homeId, rentalId, carId];
+    await session('authenticated', seller);
+    await expect(save(home, homeId)).rejects.toThrow('unavailable');
+    await expect(moderate(homeId)).rejects.toThrow('Admin access');
+    await session('anon');
+    for (const id of ids) expect(await detail(id)).toBe(0);
+    await session('authenticated', admin);
+    for (const id of ids) await moderate(id);
+    await expect(moderate(carId, null, 7)).rejects.toThrow('paid upgrades');
+    await session('anon');
+    for (const id of ids) {
+      expect(await detail(id)).toBe(1);
+      expect(await scalar('select business_name result from public.classified_detail($1)', [id])).toBe('Private owner');
+      expect(await scalar('select external_url || test_drive_url result from public.classified_detail($1)', [id])).toBe('');
+    }
+    await session('authenticated', other);
+    expect(await scalar('select public.classified_owner_credit_balance()::int result')).toBe(0);
+    expect(await scalar('select count(*)::int result from public.classified_verifications')).toBe(0);
+    await db.query("select public.classified_owner_status($1,'sold')", [carId]);
+    await session('anon');
+    expect(await scalar('select availability result from public.classified_detail($1)', [carId])).toBe('sold');
   });
 
 });
