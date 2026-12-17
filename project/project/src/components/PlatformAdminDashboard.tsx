@@ -1591,119 +1591,17 @@ export default function PlatformAdminDashboard() {
     <div className="min-h-screen bg-gradient-to-br from-amber-50 to-orange-100">
       <div className="container mx-auto px-4 py-8">
         <div className="max-w-7xl mx-auto">
-          <div className="mb-6 rounded-xl border border-amber-200 bg-white px-6 py-4 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div className="text-sm font-semibold text-gray-900">Payout Queue Snapshot</div>
-                <div className="text-xs text-gray-600">
-                  Pending payouts are tracked in the PayPal payout queue.
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="text-sm font-semibold text-gray-900">
-                  Pending: {formatCurrency(stats?.pending_payouts || 0)}
-                </div>
-                <Link
-                  to="/admin/users"
-                  className="inline-flex items-center justify-center rounded-lg border border-amber-300 bg-white px-4 py-2 text-sm font-semibold text-amber-700 hover:bg-amber-50"
-                >
-                  Open Users Panel
-                </Link>
-                <Link
-                  to="/admin/payouts"
-                  className="inline-flex items-center justify-center rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700"
-                >
-                  Open Payout Queue
-                </Link>
-                <Link
-                  to="/support/ops"
-                  className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-                >
-                  Support Operations
-                </Link>
-              </div>
-            </div>
-          </div>
-          <div className="flex justify-end mb-4">
-            <div className="flex gap-2">
-              {(['day', 'week', 'month', '3mo', '6mo', 'year'] as TimeFilter[]).map(filter => (
-                <button
-                  key={filter}
-                  onClick={() => setTimeFilter(filter)}
-                  className={`px-3 py-1 rounded ${
-                    timeFilter === filter
-                      ? 'bg-amber-500 text-white'
-                      : 'bg-white text-gray-700 border border-amber-200 hover:bg-amber-100'
-                  }`}
-                >
-                  {filter === '3mo'
-                    ? '3mo'
-                    : filter === '6mo'
-                      ? '6mo'
-                      : filter.charAt(0).toUpperCase() + filter.slice(1)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="bg-white rounded-lg shadow-sm p-6 mb-8">
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">
-              Admin Account Sales ({timeFilter})
-            </h3>
-            <p className="text-2xl font-bold text-blue-700">{formatCurrency(adminSales)}</p>
-            <p className="text-sm text-gray-600">
-              Total sales completed by admin accounts for the selected period.
-            </p>
-          </div>
-
-          <div className="text-center mb-8">
-            <h1 className="text-4xl font-bold text-gray-900 mb-4">Platform Admin Dashboard</h1>
-            <p className="text-xl text-gray-600">Monitor platform performance and manage payouts</p>
-            <Link to="/admin/billing" className="bz-text-link mt-2 inline-block">Business billing controls</Link>
-          </div>
-
-          <div className="mb-8 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 via-white to-orange-50 p-6 shadow-sm">
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-              <div>
-                <div className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-amber-800">
-                  <FlaskConical className="h-4 w-4" />
-                  Admin PayPal Test Item
-                </div>
-                <h2 className="mt-2 text-2xl font-bold text-gray-900">Visible as soon as you land in admin</h2>
-                <p className="mt-2 text-sm text-gray-700">
-                  Test item is fixed at ${TEST_ITEM_PRICE.toFixed(2)} with seller ${TEST_ITEM_SELLER_AMOUNT.toFixed(2)}, affiliate ${TEST_ITEM_AFFILIATE_AMOUNT.toFixed(2)}, influencer ${TEST_ITEM_INFLUENCER_FEE.toFixed(2)}, Beezio ${TEST_ITEM_BEEZIO_FEE.toFixed(2)}, and processing ${TEST_ITEM_PROCESSING_FEE.toFixed(2)}.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  onClick={() => void handleCreateOrRefreshTestProduct()}
-                  disabled={savingTestProduct}
-                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#101820] px-5 py-3 font-semibold text-[#ffcb05] hover:bg-black disabled:opacity-50"
-                >
-                  {savingTestProduct ? <RefreshCw className="h-4 w-4 animate-spin" /> : <FlaskConical className="h-4 w-4" />}
-                  {savingTestProduct ? 'Saving Test Product...' : 'Create/Refresh Test Product'}
-                </button>
-                <Link
-                  to="/admin/products"
-                  className="inline-flex items-center justify-center rounded-lg border border-gray-300 px-5 py-3 font-semibold text-gray-900 hover:bg-white"
-                >
-                  Open Product Hub
-                </Link>
-              </div>
-            </div>
-            {testProductStatus && (
-              <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-                {testProductStatus}
-              </div>
-            )}
-            {testProductError && (
-              <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                {testProductError}
-              </div>
-            )}
-          </div>
-
+          <header className="mb-4">
+            <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">Admin Dashboard</h1>
+            <p className="mt-1 text-sm text-gray-600">Pick a task to get started.</p>
+            <nav aria-label="Admin quick actions" className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+              {[
+                ['/admin/payouts', 'Payout queue'], ['/admin/settings', 'Settings'],
+                ['/admin/users', 'Users'], ['/support/ops', 'Support'],
+              ].map(([to, label]) => <Link key={to} to={to}
+                className="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-center text-sm font-semibold">{label}</Link>)}
+            </nav>
+          </header>
           <div className="mb-8 rounded-2xl border border-amber-200 bg-white p-4 shadow-sm sm:p-6">
             <div className="mb-4">
               <h2 className="text-xl font-bold text-gray-900">Admin workspace</h2>
@@ -1743,6 +1641,71 @@ export default function PlatformAdminDashboard() {
                 </button>
               ))}
             </div>
+          </div>
+
+          <div className="mb-6 rounded-xl border border-amber-200 bg-white px-6 py-4 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="text-sm font-semibold text-gray-900">Payout Queue Snapshot</div>
+                <div className="text-xs text-gray-600">
+                  Pending payouts are tracked in the PayPal payout queue.
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="text-sm font-semibold text-gray-900">
+                  Pending: {formatCurrency(stats?.pending_payouts || 0)}
+                </div>
+                <Link
+                  to="/admin/users"
+                  className="inline-flex items-center justify-center rounded-lg border border-amber-300 bg-white px-4 py-2 text-sm font-semibold text-amber-700 hover:bg-amber-50"
+                >
+                  Open Users Panel
+                </Link>
+                <Link
+                  to="/admin/payouts"
+                  className="inline-flex items-center justify-center rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700"
+                >
+                  Open Payout Queue
+                </Link>
+                <Link
+                  to="/support/ops"
+                  className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Support Operations
+                </Link>
+              </div>
+            </div>
+          </div>
+          <div className="flex justify-end mb-4">
+            <div className="flex flex-wrap gap-2">
+              {(['day', 'week', 'month', '3mo', '6mo', 'year'] as TimeFilter[]).map(filter => (
+                <button
+                  key={filter}
+                  onClick={() => setTimeFilter(filter)}
+                  className={`px-3 py-1 rounded ${
+                    timeFilter === filter
+                      ? 'bg-amber-500 text-white'
+                      : 'bg-white text-gray-700 border border-amber-200 hover:bg-amber-100'
+                  }`}
+                >
+                  {filter === '3mo'
+                    ? '3mo'
+                    : filter === '6mo'
+                      ? '6mo'
+                      : filter.charAt(0).toUpperCase() + filter.slice(1)}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="bg-white rounded-lg shadow-sm p-6 mb-8">
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">
+              Admin Account Sales ({timeFilter})
+            </h3>
+            <p className="text-2xl font-bold text-blue-700">{formatCurrency(adminSales)}</p>
+            <p className="text-sm text-gray-600">
+              Total sales completed by admin accounts for the selected period.
+            </p>
           </div>
 
           {activeTab === 'overview' && (
@@ -2372,6 +2335,49 @@ export default function PlatformAdminDashboard() {
 
           {activeTab === 'tools' && (
             <div className="space-y-8">
+              <Link to="/admin/billing" className="bz-text-link inline-block">Business billing controls</Link>
+          <div className="mb-8 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 via-white to-orange-50 p-6 shadow-sm">
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+              <div>
+                <div className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-amber-800">
+                  <FlaskConical className="h-4 w-4" />
+                  Admin PayPal Test Item
+                </div>
+                <h2 className="mt-2 text-2xl font-bold text-gray-900">Payment test tools</h2>
+                <p className="mt-2 text-sm text-gray-700">
+                  Test item is fixed at ${TEST_ITEM_PRICE.toFixed(2)} with seller ${TEST_ITEM_SELLER_AMOUNT.toFixed(2)}, affiliate ${TEST_ITEM_AFFILIATE_AMOUNT.toFixed(2)}, influencer ${TEST_ITEM_INFLUENCER_FEE.toFixed(2)}, Beezio ${TEST_ITEM_BEEZIO_FEE.toFixed(2)}, and processing ${TEST_ITEM_PROCESSING_FEE.toFixed(2)}.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={() => void handleCreateOrRefreshTestProduct()}
+                  disabled={savingTestProduct}
+                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#101820] px-5 py-3 font-semibold text-[#ffcb05] hover:bg-black disabled:opacity-50"
+                >
+                  {savingTestProduct ? <RefreshCw className="h-4 w-4 animate-spin" /> : <FlaskConical className="h-4 w-4" />}
+                  {savingTestProduct ? 'Saving Test Product...' : 'Create/Refresh Test Product'}
+                </button>
+                <Link
+                  to="/admin/products"
+                  className="inline-flex items-center justify-center rounded-lg border border-gray-300 px-5 py-3 font-semibold text-gray-900 hover:bg-white"
+                >
+                  Open Product Hub
+                </Link>
+              </div>
+            </div>
+            {testProductStatus && (
+              <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+                {testProductStatus}
+              </div>
+            )}
+            {testProductError && (
+              <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                {testProductError}
+              </div>
+            )}
+          </div>
+
               <section className="bg-white rounded-lg shadow-sm p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                   <div>

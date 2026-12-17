@@ -1,3 +1,4 @@
+import DashboardTaskNav from '../components/DashboardTaskNav';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 import EnhancedSellerDashboard from '../components/EnhancedSellerDashboard';
@@ -26,14 +27,12 @@ export default function AffiliateWorkspacePage() {
         {(roles.includes('seller') || roles.includes('admin')) && <Link className={linkClass} to="/business?section=seller">Switch to My Business</Link>}
         <Link className={linkClass} to="/account?tab=ambassador">Refer &amp; Earn</Link>
       </div>
-      <nav aria-label="Affiliate workspace" className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-        {tabs.map(([key, label]) => <Link key={key} to={affiliateWorkspacePath(key)} aria-current={tab === key ? 'page' : undefined}
-          className={linkClass + (tab === key ? ' bg-slate-950 text-amber-300' : ' text-slate-800')}>{label}</Link>)}
-      </nav>
+      <DashboardTaskNav label="Affiliate workspace"
+        primary={tabs.map(([key, label]) => ({ to: affiliateWorkspacePath(key), label, active: tab === key }))} />
     </header>
     {tab === 'store-customization' ? profileId ? <AffiliateStoreCustomization affiliateId={profileId} /> :
       <p role="status" className="p-4">Loading your affiliate store…</p> :
-      <EnhancedSellerDashboard key={tab} mode="affiliate" initialTab={tab} activeTabOverride={tab} hideInternalTabs
+      <EnhancedSellerDashboard key={tab} mode="affiliate" initialTab={tab} activeTabOverride={tab} hideInternalTabs embedded
         title={tabs.find(([key]) => key === tab)?.[1] || 'Affiliate overview'} />}
   </div>;
 }

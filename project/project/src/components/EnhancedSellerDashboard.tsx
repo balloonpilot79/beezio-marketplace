@@ -58,6 +58,7 @@ interface EnhancedSellerDashboardProps {
   activeTabOverride?: SellerDashboardTab;
   onTabChange?: (tab: SellerDashboardTab) => void;
   hideInternalTabs?: boolean;
+  embedded?: boolean;
   title?: string;
   description?: string;
   mode?: 'seller' | 'affiliate' | 'influencer';
@@ -211,6 +212,7 @@ const EnhancedSellerDashboard: React.FC<EnhancedSellerDashboardProps> = ({
   activeTabOverride,
   onTabChange,
   hideInternalTabs = false,
+  embedded = false,
   title = 'Seller Dashboard',
   description = 'Sell your own products, promote marketplace products, and manage everything from one dashboard.',
   mode = 'seller',
@@ -1187,10 +1189,10 @@ const EnhancedSellerDashboard: React.FC<EnhancedSellerDashboardProps> = ({
       <div className="pt-6">
         <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">{title}</h1>
+            {embedded ? <h2 className="text-2xl font-bold text-gray-900">{activeTab === 'products' && mode === 'seller' ? 'My products' : title}</h2> : <h1 className="text-3xl font-bold text-gray-900">{title}</h1>}
             <p className="mt-2 text-gray-600">{description}</p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          {!embedded && <div className="flex flex-wrap gap-2">
             {mode === 'affiliate' ? <>
               <Link to="/affiliate/dashboard?tab=store-customization" className="inline-flex min-h-11 items-center rounded-lg bg-[#101820] px-4 text-sm font-bold text-[#ffcb05]">Customize my affiliate store</Link>
               <Link to="/affiliate/products" className="inline-flex min-h-11 items-center rounded-lg border bg-white px-4 text-sm font-semibold">Find affiliate offers</Link>
@@ -1201,7 +1203,7 @@ const EnhancedSellerDashboard: React.FC<EnhancedSellerDashboardProps> = ({
               <Link to="/business/promotions" className="inline-flex min-h-11 items-center rounded-lg border bg-white px-4 text-sm font-semibold">Advertise</Link>
               <Link to={storePath} className="inline-flex min-h-11 items-center gap-2 rounded-lg border bg-white px-4 text-sm font-semibold"><ExternalLink className="h-4 w-4" />View store</Link>
             </>}
-          </div>
+          </div>}
         </div>
 
         {error && (
@@ -1245,17 +1247,17 @@ const EnhancedSellerDashboard: React.FC<EnhancedSellerDashboardProps> = ({
                           Sell a Product
                         </Link>
                       ) : null}
-                      <Link
+                      {(!embedded || mode === 'affiliate') && <Link
                         to={mode === 'affiliate' ? '/affiliate/products' : '/business/promotions'}
                         className="inline-flex items-center justify-center gap-2 rounded-lg border border-orange-300 bg-white px-4 py-2 text-sm font-semibold text-orange-800 hover:bg-orange-50"
                       >
                         <ShoppingCart className="h-4 w-4" />
                         {mode === 'affiliate' ? 'Find affiliate offers' : 'Advertise'}
-                      </Link>
+                      </Link>}
                     </div>
                   </div>
                 </div>
-                {mode === 'seller' ? <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                {mode === 'seller' && !embedded ? <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                   <SellerActionCard
                     icon={Plus}
                     title="Sell a Product"
@@ -1271,6 +1273,10 @@ const EnhancedSellerDashboard: React.FC<EnhancedSellerDashboardProps> = ({
                     cta="Choose advertising towns"
                   />
                 </div> : null}
+                {mode === 'seller' && embedded && <div className="flex flex-wrap gap-4 text-sm">
+                  {import.meta.env.VITE_BEEZIO_LOCAL_PICKUP === 'true' && <Link to="/sell-local" className="underline">Sell an item locally</Link>}
+                  <Link to={storePath} className="underline">View public store</Link>
+                </div>}
                 <div className="grid grid-cols-1 gap-6">
                   {mode === 'seller' ? <div className="min-w-0 rounded-xl border bg-white p-5">
                     <div className="mb-4 flex items-center justify-between gap-3">

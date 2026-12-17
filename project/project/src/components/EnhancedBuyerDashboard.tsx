@@ -1,8 +1,10 @@
+import DashboardTaskNav from './DashboardTaskNav';
+import { buyerPrimaryTasks, buyerMoreTasks } from '../utils/dashboardTasks';
 import DigitalDownloadPanel from './DigitalDownloadPanel';
 import BuyerAmbassadorPanel from './BuyerAmbassadorPanel';
 import { isConfirmedPaidOrder, isRefundedPayment } from '../../shared/accountingStatus';
 ﻿import React, { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 import { supabase } from '../lib/supabase';
 import IssueCenterPage from '../pages/IssueCenterPage';
@@ -129,6 +131,7 @@ const EnhancedBuyerDashboard: React.FC<EnhancedBuyerDashboardProps> = ({
   subtitle = 'Manage your orders and preferences',
 }) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, profile } = useAuth();
   const [orders, setOrders] = useState<Order[]>([]);
   const [wishlist, setWishlist] = useState<WishlistItem[]>([]);
@@ -551,40 +554,11 @@ const EnhancedBuyerDashboard: React.FC<EnhancedBuyerDashboardProps> = ({
         </div>
       </div>
 
-      {/* Enhanced Navigation Tabs */}
-      {!hideInternalTabs && (
-      <div className="min-w-0 overflow-hidden border-b border-gray-200 mb-8">
-        <nav className="flex max-w-full gap-2 overflow-x-auto overscroll-x-contain pb-px" aria-label="Buyer account sections">
-          {[
-          { id: 'overview', label: 'Overview', icon: TrendingUp },
-          { id: 'orders', label: 'Orders', icon: Package },
-          { id: 'purchases', label: 'My Purchases', icon: Download },
-          { id: 'wishlist', label: 'Wishlist', icon: Heart },
-          { id: 'recommendations', label: 'For You', icon: Zap },
-          { id: 'affiliates', label: 'My Affiliates', icon: Users },
-          { id: 'ambassador', label: 'Refer & Earn', icon: Gift },
-          { id: 'support', label: 'Support', icon: HelpCircle }
-        ].map((tab) => {
-            const IconComponent = tab.icon;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => handleTabChange(tab.id as BuyerDashboardTab)}
-                className={`flex shrink-0 items-center gap-2 py-4 px-3 border-b-2 font-medium text-sm whitespace-nowrap ${
-                  activeTab === tab.id
-                    ? 'border-orange-500 text-orange-600'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                }`}
-              >
-                <IconComponent className="w-4 h-4" />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </nav>
-      </div>
-      )}
-
+      {!hideInternalTabs && <div className="mb-5">
+        <DashboardTaskNav label="Buyer account sections" moreLabel="More account tools"
+          primary={buyerPrimaryTasks.map(([id, label]) => ({ to: location.pathname + '?' + new URLSearchParams({ ...Object.fromEntries(new URLSearchParams(location.search)), tab: id }), label, active: activeTab === id, select: () => handleTabChange(id) }))}
+          more={buyerMoreTasks.map(([id, label]) => ({ to: location.pathname + '?' + new URLSearchParams({ ...Object.fromEntries(new URLSearchParams(location.search)), tab: id }), label, active: activeTab === id, select: () => handleTabChange(id) }))} />
+      </div>}
       {/* Enhanced Tab Content */}
       {activeTab === 'ambassador' && <BuyerAmbassadorPanel />}
 

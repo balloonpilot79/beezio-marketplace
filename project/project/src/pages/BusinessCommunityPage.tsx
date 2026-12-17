@@ -30,6 +30,7 @@ async function communityRequest<T>(action: string, body?: Record<string, unknown
 export default function BusinessCommunityPage() {
   const [params] = useSearchParams();
   const { user, profile } = useAuth();
+  const composingDeal = params.get('compose') === 'deal';
   const metadata = user?.user_metadata;
   const area = readDirectoryLocation(params) || readDirectoryLocation(new URLSearchParams(), {
     city: metadata?.city || profile?.city,
@@ -79,7 +80,8 @@ export default function BusinessCommunityPage() {
 
   return <PublicLayout contentClassName="max-w-3xl">
     <div className="space-y-5">
-      <h1 className="text-3xl font-bold">Put your business on Beezio</h1>
+      <h1 className="text-3xl font-bold">{composingDeal ? 'Post a Deal' : 'Put your business on Beezio'}</h1>
+      {composingDeal && <p className="text-sm text-slate-700">Share a special in a free business update. This is not a paid placement.{page && !page.directory ? ' Publish your free business page first.' : ''}</p> }
       <p className="text-slate-600">Publish your basic business profile for free. No credit card is required. Local customers can follow your updates.</p>
       <Link to="/business/claims" className="bz-text-link">My business claims and directory plan</Link>
       <p className="text-sm text-slate-600">Ready to sell products? <Link className="bz-text-link" to="/store-builder">Set up your online store</Link> with the same account.</p>
@@ -110,8 +112,8 @@ export default function BusinessCommunityPage() {
             <ActivityShareButton path={'/store/' + page.slug} title={page.name} />
           </div>}
         </section>
-        {page.directory && <section className={panel}>
-          <h2 className="text-xl font-bold">{page.updates.length ? 'Post an update' : 'Add something customers can use'}</h2>
+        {page.directory && <section id="business-post" className={panel + ' scroll-mt-28'}>
+          <h2 className="text-xl font-bold">{composingDeal ? 'Your deal' : page.updates.length ? 'Post an update' : 'Add something customers can use'}</h2>
           <p className="text-sm text-slate-600">Share a special, new hours, or what’s happening today. You can post one free update per day.</p>
           <nav className="flex flex-wrap gap-x-4 gap-y-2 text-sm" aria-label="First business post">
             <Link className="underline" to="/business/events">Add an event</Link>
@@ -120,9 +122,9 @@ export default function BusinessCommunityPage() {
             <Link className="underline" to="/business/products/add">Add a product</Link>
           </nav>
           <form className="space-y-3" onSubmit={event => void submit(event, 'publish')}>
-            <label className="block">Title<input className={field} name="title" required maxLength={150} /></label>
-            <label className="block">Details<textarea className={field} name="body" required maxLength={2000} rows={4} /></label>
-            <button type="submit" className="bz-button bz-button-gold" disabled={busy}>Publish and get a link</button>
+            <label className="block">{composingDeal ? 'Deal title' : 'Title'}<input className={field} name="title" required maxLength={150} /></label>
+            <label className="block">{composingDeal ? 'Offer and how to get it' : 'Details'}<textarea className={field} name="body" required maxLength={2000} rows={4} /></label>
+            <button type="submit" className="bz-button bz-button-gold" disabled={busy}>{composingDeal ? 'Publish free deal update' : 'Publish and get a link'}</button>
           </form>
           {latest && !page.updates.some(update => update.id === latest.id) && <ActivityShareButton path={'/business-updates/' + latest.id} title={latest.title} />}
           {page.updates.filter(update => update.status !== 'removed').map(update => <div key={update.id} className="flex flex-wrap items-center gap-3 border-t pt-3">

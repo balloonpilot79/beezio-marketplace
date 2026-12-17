@@ -5,13 +5,14 @@ import StorefrontShoppingPage from './components/storefront/StorefrontShoppingPa
 import { hasStoredStorefrontScope } from './utils/storefrontScope';
 import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, Link, Navigate, useParams, useLocation, useNavigate } from 'react-router-dom';
-import { BarChart3, ChevronDown, CreditCard, ExternalLink, HelpCircle, Package, ShoppingCart, Store, Users, Zap } from 'lucide-react';
 import { AuthProvider, useAuth } from './contexts/AuthContextMultiRole';
 import { CartProvider } from './contexts/CartContext';
 import { AffiliateProvider } from './contexts/AffiliateContext';
 import { GlobalProvider } from './contexts/GlobalContext';
 import Footer from './components/Footer';
-import { businessPath, legacyDashboardTarget, showBusinessNavigation } from './utils/businessNavigation';
+import { legacyDashboardTarget, showBusinessNavigation } from './utils/businessNavigation';
+import DashboardTaskNav from './components/DashboardTaskNav';
+import { dashboardBusinessTasks } from './utils/dashboardTasks';
 import FollowingActivityTracker from './components/FollowingActivityTracker';
 import GlobalHeaderBar from './components/GlobalHeaderBar';
 import ScrollToTop from './components/ScrollToTop';
@@ -533,7 +534,6 @@ const AppWorking: React.FC = () => {
     const { user, profile, userRoles, hasRole, loading: authLoading } = useAuth();
     const location = useLocation();
     const navigate = useNavigate();
-    const [isMobileDashboardSubNavOpen, setIsMobileDashboardSubNavOpen] = useState(false);
     const isPrintView = location.pathname === '/business/invites' && new URLSearchParams(location.search).has('print');
     const ownDiscoveryHeader = /^(?:\/|\/home\/?|\/(?:marketplace|products)\/?|\/directory\/[^/]+\/[^/]+\/?)$/.test(location.pathname);
     const compactHeader = ownDiscoveryHeader || /^\/(sell|earn)\/?$/.test(location.pathname);
@@ -589,75 +589,9 @@ const AppWorking: React.FC = () => {
       !isFallbackBusinessHydration &&
       (activeDashboardSection === 'buyer' || buyerOnlyDashboard);
 
-    const businessDashboardSubNav = [
-      { id: 'products', label: 'Products', icon: Package, description: 'Manage products your business sells' },
-      { id: 'orders', label: 'Orders', icon: ShoppingCart, description: 'Review sales, shipping, and fulfillment status' },
-      { id: 'store-customization', label: 'Your Website', icon: Store, description: 'Design your free website, branding, collections, and custom pages' },
-      { id: 'single-product', label: 'Single Product', icon: ExternalLink, description: 'Create focused single-item promotions' },
-      { id: 'influencer-promo', label: 'Influencer Promo', icon: Users, description: 'Create influencer recruiting promotional pages' },
-      { id: 'financials', label: 'Financials', icon: CreditCard, description: 'Seller, affiliate, and influencer sales data and payout visibility' },
-      { id: 'analytics', label: 'Analytics', icon: Zap, description: 'See traffic, sales, and conversion activity' },
-      { id: 'support', label: 'Support', icon: HelpCircle, description: 'Get platform help' },
-
-    ];
-    const dashboardSubNav =
-      activeDashboardSection === 'buyer'
-        ? [
-            { id: 'overview', label: 'Overview', icon: BarChart3, description: 'Buyer dashboard summary' },
-            { id: 'orders', label: 'Orders', icon: ShoppingCart, description: 'Review purchases and receipts' },
-            { id: 'purchases', label: 'Purchases', icon: Package, description: 'Access purchased items' },
-            { id: 'wishlist', label: 'Wishlist', icon: Store, description: 'Saved products' },
-            { id: 'support', label: 'Support', icon: HelpCircle, description: 'Get order support' },
-          ]
-        : activeDashboardSection === 'seller' || activeDashboardSection === 'affiliate' || activeDashboardSection === 'influencer' || activeDashboardSection === 'admin'
-        ? businessDashboardSubNav
-        : [];
-
-    const dashboardSectionLabel =
-      requestedDashboardSection === 'affiliate'
-        ? 'Affiliate Dashboard'
-        : requestedDashboardSection === 'influencer'
-        ? 'Influencer Dashboard'
-        : requestedDashboardSection === 'admin'
-        ? 'Admin Dashboard'
-        : requestedDashboardSection === 'buyer'
-        ? 'Buyer Dashboard'
-        : location.pathname.startsWith('/business')
-        ? 'Business Center'
-        : 'Seller Dashboard';
-
-    const showPersistentDashboardSubNav = showBusinessNavigation(location.pathname, Boolean(user), hidePlatformChrome, isProductEditorRoute) && dashboardSubNav.length > 0;
-    const activeDashboardTabId =
-      tabParam === 'fulfillment'
-        ? 'orders'
-        : tabParam === 'overview'
-        ? 'products'
-        : tabParam === 'earnings' || tabParam === 'payouts'
-        ? 'financials'
-        : tabParam === 'integrations'
-        ? 'products'
-        : activeDashboardSection === 'admin'
-        ? 'admin'
-        : tabParam || 'products';
-    const defaultDashboardTabId = activeDashboardSection === 'buyer' ? 'overview' : 'products';
-    const activeDashboardTab =
-      dashboardSubNav.find((tab) => tab.id === activeDashboardTabId) ||
-      dashboardSubNav.find((tab) => tab.id === defaultDashboardTabId);
-    const dashboardBasePath = location.pathname.startsWith('/business') ? '/business' : '/dashboard';
-
-    useEffect(() => {
-      setIsMobileDashboardSubNavOpen(false);
-    }, [location.pathname, location.search]);
-
-    const handlePersistentDashboardNavClick = (tabId: string) => {
-      if (tabId === 'admin') { navigate('/admin/platform'); return; }
-      if (tabId === 'store-customization') {
-        navigate('/store-builder');
-        return;
-      }
-      navigate(activeDashboardSection === 'buyer' ? '/account?tab=' + encodeURIComponent(tabId) : businessPath(requestedDashboardSection, tabId));
-    };
-
+    const showPersistentDashboardSubNav = !shouldRedirectBuyerDashboard &&
+      showBusinessNavigation(location.pathname, Boolean(user), hidePlatformChrome, isProductEditorRoute);
+    const dashboardTasks = dashboardBusinessTasks(requestedDashboardSection, location.pathname, tabParam || '', dashboardCanBrowseAffiliateOffers);
     return (
       <div className={hidePlatformChrome ? 'min-h-screen' : 'min-h-screen bg-bzo-gradient'}>
         {!hidePlatformChrome && !ownDiscoveryHeader && (
@@ -665,81 +599,9 @@ const AppWorking: React.FC = () => {
         )}
 
         {showPersistentDashboardSubNav && (
-          <div className="mt-[6.375rem] border-b border-slate-200 bg-[#faf9f5] xl:sticky xl:top-[6.375rem] xl:z-40">
-            <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-              <div className="xl:hidden py-3">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="text-xs font-semibold text-slate-600">{dashboardSectionLabel}</div>
-                    <div className="truncate text-sm font-bold text-slate-950">{activeDashboardTab?.label || 'Products'}</div>
-                  </div>
-                  <div className="flex shrink-0 flex-wrap justify-end gap-2">
-                    <Link to="/store-builder" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#101820] px-3 text-xs font-bold text-[#ffcb05]">Customize My Store</Link>
-                    {dashboardCanBrowseAffiliateOffers && <Link to="/affiliate/dashboard" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-amber-400 bg-white px-3 text-xs font-bold text-[#101820]">Affiliate Tools</Link>}
-                    {activeDashboardSection === 'seller' && (isAdminDashboardUser || normalizedAccountRoles.includes('seller')) && <Link to="/business/products/add" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-amber-400 bg-white px-3 text-xs font-bold text-[#101820]">+ Product</Link>}
-                  </div>
-                </div>
-                <nav aria-label="Business sections" className="mt-3 grid grid-cols-4 gap-1">
-                  {dashboardSubNav.filter((tab) => ['products', 'orders', 'store-customization', 'financials'].includes(tab.id)).map((tab) => {
-                    const Icon = tab.icon;
-                    const label = tab.id === 'financials' ? 'Earnings' : tab.id === 'store-customization' ? 'Customize' : tab.label;
-                    return <button key={tab.id} type="button" aria-current={activeDashboardTabId === tab.id ? 'page' : undefined} onClick={() => handlePersistentDashboardNavClick(tab.id)} className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-[11px] font-semibold ${activeDashboardTabId === tab.id ? 'bg-[#101820] text-[#ffcb05]' : 'bg-white text-slate-700'}`}><Icon className="h-4 w-4" aria-hidden="true" />{label}</button>;
-                  })}
-                </nav>
-                <nav aria-label="Website and promotion quick links" className="mt-2 grid grid-cols-2 gap-2">
-                  <Link to="/store-builder" className="flex min-h-14 items-center justify-center rounded-lg bg-[#101820] px-2 py-2 text-center text-xs font-bold text-[#ffcb05]">Customize My Store</Link>
-                  <Link to="/account?tab=ambassador" className="flex min-h-14 items-center justify-center rounded-lg border border-amber-300 bg-white px-2 py-2 text-center text-xs font-bold text-slate-900">Refer &amp; Earn</Link>
-                </nav>
-                <button type="button" onClick={() => setIsMobileDashboardSubNavOpen((current) => !current)} className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 text-xs font-semibold text-slate-700" aria-expanded={isMobileDashboardSubNavOpen} aria-controls="business-more-sections">More business tools<ChevronDown className={`h-4 w-4 ${isMobileDashboardSubNavOpen ? 'rotate-180' : ''}`} /></button>
-                {isMobileDashboardSubNavOpen && (
-                  <nav id="business-more-sections" aria-label="More business tools" className="mt-2 grid grid-cols-2 gap-2">
-                    {dashboardSubNav.filter((tab) => !['products', 'orders', 'store-customization', 'financials'].includes(tab.id)).map((tab) => <button key={tab.id} type="button" onClick={() => handlePersistentDashboardNavClick(tab.id)} className="min-h-11 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700">{tab.label}</button>)}
-                  </nav>
-                )}
-              </div>
-
-              <div className="hidden xl:flex items-center gap-3 overflow-x-auto py-2">
-                <nav className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
-                {dashboardSubNav.map((tab) => {
-                  const Icon = tab.icon;
-                  const isActive =
-                    activeDashboardTabId === tab.id || (!activeDashboardTabId && tab.id === defaultDashboardTabId);
-
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => handlePersistentDashboardNavClick(tab.id)}
-                      className={`inline-flex items-center gap-2 whitespace-nowrap rounded-md border px-3 py-2 text-sm font-semibold transition-colors ${
-                        isActive
-                          ? 'border-[#101820] bg-[#101820] text-[#ffcb05]'
-                          : 'border-transparent text-[#2e2300] hover:border-[#d6ab00] hover:bg-[#ffef9f]'
-                      }`}
-                      title={tab.description}
-                    >
-                      <Icon className="h-4 w-4" />
-                      {tab.label}
-                    </button>
-                  );
-                })}
-                </nav>
-                <div className="flex shrink-0 items-center gap-2 border-l border-[#d6ab00] pl-3">
-                  {dashboardCanBrowseAffiliateOffers && <Link to="/affiliate/dashboard" className="inline-flex items-center whitespace-nowrap rounded-md border bg-white px-3 py-2 text-sm font-semibold text-slate-950">Affiliate Tools</Link>}
-                  {activeDashboardSection === 'seller' && (isAdminDashboardUser || normalizedAccountRoles.includes('seller')) && <Link
-                    to={dashboardBasePath + '/products/add'}
-                    className="inline-flex items-center gap-2 whitespace-nowrap rounded-md bg-[#101820] px-3 py-2 text-sm font-semibold text-[#ffcb05] hover:bg-[#26313f]"
-                  >
-                    Add product
-                  </Link>}
-                  <Link to="/store-builder" className="inline-flex items-center gap-2 whitespace-nowrap rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800">Customize My Store</Link>
-                  <Link
-                    to="/marketplace"
-                    className="inline-flex items-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-sm font-semibold text-[#101820] hover:bg-[#ffef9f]"
-                  >
-                    Shop public Marketplace
-                  </Link>
-                </div>
-              </div>
+          <div className="mt-[6.375rem] border-b border-slate-200 bg-[#faf9f5]">
+            <div className="mx-auto max-w-7xl px-3 py-3 sm:px-6 lg:px-8">
+              <DashboardTaskNav label="Business navigation" primary={dashboardTasks.primary} more={dashboardTasks.more} />
             </div>
           </div>
         )}

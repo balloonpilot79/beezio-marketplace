@@ -1,3 +1,4 @@
+import { freeListingTasks } from '../utils/dashboardTasks';
 import AccountInviterCard from './AccountInviterCard';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -410,10 +411,9 @@ const UnifiedDashboard: React.FC<UnifiedDashboardProps> = ({ initialSellerTab, i
             <div className="rounded-2xl border border-slate-200 bg-[#faf9f5] p-5">
               <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-700">My Business</p>
-                  <h1 className="mt-1 text-2xl font-bold text-slate-900">{sellerDashboardCopy.title}</h1>
+                  <h1 className="mt-1 text-2xl font-bold text-slate-900">My Business</h1>
                   <p className="mt-1 max-w-2xl text-sm text-slate-600">
-                    Your websites, products, promotions, referrals, and earnings live here. Personal purchases and order support live in Shopper Account.
+                    Choose what you want to do. For your own purchases, open Shopper Account.
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -439,31 +439,26 @@ const UnifiedDashboard: React.FC<UnifiedDashboardProps> = ({ initialSellerTab, i
             </div>
           </section>
         )}
-        {businessOnly && (
-          <section aria-label="Start here: business tools" className="mx-auto max-w-7xl px-4 pt-3 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-              <Link to="/store-builder"
-                className="flex min-h-16 items-center justify-between gap-3 rounded-xl border border-amber-300 bg-[#101820] px-4 py-3 text-sm font-bold text-[#ffcb05]">
-                <span><span className="block text-xs font-medium text-amber-200">Step 1 · Your website</span>Customize My Store</span>
+        {businessOnly && businessSectionForShell === 'seller' && (effectiveRoles.includes('seller') || isAdminUser) &&
+          (!requestedTab || requestedTab === 'overview') && (
+          <section aria-labelledby="free-business-actions" className="mx-auto max-w-7xl px-4 pt-4 sm:px-6 lg:px-8">
+            <h2 id="free-business-actions" className="text-xl font-bold text-slate-900">Free ways to get started</h2>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+              {freeListingTasks.map(task => <Link key={task.to} to={task.to}
+                className="flex min-h-16 min-w-0 items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-bold text-slate-900 hover:border-amber-500">
+                <span>{task.label}<span className="mt-1 block text-xs font-medium text-slate-600">{task.detail}</span></span>
                 <span aria-hidden="true">→</span>
-              </Link>
-              <Link to="/business/promote"
-                className="flex min-h-16 items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-900">
-                <span><span className="block text-xs font-medium text-slate-500">Product sharing toolkit</span>Product Links, QR & Posts</span>
-                <span aria-hidden="true">→</span>
-              </Link>
-              <Link to="/business/promotions"
-                className="flex min-h-16 items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-900">
-                <span><span className="block text-xs font-medium text-slate-500">Your business promotions</span>Advertise in selected towns</span>
-                <span aria-hidden="true">→</span>
-              </Link>
+              </Link>)}
             </div>
+            <details className="mt-3 rounded-xl border border-slate-200 bg-white px-4">
+              <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">Optional add-ons</summary>
+              <div className="flex flex-wrap gap-x-5 gap-y-2 pb-4 text-sm">
+                <Link className="underline" to="/business/promotions?placement=featured">Featured placement and advertising</Link>
+                <Link className="underline" to="/business/claims">Directory plans and business claims</Link>
+                {import.meta.env.VITE_BEEZIO_B2B_DEPLOY_ENABLED === 'true' && <Link className="underline" to="/join-business">Business plans and included boosts</Link>}
+              </div>
+            </details>
           </section>
-        )}
-        {businessOnly && (effectiveRoles.includes('seller') || isAdminUser) && (
-          <div className="mx-auto max-w-7xl px-4 pt-3 sm:px-6 lg:px-8">
-            <Link className="inline-flex min-h-11 items-center rounded-lg border bg-white px-3 font-semibold text-slate-900" to="/business/listings">Manage real estate and vehicles</Link>
-          </div>
         )}
         {sellerFulfillmentAlert && !sellerFulfillmentAlertDismissed && (
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
@@ -566,6 +561,7 @@ const UnifiedDashboard: React.FC<UnifiedDashboardProps> = ({ initialSellerTab, i
             activeTabOverride={sellerTab}
             onTabChange={(tab) => handleSectionTabSelect(tab)}
             hideInternalTabs
+            embedded={businessOnly}
             title={sellerDashboardCopy.title}
             description={sellerDashboardCopy.description}
             mode={businessSectionForShell || 'seller'}
