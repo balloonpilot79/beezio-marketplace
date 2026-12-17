@@ -1,3 +1,4 @@
+import { countyName,countyPath } from '../../shared/granvilleGuide';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fetchIndexJson, includeExistingIowaTownPages, parseIndexBootstrap, parseIndexStates, parseIndexTowns, siteIndexUrl, type IndexState, type IndexTown } from '../utils/siteIndex';
@@ -64,6 +65,7 @@ export default function SiteIndex({ open, resolveHref }: { open: boolean; resolv
         <p className="mb-3 text-sm">
           {index.states.reduce((total, item) => total + item.count, 0).toLocaleString()} published town pages in {index.states.length} {index.states.length === 1 ? 'state' : 'states'}. Pick a state to see its towns.
         </p>
+        <p className="mb-3"><Link className="font-semibold underline" to={resolveHref(countyPath)}>{countyName}, North Carolina · county guide (five communities)</Link></p>
         <div className="flex flex-wrap gap-2" aria-label="States with published towns">
           {index.states.map(item => <button key={item.code} type="button" aria-expanded={item.code === selected}
             aria-controls="site-index-towns" onClick={() => setSelected(code => code === item.code ? '' : item.code)}

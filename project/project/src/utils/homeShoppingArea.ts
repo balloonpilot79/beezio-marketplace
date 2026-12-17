@@ -52,6 +52,7 @@ function loadCityIndex() {
 }
 
 function shoppingCityAlias(city: string, state?: string): DirectoryLocation | null {
+  if (cityKey(city) === 'granville county' && (!state || state === 'NC')) return {city:'Granville County',state:'NC',zip:''};
   if (cityKey(city) === 'daytona' && (!state || state === 'FL')) {
     return { city: 'Daytona Beach', state: 'FL', zip: '' };
   }

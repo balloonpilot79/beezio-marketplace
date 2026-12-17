@@ -1,3 +1,4 @@
+import { countyPath,countySeo,isCountyPath } from '../../shared/granvilleGuide.ts';
 import { businessSearchPage } from '../../shared/directoryBusinessSeo.ts';
 import { townDirectDeals, townDirectDealSearchData } from '../../shared/townDirectDeals.ts';
 import { townReviewedEvents, townReviewedEventSearchData } from '../../shared/townReviewedEvents.ts';
@@ -54,6 +55,12 @@ export default async (request: Request, context: { next: () => Promise<Response>
   // their own handling; query/referral parameters never enter the canonical.
   const match = /^\/directory\/([a-zA-Z]{2})\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/.exec(path);
   if (!match || match[2].length > 97) return;
+  if (isCountyPath(match[1],match[2])) {
+    if(match[2]!=='granville-county'){const u=new URL(request.url);u.pathname=countyPath;u.hash=match[2];return Response.redirect(u,302)}
+    const response=await context.next();if(!response.ok||!response.headers.get('content-type')?.includes('text/html'))return response;
+    const headers=new Headers(response.headers);for(const k of ['content-length','content-encoding','etag','x-robots-tag'])headers.delete(k);headers.set('cache-control','public, max-age=60');
+    return new Response(injectSearchPage(await response.text(),countySeo()),{status:response.status,headers});
+  }
   const slug = match[2] + '-' + match[1].toLowerCase();
   const signal = AbortSignal.timeout(3200);
   const read = (name: string) => readTownObject(townSeoStorage + name, signal);

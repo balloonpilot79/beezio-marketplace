@@ -1,3 +1,5 @@
+import GranvilleCountyGuide from '../components/GranvilleCountyGuide';
+import { isCountyPath } from '../../shared/granvilleGuide';
 import MainStreetArt from '../components/MainStreetArt';
 import PhotoFirstTownEntry from '../components/PhotoFirstTownEntry';
 import { townCardPhoto } from '../utils/townCardPhoto';
@@ -44,7 +46,7 @@ export default function TownDirectoryPage({ homeTown, homeLocation }: { homeTown
   const [category, setCategory] = useState<DirectoryCategory | undefined>();
   const [current, setCurrent] = useState<{ market: string; data?: TownSnapshot; failed?: boolean }>();
   useEffect(() => {
-    if (!market || !import.meta.env.VITE_SUPABASE_URL) return;
+    if (!market || isCountyPath(town?.state,city) || !import.meta.env.VITE_SUPABASE_URL) return;
     const controller = new AbortController();
     void readTownDirectorySnapshot(import.meta.env.VITE_SUPABASE_URL, market, controller.signal)
       .then(data => { if (!controller.signal.aborted) setCurrent({ market, data }); })
@@ -71,6 +73,7 @@ export default function TownDirectoryPage({ homeTown, homeLocation }: { homeTown
 
   const [classifiedTarget, setClassifiedTarget] = useState<Element | null>(null);
   const [marketplaceTarget, setMarketplaceTarget] = useState<Element | null>(null);
+  if (isCountyPath(state,city)) return <GranvilleCountyGuide initialTown={city==='granville-county'?undefined:city}/>;
   if (!town) return <><DiscoveryHeader /><PublicLayout><h1 className="text-2xl font-bold">Town not found</h1>
     <Link className="underline" to="/stores">Browse the business directory</Link></PublicLayout></>;
 
