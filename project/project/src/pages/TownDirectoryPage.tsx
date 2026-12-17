@@ -4,9 +4,7 @@ import { townCardPhoto } from '../utils/townCardPhoto';
 import { directoryCategories, isDirectoryCategory, type DirectoryCategory } from '../../shared/directoryPilot';
 import DaytonaMarket from '../components/DaytonaMarket';
 import TownNearbyInventory from '../components/TownNearbyInventory';
-import TownNearbyEditorial from '../components/TownNearbyEditorial';
 import { useTownNearbyGeo } from '../hooks/useTownNearbyGeo';
-import { currentReviewedTown } from '../components/daytonaMarket.js';
 import { isPilotTown, pilotTowns, type PilotTown } from '../utils/pilotTowns';
 import UnifiedStandardTownHome from '../components/UnifiedStandardTownHome';
 import type { DirectoryLocation } from '../utils/directoryLocation';
@@ -81,19 +79,11 @@ export default function TownDirectoryPage({ homeTown, homeLocation }: { homeTown
   directoryParams.set('view', 'directory');
   const directoryPath = town.path + '?' + directoryParams;
   const data = readTownPowerhouseSpotlight(validTown ? snapshot?.spotlight : undefined, market, now);
-  const localDirectoryPreview = validTown && snapshot?.pages.length
-    ? <TownMapBusinesses market={market} city={townName} state={town.state} stores={noRuntimeStores}
-        preloadedPages={snapshot.pages} claimedStorePaths={data.claims} preview previewDirectoryPath={directoryPath + '#businesses'} />
-    : null;
   if (isPilotTown(city, town.state) && !showDirectory) {
-    const daytonaOnly = city === 'daytona-beach';
     const dealKeys = data.rows.deals.map(card => card.id + ':' + (card.ends ?? 0) + ':' + card.title + ':' + (card.image ?? '')).join('|');
-    const reviewed = currentReviewedTown(townName, town.state, now);
-    return <><DaytonaMarket key={city + '|' + dealKeys} town={city} localDirectoryPreview={localDirectoryPreview} deals={data.rows.deals} spotlight={data.rows} setMarketplaceTarget={setMarketplaceTarget} setClassifiedTarget={setClassifiedTarget} />
+    return <><DaytonaMarket key={city + '|' + dealKeys} town={city} deals={data.rows.deals} spotlight={data.rows} setMarketplaceTarget={setMarketplaceTarget} setClassifiedTarget={setClassifiedTarget} />
       {<div className="hm-wrap town-compact-wrap">
-        {!daytonaOnly && !dealKeys && !reviewed?.localDeals.length && <TownNearbyEditorial location={location} geo={nearbyGeo} now={now} kind="localDeals" />}
-        {!daytonaOnly && !reviewed?.upcoming.length && <TownNearbyEditorial location={location} geo={nearbyGeo} now={now} kind="upcoming" />}
-        <TownNearbyInventory location={location} geo={nearbyGeo} marketplaceTarget={marketplaceTarget} classifiedTarget={classifiedTarget} compact localPhotosOnly={daytonaOnly} spotlightPhotos={[...data.rows.properties, ...data.rows.vehicles]} />
+        <TownNearbyInventory location={location} geo={nearbyGeo} marketplaceTarget={marketplaceTarget} classifiedTarget={classifiedTarget} compact localPhotosOnly spotlightPhotos={[...data.rows.properties, ...data.rows.vehicles]} />
       </div>}</>;
   }
   const otherKinds = spotlightKinds.filter(kind => kind !== 'deals');
@@ -106,9 +96,7 @@ export default function TownDirectoryPage({ homeTown, homeLocation }: { homeTown
 
   const illustratedDeals = data.rows.deals.filter(card => townCardPhoto(card.image));
   const fallbackDeals = illustratedDeals.length ? <div className="grid gap-2">
-    {illustratedDeals.slice(0,2).map(card => <PhotoFirstTownEntry key={card.id} photos={[card.image]} fallback={
-      <Link className="main-street-card" to={card.href + '?' + area}><MainStreetArt category="Deals" /><strong className="main-street-copy">{card.title} ↗</strong></Link>
-    }>{(photo, onError) => <article className="town-native-fallback">
+    {illustratedDeals.slice(0,2).map(card => <PhotoFirstTownEntry key={card.id} photos={[card.image]} fallback={null}>{(photo, onError) => <article className="town-native-fallback">
       <img src={photo} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={onError} />
       <Link className="font-semibold" to={card.href + '?' + area}>{card.title}
         {card.ends && <span className="block text-xs text-slate-600">Ends <time dateTime={new Date(card.ends).toISOString()}>{specialTime(card.ends)}</time></span>}
@@ -119,7 +107,7 @@ export default function TownDirectoryPage({ homeTown, homeLocation }: { homeTown
 
   if (!showDirectory) return <div className="hm-page discovery-page discovery-town-page">
     <DiscoveryHeader area={location} showSectionLinks={false} />
-    <UnifiedStandardTownHome key={market} location={location} directoryPath={directoryPath} localDirectoryPreview={localDirectoryPreview}
+    <UnifiedStandardTownHome key={market} location={location} directoryPath={directoryPath}
       fallbackDeals={fallbackDeals} spotlight={data.rows} spotlightPhotos={[...data.rows.properties, ...data.rows.vehicles]} />
   </div>;
 

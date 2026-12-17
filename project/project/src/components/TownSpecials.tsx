@@ -4,6 +4,7 @@ import { trackSpecialOutbound } from '../lib/shoppingAnalytics';
 import { activeTownSpecialGroups, findTownSpecial, holidaySpecialOrder, selectTownSpecials, specialTime, townSpecialPath, type TownSpecial } from '../utils/townSpecials';
 import { townContentPath } from '../../shared/townContentPaths';
 import ActivityShareButton from './ActivityShareButton';
+import { townCardPhoto } from '../utils/townCardPhoto';
 import { DealCardVisual } from './LocalDealVisual';
 import { reviewedDealPhoto } from '../utils/reviewedDealPhoto';
 
@@ -66,7 +67,10 @@ const artwork: Record<string, string> = {
   'orlando-escape-ventures-2027': 'discovery-special-escape',
 };
 
-export function SpecialCard({ deal, upcoming, city, state, compact = false }: { deal: TownSpecial; upcoming: boolean; city: string; state: string; compact?: boolean }) {
+export function SpecialCard({ deal, upcoming, city, state, compact = false, photosOnly = false }: { deal: TownSpecial; upcoming: boolean; city: string; state: string; compact?: boolean; photosOnly?: boolean }) {
+  const [broken, setBroken] = useState(false);
+  const photo = reviewedDealPhoto({ id: deal.id, offer: deal.title });
+  if (photosOnly && (broken || !townCardPhoto(photo?.url))) return null;
   const when = upcoming ? deal.starts : deal.ends;
   const sharePath = (!upcoming && townContentPath({city, state}, 'deals', deal.id)) || townSpecialPath(deal.id, {city, state});
   if (compact) return <article className="discovery-special">
@@ -87,8 +91,8 @@ export function SpecialCard({ deal, upcoming, city, state, compact = false }: { 
     </a>
     <div className="discovery-special-share"><ActivityShareButton compact path={sharePath} title={deal.title} /></div>
   </article>;
-  return <article className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900">
-    <DealCardVisual photo={reviewedDealPhoto({ id: deal.id, offer: deal.title })} label={deal.priceLabel} href={deal.sourceUrl} title={deal.title} />
+  return <article className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900" onErrorCapture={photosOnly ? () => setBroken(true) : undefined}>
+    <DealCardVisual photo={photo} label={deal.priceLabel} href={deal.sourceUrl} title={deal.title} />
     <div className="p-3 sm:p-4">
     <p className="break-words text-sm font-semibold text-slate-600">{deal.merchant}</p>
     <p className="text-xs text-slate-600">Public offer · Redeem with the business</p>

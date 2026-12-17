@@ -112,11 +112,12 @@ export function useHomeLocalOffers(location: DirectoryLocation | null, fulfillme
   };
 }
 
-export default function HomeLocalOffers({ location, stores, offers, bare = false }: {
+export default function HomeLocalOffers({ location, stores, offers, bare = false, photosOnly = false }: {
   location: DirectoryLocation | null;
   stores: PublicStore[];
   offers: ReturnType<typeof useHomeLocalOffers>;
   bare?: boolean;
+  photosOnly?: boolean;
 }) {
   const { deals, products, spotlight } = offers;
   const otherDeals = spotlight ? deals.filter(row => row.id !== spotlight.id) : deals;
@@ -125,9 +126,9 @@ export default function HomeLocalOffers({ location, stores, offers, bare = false
   const cards = <>
     {spotlight && <div className={townCardPhoto(spotlight.image_url) ? 'hm-deal-spotlight mb-4 rounded-xl border border-amber-400 bg-amber-50 p-3' : 'mb-4'}>
       <h3 className="mb-2 font-semibold">Daily Deal Spotlight</h3>
-      <BusinessActivityCards rows={[spotlight]} stores={stores} location={location} home horizontal showDealEnd={bare} />
+      <BusinessActivityCards rows={[spotlight]} stores={stores} location={location} home horizontal showDealEnd={bare} photosOnly={photosOnly} />
     </div>}
-    {otherDeals.length > 0 && <BusinessActivityCards rows={otherDeals} stores={stores} location={location} home horizontal={horizontal} showDealEnd={bare} />}
+    {otherDeals.length > 0 && <BusinessActivityCards rows={otherDeals} stores={stores} location={location} home horizontal={horizontal} showDealEnd={bare} photosOnly={photosOnly} />}
     {products.length > 0 && <OfferCards offers={products} location={location} share horizontal={horizontal} showEnd={bare} />}
   </>;
   return bare ? cards : <section className="hm-shop" aria-labelledby="home-deals-heading">

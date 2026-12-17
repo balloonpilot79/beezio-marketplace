@@ -1,3 +1,4 @@
+import { legacyNationalCouponTarget } from './utils/nationalDealLinks';
 import { BeezioHomeEntry, EntryHeader } from './pages/FrontDoorPage';
 import SignupWelcomeGuide from './components/SignupWelcomeGuide';
 import StorefrontShoppingPage from './components/storefront/StorefrontShoppingPage';
@@ -119,7 +120,15 @@ const BusinessAnnouncementPage = lazy(() => import('./pages/BusinessAnnouncement
 const FollowedBusinessesPage = lazy(() => import('./pages/FollowedBusinessesPage'));
 const LocalNewsletterPage = lazy(() => import('./pages/LocalNewsletterPage'));
 const BusinessActivityPage = lazy(() => import('./pages/BusinessActivityPage'));
+const NationalDealsPage = lazy(() => import('./pages/NationalDealsPage'));
 const DirectDealsPage = lazy(() => import('./pages/DirectDealsPage'));
+
+function LegacyNationalCouponRoute() {
+  const location = useLocation();
+  const target = legacyNationalCouponTarget(location.search, location.hash);
+  if (target) return <Navigate to={target} replace />;
+  return <DirectDealsPage />;
+}
 const TownDirectDealsPage = lazy(() => import('./pages/TownDirectDealsPage'));
 const TownReviewedEventsPage = lazy(() => import('./pages/TownReviewedEventsPage'));
 const StoresPage = lazy(() => import('./pages/StoresPage'));
@@ -841,7 +850,8 @@ const AppWorking: React.FC = () => {
                     <Route path="/sell" element={<FrontDoorPage />} />
                     <Route path="/earn" element={<FrontDoorPage />} />
                     <Route path="/affiliates/dashboard" element={<Navigate to="/affiliate/dashboard" replace />} />
-                    <Route path="/deals" element={<DirectDealsPage />} />
+                    <Route path="/deals" element={<LegacyNationalCouponRoute />} />
+                    <Route path="/national-deals" element={<NationalDealsPage />} />
                     <Route path="/deals/local/:id" element={<CuratedOfferPage />} />
                     <Route path="/deals/:id" element={<BusinessActivityPage kind="deals" />} />
                     <Route path="/following" element={<FollowedBusinessesPage />} />

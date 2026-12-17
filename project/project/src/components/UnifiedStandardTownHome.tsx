@@ -15,11 +15,9 @@ import PhotoFirstTownEntry from './PhotoFirstTownEntry';
 import TownLocalBusinesses from './TownLocalBusinesses';
 import TownVisitorGuide from './TownVisitorGuide';
 import TownDirectStays from './TownDirectStays';
-import { nationalCouponArt } from '../utils/reviewedDealPhoto';
-import { currentNationalCoupons } from './daytonaMarket.js';
-import { EditorialEventCard, selectEditorialEvents } from './EditorialLocalEvents';
+import { reviewedDealPhoto } from '../utils/reviewedDealPhoto';
+import { townCardPhoto } from '../utils/townCardPhoto';
 import HomeLocalOffers, { useHomeLocalOffers, useLocalFulfillment } from './HomeLocalOffers';
-import TownNearbyEditorial from './TownNearbyEditorial';
 import TownNearbyInventory from './TownNearbyInventory';
 import type { SpotlightCard } from '../utils/townPowerhouseSpotlight';
 import { SpecialCard, useTownDiscoverySpecials } from './TownSpecials';
@@ -27,7 +25,6 @@ import { useBusinessActivity } from '../hooks/useBusinessActivity';
 import { usePublicStores } from '../hooks/usePublicStores';
 import { browseShoppingArea } from '../hooks/useShoppingArea';
 import { useTownHomepageMedia } from '../hooks/useTownHomepageMedia';
-import { townHomepageBusinesses } from '../utils/townHomepageMedia';
 import { useTownNearbyGeo } from '../hooks/useTownNearbyGeo';
 import { withDirectoryLocation, type DirectoryLocation } from '../utils/directoryLocation';
 import { findShoppingAreas } from '../utils/homeShoppingArea';
@@ -47,7 +44,6 @@ export type UnifiedStandardTownHomeProps = {
   spotlightPhotos?: SpotlightCard[];
   spotlight?: TownTodayListings;
   marketplacePicks?: ReactNode;
-  localDirectoryPreview?: ReactNode;
   children?: ReactNode;
 };
 
@@ -62,7 +58,7 @@ function inheritReferral(path: string, search: string) {
 }
 
 export default function UnifiedStandardTownHome({
-  location, directoryPath, fallbackDeals, marketplacePicks, children, spotlightPhotos, spotlight, localDirectoryPreview,
+  location, directoryPath, fallbackDeals, marketplacePicks, children, spotlightPhotos, spotlight,
 }: UnifiedStandardTownHomeProps) {
   const uid = useId();
   const navigate = useNavigate();
@@ -78,12 +74,11 @@ export default function UnifiedStandardTownHome({
   const [classifiedTarget, setClassifiedTarget] = useState<HTMLDivElement | null>(null);
   const needsMarketplace = marketplacePicks === undefined;
   const needsClassifieds = children === undefined;
-  const needsNearbyEditorial = location.state === 'FL';
-  const geo = useTownNearbyGeo(needsMarketplace || needsClassifieds || needsNearbyEditorial);
+  const geo = useTownNearbyGeo(needsMarketplace || needsClassifieds);
   const { stores } = usePublicStores();
   const fulfillment = useLocalFulfillment(location.zip);
   const offers = useHomeLocalOffers(location, fulfillment, true);
-  const { specials, nearbyGroups, loading: specialsLoading } = useTownDiscoverySpecials(location);
+  const { specials, loading: specialsLoading } = useTownDiscoverySpecials(location);
   const { rows, loading: eventsLoading } = useBusinessActivity('events', location.state, undefined, true, location.city);
 
   useEffect(() => {
@@ -96,33 +91,32 @@ export default function UnifiedStandardTownHome({
   const marketplacePath = scoped('/marketplace?area=local&town_shop=1');
   const earnPath = scoped('/earn');
   const sellerPath = scoped('/signup?intent=sell');
-  const illustrated = offers.deals.filter(deal => publicActivityPhoto(deal.image_url)).slice(0, 2);
+  const illustrated = offers.deals.filter(deal => approvedImage(deal.image_url)).slice(0, 2);
   const native = illustrated.length ? <HomeLocalOffers location={location} stores={stores}
-    offers={{ ...offers, spotlight: undefined, deals: illustrated, products: [] }} bare /> : fallbackDeals;
-  const availableSpecials = specials.active || [];
+    offers={{ ...offers, spotlight: undefined, deals: illustrated, products: [] }} bare photosOnly /> : fallbackDeals;
+  const canShowSpecial = (deal: NonNullable<typeof specials.next>) => Boolean(townCardPhoto(reviewedDealPhoto({ id: deal.id, offer: deal.title })?.url));
+  const availableSpecials = (specials.active || []).filter(canShowSpecial);
+  const nextSpecial = specials.next && canShowSpecial(specials.next) ? specials.next : undefined;
   const merchants = [...new Set(availableSpecials.map(deal => deal.merchant))].slice(0, 6);
   const matches = merchant ? availableSpecials.filter(deal => deal.merchant === merchant) : availableSpecials;
-  const storefrontCount = townHomepageBusinesses(stores, location).length;
   const reviewedDeals = townDirectDeals(location.state, contentSlug(location.city), now)?.deals
-    .filter(deal => !availableSpecials.some(special => special.id === deal.id) && specials.next?.id !== deal.id) ?? [];
-  const hasLocalDeals = Boolean(availableSpecials.length || specials.next || native || reviewedDeals.length);
-  const national = currentNationalCoupons(now).find(deal => deal.id === 'mcd-medium-fries');
-  const reviewedPhoto = national ? nationalCouponArt(national.id) : null;
+    .filter(deal => townCardPhoto(deal.photo?.url) && !brokenPhotos.has(deal.photo?.url || '') && !availableSpecials.some(special => special.id === deal.id) && nextSpecial?.id !== deal.id) ?? [];
+  const hasLocalDeals = Boolean(availableSpecials.length || nextSpecial || native || reviewedDeals.length);
   function approvedImage(value: string | null | undefined) {
     const photo = publicActivityPhoto(value);
     return photo && !isProductPlaceholder(photo) && !brokenPhotos.has(photo) ? photo : null;
   }
   const townPhoto = approvedImage(townMedia?.photo_url);
   function hideImage(url: string) { setBrokenPhotos(previous => new Set(previous).add(url)); }
-  const businessEvents = rows.filter(row => sameSpecialTown(row, location) && isUpcomingBusinessEvent(row, now));
-  const editorialEvents = selectEditorialEvents(location, businessEvents, now).filter(row => Date.parse(row.startsAt) >= now);
   const reviewedEvents = townReviewedEvents(location.state, contentSlug(location.city), now);
-  const existingEventTitles = new Set([...businessEvents, ...editorialEvents].map(row => contentSlug(row.title)));
-  const townEvents = (reviewedEvents?.events ?? []).filter(row => !existingEventTitles.has(contentSlug(row.title)));
-  const upcoming = [
-    ...businessEvents.map(row => ({ kind: 'business' as const, date: row.starts_at, row })),
-    ...editorialEvents.map(row => ({ kind: 'editorial' as const, date: row.startsAt, row })),
-  ].sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
+  const eventPhotos = new Set<string>();
+  const upcoming = rows.filter(row => sameSpecialTown(row, location) && isUpcomingBusinessEvent(row, now))
+    .sort((a,b) => Date.parse(a.starts_at) - Date.parse(b.starts_at)).filter(row=>{
+      const photo=approvedImage(row.image_url);
+      if (!photo || eventPhotos.has(photo)) return false;
+      eventPhotos.add(photo);
+      return true;
+    });
 
   function openTown(place: DirectoryLocation) {
     browseShoppingArea(place);
@@ -183,20 +177,19 @@ export default function UnifiedStandardTownHome({
     </header>
 
     <main className="unified-town-content town-home-body">
-      <TownHomeShelf area={location} directoryPath={directoryPath} />
       <div className="town-home-board">
-      <div className="hm-section-heading town-home-feed-heading"><h2>Around {location.city}</h2></div>
       <section className="unified-town-section unified-town-deals" aria-labelledby={uid + '-deals'}>
         <div className="hm-section-heading"><h2 id={uid + '-deals'}>Daily Deals</h2>
           <Link className="hm-all-link" to={townDealsPath}>See all daily deals</Link></div>
+        <Link className="bz-text-link town-national-coupons-link" to={inheritReferral('/national-deals', search)}>National coupons</Link>
         {merchants.length > 0 && <div className="town-deal-choices" aria-label="Filter daily deals by business">
           <button type="button" aria-pressed={!merchant} onClick={() => setMerchant('')}>All deals</button>
           {merchants.map(name => <button key={name} type="button" aria-pressed={merchant === name} onClick={() => setMerchant(name)}>{name}</button>)}
         </div>}
         {matches.length > 0 && <div className="unified-town-grid">{matches.map(deal =>
-          <SpecialCard key={deal.id} deal={deal} city={location.city} state={location.state} upcoming={false} />)}</div>}
-        {!matches.length && !merchant && specials.next && <SpecialCard deal={specials.next} city={location.city} state={location.state} upcoming /> }
-        {!merchant && reviewedDeals.length > 0 && <div className="unified-town-grid">{reviewedDeals.map(featuredDeal => <article key={featuredDeal.id} className="bz-panel bz-deal-card">
+          <SpecialCard key={deal.id} deal={deal} city={location.city} state={location.state} upcoming={false} photosOnly />)}</div>}
+        {!matches.length && !merchant && nextSpecial && <SpecialCard deal={nextSpecial} city={location.city} state={location.state} upcoming photosOnly /> }
+        {!merchant && reviewedDeals.length > 0 && <div className="unified-town-grid">{reviewedDeals.map(featuredDeal => <article key={featuredDeal.id} className="bz-panel bz-deal-card" onErrorCapture={() => featuredDeal.photo && hideImage(featuredDeal.photo.url)}>
           <DealCardVisual photo={featuredDeal.photo ?? null} href={inheritReferral(featuredDeal.sharePath, search)} title={featuredDeal.offer}
             label={featuredDeal.art || 'Local offer'} kind={featuredDeal.kind} />
           <div className="p-4"><p className="text-sm font-semibold">{featuredDeal.merchant}</p>
@@ -206,39 +199,28 @@ export default function UnifiedStandardTownHome({
             <ActivityShareButton compact path={featuredDeal.sharePath} title={featuredDeal.offer} />
           </div></article>)}</div>}
         {!merchant && native}
-        {!hasLocalDeals && !specialsLoading && !offers.loading && <p>No current specials listed in {location.city}.</p>}
+        {!hasLocalDeals && !specialsLoading && !offers.loading && <p>No photo-backed specials are featured yet. Use See all daily deals to browse local offers in {location.city}.</p>}
       </section>
-      {!hasLocalDeals && !specialsLoading && !offers.loading && needsNearbyEditorial && <TownNearbyEditorial location={location} geo={geo} now={now}
-        kind="localDeals" nearbyGroups={nearbyGroups} hideNational={Boolean(national && reviewedPhoto)} />}
-
-      <section className="unified-town-section" aria-label="Discounts and coupons">
-        <div className="hm-section-heading"><h2>Discounts &amp; Coupons</h2>
-          <Link className="hm-all-link" to={scoped('/deals') + '#national-coupons'}>See all coupons</Link></div>
-        {national && reviewedPhoto && <PhotoFirstTownEntry photos={[reviewedPhoto.url]} fallback={null}>{(photo, onError) => <article className="unified-national-deal">
-          <img src={photo} onError={onError} width="160" height="120" alt={reviewedPhoto.alt} loading="lazy" decoding="async" />
-          <div><img src={reviewedPhoto.logo} alt="" width="36" height="28" className="h-7 w-9 object-contain" onError={event => { event.currentTarget.hidden = true; }} /><small>National offer · Participating locations</small><h3>{national.merchant}: {national.offer}</h3>
-            <p>{national.terms}</p>
-            <a href={national.url} target="_blank" rel="noreferrer">See official offer</a>
-            <small>Photo: <a href={reviewedPhoto.source}>{reviewedPhoto.credit}</a> · <a href={reviewedPhoto.license}>CC BY 2.0</a></small>
-          </div>
-        </article>}</PhotoFirstTownEntry>}
+      <section className="unified-town-section town-nearby-inventory" aria-label={`${location.city} homes, cars and stays`}>
+        <div className="hm-section-heading"><h2>Homes, Cars &amp; Stays</h2></div>
+        <nav className="unified-town-classified-links town-home-realty" aria-label={`Browse ${location.city} listings`}>
+          <Link to={scoped('/real-estate')}><strong>Homes &amp; land</strong></Link>
+          <Link to={scoped('/vehicles')}><strong>Cars &amp; trucks</strong></Link>
+          <Link to={scoped('/real-estate?category=rentals')}><strong>Rentals</strong></Link>
+          <Link to={scoped('/stores?directoryCategory=things-to-do&q=hotel&scope=local')}><strong>Places to stay</strong></Link>
+        </nav>
+        {children}<div data-town-classified-picks ref={setClassifiedTarget} hidden={!needsClassifieds} />
+        <TownDirectStays location={location} />
       </section>
+      <TownHomeShelf area={location} directoryPath={directoryPath} independentDealsPath={townDealsPath} />
+      <div className="hm-section-heading town-home-feed-heading"><h2>Around {location.city}</h2></div>
       <section className="unified-town-section unified-town-events" aria-labelledby={uid + '-events'}>
         <div className="hm-section-heading"><h2 id={uid + '-events'}>Upcoming Events</h2>
           <Link className="hm-all-link" to={reviewedEvents?.events.length ? inheritReferral(reviewedEvents.path, search) : scoped('/events')}>See more events</Link></div>
-        {upcoming.length > 0 && <div className="unified-town-grid">{upcoming.map(item => item.kind === 'business'
-          ? <BusinessActivityCards key={`business:${item.row.id}`} rows={[item.row]} stores={stores} location={location} home horizontal events />
-          : <EditorialEventCard key={`editorial:${item.row.id}`} row={item.row} location={location} />)}</div>}
-        {townEvents.length > 0 && <div className="unified-town-grid">{townEvents.map(row =>
-          <article key={row.id} className="bz-panel overflow-hidden">
-            <p className="bg-amber-100 px-3 py-2 text-sm font-semibold text-amber-950">{row.when}</p>
-            <div className="p-3"><h3 className="font-bold"><Link className="bz-text-link" to={inheritReferral(row.path, search)}>{row.title}</Link></h3>
-              <p className="mt-1 text-sm">{row.place}</p><ActivityShareButton compact path={row.path} title={row.title} /></div>
-          </article>)}</div>}
-        {!eventsLoading && !upcoming.length && !townEvents.length && <p>No upcoming events listed in {location.city}.</p>}
+        {upcoming.length ? <div className="unified-town-grid">{upcoming.map(row =>
+          <BusinessActivityCards key={row.id} rows={[row]} stores={stores} location={location} home horizontal events photosOnly />)}</div>
+          : !eventsLoading && <p>Browse the full local events list for dates and details.</p>}
       </section>
-      {needsNearbyEditorial && !eventsLoading && !upcoming.length && !townEvents.length &&
-        <TownNearbyEditorial location={location} geo={geo} now={now} kind="upcoming" />}
       {spotlight && <div className="town-home-featured"><TownTodaySpotlight location={location} rows={spotlight} /></div>}
 
       <TownFeaturedShowcase location={location} stores={stores} />
@@ -246,9 +228,8 @@ export default function UnifiedStandardTownHome({
         <div className="hm-section-heading"><h2 id={uid + '-businesses'}>Shop Local Storefronts</h2>
           <Link className="hm-all-link" to={inheritReferral(directoryPath, search)}>Browse businesses</Link></div>
         <p className="town-main-street-note">Browse {location.city} before you head out. Find a shop, a place to eat, or your next local favorite.</p>
-        <TownLocalBusinesses location={location} stores={stores} limit={Infinity} pathFor={scoped} />
-        {localDirectoryPreview}
-        {!storefrontCount && !localDirectoryPreview && <Link className="bz-text-link" to={scoped('/signup?intent=community')}>Add your business free</Link>}
+        <TownLocalBusinesses location={location} stores={stores} limit={Infinity} pathFor={scoped} photosOnly />
+        <Link className="bz-text-link" to={scoped('/signup?intent=community')}>Add your business free</Link>
       </section>
 
       <section className="unified-town-market" aria-label="Shop the Marketplace">
@@ -259,18 +240,10 @@ export default function UnifiedStandardTownHome({
       </section>
 
       <TownVisitorGuide location={location} pathFor={scoped} now={now} />
-      <TownDirectStays location={location} />
-
-
       </div>
 
-      <nav className="unified-town-classified-links town-home-realty" aria-label="Local homes and cars">
-        <Link to={scoped('/real-estate')}><strong>Homes &amp; land</strong><small>Browse properties in and around {location.city}</small></Link>
-        <Link to={scoped('/vehicles')}><strong>Cars &amp; trucks</strong><small>Browse vehicles in and around {location.city}</small></Link>
-      </nav>
-      {children}<div data-town-classified-picks ref={setClassifiedTarget} hidden={!needsClassifieds} />
       {(needsMarketplace || needsClassifieds) && marketplaceTarget && classifiedTarget &&
-        <TownNearbyInventory location={location} geo={geo} compact marketplaceTarget={needsMarketplace ? marketplaceTarget : undefined} classifiedTarget={needsClassifieds ? classifiedTarget : undefined} spotlightPhotos={spotlightPhotos}
+        <TownNearbyInventory location={location} geo={geo} compact localPhotosOnly marketplaceTarget={needsMarketplace ? marketplaceTarget : undefined} classifiedTarget={needsClassifieds ? classifiedTarget : undefined} spotlightPhotos={spotlightPhotos}
           only={!needsMarketplace ? 'classifieds' : !needsClassifieds ? 'products' : undefined} />}
 
       <div className="town-home-footer-panels">

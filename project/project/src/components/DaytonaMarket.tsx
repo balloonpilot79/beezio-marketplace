@@ -1,6 +1,6 @@
 import TownDirectStays from './TownDirectStays';
 import TownPublishLinks from './TownPublishLinks';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import TownTodaySpotlight, { type TownTodayListings } from './TownTodaySpotlight';
 import { TownFeaturedShowcase } from './TownFeaturedShowcase';
@@ -18,7 +18,7 @@ import type { SpotlightCard } from '../utils/townPowerhouseSpotlight';
 
 import { pilotTowns, type PilotTown } from '../utils/pilotTowns';
 
-export default function DaytonaMarket({ town, deals, setMarketplaceTarget, setClassifiedTarget, spotlight, localDirectoryPreview }: { town: PilotTown; deals: SpotlightCard[]; spotlight?: TownTodayListings; localDirectoryPreview?: ReactNode; setMarketplaceTarget?: (target: Element | null) => void; setClassifiedTarget?: (target: Element | null) => void }) {
+export default function DaytonaMarket({ town, deals, setMarketplaceTarget, setClassifiedTarget, spotlight }: { town: PilotTown; deals: SpotlightCard[]; spotlight?: TownTodayListings; setMarketplaceTarget?: (target: Element | null) => void; setClassifiedTarget?: (target: Element | null) => void }) {
   const [name, state] = pilotTowns[town];
   const { stores } = usePublicStores();
   const { rows: publishedEvents } = useBusinessActivity('events', state, undefined, true, name);
@@ -73,10 +73,10 @@ export default function DaytonaMarket({ town, deals, setMarketplaceTarget, setCl
   }, [name, stores, area]);
   return <div data-daytona-market data-town={town} ref={ref}>
     {publishTarget && createPortal(<TownPublishLinks area={area} />, publishTarget)}
-    {browseTarget && createPortal(<TownHomeShelf area={area} independentDealsPath={town === 'daytona-beach' ? '/directory/fl/daytona-beach/deals' : undefined} directoryPath={'/directory/' + state.toLowerCase() + '/' + town + '?view=directory#businesses'} />, browseTarget)}
+    {browseTarget && createPortal(<TownHomeShelf area={area} independentDealsPath={'/directory/' + state.toLowerCase() + '/' + town + '/deals'} directoryPath={'/directory/' + state.toLowerCase() + '/' + town + '?view=directory#businesses'} />, browseTarget)}
     {todayTarget && spotlight && createPortal(<TownTodaySpotlight location={area} rows={spotlight} />, todayTarget)}
     {staysTarget && createPortal(<TownDirectStays location={area} />, staysTarget)}
-    {featuredTarget && createPortal(<><TownFeaturedShowcase location={area} stores={stores} /><TownLocalBusinesses location={area} stores={stores} exclude={town === 'ottumwa' ? ['christiansicecream'] : []} limit={Infinity} photosOnly={town === 'daytona-beach'} />{town !== 'daytona-beach' && localDirectoryPreview}</>, featuredTarget)}
+    {featuredTarget && createPortal(<><TownFeaturedShowcase location={area} stores={stores} /><TownLocalBusinesses location={area} stores={stores} exclude={town === 'ottumwa' ? ['christiansicecream'] : []} limit={Infinity} photosOnly /></>, featuredTarget)}
     <h1>{name}, {state}</h1>
     <a href={'/directory/' + state.toLowerCase() + '/' + town + '?view=directory'}>Browse the local business directory</a>
   </div>;

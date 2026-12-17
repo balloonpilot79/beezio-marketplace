@@ -41,7 +41,7 @@ describe('standard town entry', () => {
   beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date('2026-12-17T12:00:00Z')); });
   afterEach(() => vi.useRealTimers());
   it('does not invent content for towns without reviewed or native offers', () => {
-    expect(render(false, { city: 'Unlisted Town', state: 'IA', zip: '50000' })).toContain('No current specials listed in Unlisted Town');
+    expect(render(false, { city: 'Unlisted Town', state: 'IA', zip: '50000' })).toContain('No photo-backed specials are featured yet.');
   });
   it('preserves the common town section order and keeps Marketplace options scoped', () => {
     const page = render();
@@ -49,8 +49,9 @@ describe('standard town entry', () => {
     expect(page).toContain('/marketplace?area=local&amp;town_shop=1&amp;city=Pella&amp;state=IA&amp;zip=50219&amp;ref=demo123');
     expect(page).toContain('/directory/ia/pella?view=directory&amp;ref=demo123#businesses');
     expect(page).toMatch(/href="\/directory\/ia\/pella\/deals\?ref=demo123"[^>]*>See all daily deals/);
-    expect(page).toMatch(/href="\/deals\?[^"]+#national-coupons"[^>]*>See all coupons/);
-    const ordered = ['Around Pella','>Daily Deals<','Discounts &amp; Coupons','>Upcoming Events<','>Shop Local Storefronts<','Sample picks slot','Local homes and cars','Classified listing slot','For everyday sellers','For local businesses'];
+    expect(page).toContain('href="/national-deals?ref=demo123"');
+    expect(page).not.toContain('McDonald’s');
+    const ordered = ['>Daily Deals<','National coupons','Homes, Cars &amp; Stays','Classified listing slot','Around Pella','>Upcoming Events<','>Shop Local Storefronts<','Sample picks slot','For everyday sellers','For local businesses'];
     let cursor = page.indexOf('town-home-board');
     for(const marker of ordered) {
       const next = page.indexOf(marker,cursor+1);
@@ -63,13 +64,13 @@ describe('standard town entry', () => {
     expect(page).toContain('Town categories');
     expect(page).toContain('Explore Pella');
     expect(page).not.toMatch(/See (more|fewer) cards/i);
-    expect(page).toContain('/directory/ia/pella/deals/pella-flatbreads?ref=demo123');
-    expect(page).toContain('/directory/ia/pella/events/pajamas-pancakes?ref=demo123');
-    expect(page).not.toContain('No current specials listed in Pella');
+    expect(page).toContain('/directory/ia/pella/deals?ref=demo123');
+    expect(page).toContain('/directory/ia/pella/events?ref=demo123');
+    expect(page).toContain('category=rentals');
   });
   it('uses the existing native deal slot rather than incorrectly showing empty local deals', () => {
     const page = render(true);
     expect(page).toContain('Approved local deal');
-    expect(page).not.toContain('No current specials listed');
+    expect(page).not.toContain('No photo-backed specials are featured yet.');
   });
 });

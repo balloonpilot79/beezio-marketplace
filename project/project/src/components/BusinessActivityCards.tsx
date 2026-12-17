@@ -12,11 +12,11 @@ import { specialTime } from '../utils/townSpecials';
 
 const eventTime = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
-export default function BusinessActivityCards({ rows, stores = [], onStore = false, events = false, home = false, horizontal = false, location = null, pathFor, imageFor, canShare, showDealEnd = false }: {
+export default function BusinessActivityCards({ rows, stores = [], onStore = false, events = false, home = false, horizontal = false, location = null, pathFor, imageFor, canShare, showDealEnd = false, photosOnly = false }: {
   rows: PublicActivity[]; stores?: PublicStore[]; onStore?: boolean; events?: boolean; home?: boolean; horizontal?: boolean; location?: DirectoryLocation | null;
   pathFor?: (row: PublicActivity) => string;
   imageFor?: (row: PublicActivity, className: string) => ReactNode;
-  showDealEnd?: boolean;
+  showDealEnd?: boolean; photosOnly?: boolean;
   canShare?: (row: PublicActivity) => boolean;
 }) {
   const compact = events || home;
@@ -48,7 +48,7 @@ export default function BusinessActivityCards({ rows, stores = [], onStore = fal
           {row.product_id && <Link className="bz-text-link mx-4 mb-3 inline-block" to={withDirectoryLocation(`/product/${row.product_id}`, location)}>Shop this offer</Link>}
         </article>;
         return (
-          <PhotoFirstTownEntry key={row.id} photos={[publicActivityPhoto(row.image_url), store?.cover, store?.image]} fallback={fallback}>
+          <PhotoFirstTownEntry key={row.id} photos={[publicActivityPhoto(row.image_url), store?.cover, store?.image]} fallback={photosOnly ? null : fallback}>
           {(photo, onError) => <article className={`overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900 ${home ? 'hm-activity-card' : ''} ${horizontal ? 'hm-activity-horizontal' : ''} ${compact ? 'relative grid grid-cols-[minmax(0,1fr)_auto] items-center sm:block' : ''}`}>
             <Link to={path} aria-label={store ? `${row.title} at ${store.name}` : row.title}
               className={`hm-activity-link hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-600 ${compact ? 'flex min-h-[84px] items-center gap-2.5 p-2.5 sm:block sm:min-h-0 sm:p-0' : 'block'}`}>

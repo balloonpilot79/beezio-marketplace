@@ -21,6 +21,7 @@ export default function TownDirectDealsPage() {
     <nav className="mb-4 flex flex-wrap gap-4" aria-label="Local shopping">
       <Link className="bz-text-link" to={page.townPath + (params.size ? '?' + params : '')}>{area.city} directory</Link>
       <Link className="bz-text-link" to={id ? page.path + carry : '/deals?' + browse}>Browse more deals</Link>
+      <Link className="bz-text-link" to="/national-deals">National coupons</Link>
       <Link className="bz-text-link" to="/sell">Post a deal</Link>
     </nav>
     <h1 className="text-3xl font-bold tracking-tight sm:text-5xl">{id ? deals[0]?.offer || 'Offer no longer listed' : `Direct Deals in ${area.city}, ${area.state}`}</h1>
