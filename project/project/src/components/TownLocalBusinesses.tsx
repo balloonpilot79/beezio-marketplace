@@ -6,8 +6,9 @@ import { townHomepageBusinesses } from '../utils/townHomepageMedia';
 import MainStreetArt from './MainStreetArt';
 import { townCardPhoto } from '../utils/townCardPhoto';
 
-export default function TownLocalBusinesses({ location, stores, exclude = [], limit = 4, pathFor }: {
+export default function TownLocalBusinesses({ location, stores, exclude = [], limit = 4, pathFor, photosOnly = false }: {
   location: DirectoryLocation; stores: PublicStore[]; exclude?: readonly string[]; limit?: number;
+  photosOnly?: boolean;
   pathFor?: (path: string) => string;
 }) {
   const [failed, setFailed] = useState<Set<string>>(() => new Set());
@@ -15,6 +16,7 @@ export default function TownLocalBusinesses({ location, stores, exclude = [], li
   const rows = townHomepageBusinesses(stores, location)
     .filter(store => store.storePath && !exclude.includes(store.slug))
     .map(store => ({store, photo: townCardPhoto(...photosFor(store).filter(src => src && !failed.has(src)))}))
+    .filter(row => !photosOnly || Boolean(row.photo))
     .sort((a, b) => Number(Boolean(b.photo)) - Number(Boolean(a.photo)))
     .slice(0, limit);
   if (!rows.length) return null;

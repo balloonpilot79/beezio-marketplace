@@ -39,7 +39,7 @@ function townFirst<T extends { scope: number }>(items: T[]) {
 const classSections: ReadonlyArray<[ListingKind, string]> = [['property', 'Homes & land'], ['vehicle', 'Vehicles']];
 const cardClass = 'min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white p-3';
 
-export default function TownNearbyInventory({ location, geo, marketplaceTarget, classifiedTarget, spotlightPhotos, compact = false, only }: { location: DirectoryLocation; geo: MarketplaceGeo | null; marketplaceTarget?: Element | null; classifiedTarget?: Element | null; spotlightPhotos?: SpotlightCard[]; compact?: boolean; only?: 'products' | 'classifieds' }) {
+export default function TownNearbyInventory({ location, geo, marketplaceTarget, classifiedTarget, spotlightPhotos, compact = false, localPhotosOnly = false, only }: { location: DirectoryLocation; geo: MarketplaceGeo | null; marketplaceTarget?: Element | null; classifiedTarget?: Element | null; spotlightPhotos?: SpotlightCard[]; compact?: boolean; localPhotosOnly?: boolean; only?: 'products' | 'classifieds' }) {
   const [failedPhotos, setFailedPhotos] = useState<Set<string>>(() => new Set());
   const [products, setProducts] = useState<any[]>([]);
   useEffect(() => {
@@ -68,7 +68,7 @@ export default function TownNearbyInventory({ location, geo, marketplaceTarget, 
     return photo && !failedPhotos.has(row.id);
   });
   const rankedProducts = rankTownRows(photographed, marketplaceOrigin, location, geo);
-  const nearbyProducts = showInside ? rankedProducts.slice(0, 5) : townFirst(rankedProducts);
+  const nearbyProducts = localPhotosOnly ? rankedProducts.filter(x => x.scope === 0).slice(0, 5) : showInside ? rankedProducts.slice(0, 5) : townFirst(rankedProducts);
   const marketplace = withDirectoryLocation('/marketplace', location);
   const picks = only !== 'classifieds' && nearbyProducts.length > 0 && <section className={showInside ? "orlando-picks" : "hm-shop"} aria-label="Marketplace products">
       <div className="hm-section-heading"><h2>{showInside ? 'Marketplace Picks' : 'Marketplace picks'}</h2>{!showInside && <Link className="hm-all-link" to={marketplace}>Shop Marketplace</Link>}</div>
@@ -97,8 +97,10 @@ export default function TownNearbyInventory({ location, geo, marketplaceTarget, 
     </section>;
   const classifiedPhotos = new Map(spotlightPhotos?.map(row => [row.id, row.image]));
   const classified = only !== 'products' && classSections.map(([kind, title]) => {
-      const ranked = townFirst(rankTownRows(listings.filter(row => row.kind === kind),
-        row => ({ city: row.city, state: row.state, zip: row.zip }), location, geo));
+      const rankedRows = rankTownRows(listings.filter(row => row.kind === kind &&
+        (!localPhotosOnly || townCardPhoto(classifiedPhotos.get(row.id), ...(row.photos || [])))),
+        row => ({ city: row.city, state: row.state, zip: row.zip }), location, geo);
+    const ranked = localPhotosOnly ? rankedRows.filter(x => x.scope === 0).slice(0, 2) : townFirst(rankedRows);
       if (!ranked.length) return null;
       return <section className="hm-shop town-listings" data-listing-kind={kind} aria-label={title} key={kind}>
         <div className="hm-section-heading"><h2>{title}</h2>
@@ -108,7 +110,7 @@ export default function TownNearbyInventory({ location, geo, marketplaceTarget, 
             const path = withDirectoryLocation(listingPath(kind, row.id), location);
             const originLabel = proximity.label || [row.city, row.state].filter(Boolean).join(', ');
             const track = () => trackTownListingClick({ viewer: location, origin, kind, listingId: row.id });
-            return <PhotoFirstTownEntry key={row.id} photos={[classifiedPhotos.get(row.id), ...row.photos || []]} fallback={
+            return <PhotoFirstTownEntry key={row.id} photos={[classifiedPhotos.get(row.id), ...row.photos || []]} fallback={localPhotosOnly ? null :
               <div className="main-street-card"><Link to={path} onClick={track}><MainStreetArt category={kind === 'property' ? 'Homes' : 'Vehicles'} />
                 <span className="main-street-copy"><strong>{row.title}</strong><small>{originLabel} · {listingPrice(row.price_cents)}</small>
                   <span className="bz-text-link">View listing <span aria-hidden="true">→</span></span></span></Link></div>

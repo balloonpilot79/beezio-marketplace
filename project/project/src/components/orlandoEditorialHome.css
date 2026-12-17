@@ -131,3 +131,41 @@
 :host .town-sunlight .town-home-footer-panels [data-town-publish-links] nav{display:flex;flex-wrap:wrap;gap:.38rem;margin:0}
 :host .town-sunlight .town-home-footer-panels [data-town-publish-links] a{display:inline-flex;align-items:center;min-width:0;min-height:2.75rem;padding:.35rem .63rem;border:1px solid #e0c48b;border-radius:.6rem;background:#fff;color:#382a13;font-weight:700;text-decoration:none;overflow-wrap:anywhere}
 @media (max-width:880px){:host .town-sunlight .town-home-footer-panels .promote{grid-template-columns:minmax(0,1fr)}}
+
+/* Daytona: the live deals sit directly after the hero, not after town navigation. */
+.market.town-sunlight .daytona-first-deals {
+ width:min(100%,var(--sun-width)); margin-inline:auto; padding:.36rem clamp(.8rem,3vw,1.9rem) .7rem;
+}
+.daytona-first-deals>.orlando-local-section { margin:0; padding:0; }
+.daytona-first-deals .orlando-section-head { padding:.25rem 0; }
+.daytona-first-deals [data-town-photo-grid] {
+ display:grid; grid-auto-flow:column; grid-template-columns:none;
+ grid-auto-columns:minmax(16rem, min(32%,24rem)); align-items:start; gap:.7rem;
+ overflow-x:auto; overflow-y:hidden; scroll-snap-type:x proximity;
+ overscroll-behavior-inline:contain; padding:.15rem .1rem .5rem;
+}
+.daytona-first-deals [data-town-photo-grid]>.deal-post { min-width:0; scroll-snap-align:start; }
+.daytona-first-deals .deal-post .post-media { margin:0; }
+.town-sunlight .deal-post[data-deal-compact] { display:flex; flex-direction:column; min-height:0; }
+.town-sunlight .deal-post[data-deal-compact] :is(.post-copy,.post-actions,.post-by) { padding-block:.35rem; }
+.town-sunlight .deal-post[data-deal-compact] .post-copy h3 { margin:0; }
+.town-sunlight .deal-post[data-deal-compact] .post-actions { margin:0; }
+@media(max-width:625px) {
+ .daytona-first-deals [data-town-photo-grid] { grid-auto-columns:min(84vw,20rem); }
+ .daytona-first-deals .town-deal-choices { overflow-x:auto; flex-wrap:nowrap; }
+ .daytona-first-deals .town-deal-choices button { flex-shrink:0; }
+}
+
+.market.town-sunlight>.daytona-nearby-inventory {
+ width:min(100%,var(--sun-width)); margin-inline:auto; padding:.2rem clamp(.8rem,3vw,1.9rem) .75rem;
+}
+.daytona-nearby-inventory .town-home-realty { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.45rem; }
+.daytona-nearby-inventory .town-home-realty a { display:flex; align-items:center; min-height:44px; min-width:0; }
+.daytona-nearby-inventory .bz-stays-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap:.55rem; }
+.daytona-nearby-inventory .bz-stay { max-width:29rem; overflow:hidden; border:1px solid var(--border); border-radius:.8rem; background:#fff; }
+.daytona-nearby-inventory .bz-stay img { display:block; width:100%; height:auto; aspect-ratio:2.4; object-fit:cover; }
+.daytona-nearby-inventory .bz-stay-body { display:grid; gap:.15rem; padding:.55rem .75rem; }
+.daytona-nearby-inventory .bz-stay-credit { display:block; padding:0 .75rem .5rem; }
+@media(max-width:625px) {
+ .daytona-nearby-inventory .town-home-realty { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}

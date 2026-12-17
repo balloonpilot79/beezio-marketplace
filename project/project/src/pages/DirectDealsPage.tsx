@@ -46,6 +46,7 @@ export default function DirectDealsPage() {
   const { user, profile } = useAuth();
   const location = useShoppingArea(params, user ? profile : null);
   const town = location?.city ? { city: location.city, state: location.state } : null;
+  const daytonaLocal = town?.state === 'FL' && town.city.trim().toLowerCase() === 'daytona beach';
   const specials = useTownSpecials(town);
   const activity = useBusinessActivity('deals', location?.state);
   const { stores } = usePublicStores();
@@ -95,7 +96,7 @@ export default function DirectDealsPage() {
           </li>)}
         </ul>
       </section>}
-      {(!tag || coupon) && nationalCoupons.length > 0 && <section className="mt-8" aria-labelledby="national-coupons">
+      {(!daytonaLocal || coupon) && (!tag || coupon) && nationalCoupons.length > 0 && <section className="mt-8" aria-labelledby="national-coupons">
         <h2 id="national-coupons" className="text-2xl font-bold">National Fast-Food Deals</h2>
         <p className="mt-1 text-sm text-slate-600">Check your location before ordering. These offers aren’t sold through Beezio. Photos are representative.</p>
         {coupon && !nationalCoupons.some(offer => offer.id === coupon) && <p className="mt-2">That offer is no longer listed. Here’s what’s available now.</p>}

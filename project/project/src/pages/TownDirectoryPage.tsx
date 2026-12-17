@@ -86,13 +86,14 @@ export default function TownDirectoryPage({ homeTown, homeLocation }: { homeTown
         preloadedPages={snapshot.pages} claimedStorePaths={data.claims} preview previewDirectoryPath={directoryPath + '#businesses'} />
     : null;
   if (isPilotTown(city, town.state) && !showDirectory) {
+    const daytonaOnly = city === 'daytona-beach';
     const dealKeys = data.rows.deals.map(card => card.id + ':' + (card.ends ?? 0) + ':' + card.title + ':' + (card.image ?? '')).join('|');
     const reviewed = currentReviewedTown(townName, town.state, now);
     return <><DaytonaMarket key={city + '|' + dealKeys} town={city} localDirectoryPreview={localDirectoryPreview} deals={data.rows.deals} spotlight={data.rows} setMarketplaceTarget={setMarketplaceTarget} setClassifiedTarget={setClassifiedTarget} />
       {<div className="hm-wrap town-compact-wrap">
-        {!dealKeys && !reviewed?.localDeals.length && <TownNearbyEditorial location={location} geo={nearbyGeo} now={now} kind="localDeals" />}
-        {!reviewed?.upcoming.length && <TownNearbyEditorial location={location} geo={nearbyGeo} now={now} kind="upcoming" />}
-        <TownNearbyInventory location={location} geo={nearbyGeo} marketplaceTarget={marketplaceTarget} classifiedTarget={classifiedTarget} compact spotlightPhotos={[...data.rows.properties, ...data.rows.vehicles]} />
+        {!daytonaOnly && !dealKeys && !reviewed?.localDeals.length && <TownNearbyEditorial location={location} geo={nearbyGeo} now={now} kind="localDeals" />}
+        {!daytonaOnly && !reviewed?.upcoming.length && <TownNearbyEditorial location={location} geo={nearbyGeo} now={now} kind="upcoming" />}
+        <TownNearbyInventory location={location} geo={nearbyGeo} marketplaceTarget={marketplaceTarget} classifiedTarget={classifiedTarget} compact localPhotosOnly={daytonaOnly} spotlightPhotos={[...data.rows.properties, ...data.rows.vehicles]} />
       </div>}</>;
   }
   const otherKinds = spotlightKinds.filter(kind => kind !== 'deals');

@@ -3,6 +3,13 @@ import PhotoFirstTownEntry from './PhotoFirstTownEntry';
 
 const stays = [
   {
+    city: 'Daytona Beach', state: 'FL', name: 'Hilton Daytona Beach Oceanfront Resort',
+    site: 'https://www.hilton.com/en/hotels/dabdhhf-hilton-daytona-beach-oceanfront-resort/',
+    photo: '/daytona-market/hilton.webp', alt: 'Hilton Daytona Beach Oceanfront Resort from the beach',
+    credit: 'Keiteay', source: 'https://commons.wikimedia.org/wiki/File:Hilton_Daytona_Beach_Oceanfront_Resort.jpg',
+    license: 'https://creativecommons.org/licenses/by/4.0/',
+  },
+  {
     city: 'Pigeon Forge', state: 'TN', name: 'The Inn at Christmas Place', site: 'https://innatchristmasplace.com/',
     photo: '/tourism/christmas-place.webp',
     alt: 'Exterior of the Inn at Christmas Place', credit: 'BettyJean7202959',

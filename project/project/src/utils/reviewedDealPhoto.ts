@@ -1,4 +1,4 @@
-type Photo = { url: string; alt: string; source?: string; credit?: string; license?: string; licenseLabel?: string };
+type Photo = { identity?: true; url: string; alt: string; source?: string; credit?: string; license?: string; licenseLabel?: string };
 type CouponArt = Photo & { logo: string; source: string; credit: string };
 const folder = '/daytona-market/national-coupon/';
 const commons = (file: string) => 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(file);
@@ -18,12 +18,16 @@ const couponArt: Record<string, CouponArt> = {
     source: commons('Pepperoni_Pizza.jpg'), credit: 'Jon Sullivan · resized', licenseLabel: 'Public domain', logo: folder + 'domino-logo.svg' },
 };
 const cco = 'https://creativecommons.org/publicdomain/zero/1.0/';
-const pier: Photo = {url: '/deal-art/verified-local/sunglow-pier.webp', alt: 'Crabby Joe’s at Sunglow Pier, archival venue photo',
+const pier: Photo = {identity:true,url: '/deal-art/verified-local/sunglow-pier.webp', alt: 'Crabby Joe’s at Sunglow Pier, archival venue photo',
   source: 'https://www.flickr.com/photos/31195825@N07/3227641605', credit: 'gamiziuk · archival venue photo (2008) · cropped and resized',
   license: 'https://creativecommons.org/licenses/by/2.0/', licenseLabel: 'CC BY 2.0'};
 const localArt: Record<string, Photo> = {
   'pier-dinner': pier,
   'crabby-holiday-voucher': pier,
+  'lagoon-arcade-double': {identity:true,url:'/daytona-market/lagoon.webp',
+    alt:'Daytona Lagoon water park, archival venue photo (not the arcade)',
+    source:commons('DaytonaLagoon-0681.JPG'),credit:'Gamweb · archival venue photo (2008) · resized',
+    license:'https://creativecommons.org/licenses/by-sa/3.0/',licenseLabel:'CC BY-SA 3.0'},
   'mcks-burger': {url: '/deal-art/verified-local/mcks-burger.webp', alt: 'Burger and fries, representative food photo',
     source: commons('Hamburger_and_fries.jpg'), credit: 'Petey21 · representative food photo · resized', license: cco, licenseLabel: 'CC0'},
   'caribbean-jacks-apps': {url: '/deal-art/verified-local/caribbean-apps.webp', alt: 'Appetizer platter, representative food photo',

@@ -10,7 +10,8 @@ export default function TownDirectDealsPage() {
   const page = townDirectDeals(state, city);
   if (!page) return <PublicLayout><h1>Town not found</h1><Link to="/deals">Browse Beezio deals</Link></PublicLayout>;
   const { area } = page;
-  const deals = id ? page.deals.filter(deal => deal.id === id) : page.deals;
+  const daytona = area.city.trim().toLowerCase() === 'daytona beach' && area.state === 'FL';
+  const deals = id ? page.deals.filter(deal => deal.id === id) : daytona ? page.deals.filter(deal => deal.photo) : page.deals;
   const carry = params.size ? '?' + params : '';
   // Keep existing query semantics for links that explicitly ask for an in-app filter.
   const browse = new URLSearchParams(params);
@@ -27,7 +28,7 @@ export default function TownDirectDealsPage() {
     {deals.length ? <ul className={'mt-6 grid gap-4 ' + (id ? 'max-w-2xl' : 'sm:grid-cols-2 lg:grid-cols-3')}>
       {deals.map(deal => <li key={deal.id} id={'offer-' + deal.id} className="min-w-0">
         <article className="bz-panel bz-deal-card">
-          <DealCardVisual photo={deal.photo ?? null} href={deal.url} title={deal.offer} label={deal.art || 'Local offer'} kind={deal.kind} />
+          {(!daytona || deal.photo) && <DealCardVisual photo={deal.photo ?? null} href={deal.url} title={deal.offer} label={deal.art || 'Local offer'} kind={deal.kind} />}
           <div className="p-4">
             <p className="text-sm font-semibold text-slate-700">{deal.merchant}</p>
             {!id && <h2 className="break-words text-lg font-bold"><Link className="bz-text-link" to={deal.sharePath + carry}>{deal.offer}</Link></h2>}

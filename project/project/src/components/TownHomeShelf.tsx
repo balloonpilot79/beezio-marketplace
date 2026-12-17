@@ -24,8 +24,8 @@ function carryTracking(path: string, search: string) {
   return url.pathname + url.search + url.hash;
 }
 
-export default function TownHomeShelf({ area, directoryPath, chooser = '/home?changeLocation=1' }: {
-  area?: DirectoryLocation | null; directoryPath?: string; chooser?: string;
+export default function TownHomeShelf({ area, directoryPath, chooser = '/home?changeLocation=1', independentDealsPath }: {
+  area?: DirectoryLocation | null; directoryPath?: string; chooser?: string; independentDealsPath?: string;
 }) {
   const { search } = useLocation();
   const local = (path: string) => carryTracking(area ? withDirectoryLocation(path, area) : path, search);
@@ -35,7 +35,7 @@ export default function TownHomeShelf({ area, directoryPath, chooser = '/home?ch
       <a href={area && directoryPath ? carryTracking(directoryPath, search) : local(chooser)}>{area && directoryPath ? 'Browse local businesses' : 'Choose city or ZIP'} <ArrowUpRight size={14} aria-hidden="true" /></a>
     </div>
     <nav className="town-home-shelf-grid" aria-label="Town categories">
-      {sections.map(({ label, Icon, path, tone }) => <a key={label} href={local(path)} data-tone={tone}>
+      {sections.filter(section => !independentDealsPath || section.label !== 'Discounts').map(({ label, Icon, path, tone }) => <a key={label} href={local(independentDealsPath && label === 'Daily Deals' ? independentDealsPath : path)} data-tone={tone}>
         <Icon size={21} aria-hidden="true" /><strong>{label}</strong>
       </a>)}
     </nav>
