@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Copy, Share2 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 import { copyTextToClipboard } from '../utils/clipboard';
+import { businessShareStorage, isBeezioBusinessShareUrl, nextBusinessShareCaption } from '../utils/giveawayShareCaption';
 import { publicShareIdentity, publicSharePath, shareAndEarnSignupUrl, shareAndEarnUrl } from '../utils/shareAndEarnLinks';
 
 type Props = {
@@ -32,8 +33,12 @@ export default function ShareAndEarn({ targetPath, title = 'this page', classNam
 
 function ShareLink({ link, title, affiliate, onShare }: { link: string; title: string; affiliate: boolean; onShare?: () => void }) {
   const [status, setStatus] = useState<'idle' | 'copied' | 'manual'>('idle');
+  const [payload, setPayload] = useState(link);
+  const business = isBeezioBusinessShareUrl(link);
   async function copy() {
-    const success = await copyTextToClipboard(link);
+    const text = business ? link + '\n' + nextBusinessShareCaption(title, businessShareStorage()) : link;
+    setPayload(text);
+    const success = await copyTextToClipboard(text);
     setStatus(success ? 'copied' : 'manual');
     if (success) onShare?.();
   }
@@ -43,11 +48,11 @@ function ShareLink({ link, title, affiliate, onShare }: { link: string; title: s
       onClick={() => void copy()}>
       <Copy size={16} aria-hidden="true" /> Share &amp; Earn
     </button>
-    {status === 'manual' && <label className="block text-sm">Copy your Beezio share link
-      <input className="mt-1 block w-full max-w-lg rounded border bg-white p-2 text-slate-900" value={link} readOnly onFocus={event => event.currentTarget.select()} />
+    {status === 'manual' && <label className="block text-sm">Copy your Beezio share text
+      <textarea rows={4} className="mt-1 block w-full max-w-lg rounded border bg-white p-2 text-slate-900" value={payload} readOnly onFocus={event => event.currentTarget.select()} />
     </label>}
     {status !== 'idle' && <p className="text-xs text-slate-600" role="status">
-      {status === 'copied' && 'Link copied. '}{affiliate
+      {status === 'copied' && (business ? 'Caption and link copied. ' : 'Link copied. ')}{affiliate
         ? 'Only qualifying Beezio transactions can earn a commission. Sharing alone doesn’t qualify.'
         : 'Your link can credit an eligible referral. Leads and external sales don’t earn a commission.'}
     </p>}
