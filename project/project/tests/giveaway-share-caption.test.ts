@@ -1,0 +1,11 @@
+import {expect,it} from 'vitest';
+import {giveawayShareCaption,nextGiveawayShareCaption,giveawayShareCaptionCount} from '../src/utils/giveawayShareCaption';
+it('rotates all messages before repeating and includes the sponsor invitation',()=>{
+ const store=new Map<string,string>();const storage={getItem:(k:string)=>store.get(k)??null,setItem:(k:string,v:string)=>void store.set(k,v)};
+ const texts=Array.from({length:giveawayShareCaptionCount+1},()=>nextGiveawayShareCaption('Local Store',storage));
+ expect(new Set(texts.slice(0,-1)).size).toBe(giveawayShareCaptionCount);
+ expect(texts.at(-1)).toBe(texts[0]);
+ expect(texts.some(t=>t.includes('Provide a gift card'))).toBe(true);
+ for(const text of texts){expect(text).toContain('Local Store');expect(text).toContain('https://beezio.co/giveaways');expect(text).toContain('No purchase, sharing or following required');expect(text).not.toMatch(/\$10|\$15|guaranteed earnings/);}
+});
+it('works when browser storage is blocked',()=>{expect(nextGiveawayShareCaption('Local Store',{getItem(){throw Error('blocked')},setItem(){throw Error('blocked')}})).toBe(giveawayShareCaption(0,'Local Store'))});
