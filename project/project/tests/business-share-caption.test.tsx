@@ -26,7 +26,7 @@ describe('ordinary individual-business sharing',()=>{
     for(let i=0;i<5;i++) await act(async()=>view!.root.findByType('button').props.onClick());
     const all=copy.mock.calls.map(x=>x[0]);
     expect(new Set(all).size).toBe(5);
-    for (const message of all) {expect(message.startsWith(url+'\n')).toBe(true);expect(message).toContain('Anaya Coffee');expect(message).toContain('https://beezio.co/giveaways');expect(message).toContain('no purchase, sharing or following required');expect(message).not.toMatch(/\$25|guaranteed earnings/)}
+    for (const message of all) {expect(message.startsWith(url+'\n')).toBe(true);expect(message).toContain('Anaya Coffee');expect(message).toContain('https://beezio.co/giveaways');expect(message).toContain('Free entry & official rules: https://beezio.co/giveaways');expect(message).not.toContain('sharing or following required');expect(message).not.toMatch(/\$25|guaranteed earnings/)}
     expect(all.some(v=>v.includes('Provide a gift card'))).toBe(true);
     expect(view!.root.findByProps({role:'status'}).children.join('')).toContain('Caption and link copied.');
     act(()=>view!.unmount());
