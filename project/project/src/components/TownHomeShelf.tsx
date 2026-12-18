@@ -34,6 +34,7 @@ export default function TownHomeShelf({ area, directoryPath, chooser = '/home?ch
       <div><p>{area ? 'YOUR LOCAL GUIDE' : 'START IN YOUR TOWN'}</p><h2>{area ? `Explore ${area.city}` : 'Explore your town'}</h2></div>
       <a href={area && directoryPath ? carryTracking(directoryPath, search) : local(chooser)}>{area && directoryPath ? 'Browse local businesses' : 'Choose city or ZIP'} <ArrowUpRight size={14} aria-hidden="true" /></a>
     </div>
+    <p className="town-home-shelf-swipe">Swipe for more categories →</p>
     <nav className="town-home-shelf-grid" aria-label="Town categories">
       {sections.filter(section => !independentDealsPath || section.label !== 'Discounts').map(({ label, Icon, path, tone }) => <a key={label} href={local(independentDealsPath && label === 'Daily Deals' ? independentDealsPath : path)} data-tone={tone}>
         <Icon size={21} aria-hidden="true" /><strong>{label}</strong>

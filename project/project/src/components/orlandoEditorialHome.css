@@ -183,3 +183,27 @@
 /* Town photo credits must never overlap the Explore button, even on iPad. */
 .editorial-sun-photo>a{max-width:45%;white-space:normal;overflow-wrap:anywhere}
 .editorial-sun-photo>small{max-width:49%;white-space:normal;overflow-wrap:anywhere;text-align:right;line-height:1.25}
+
+/* Phone-only shelves: preserve the Daytona desktop and tablet grids. */
+@media(max-width: 625px) {
+ .market.town-sunlight .town-home-shelf-grid {
+  display:grid; grid-template-columns:none; grid-auto-flow:column;
+  grid-auto-columns:minmax(7.6rem, 32%); align-items:stretch;
+  overflow-x:auto; overflow-y:hidden; scroll-snap-type:x proximity;
+  overscroll-behavior-inline:contain; padding-bottom:.45rem;
+ }
+ .market.town-sunlight .town-home-shelf-grid>a {scroll-snap-align:start;min-height:3.4rem;box-sizing:border-box}
+ .market.town-sunlight .town-home-shelf-swipe {display:block;margin:.35rem .1rem;color:#245a70;font-size:.72rem;font-weight:650}
+ .market.town-sunlight .town-home-board [data-home-all] :is([data-town-section=events],[data-town-section=businesses])>.orlando-post-grid,
+ .market.town-sunlight :is(.daytona-lodging .bz-stays-grid,.bz-sourced-town-grid,[data-town-classified-picks] .orlando-post-grid,.main-street-grid) {
+  display:grid; grid-template-columns:none; grid-auto-flow:column;
+  grid-auto-columns:min(84vw,20rem); align-items:start; gap:.65rem;
+  overflow-x:auto; overflow-y:hidden; scroll-snap-type:x proximity;
+  overscroll-behavior-inline:contain; padding:.15rem .1rem .5rem;
+ }
+ .market.town-sunlight .town-home-board [data-home-all] :is([data-town-section=events],[data-town-section=businesses])>.orlando-post-grid>article,
+ .market.town-sunlight :is(.daytona-lodging .bz-stays-grid,.bz-sourced-town-grid,[data-town-classified-picks] .orlando-post-grid,.main-street-grid)>* {
+  grid-column:auto; min-width:0; scroll-snap-align:start;
+ }
+ .market.town-sunlight [data-town-section=events] .orlando-post-grid>article:first-child .post-media {aspect-ratio:1.5}
+}

@@ -122,3 +122,5 @@
 .town-standard-dark :is(.orlando-official-cars,.town-listings[data-listing-kind="vehicle"]) article{border-left:4px solid #315b7e;background:#f1f6fa;border-radius:.45rem}
 .town-standard-dark .orlando-official-cars article>a{background:transparent;color:#204b73;border-color:#54758d;box-shadow:none}
 .town-standard-dark .orlando-pick{border-color:#dac48f;background:#fffdf7}
+
+.town-home-shelf-swipe{display:none}

@@ -5,6 +5,7 @@ import PhotoFirstTownEntry from '../components/PhotoFirstTownEntry';
 import { townCardPhoto } from '../utils/townCardPhoto';
 import { directoryCategories, isDirectoryCategory, type DirectoryCategory } from '../../shared/directoryPilot';
 import DaytonaMarket from '../components/DaytonaMarket';
+import { SourcedTownDirectory } from '../components/TownSourcedListings';
 import TownNearbyInventory from '../components/TownNearbyInventory';
 import { useTownNearbyGeo } from '../hooks/useTownNearbyGeo';
 import { pilotTowns, type PilotTown } from '../utils/pilotTowns';
@@ -35,7 +36,7 @@ export default function TownDirectoryPage({ homeTown, homeLocation }: { homeTown
     .replace(/\p{M}|['’]/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') : route.city);
   const [params] = useSearchParams();
   const { hash } = useLocation();
-  const showDirectory = !homeTown && !homeLocation && (params.get('view') === 'directory' || hash === '#businesses');
+  const showDirectory = !homeTown && !homeLocation && (params.get('view') === 'directory' || hash === '#businesses' || hash === '#sourced-listings' || Boolean(params.get('listing') && params.get('request')));
   const town = townDirectoryIdentity(state, city);
   const market = town?.market || '';
   const [now, setNow] = useState(Date.now);
@@ -105,6 +106,7 @@ export default function TownDirectoryPage({ homeTown, homeLocation }: { homeTown
       <Link className="discovery-text-link" to={withDirectoryLocation('/local-plan', location)}>Find related businesses &amp; plan an event</Link>
     </div>
 
+    <SourcedTownDirectory city={townName} state={town.state}/>
     {populated && <section aria-labelledby="spotlight-heading" className="space-y-4">
       <h2 id="spotlight-heading" className="text-2xl font-bold">Featured Town Offers</h2>
       <p className="text-sm text-slate-600">Spotlight listings from active Beezio Powerhouse businesses in this town. Check the listings for current availability.</p>

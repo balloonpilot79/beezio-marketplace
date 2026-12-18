@@ -1,5 +1,5 @@
 import TownDirectStays from './TownDirectStays';
-import TownSourcedListings, { useSourcedTownCards } from './TownSourcedListings';
+import TownSourcedListings, { sourcedListingPhoto, useSourcedTownCards } from './TownSourcedListings';
 import TownVisitorGuide from './TownVisitorGuide';
 import { useTownHomepageMedia } from '../hooks/useTownHomepageMedia';
 import { townCardPhoto } from '../utils/townCardPhoto';
@@ -107,10 +107,10 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
     {browseTarget && createPortal(<TownHomeShelf area={area} independentDealsPath={'/directory/' + state.toLowerCase() + '/' + town + '/deals'} directoryPath={browsePath+'#businesses'} />, browseTarget)}
     {todayTarget && spotlight && createPortal(<TownTodaySpotlight location={area} rows={spotlight} />, todayTarget)}
     {staysTarget && createPortal(<>
-      <TownDirectStays location={area} embedded exclude={sourcedCards.filter(l => l.category === 'stays').map(l => normalizeSourcedTitle(l.title))} />
-      <TownSourcedListings rows={sourcedCards} stays />
+      <TownDirectStays location={area} embedded exclude={sourcedCards.filter(l => l.category === 'stays' && sourcedListingPhoto(l)).map(l => normalizeSourcedTitle(l.title))} />
+      <TownSourcedListings rows={sourcedCards} stays photosOnly directoryPath={directoryPath} />
     </>, staysTarget)}
-    {sourcedTarget && createPortal(<TownSourcedListings rows={sourcedCards} />, sourcedTarget)}
+    {sourcedTarget && createPortal(<TownSourcedListings rows={sourcedCards} photosOnly directoryPath={directoryPath} />, sourcedTarget)}
     {featuredTarget && createPortal(<><TownFeaturedShowcase location={area} stores={stores} /><TownLocalBusinesses location={area} stores={stores} exclude={town === 'ottumwa' && state === 'IA' ? ['christiansicecream'] : []} limit={Infinity} photosOnly /></>, featuredTarget)}
     <h1>{name}, {state}</h1>
     <a href={browsePath}>Browse the local business directory</a>

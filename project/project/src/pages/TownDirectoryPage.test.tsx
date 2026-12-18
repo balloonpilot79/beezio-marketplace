@@ -29,7 +29,7 @@ it('serves a town-specific entry point and does not fabricate a spotlight when a
 });
 
 it('keeps the full browse and claim route available when requested', () => {
-  for (const url of ['/directory/ia/ottumwa?ref=LOCAL123&view=directory','/directory/ia/ottumwa?ref=LOCAL123#businesses']) {
+  for (const url of ['/directory/ia/ottumwa?ref=LOCAL123&view=directory','/directory/ia/ottumwa?ref=LOCAL123#businesses','/directory/ia/ottumwa?ref=LOCAL123#sourced-listings','/directory/ia/ottumwa?ref=LOCAL123&listing=example&request=claim']) {
     const html = render(url);
     expect(html).toContain('Browse the local business directory');
     expect(html).toContain('Find a business to claim');
