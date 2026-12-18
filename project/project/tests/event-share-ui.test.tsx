@@ -19,11 +19,17 @@ describe('event share UI uses the same gift card control',()=>{
   expect(button.props.className).toBe('town-giveaway-button');
   expect(button.children).toContain('Share for a chance to win a gift card');
   await act(async()=>button.props.onClick());
-  expect(share).toHaveBeenCalledWith({title:'Jingle Bell Bash',url,text:expect.stringContaining('Christian’s Ice Cream')});
+  expect(view!.root.findByProps({'aria-label':'Share local event'})).toBeTruthy();
+  expect(share).not.toHaveBeenCalled();
+  const fb=view!.root.findAllByType('a').find(a=>a.children.includes('Share on Facebook'))!;
+  expect(new URL(fb.props.href).searchParams.get('u')).toBe(url+'?bzshare=0');
+  const native=view!.root.findAllByType('button').find(b=>b.children.includes('Share to another app…'))!;
+  await act(async()=>native.props.onClick());
+  expect(share).toHaveBeenCalledWith({title:'Jingle Bell Bash',url:url+'?bzshare=0',text:expect.stringContaining('Christian’s Ice Cream')});
   expect(fetch).toHaveBeenCalledTimes(1);
   const data=JSON.parse(fetch.mock.calls[0][1].body);
   expect(data).toMatchObject({action:'track_share',completion:'native_share',targetHint:{market:'ottumwa-ia',event}});
-  await act(async()=>button.props.onClick());
+  await act(async()=>native.props.onClick());
   expect(fetch).toHaveBeenCalledTimes(1);
   act(()=>view!.unmount());
  });
@@ -33,6 +39,7 @@ describe('event share UI uses the same gift card control',()=>{
   mocks.getSession.mockResolvedValue({data:{session:null}});
   let view:ReactTestRenderer;act(()=>{view=create(<LocalBusinessShare target={{title:'Daytona New Year',event:'nyes-main-street',market:'daytona-beach-fl',url:'https://beezio.co/directory/fl/daytona-beach/events/nyes-main-street'}}/>)});
   await act(async()=>view!.root.findByProps({'aria-label':'Share Daytona New Year'}).props.onClick());
+  await act(async()=>view!.root.findAllByType('button').find(b=>b.children.includes('Share to another app…'))!.props.onClick());
   expect(share).toHaveBeenCalledTimes(1);expect(fetch).not.toHaveBeenCalled();
   act(()=>view!.unmount());
  });

@@ -1,8 +1,9 @@
 import './giveawayDiscovery.css';
 import { useState } from 'react';
 import { SEARCH_ORIGIN } from '../../shared/searchMetadata';
-import { businessShareStorage, isBeezioBusinessShareUrl, nextBusinessShareCaption } from '../utils/giveawayShareCaption';
+import { businessShareStorage, isBeezioBusinessShareUrl, nextBusinessSharePackage } from '../utils/giveawayShareCaption';
 import LocalBusinessShare from './LocalBusinessShare';
+import {supportedLocalShareUrl} from '../../shared/localShareCard';
 import { contentSlug } from '../../shared/townContentPaths';
 import { copyTextToClipboard } from '../utils/clipboard';
 
@@ -19,14 +20,22 @@ export default function ActivityShareButton({ path, externalUrl, title, compact 
   }
 
 
+  if(supportedLocalShareUrl(url)&&!copyOnly&&!onShare){
+    const u=new URL(url),parts=u.pathname.split('/').filter(Boolean);
+    const market=parts[0]==='directory'?parts[2]+'-'+parts[1]:'';
+    const listing=parts[0]==='directory'&&/^(node|way|relation)-/.test(parts[3])?parts[3]:undefined;
+    const deal=parts[0]==='deals'||parts[3]==='deals';
+    return <LocalBusinessShare ariaLabel={'Share '+title} target={{title,url,market,listing,category:u.searchParams.get('category')||undefined,page:u.searchParams.get('page')||undefined,deal}}/>;
+  }
   async function share() {
     setMessage('');
     setManualText('');
-    const caption = isBeezioBusinessShareUrl(url) ? nextBusinessShareCaption(title, businessShareStorage()) : '';
-    const payload = caption ? url + '\n' + caption : url;
+    const packet = isBeezioBusinessShareUrl(url) ? nextBusinessSharePackage(title,url,businessShareStorage()) : {caption:'',url};
+    const caption=packet.caption;
+    const payload = caption ? packet.url + '\n' + caption : packet.url;
     if (!copyOnly && navigator.share) {
       try {
-        await navigator.share({ title, ...(caption ? { text: caption } : {}), url });
+        await navigator.share({ title, ...(caption ? { text: caption } : {}), url:packet.url });
         onShare?.();
         return;
       } catch (error) {

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Copy, Share2 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 import { copyTextToClipboard } from '../utils/clipboard';
-import { businessShareStorage, isBeezioBusinessShareUrl, nextBusinessShareCaption } from '../utils/giveawayShareCaption';
+import { businessShareStorage, isBeezioBusinessShareUrl, nextBusinessSharePackage } from '../utils/giveawayShareCaption';
 import { publicShareIdentity, publicSharePath, shareAndEarnSignupUrl, shareAndEarnUrl } from '../utils/shareAndEarnLinks';
 
 type Props = {
@@ -36,7 +36,8 @@ function ShareLink({ link, title, affiliate, onShare }: { link: string; title: s
   const [payload, setPayload] = useState(link);
   const business = isBeezioBusinessShareUrl(link);
   async function copy() {
-    const text = business ? link + '\n' + nextBusinessShareCaption(title, businessShareStorage()) : link;
+    const packet = business ? nextBusinessSharePackage(title,link,businessShareStorage()) : null;
+    const text = packet ? packet.url + '\n' + packet.caption : link;
     setPayload(text);
     const success = await copyTextToClipboard(text);
     setStatus(success ? 'copied' : 'manual');

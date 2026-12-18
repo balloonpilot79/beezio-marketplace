@@ -23,12 +23,12 @@ describe('ordinary individual-business sharing',()=>{
   it('rotates copy fallback captions and preserves the specific business link first',async()=>{
     setup();let view:ReactTestRenderer;
     act(()=>{view=create(<ActivityShareButton title="Anaya Coffee" path={path}/>)});
-    for(let i=0;i<5;i++) await act(async()=>view!.root.findByType('button').props.onClick());
+    for(let i=0;i<5;i++){await act(async()=>view!.root.findByProps({'aria-label':'Share Anaya Coffee'}).props.onClick());await act(async()=>view!.root.findAllByType('button').find(b=>b.children.includes('Copy caption & link'))!.props.onClick());}
     const all=copy.mock.calls.map(x=>x[0]);
     expect(new Set(all).size).toBe(5);
-    for (const message of all) {expect(message.startsWith(url+'\n')).toBe(true);expect(message).toContain('Anaya Coffee');expect(message).toContain('https://beezio.co/giveaways');expect(message).toContain('Free entry & official rules: https://beezio.co/giveaways');expect(message).not.toContain('sharing or following required');expect(message).not.toMatch(/\$25|guaranteed earnings/)}
+    for (const message of all) {expect(message).toContain(url+'&bzshare=');expect(message).toContain('Anaya Coffee');expect(message).toContain('https://beezio.co/giveaways');expect(message).toContain('Free entry & official rules: https://beezio.co/giveaways');expect(message).not.toContain('sharing or following required');expect(message).not.toMatch(/\$25|guaranteed earnings/)}
     expect(all.some(v=>v.includes('Provide a gift card'))).toBe(true);
-    expect(view!.root.findByProps({role:'status'}).children.join('')).toContain('Caption and link copied.');
+    expect(view!.root.findAllByProps({role:'status'}).some(n=>n.children.join('').includes('Caption and link copied.'))).toBe(true);
     act(()=>view!.unmount());
   });
   it('uses native share text and actual URL, and does not count cancelled sharing',async()=>{
@@ -37,7 +37,7 @@ describe('ordinary individual-business sharing',()=>{
     act(()=>{view=create(<ActivityShareButton title="Anaya Coffee" path={path} onShare={action}/>)});
     await act(async()=>view!.root.findByType('button').props.onClick());
     await act(async()=>view!.root.findByType('button').props.onClick());
-    expect(share.mock.calls[0][0]).toMatchObject({title:'Anaya Coffee',text:expect.stringContaining('giveaways'),url});
+    expect(share.mock.calls[0][0]).toMatchObject({title:'Anaya Coffee',text:expect.stringContaining('giveaways'),url:url+'&bzshare=0'});
     expect(share.mock.calls[1][0].text).not.toBe(share.mock.calls[0][0].text);
     expect(action).toHaveBeenCalledTimes(1);expect(copy).not.toHaveBeenCalled();
     act(()=>view!.unmount());
@@ -48,8 +48,9 @@ describe('ordinary individual-business sharing',()=>{
     await act(async()=>view!.root.findByType('button').props.onClick());
     expect(copy.mock.calls[0][0]).toBe('https://beezio.co/events/example');
     act(()=>view!.update(<ActivityShareButton title="Anaya Coffee" path={path}/>));
-    await act(async()=>view!.root.findByType('button').props.onClick());
-    expect(view!.root.findByType('textarea').props.value).toContain(url+'\n');
+    await act(async()=>view!.root.findByProps({'aria-label':'Share Anaya Coffee'}).props.onClick());
+    await act(async()=>view!.root.findAllByType('button').find(b=>b.children.includes('Copy caption & link'))!.props.onClick());
+    expect(view!.root.findByType('textarea').props.value).toContain(url+'&bzshare=');
     expect(view!.root.findByType('textarea').props.value).toContain('https://beezio.co/giveaways');
     act(()=>view!.unmount());
   });

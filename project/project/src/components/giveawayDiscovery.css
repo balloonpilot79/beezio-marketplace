@@ -65,3 +65,7 @@
 .town-giveaway-button svg{flex-shrink:0}
 
 .event-giveaway-share{width:100%;max-width:100%;color:#152d42!important;background:#ffce40!important;border:1px solid #e2b223!important}.event-giveaway-share svg{flex-shrink:0}.post-actions [data-event-key]{display:block;max-width:100%;min-width:0}.local-business-share-dialog p{overflow-wrap:anywhere}
+
+.local-social-card{width:100%;max-height:unset;aspect-ratio:1200/630;object-fit:contain;background:#e7f0f5}.local-business-share-actions .town-giveaway-button{flex:1 1 100%}
+
+.share-dialog-fallback{position:fixed;inset:0;z-index:2147483000;box-shadow:0 0 0 100vmax #102638a0}.local-business-share,.local-business-share-dialog textarea{max-width:100%;min-width:0;box-sizing:border-box}.local-business-share-dialog textarea{width:100%;min-height:100px}

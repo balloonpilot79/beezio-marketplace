@@ -1,3 +1,4 @@
+import {localShareVariant} from '../../shared/localShareCard.ts';
 import { DEFAULT_PUBLIC_SHARE_IMAGE, publicSocialImage, escapeHtml, injectSearchPage, plainText, SEARCH_ORIGIN, SEARCH_APP_ROUTES, storeSearchUrl } from '../../shared/searchMetadata.ts';
 
 export default async (request: Request, context: { next: () => Promise<Response> }) => {
@@ -63,7 +64,7 @@ export default async (request: Request, context: { next: () => Promise<Response>
           ).join('')}</ul>`
         : '';
       page = {
-        title: `${store.name} | Beezio`, description: description.slice(0, 300), canonical,
+        title: `${store.name} | Beezio`, shareLabel:`Local business: ${store.name}`, description: description.slice(0, 300), canonical,
         image: publicSocialImage(store.cover, ...(Array.isArray(store.gallery)?store.gallery:[]), store.image) || DEFAULT_PUBLIC_SHARE_IMAGE,
         content: `<section data-beezio-store-preview="${escapeHtml(store.slug)}"><h1>${escapeHtml(store.name)}</h1><p>${escapeHtml(description)}</p></section>${listings}`,
         schema: {
@@ -85,7 +86,7 @@ export default async (request: Request, context: { next: () => Promise<Response>
       status = 404;
       page = { title:'Store unavailable | Beezio', description:'This store is currently unavailable.',canonical:storeSearchUrl(slug),content:'<h1>Store unavailable</h1>',noindex:true };
     }
-    const html = injectSearchPage(await response.text(),page);
+    const html = injectSearchPage(await response.text(),{...page,social:store&&!directory?localShareVariant(page,url):undefined});
     const headers = new Headers(response.headers);
     for (const key of ['content-length','content-encoding','etag']) headers.delete(key);
     // Never cache referral-bearing HTML; links and the browser URL retain attribution.

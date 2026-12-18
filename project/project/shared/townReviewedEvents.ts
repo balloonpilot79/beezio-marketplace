@@ -45,6 +45,7 @@ export function townReviewedEventSearchData(state: string, city: string, now = D
   const heading = id ? (event?.title || 'Event no longer listed') : 'Upcoming Events in ' + page.area.city;
   return {
     title: heading + ', ' + page.area.state + ' | Beezio',
+    shareLabel:event?'At: '+event.place:undefined,
     description: event ? [event.when, event.place, event.description].join(' · ') : 'Find current local events in ' + page.area.city + '.',
     canonical: SEARCH_ORIGIN + (townContentPath(page.area, 'events', id) ?? page.path),
     noindex: !visible.length, missing: Boolean(id && !event),

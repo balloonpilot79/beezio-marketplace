@@ -1,11 +1,4 @@
-const snippets = [
-  "Discover eligible ways to earn commissions through Beezio marketplace referrals.",
-  "Own a business? Claim your free Beezio business page.",
-  "Find local deals and explore businesses before you head out.",
-  "Want to sell online? Open a free Beezio storefront.",
-  "Want more people discovering your business? Provide a gift card, and Beezio will promote your giveaway.",
-] as const;
-
+import {localShareFacts as snippets,localShareUrl} from '../../shared/localShareCard';
 const key = 'beezio:giveaway-share-caption-next';
 export const giveawayShareCaptionCount = snippets.length;
 export function giveawayShareCaption(index: number, business: string) {
@@ -29,6 +22,10 @@ export function nextGiveawayShareCaption(business: string, storage?: Pick<Storag
   return giveawayShareCaption(nextCaptionIndex(storage), business);
 }
 
+export function nextBusinessSharePackage(title:string,url:string,storage?:Pick<Storage,'getItem'|'setItem'>){
+ const index=nextCaptionIndex(storage);
+ return {index,caption:businessShareCaption(index,title),url:localShareUrl(url,index)};
+}
 export function nextBusinessShareCaption(business: string, storage?: Pick<Storage,'getItem'|'setItem'>) {
   return businessShareCaption(nextCaptionIndex(storage), business);
 }

@@ -23,15 +23,16 @@ export const plainText = (value: unknown) => String(value ?? '').replace(/<[^>]*
 export const storeSearchUrl = (slug: string) => `${SEARCH_ORIGIN}/store/${encodeURIComponent(slug)}`;
 const jsonLd = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
 
-export function injectSearchPage(html: string, page: { title: string; description: string; canonical: string; content: string; schema?: unknown; noindex?: boolean; image?: string | null }) {
-  const image=publicSocialImage(page.image);
-  const imageType=image&&/\.jpe?g(?:[?#]|$)/i.test(image)?'image/jpeg':image&&/\.png(?:[?#]|$)/i.test(image)?'image/png':undefined;
+export function injectSearchPage(html: string, page: { title: string; description: string; canonical: string; content: string; schema?: unknown; noindex?: boolean; image?: string | null; social?: {url:string;title:string;description:string;image:string;width:number;height:number}; shareLabel?:string }) {
+  const image=publicSocialImage(page.social?.image ?? page.image);
+  const imageType=page.social?'image/jpeg':image&&/\.jpe?g(?:[?#]|$)/i.test(image)?'image/jpeg':image&&/\.png(?:[?#]|$)/i.test(image)?'image/png':undefined;
   const tags = `<title>${escapeHtml(page.title)}</title>\n<meta name="description" content="${escapeHtml(page.description)}" />\n<link rel="canonical" href="${escapeHtml(page.canonical)}" />\n<meta name="robots" content="${page.noindex ? 'noindex,follow' : 'index,follow'}" />\n` +
-    Object.entries({ 'og:type': 'website', 'og:site_name': 'Beezio', 'og:title': page.title, 'og:description': page.description, 'og:url': page.canonical, ...(image ? { 'og:image': image, 'og:image:secure_url':image, 'og:image:alt':page.title, ...(imageType?{'og:image:type':imageType}:{}), ...(image===DEFAULT_PUBLIC_SHARE_IMAGE?{'og:image:width':'1200','og:image:height':'630'}:{})} : {}) }).map(([k,v]) => `<meta property="${k}" content="${escapeHtml(v)}" />`).join('\n')+'\n'+
-    Object.entries({'twitter:card':image?'summary_large_image':'summary','twitter:title':page.title,'twitter:description':page.description,...(image?{'twitter:image':image,'twitter:image:alt':page.title}:{})}).map(([k,v])=>`<meta name="${k}" content="${escapeHtml(v)}" />`).join('\n') +
+    Object.entries({ 'og:type': 'website', 'og:site_name': page.social?'Beezio Directory & Marketplace':'Beezio', 'og:title': page.social?.title ?? page.title, 'og:description': page.social?.description ?? page.description, 'og:url': page.social?.url ?? page.canonical, ...(image ? { 'og:image': image, 'og:image:secure_url':image, 'og:image:alt':page.title, ...(imageType?{'og:image:type':imageType}:{}), ...(page.social||image===DEFAULT_PUBLIC_SHARE_IMAGE?{'og:image:width':'1200','og:image:height':'630'}:{})} : {}) }).map(([k,v]) => `<meta property="${k}" content="${escapeHtml(v)}" />`).join('\n')+'\n'+
+    Object.entries({'twitter:card':image?'summary_large_image':'summary','twitter:title':page.social?.title??page.title,'twitter:description':page.social?.description??page.description,...(image?{'twitter:image':image,'twitter:image:alt':page.title}:{})}).map(([k,v])=>`<meta name="${k}" content="${escapeHtml(v)}" />`).join('\n') +
+    (page.shareLabel?`\n<meta property="beezio:listing-label" content="${escapeHtml(page.shareLabel)}" />`:'') +
     (page.schema ? `\n<script type="application/ld+json" id="beezio-search-schema">${jsonLd(page.schema)}</script>` : '');
   let result = html.replace(/<title\b[^>]*>[\s\S]*?<\/title>/gi, '')
-    .replace(/<meta\b[^>]*(?:name|property)\s*=\s*["'](?:description|robots|og:[^"']*|twitter:[^"']*)["'][^>]*>/gi, '')
+    .replace(/<meta\b[^>]*(?:name|property)\s*=\s*["'](?:description|robots|og:[^"']*|twitter:[^"']*|beezio:listing-label)["'][^>]*>/gi, '')
     .replace(/<link\b[^>]*rel=["']canonical["'][^>]*>/gi, '')
     .replace(/<script\b[^>]*id=["']beezio-search-schema["'][^>]*>[\s\S]*?<\/script>/gi, '')
     .replace('</head>', `${tags}\n</head>`);

@@ -43,7 +43,7 @@ export function businessSearchPage(market: string, id: string, row?: Listing) {
     website && `<a href="${escapeHtml(website)}" rel="nofollow">Official website</a>`,
     publicPhone && `<a href="tel:${publicPhone}">Call business</a>`,
   ].filter(Boolean);
-  return { title, description, canonical: canonical + compatibility, noindex, image: DEFAULT_PUBLIC_SHARE_IMAGE,
+  return { title, description, shareLabel:name?'Local business: '+name:undefined, canonical: canonical + compatibility, noindex, image: DEFAULT_PUBLIC_SHARE_IMAGE,
     content: `<h1>${escapeHtml(name || 'Business listing unavailable')}</h1><p>${escapeHtml(description)}</p>${contacts.length ? `<p>${contacts.join(' · ')}</p>` : ''}<p><a href="${parent}">Browse ${escapeHtml(city || 'local')} businesses</a>${claim ? ` · <a href="${escapeHtml(claim)}">Claim this business free</a>` : ''}</p>${name ? '<p>Map listing © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</p>' : ''}`,
     ...(!noindex ? { schema: { '@context': 'https://schema.org', '@type': 'LocalBusiness', '@id': canonical + '#business', url: canonical,
       name, address: { '@type': 'PostalAddress', streetAddress: address, addressLocality: city, addressRegion: state, addressCountry: 'US' } } } : {}),

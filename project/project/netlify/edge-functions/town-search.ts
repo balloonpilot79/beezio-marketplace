@@ -1,3 +1,4 @@
+import {localShareVariant} from '../../shared/localShareCard.ts';
 import { countyPath,countySeo,isCountyPath } from '../../shared/granvilleGuide.ts';
 import { businessSearchPage } from '../../shared/directoryBusinessSeo.ts';
 import { townDirectDeals, townDirectDealSearchData } from '../../shared/townDirectDeals.ts';
@@ -24,7 +25,7 @@ export default async (request: Request, context: { next: () => Promise<Response>
     for (const key of ['content-length', 'content-encoding', 'etag', 'x-robots-tag']) headers.delete(key);
     headers.set('cache-control', 'public, max-age=60');
     if (page.noindex) headers.set('x-robots-tag', 'noindex, follow');
-    return new Response(injectSearchPage(await response.text(), page), { status: page.missing ? 404 : response.status, headers });
+    return new Response(injectSearchPage(await response.text(), {...page,social:id&&!page.missing?localShareVariant(page,new URL(request.url)):undefined}), { status: page.missing ? 404 : response.status, headers });
   }
   const individual = /^\/directory\/([a-z]{2})\/([a-z0-9]+(?:-[a-z0-9]+)*)\/((?:node|way|relation)-[0-9]{1,20})\/?$/.exec(path);
   if (individual && individual[2].length <= 97) {
@@ -47,7 +48,7 @@ export default async (request: Request, context: { next: () => Promise<Response>
     // Do not serve another user's claim query/referral from shared cache.
     headers.set('cache-control', 'no-store');
     if (page.noindex) headers.set('x-robots-tag', 'noindex, follow');
-    return new Response(injectSearchPage(await response.text(), page), {
+    return new Response(injectSearchPage(await response.text(), {...page,social:row?localShareVariant(page,requestUrl):undefined}), {
       status: row ? response.status : result?.status === 404 ? 404 : 503, headers,
     });
   }

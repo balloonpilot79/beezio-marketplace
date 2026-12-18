@@ -112,7 +112,7 @@ export function townDirectDealSearchData(state: string, city: string, now = Date
   }).join('');
   const firstPhoto = visible.find(deal => deal.photo)?.photo?.url;
   return {
-    title, description, canonical, noindex: !visible.length, missing: Boolean(id && !deal),
+    title, description, canonical, shareLabel:deal?'Local business: '+deal.merchant:undefined, noindex: !visible.length, missing: Boolean(id && !deal),
     image: firstPhoto ? new URL(firstPhoto, SEARCH_ORIGIN).href : DEFAULT_PUBLIC_SHARE_IMAGE,
     content: `<p><a href="${page.townPath}">${escapeHtml(page.area.city)} directory</a></p><h1>${escapeHtml(id ? (deal?.offer ?? 'Offer no longer listed') : 'Direct Deals in ' + place)}</h1>${id ? `<p><a href="${page.path}">Current offers in ${escapeHtml(page.area.city)}</a></p>` : ''}<p>Redeem these offers with the business, not in Beezio checkout.</p>${cards ? `<div style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))">${cards}</div>` : '<p>No verified local deals right now.</p>'}<p><a href="/deals">Browse all Beezio deals</a></p>`,
   };

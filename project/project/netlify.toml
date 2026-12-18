@@ -245,3 +245,8 @@
   from = "/*"
   to = "/index.html"
   status = 200
+
+[functions."local-share-card"]
+  node_bundler = "esbuild"
+  external_node_modules = ["sharp"]
+  included_files = ["netlify/functions/_assets/share-fonts/**"]
