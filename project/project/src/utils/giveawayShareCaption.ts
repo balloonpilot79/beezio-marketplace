@@ -15,7 +15,7 @@ export function giveawayShareCaption(index: number, business: string) {
 /** Ordinary business links can outlive a campaign. Don't advertise an expired prize. */
 export function businessShareCaption(index: number, business: string) {
   const normalized = Number.isSafeInteger(index) && index >= 0 ? index % snippets.length : 0;
-  return `Discover ${business} on Beezio! ${snippets[normalized]}\nCheck Beezio for current giveaways and tell your friends to enter, too! Free entry when open; no purchase, sharing or following required. https://beezio.co/giveaways`;
+  return `Discover ${business} on Beezio! ${snippets[normalized]}\nMore giveaways coming soon! Tell your friends to enter, too. Free entry & official rules: https://beezio.co/giveaways`;
 }
 
 function nextCaptionIndex(storage?: Pick<Storage,'getItem'|'setItem'>) {

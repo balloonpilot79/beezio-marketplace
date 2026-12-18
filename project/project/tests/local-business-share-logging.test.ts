@@ -1,0 +1,19 @@
+import {beforeEach,describe,expect,it,vi} from 'vitest';
+const mocks=vi.hoisted(()=>({from:vi.fn(),auth:vi.fn(),target:vi.fn(),upsert:vi.fn(),rpc:vi.fn()}));
+vi.mock('@supabase/supabase-js',()=>({createClient:()=>({from:mocks.from,rpc:mocks.rpc})}));
+vi.mock('../netlify/functions/_sharedAuth',()=>({requireEnv:()=> 'test-only',getAuthedUser:mocks.auth,isAdminUser:vi.fn()}));
+vi.mock('../netlify/functions/_giveawayTargets',()=>({resolveGiveawayTarget:mocks.target}));
+vi.mock('../netlify/functions/_lib/email',()=>({sendTransactionalEmail:vi.fn()}));
+import {handler} from '../netlify/functions/discover-giveaway';
+const eventId='12345678-1234-4123-8123-123456789012';
+const userId='11111111-1111-4111-8111-111111111111';
+const body={action:'track_share',eventId,completion:'native_share',targetHint:{market:'ottumwa-ia',store:'christiansicecream'}};
+const invoke=(data:object,token='Bearer qa-token')=>(handler as any)({httpMethod:'POST',headers:{authorization:token},body:JSON.stringify(data)},{},()=>{});
+describe('ordinary local share tracking, separate from tickets',()=>{
+ beforeEach(()=>{vi.clearAllMocks();mocks.auth.mockResolvedValue({user:{id:userId,email:'qa@example.invalid',email_confirmed_at:'2026-12-18'}});mocks.target.mockResolvedValue({id:'store:christiansicecream',market:'ottumwa-ia',title:'Christian’s Ice Cream'});mocks.upsert.mockResolvedValue({error:null});
+  mocks.from.mockImplementation((table:string)=>table==='beezio_giveaway_campaign'?{select:()=>({eq:()=>({single:async()=>({data:{id:'discover-local',state:'draft'},error:null})})})}:table==='beezio_local_share_activity'?{select:()=>({eq:()=>({gte:async()=>({count:0,error:null})})}),upsert:mocks.upsert}:(()=>{throw Error('Unexpected table '+table)})());
+ });
+ it('records verified account and actual target without ticket, even when giveaway closed',async()=>{const r=await invoke(body);expect(r.statusCode).toBe(200);expect(mocks.upsert).toHaveBeenCalledWith({event_id:eventId,user_id:userId,target_id:'store:christiansicecream',market:'ottumwa-ia',completion:'native_share'},{onConflict:'event_id',ignoreDuplicates:true});expect(mocks.rpc).not.toHaveBeenCalled();});
+ it('rejects anonymous analytics without blocking ordinary frontend sharing',async()=>{const r=await invoke(body,'');expect(r.statusCode).toBe(401);expect(mocks.upsert).not.toHaveBeenCalled();});
+ it('does not log canceled share or invalid business',async()=>{expect((await invoke({...body,completion:'cancel'})).statusCode).toBe(400);mocks.target.mockResolvedValue(null);expect((await invoke(body)).statusCode).toBe(400);expect(mocks.upsert).not.toHaveBeenCalled();});
+});

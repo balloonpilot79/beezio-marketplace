@@ -49,3 +49,17 @@
 
 .town-giveaway-rules-link{color:#152d42;font-weight:700;text-decoration:underline;text-underline-offset:2px}
 .town-giveaway-rules-link:focus-visible{outline:2px solid #0f6584;outline-offset:2px}
+
+.local-business-share-dialog{background:white;color:#152d42;border:1px solid #c3d5dd;border-radius:.85rem;padding:1rem;width:min(94vw,430px);max-height:calc(100dvh - 1.5rem);overflow:auto;box-sizing:border-box;margin:auto}
+.local-business-share-dialog::backdrop{background:#102638a0}
+.local-business-share-head{display:flex;align-items:center;justify-content:space-between;font-size:1.1rem;font-weight:800;gap:.5rem}
+.local-business-share-head button{font-size:1.6rem;border:0;background:transparent;color:inherit;min-width:44px;min-height:44px;cursor:pointer}
+.local-business-share-dialog h2{font-size:1.3rem;font-weight:800;margin:.6rem 0}
+.local-business-share-image{max-height:150px;max-width:100%;object-fit:contain;display:block;margin:auto}
+.local-business-share-url{overflow-wrap:anywhere;font-size:.85rem;color:#34546a;margin:.4rem 0}
+.local-business-share-caption{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45;background:#f4f8fa;padding:.7rem;border-radius:.5rem;font-size:.85rem}
+.local-business-share-actions{display:flex;flex-wrap:wrap;gap:.45rem;margin:.7rem 0}
+.local-business-share-dialog small{display:block;margin:.5rem 0;color:#415467}
+.local-business-share-dialog small a,.local-business-share>p a{color:#075e7e;text-decoration:underline;font-weight:700}
+.local-business-share>p{font-size:.8rem;margin:.35rem 0}
+.town-giveaway-button svg{flex-shrink:0}

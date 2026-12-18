@@ -36,9 +36,22 @@ export const handler:Handler=async event=>{
  const {user}=await getAuthedUser({supabaseUrl:url,anonKey:anon,authHeader});
  if(!user?.email||!user.email_confirmed_at)return json(401,{error:'Verified email required'});
  const session=hash(authHeader),userId=user.id;
+ if(body.action==='track_share'){
+  // Ordinary shares are analytics, never giveaway tickets or payouts.
+  const id=trim(body.eventId),completion=trim(body.completion);
+  if(!uuid.test(id)||!['native_share','copy_link'].includes(completion))return json(400,{error:'Invalid share action'});
+  const target=await resolveGiveawayTarget(body.targetHint||{}).catch(()=>null);
+  if(!target)return json(400,{error:'Unknown local business'});
+  const {count,error}=await db.from('beezio_local_share_activity').select('event_id',{count:'exact',head:true}).eq('user_id',userId).gte('created_at',new Date(Date.now()-60000).toISOString());
+  if(error||count===null||count>=20)return json(429,{error:'Share analytics limited'});
+  const saved=await db.from('beezio_local_share_activity').upsert({event_id:id,user_id:userId,target_id:target.id,market:target.market,completion},{onConflict:'event_id',ignoreDuplicates:true});
+  return saved.error?json(503,{recorded:false}):json(200,{recorded:true});
+ }
+
  if(body.action==='mine'){
   const {count,error}=await db.from('beezio_giveaway_tickets').select('id',{count:'exact',head:true}).eq('user_id',userId);
-  return error?json(503,{error:'Ticket service unavailable'}):json(200,{count});
+  const accepted=await db.from('beezio_giveaway_eligibility').select('user_id').eq('user_id',userId).eq('rules',c.rules).maybeSingle();
+  return error||accepted.error?json(503,{error:'Ticket service unavailable'}):json(200,{count,accepted:!!accepted.data});
  }
  if(['draw','activate','admin_status','smoke_human','email_smoke_start','email_smoke_confirm','add_target','notice','fulfill','alternate'].includes(body.action)){
   if(!await isAdminUser({supabaseUrl:url,serviceRoleKey:secret,userId}))return json(403,{error:'Admin required'});

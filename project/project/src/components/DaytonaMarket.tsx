@@ -16,6 +16,7 @@ import { usePublicStores } from '../hooks/usePublicStores';
 import { townHomepageBusinesses } from '../utils/townHomepageMedia';
 import TownHomeShelf from './TownHomeShelf';
 import TownGiveawayBanner from './TownGiveawayBanner';
+import LocalBusinessShare from './LocalBusinessShare';
 import { findShoppingAreas } from '../utils/homeShoppingArea';
 import { mountDaytona } from './daytonaMarket.js';
 import { useBusinessActivity } from '../hooks/useBusinessActivity';
@@ -42,6 +43,7 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
   const ref = useRef<HTMLDivElement>(null);
   const area = useMemo(() => ({ city: name, state, zip }), [name, state, zip]);
   const media = useTownHomepageMedia(area);
+  const [christianShareTarget,setChristianShareTarget]=useState<Element|null>(null);
   const [giveawayTarget, setGiveawayTarget] = useState<Element | null>(null);
   const [visitorTarget, setVisitorTarget] = useState<Element | null>(null);
   const [todayTarget, setTodayTarget] = useState<Element | null>(null);
@@ -56,6 +58,7 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
     if (!host) return;
     const root = host.shadowRoot || mountDaytona(host, { town, identity:area, assetBase: '/daytona-market/', platformDeals: deals, findTowns: findShoppingAreas });
     setGiveawayTarget(root.querySelector('[data-town-giveaway-banner]'));
+    setChristianShareTarget(root.querySelector('[data-christians-business-share]'));
     setVisitorTarget(root.querySelector('[data-town-visitor-guide]'));
     setBrowseTarget(root.querySelector('[data-town-home-shelf]'));
     setTodayTarget(root.querySelector('[data-town-today-spotlight]'));
@@ -105,6 +108,7 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
     ref.current?.shadowRoot?.dispatchEvent(new CustomEvent('beezio:local-stores', { detail: entries }));
   }, [name, stores, area]);
   return <div data-daytona-market data-town={town} data-state={state} ref={ref}>
+    {christianShareTarget && createPortal(<LocalBusinessShare target={{title:'Christian’s Ice Cream',url:'https://beezio.co/store/christiansicecream',market:'ottumwa-ia',store:'christiansicecream',photo:'https://jzciypbdqkuwrepbfipx.supabase.co/storage/v1/object/public/product-images/98de4a11-f43d-4af9-9bf8-5b38f13c5e67/logo/1796091441798-nhnwss.jpg'}}/>,christianShareTarget)}
     {giveawayTarget && !giveawayEmbed && createPortal(<TownGiveawayBanner area={area}/>, giveawayTarget)}
     {visitorTarget && createPortal(<TownVisitorGuide location={area} pathFor={path=>withDirectoryLocation(path,area)} now={Date.now()} />, visitorTarget)}
     {publishTarget && createPortal(<TownPublishLinks area={area} />, publishTarget)}

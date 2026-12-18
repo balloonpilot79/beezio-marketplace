@@ -28,13 +28,13 @@ describe('random local business picker',()=>{
    readBusinesses:async page=>{expect(page).toBe(p);return [row,alt]},
    readStores:async()=>[],random:()=>.99
   });
-  expect(target).toEqual({listing:'node-13',category:'restaurants',page:'1'});
+  expect(target).toMatchObject({listing:'node-13',category:'restaurants',page:'1',title:'Local shop',market:'ottumwa-ia'});
   expect(randomBusinessLink(area,'?ref=ABC',target!)).toBe('/giveaways?market=ottumwa-ia&ref=ABC&listing=node-13&category=restaurants&page=1#giveaway-entry');
  });
  it('uses only local real public storefronts when a map page is unavailable',async()=>{
   const store=(city:string,slug:string)=>({slug,name:slug,image:null,storePath:'/store/'+slug,businessOwnerId:'owner',directory:{city,state:'IA'}});
   const d={readPages:async()=>undefined,readBusinesses:async()=>[],readStores:async()=>[store('Ottumwa','christiansicecream'),store('Pella','wrong-town')] as any,random:()=>0};
-  expect(await pickRandomTownBusiness(area,new AbortController().signal,d)).toEqual({store:'christiansicecream'});
+  expect(await pickRandomTownBusiness(area,new AbortController().signal,d)).toMatchObject({store:'christiansicecream',market:'ottumwa-ia',url:'https://beezio.co/store/christiansicecream'});
   expect(await pickRandomTownBusiness({city:'Knoxville',state:'IA',zip:''},new AbortController().signal,d)).toBeUndefined();
  });
  it('does not substitute a different town on empty or failing results',async()=>{

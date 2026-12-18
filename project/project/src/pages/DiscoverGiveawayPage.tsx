@@ -26,7 +26,7 @@ export default function DiscoverGiveawayPage(){
  const targetRequested=Boolean(query.get('listing')||query.get('store'));
  const [entryVisible,setEntryVisible]=useState(targetRequested||route.hash==='#giveaway-entry'||route.hash==='#giveaway-rules');
  const entryRef=useRef<HTMLElement>(null);
- const [data,setData]=useState<any>(null),[message,setMessage]=useState(''),[name,setName]=useState(''),[eligible,setEligible]=useState(false),[accepted,setAccepted]=useState(false),[source,setSource]=useState('free_entry'),[target,setTarget]=useState(''),[proof,setProof]=useState(''),[permit,setPermit]=useState(''),[count,setCount]=useState<number|null>(null);
+ const [data,setData]=useState<any>(null),[message,setMessage]=useState(''),[name,setName]=useState(''),[eligible,setEligible]=useState(false),[accepted,setAccepted]=useState(false),[source,setSource]=useState('free_entry'),[target,setTarget]=useState(''),[proof,setProof]=useState(''),[permit,setPermit]=useState(''),[count,setCount]=useState<number|null>(null),[previouslyAccepted,setPreviouslyAccepted]=useState(false);
  const challenge=useRef<HTMLDivElement>(null),widget=useRef<string|null>(null);
  useEffect(()=>{
   const previousTitle=document.title, page=landingPages['/giveaways'], canonical=SEARCH_ORIGIN+'/giveaways';
@@ -50,8 +50,9 @@ export default function DiscoverGiveawayPage(){
  useEffect(()=>{if(targetRequested||route.hash==='#giveaway-entry'||route.hash==='#giveaway-rules')setEntryVisible(true)},[targetRequested,route.hash,route.search]);
  useEffect(()=>{if(entryVisible&&(targetRequested||route.hash==='#giveaway-entry'||route.hash==='#giveaway-rules'))requestAnimationFrame(()=>entryRef.current?.scrollIntoView({block:'start'}))},[entryVisible,route.hash,route.search,targetRequested]);
  useEffect(()=>{if(!entryVisible||!data?.siteKey||!challenge.current)return;let gone=false;const mount=()=>{if(gone||!challenge.current||!window.turnstile)return;widget.current=window.turnstile.render(challenge.current,{sitekey:data.siteKey,action:'giveaway_entry',callback:setProof,'expired-callback':()=>setProof(''),'error-callback':()=>setProof('')});};if(window.turnstile)mount();else{const s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';s.async=true;s.onload=mount;document.head.append(s);}return()=>{gone=true;if(widget.current)window.turnstile?.remove(widget.current);widget.current=null}},[data?.siteKey,entryVisible]);
- const refresh=async()=>{try{setCount((await giveawayCall({action:'mine'})).count);}catch{}};
- const accept=async()=>{try{await giveawayCall({action:'accept',name,eligible,acceptRules:accepted,rules:data.campaign.rules});setMessage('Rules accepted. Choose either free entry or optional share.');refresh()}catch(e){setMessage((e as Error).message)}};
+ const refresh=async()=>{try{const mine=await giveawayCall({action:'mine'});setCount(mine.count);setPreviouslyAccepted(mine.accepted===true);}catch{setPreviouslyAccepted(false)}};
+ useEffect(()=>{if(entryVisible)void refresh()},[entryVisible,route.search]);
+ const accept=async()=>{try{await giveawayCall({action:'accept',name,eligible,acceptRules:accepted,rules:data.campaign.rules});setPreviouslyAccepted(true);setMessage('Rules accepted. Choose your entry method.');refresh()}catch(e){setMessage((e as Error).message)}};
  const prepare=async()=>{try{const r=await giveawayCall({action:'prepare',eventId:crypto.randomUUID(),source,target:source==='share'?target:'',challenge:proof,targetHint:targetHint()});if(r.selected)setData((old:any)=>({...old,targets:[r.selected]}));setPermit(r.permit);setMessage('Complete your selected free action.')}catch(e){setMessage((e as Error).message)}finally{setProof('');if(widget.current)window.turnstile?.reset(widget.current)}};
  const cancel=async()=>{if(permit)await giveawayCall({action:'cancel',permit}).catch(()=>{});setPermit('')};
  const finish=async()=>{let completion='free_entry';try{if(source==='share'){const t=(data.targets as Target[]).find(x=>x.id===target);if(!t)throw Error('Choose a real business');let storage:Storage|undefined;try{storage=window.sessionStorage}catch{}const caption=nextGiveawayShareCaption(t.title,storage);if(navigator.share){await navigator.share({title:t.title,text:caption,url:t.url});completion='native_share'}else{await navigator.clipboard.writeText(caption+'\n'+t.url);completion='copy_link'}}await giveawayCall({action:'complete',permit,completion});setMessage('One ticket recorded. Sharing is optional.');await refresh()}catch(e){await cancel();setMessage((e as Error).message)}finally{setPermit('')}};
@@ -82,11 +83,11 @@ export default function DiscoverGiveawayPage(){
     {data.campaign.starts_at&&<p>{fmt(data.campaign.starts_at)} CT – {fmt(data.campaign.ends_at)} CT<br/>{data.campaign.starts_at} UTC – {data.campaign.ends_at} UTC</p>}
     {data.campaign.rules&&<details id="giveaway-rules" open={route.hash==='#giveaway-rules'||undefined}><summary>Official rules</summary><p className="whitespace-pre-wrap">{data.campaign.rules}</p></details>}
     {data.open&&<section className="space-y-4">
-     <a href={"/auth/login?"+new URLSearchParams({audience:"buyer",next:route.pathname+route.search+'#giveaway-entry'})}>Sign in or use your verified Beezio account</a>
+     {!previouslyAccepted&&<><a href={"/auth/login?"+new URLSearchParams({audience:"buyer",next:route.pathname+route.search+'#giveaway-entry'})}>Sign in or use your verified Beezio account</a>
      <label className="block">Name <input value={name} maxLength={80} onChange={e=>setName(e.target.value)}/></label>
      <label className="block"><input type="checkbox" checked={eligible} onChange={e=>setEligible(e.target.checked)}/> I meet the rules' eligibility terms.</label>
      <label className="block"><input type="checkbox" checked={accepted} onChange={e=>setAccepted(e.target.checked)}/> I accept the current official rules.</label>
-     <button onClick={accept}>Accept rules</button>
+     <button onClick={accept}>Accept rules</button></>}{previouslyAccepted&&<p>Eligibility already verified for this giveaway.</p>}
      <label className="block">Entry method <select disabled={!!permit} value={source} onChange={e=>setSource(e.target.value)}><option value="free_entry">Free entry without sharing</option><option value="share" disabled={!data.targets.length}>Optional share from Beezio</option></select></label>
      {source==='share'&&<select disabled={!!permit} value={target} onChange={e=>setTarget(e.target.value)}><option value="">Choose a business</option>{(data.targets as Target[]).map(t=><option key={t.id} value={t.id}>{t.title}</option>)}</select>}
      {!data.targets.length&&<p>To share a local business, <a href={browsePath}>browse Beezio businesses</a> and choose the gift card giveaway share button on a business card. Free entry is always available.</p>}
