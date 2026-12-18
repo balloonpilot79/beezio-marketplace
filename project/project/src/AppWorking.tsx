@@ -537,7 +537,7 @@ const AppWorking: React.FC = () => {
     const location = useLocation();
     const navigate = useNavigate();
     const isPrintView = location.pathname === '/business/invites' && new URLSearchParams(location.search).has('print');
-    const ownDiscoveryHeader = /^(?:\/|\/home\/?|\/(?:marketplace|products)\/?|\/directory\/[^/]+\/[^/]+\/?)$/.test(location.pathname);
+    const ownDiscoveryHeader = /^(?:\/|\/home\/?|\/giveaways\/?|\/(?:marketplace|products)\/?|\/directory\/[^/]+\/[^/]+\/?)$/.test(location.pathname);
     const compactHeader = ownDiscoveryHeader || /^\/(sell|earn)\/?$/.test(location.pathname);
     const compactTownFooter = ownDiscoveryHeader && !/^\/(?:marketplace|products)\/?$/.test(location.pathname);
     const hidePlatformChrome = isPrintView || isStorefrontPath(location.pathname) || (hasStoredStorefrontScope() && (location.pathname === '/cart' || location.pathname.startsWith('/checkout')));

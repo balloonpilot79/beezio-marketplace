@@ -1,4 +1,5 @@
 import TownHomeShelf from '../components/TownHomeShelf';
+import TownGiveawayBanner from '../components/TownGiveawayBanner';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { MapPin } from 'lucide-react';
@@ -18,7 +19,7 @@ import '../styles/beezio-home.css';
 
 const TownDirectoryPage = lazy(() => import('./TownDirectoryPage'));
 
-export default function HomePageBZO() {
+export default function HomePageBZO({giveawayEmbed = false}:{giveawayEmbed?:boolean} = {}) {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const { hash } = useLocation();
@@ -111,10 +112,10 @@ export default function HomePageBZO() {
   const pilot = showAreaEditor || hash === '#site-index' ? undefined : resolvePilotTown(location?.city, location?.state);
   useTownDiscoveryView(pilot || showAreaEditor || location?.state !== 'FL' ? null : location);
   if (pilot) return <Suspense fallback={<p className="p-4" role="status">Loading local highlights…</p>}>
-    <TownDirectoryPage key={pilot} homeTown={pilot} homeLocation={location || undefined} />
+    <TownDirectoryPage key={pilot} homeTown={pilot} homeLocation={location || undefined} giveawayEmbed={giveawayEmbed} />
   </Suspense>;
   if (location?.city && location.state && !showAreaEditor && hash !== '#site-index') return <Suspense fallback={<p className="p-4" role="status">Loading local highlights…</p>}>
-    <TownDirectoryPage key={location.state + ':' + location.city} homeLocation={location} />
+    <TownDirectoryPage key={location.state + ':' + location.city} homeLocation={location} giveawayEmbed={giveawayEmbed} />
   </Suspense>;
   return <div className="hm-page discovery-page discovery-town-page">
     <DiscoveryHeader area={location} showSectionLinks={false}
@@ -164,6 +165,7 @@ export default function HomePageBZO() {
       <TownDiscoveryHeading place={place} changePath="/home?changeLocation=1"
         locationControl={<button className="town-change-link" type="button" onClick={toggleLocation}>Change location</button>} />
       {location?.city && <TownHomePreview key={`${location.state}:${location.city}`} location={location} />}
+      {!giveawayEmbed && <TownGiveawayBanner area={location}/>}
       <TownHomeShelf area={location} />
       <TownLinks area={location} productRail />
     </div>

@@ -5,6 +5,7 @@ import { type DirectoryLocation, withDirectoryLocation } from '../utils/director
 import { townHomepageBusinesses } from '../utils/townHomepageMedia';
 import MainStreetArt from './MainStreetArt';
 import { townCardPhoto } from '../utils/townCardPhoto';
+import './giveawayDiscovery.css';
 
 export default function TownLocalBusinesses({ location, stores, exclude = [], limit = 4, pathFor, photosOnly = false }: {
   location: DirectoryLocation; stores: PublicStore[]; exclude?: readonly string[]; limit?: number;
@@ -26,7 +27,7 @@ export default function TownLocalBusinesses({ location, stores, exclude = [], li
       const path = scope(store.storePath);
       const category = store.directory?.category;
       const market=location.city.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+location.state.toLowerCase();
-      const giveaway='/giveaways?'+new URLSearchParams({market,store:store.slug});
+      const giveaway='/giveaways?'+new URLSearchParams({market,store:store.slug})+'#giveaway-entry';
       return <article key={store.slug} className="main-street-card" data-photo={photo ? 'yes' : undefined}>
         <Link to={path}>
           {photo ? <img src={photo} alt="" width="480" height="270" loading="lazy" decoding="async"
@@ -34,7 +35,7 @@ export default function TownLocalBusinesses({ location, stores, exclude = [], li
             : <MainStreetArt category={category} />}
           <span className="main-street-copy"><strong>{store.name}</strong><small>{category || location.city}</small>
             <span className="bz-text-link">View storefront <span aria-hidden="true">→</span></span></span>
-        </Link>{photo&&<Link className="block px-3 pb-3 text-sm font-semibold underline" to={giveaway}>Share this business · Giveaway</Link>}
+        </Link>{photo&&<div className="px-3 pb-3"><Link className="town-giveaway-button" to={giveaway}>Share &amp; Enter</Link></div>}
       </article>;
     })}
   </div>;

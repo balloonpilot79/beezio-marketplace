@@ -15,6 +15,7 @@ import TownLocalBusinesses from './TownLocalBusinesses';
 import { usePublicStores } from '../hooks/usePublicStores';
 import { townHomepageBusinesses } from '../utils/townHomepageMedia';
 import TownHomeShelf from './TownHomeShelf';
+import TownGiveawayBanner from './TownGiveawayBanner';
 import { findShoppingAreas } from '../utils/homeShoppingArea';
 import { mountDaytona } from './daytonaMarket.js';
 import { useBusinessActivity } from '../hooks/useBusinessActivity';
@@ -24,7 +25,7 @@ import { activityPath, isActivityId } from '../../shared/publicBusinessActivity'
 import type { SpotlightCard } from '../utils/townPowerhouseSpotlight';
 
 
-export default function DaytonaMarket({ town, location, deals, setMarketplaceTarget, setClassifiedTarget, spotlight }: { town: string; location: DirectoryLocation; deals: SpotlightCard[]; spotlight?: TownTodayListings; setMarketplaceTarget?: (target: Element | null) => void; setClassifiedTarget?: (target: Element | null) => void }) {
+export default function DaytonaMarket({ town, location, deals, setMarketplaceTarget, setClassifiedTarget, spotlight, giveawayEmbed = false }: { town: string; location: DirectoryLocation; deals: SpotlightCard[]; spotlight?: TownTodayListings; giveawayEmbed?: boolean; setMarketplaceTarget?: (target: Element | null) => void; setClassifiedTarget?: (target: Element | null) => void }) {
   const { city: name, state, zip } = location;
   const { search } = useLocation();
   const directoryParams = new URLSearchParams({view:'directory'});
@@ -41,6 +42,7 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
   const ref = useRef<HTMLDivElement>(null);
   const area = useMemo(() => ({ city: name, state, zip }), [name, state, zip]);
   const media = useTownHomepageMedia(area);
+  const [giveawayTarget, setGiveawayTarget] = useState<Element | null>(null);
   const [visitorTarget, setVisitorTarget] = useState<Element | null>(null);
   const [todayTarget, setTodayTarget] = useState<Element | null>(null);
   const [browseTarget, setBrowseTarget] = useState<Element | null>(null);
@@ -53,6 +55,7 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
     const host = ref.current;
     if (!host) return;
     const root = host.shadowRoot || mountDaytona(host, { town, identity:area, assetBase: '/daytona-market/', platformDeals: deals, findTowns: findShoppingAreas });
+    setGiveawayTarget(root.querySelector('[data-town-giveaway-banner]'));
     setVisitorTarget(root.querySelector('[data-town-visitor-guide]'));
     setBrowseTarget(root.querySelector('[data-town-home-shelf]'));
     setTodayTarget(root.querySelector('[data-town-today-spotlight]'));
@@ -102,6 +105,7 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
     ref.current?.shadowRoot?.dispatchEvent(new CustomEvent('beezio:local-stores', { detail: entries }));
   }, [name, stores, area]);
   return <div data-daytona-market data-town={town} data-state={state} ref={ref}>
+    {giveawayTarget && !giveawayEmbed && createPortal(<TownGiveawayBanner area={area}/>, giveawayTarget)}
     {visitorTarget && createPortal(<TownVisitorGuide location={area} pathFor={path=>withDirectoryLocation(path,area)} now={Date.now()} />, visitorTarget)}
     {publishTarget && createPortal(<TownPublishLinks area={area} />, publishTarget)}
     {browseTarget && createPortal(<TownHomeShelf area={area} independentDealsPath={'/directory/' + state.toLowerCase() + '/' + town + '/deals'} directoryPath={browsePath+'#businesses'} />, browseTarget)}

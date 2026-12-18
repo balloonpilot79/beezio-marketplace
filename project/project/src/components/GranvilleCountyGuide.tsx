@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import DiscoveryHeader from './DiscoveryHeader';
 import ActivityShareButton from './ActivityShareButton';
+import TownGiveawayBanner from './TownGiveawayBanner';
 import { useTownDiscoveryView } from '../lib/townDiscoveryAnalytics';
 import { communities, countyPath, countyName, activeCountyEvents,activeCountyOffers } from '../../shared/granvilleGuide';
 import '../styles/beezio-home.css';
@@ -9,18 +10,18 @@ import './unifiedStandardTownHome.css';
 import './townShowcase.css';
 import './granvilleCountyGuide.css';
 const area={city:countyName,state:'NC',zip:''};
-export default function GranvilleCountyGuide({ initialTown }: {initialTown?:string}) {
+export default function GranvilleCountyGuide({ initialTown, giveawayEmbed = false }: {initialTown?:string; giveawayEmbed?:boolean}) {
  useTownDiscoveryView(area);
  const {search,hash}=useLocation();
  const [now,setNow]=useState(Date.now);
  useEffect(()=>{const id=setInterval(()=>setNow(Date.now()),30_000);return ()=>clearInterval(id)},[]);
- useEffect(()=>{const prev=document.title;document.title='Discover Granville County Local | Beezio';return ()=>{document.title=prev}},[]);
+ useEffect(()=>{if(giveawayEmbed)return;const prev=document.title;document.title='Discover Granville County Local | Beezio';return ()=>{document.title=prev}},[giveawayEmbed]);
  useEffect(()=>{const target=hash.slice(1)||initialTown;if(communities.some(t=>t.slug===target))requestAnimationFrame(()=>document.getElementById(target!)?.scrollIntoView({block:'start'}))},[hash,initialTown]);
  const scoped=(path:string,city=countyName)=>{const u=new URL(path,'https://beezio.co');u.searchParams.set('city',city);u.searchParams.set('state','NC');const p=new URLSearchParams(search); for(const k of ['ref','ambassador','recruit','influencer','ic']){const v=p.get(k);if(v&&/^[A-Za-z0-9_-]{1,64}$/.test(v))u.searchParams.set(k,v)}return u.pathname+u.search+u.hash};
  const activeDeals=activeCountyOffers(now),activeEvents=activeCountyEvents(now);
  const townPhoto=(name:string)=>communities.find(t=>t.name===name)!;
  const sourcePhoto=(name:string,url:string)=>{const t=townPhoto(name);return <figure className="granville-offer-photo"><a href={url} target="_blank" rel="noreferrer"><img src={t.photo} alt={t.caption+" · see local offer or event"} loading="lazy"/></a><figcaption>{t.caption} · <a href={t.source}>{t.credit}</a> · <a href={t.license}>License</a></figcaption></figure>};
- return <div className="hm-page discovery-page discovery-town-page granville-guide"><DiscoveryHeader area={area} showSectionLinks={false}/><main className="hm-wrap town-compact-wrap granville-content">
+ return <div className="hm-page discovery-page discovery-town-page granville-guide"><DiscoveryHeader area={area} showSectionLinks={false}/>{!giveawayEmbed && <TownGiveawayBanner area={area}/>}<main className="hm-wrap town-compact-wrap granville-content">
  <header className="granville-hero"><div><p className="unified-town-kicker">North Carolina · County guide</p><h1>Discover Granville County Local</h1><p>Shop local, explore our five communities, find deals and plan your next visit.</p><nav className="unified-town-actions" aria-label="County actions"><Link className="unified-town-primary" to={scoped('/marketplace?area=local')}>Shop Marketplace</Link><Link to={scoped('/signup?intent=sell')}>Sell an item</Link><Link to={scoped('/earn')}>Earn with Beezio</Link><Link to={scoped('/signup?intent=community')}>Advertise locally</Link></nav><ActivityShareButton path={countyPath} title="Discover Granville County Local"/></div><figure><img src={communities[0].photo} alt={communities[0].caption}/><figcaption><a href={communities[0].source}>Indy beetle, CC0 · historic Oxford courthouse</a></figcaption></figure></header>
  <nav aria-label="Granville County communities" className="granville-nav">{communities.map(t=><a key={t.slug} href={'#'+t.slug}>{t.name}</a>)}<a href="#county-deals">Daily Deals</a><a href="#county-events">Upcoming events</a></nav>
  {activeDeals.length>0&&<section id="county-deals" className="unified-town-section"><div className="hm-section-heading"><h2>Daily Deals</h2><Link to="/national-deals">National coupons</Link></div><div className="granville-summary">{activeDeals.map(d=><article key={d.title} className="granville-summary-item">{sourcePhoto(d.town,d.url)}<a href={d.url} target="_blank" rel="noreferrer"><strong>{d.title}</strong></a><span>{d.name} · {d.town}</span><small>{d.detail}</small><a href={d.url} target="_blank" rel="noreferrer">See merchant offer ↗</a></article>)}</div></section>}

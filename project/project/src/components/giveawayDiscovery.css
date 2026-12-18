@@ -1,0 +1,29 @@
+.town-giveaway-banner{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;width:min(100%,1280px);margin:0 auto;padding:.7rem clamp(.75rem,2vw,1.5rem);background:#fff5d5;border:1px solid #ebcb76;border-radius:0;color:#192c3d;box-sizing:border-box}
+.town-giveaway-banner strong{font-size:1rem;line-height:1.25;font-weight:800}
+.town-giveaway-banner p{font-size:.8rem;margin:.2rem 0;line-height:1.35;color:#415467}
+.town-giveaway-banner>div{flex:1 1 14rem;min-width:0}
+.town-giveaway-icon{display:grid;place-items:center;width:2.35rem;height:2.35rem;border-radius:.6rem;background:#ffda5c;color:#21384a;flex-shrink:0}
+.town-giveaway-button,.giveaway-discovery-action{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:.55rem;padding:.5rem .85rem;font-weight:800;color:#152d42;background:#ffce40;border:1px solid #e2b223;text-decoration:none;box-sizing:border-box;font-size:.88rem;line-height:1.2}
+.town-giveaway-button:focus-visible,.giveaway-discovery-action:focus-visible{outline:3px solid #0f6584;outline-offset:2px}
+.giveaway-discovery{background:#f7fbfc;color:#192f43;min-width:0}
+.giveaway-discovery-hero{background:#e7f4fa;border-bottom:1px solid #cfdee5;padding:1.15rem clamp(.8rem,3vw,2.4rem)}
+.giveaway-discovery-hero-inner{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;max-width:1240px;margin:auto}
+.giveaway-discovery-mark{width:66px;height:66px;display:grid;place-items:center;background:#ffd34e;color:#173345;border-radius:1rem;flex-shrink:0}
+.giveaway-discovery-copy{flex:1 1 24rem;min-width:0}
+.giveaway-discovery-copy p{margin:.3rem 0;font-size:.95rem;line-height:1.35}
+.giveaway-discovery-copy h1{font-size:clamp(1.45rem,3vw,2.15rem);font-weight:850;line-height:1.1;margin:0;color:#152f43}
+.giveaway-discovery-actions{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.giveaway-discovery-secondary{background:white;border-color:#9db6c8;color:#1d405b}
+.giveaway-discovery-entry{max-width:53rem;margin:1rem auto;padding:1rem clamp(.85rem,3vw,1.5rem);background:white;border:1px solid #cbdde6;border-radius:.9rem;scroll-margin-top:1rem;color:#152f43}
+.giveaway-discovery-entry>p{margin:.5rem 0}
+.giveaway-discovery-entry input:not([type=checkbox]),.giveaway-discovery-entry select{min-height:44px;border:1px solid #b3c5cf;border-radius:.4rem;padding:.45rem .6rem;max-width:100%;background:white}
+.giveaway-discovery-entry section button{min-height:44px;background:#ffcf48;border:1px solid #e4b327;padding:.5rem .8rem;border-radius:.5rem;font-weight:700;color:#1a3043}
+.giveaway-discovery-entry section button:disabled{opacity:.55}
+.giveaway-discovery-entry a{color:#0a627f;text-decoration:underline;font-weight:650}
+.giveaway-discovery-entry details{margin:.5rem 0;padding:.6rem;border:1px solid #d7e1e7;border-radius:.5rem}
+.giveaway-discovery-entry summary{cursor:pointer;font-weight:700}
+.giveaway-discovery-footer{max-width:1240px;margin:auto;padding:1.25rem;display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.giveaway-discovery-footer h2{font-weight:800;font-size:1.15rem}
+.giveaway-discovery-footer p{font-size:.9rem}
+.giveaway-discovery-footer a{font-weight:700;color:#135571;text-decoration:underline}
+@media(max-width:625px){.town-giveaway-banner{gap:.45rem;padding:.55rem .65rem}.town-giveaway-banner>div{flex-basis: calc(100% - 3rem)}.town-giveaway-button{margin-left:2.7rem;min-height:42px}.giveaway-discovery-hero{padding:.8rem}.giveaway-discovery-mark{width:44px;height:44px;border-radius:.7rem}.giveaway-discovery-copy{flex-basis:calc(100% - 5rem)}.giveaway-discovery-copy p{font-size:.85rem}.giveaway-discovery-actions{width:100%}.giveaway-discovery-actions>a,.giveaway-discovery-actions>button{flex:1 1 9rem}.giveaway-discovery-entry{margin:.75rem .65rem}.giveaway-discovery-hero-inner{gap:.6rem}}

@@ -1,5 +1,6 @@
 import MainStreetArt from './MainStreetArt';
 import ActivityShareButton from './ActivityShareButton';
+import './giveawayDiscovery.css';
 import { Link } from 'react-router-dom';
 import { useEffect, useMemo, useState } from 'react';
 import { directoryCategories, type DirectoryCategory, type DirectoryMarket } from '../../shared/directoryPilot';
@@ -105,7 +106,7 @@ export default function TownMapBusinesses({ market, stores, city, state, categor
                   : <span className="text-slate-600">Claimed on Beezio</span>
                 : <Link className="font-semibold underline" aria-label={`Claim this business: ${business.name}`}
                 to={listingPath}>Claim This Business Free</Link>}
-              <ActivityShareButton path={claimedPath || listingPath} title={business.name} /><Link className="font-semibold underline" to={'/giveaways?'+new URLSearchParams({market,listing:business.id,category:business.category,page:String(business.page)})}>Giveaway entry</Link>
+              <Link className="town-giveaway-button" to={'/giveaways?'+new URLSearchParams({market,listing:business.id,category:business.category,page:String(business.page)})+'#giveaway-entry'}>Share &amp; Enter</Link><ActivityShareButton path={claimedPath || listingPath} title={business.name} />
             </div>
             </div>
           </li>;

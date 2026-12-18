@@ -5,6 +5,7 @@ import PhotoFirstTownEntry from '../components/PhotoFirstTownEntry';
 import { townCardPhoto } from '../utils/townCardPhoto';
 import { directoryCategories, isDirectoryCategory, type DirectoryCategory } from '../../shared/directoryPilot';
 import DaytonaMarket from '../components/DaytonaMarket';
+import TownGiveawayBanner from '../components/TownGiveawayBanner';
 import { SourcedTownDirectory } from '../components/TownSourcedListings';
 import TownNearbyInventory from '../components/TownNearbyInventory';
 import { useTownNearbyGeo } from '../hooks/useTownNearbyGeo';
@@ -29,7 +30,7 @@ type TownSnapshot = NonNullable<Awaited<ReturnType<typeof readTownDirectorySnaps
 const noRuntimeStores: PublicStore[] = [];
 const sectionLabels = { deals: 'Local deals', products: 'Local products', vehicles: 'Vehicles', properties: 'Real estate' };
 
-export default function TownDirectoryPage({ homeTown, homeLocation }: { homeTown?: PilotTown; homeLocation?: DirectoryLocation } = {}) {
+export default function TownDirectoryPage({ homeTown, homeLocation, giveawayEmbed = false }: { homeTown?: PilotTown; homeLocation?: DirectoryLocation; giveawayEmbed?: boolean } = {}) {
   const route = useParams();
   const state = homeTown ? pilotTowns[homeTown][1] : homeLocation?.state || route.state;
   const city = homeTown || (homeLocation?.city ? homeLocation.city.toLowerCase().normalize('NFKD')
@@ -64,15 +65,15 @@ export default function TownDirectoryPage({ homeTown, homeLocation }: { homeTown
   const stateCode = town?.state;
   useTownDiscoveryView(town?.state === 'FL' && !showDirectory ? { city: townName, state: town.state } : null);
   useEffect(() => {
-    if (!townName || !stateCode) return;
+    if (giveawayEmbed || !townName || !stateCode) return;
     const before = document.title;
     document.title = townSeoTitle(townName, stateCode);
     return () => { document.title = before; };
-  }, [townName, stateCode]);
+  }, [townName, stateCode, giveawayEmbed]);
 
   const [classifiedTarget, setClassifiedTarget] = useState<Element | null>(null);
   const [marketplaceTarget, setMarketplaceTarget] = useState<Element | null>(null);
-  if (isCountyPath(state,city)) return <GranvilleCountyGuide initialTown={city==='granville-county'?undefined:city}/>;
+  if (isCountyPath(state,city)) return <GranvilleCountyGuide initialTown={city==='granville-county'?undefined:city} giveawayEmbed={giveawayEmbed}/>;
   if (!town) return <><DiscoveryHeader /><PublicLayout><h1 className="text-2xl font-bold">Town not found</h1>
     <Link className="underline" to="/stores">Browse the business directory</Link></PublicLayout></>;
 
@@ -80,7 +81,7 @@ export default function TownDirectoryPage({ homeTown, homeLocation }: { homeTown
   const data = readTownPowerhouseSpotlight(validTown ? snapshot?.spotlight : undefined, market, now);
   if (!showDirectory) {
     const dealKeys = data.rows.deals.map(card => card.id + ':' + (card.ends ?? 0) + ':' + card.title + ':' + (card.image ?? '')).join('|');
-    return <><DaytonaMarket key={market + '|' + townName + '|' + dealKeys} town={city!} location={location} deals={data.rows.deals} spotlight={data.rows} setMarketplaceTarget={setMarketplaceTarget} setClassifiedTarget={setClassifiedTarget} />
+    return <><DaytonaMarket key={market + '|' + townName + '|' + dealKeys} town={city!} location={location} deals={data.rows.deals} spotlight={data.rows} giveawayEmbed={giveawayEmbed} setMarketplaceTarget={setMarketplaceTarget} setClassifiedTarget={setClassifiedTarget} />
       {<div className="hm-wrap town-compact-wrap">
         <TownNearbyInventory location={location} geo={nearbyGeo} marketplaceTarget={marketplaceTarget} classifiedTarget={classifiedTarget} compact localPhotosOnly spotlightPhotos={[...data.rows.properties, ...data.rows.vehicles]} />
       </div>}</>;
@@ -98,6 +99,7 @@ export default function TownDirectoryPage({ homeTown, homeLocation }: { homeTown
     <div className="hm-wrap town-compact-wrap">
     <TownDiscoveryHeading place={`${townName}, ${town.state}`}
       changePath={withDirectoryLocation('/home?changeLocation=1', location)} />
+    {!giveawayEmbed && <TownGiveawayBanner area={location}/>}
     {showDirectory && <div className="space-y-6 py-4">
     <Link className="discovery-text-link" to={town.path}>Back to town highlights</Link>
     <div className="flex flex-wrap gap-4">

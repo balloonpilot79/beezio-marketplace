@@ -4,6 +4,7 @@ import { orlandoOfficialPicks } from './orlandoOfficialPicks.js';
 import townBaseStyles from '../../public/daytona-market/style.css?raw';
 import mainStreetStyles from './mainStreet.css?inline';
 import townTabletStyles from './orlandoTablet.css?inline';
+import giveawayDiscoveryStyles from './giveawayDiscovery.css?raw';
 import townHomeBodyStyles from './townHomeBody.css?inline';
 import orlandoEditorialStyles from './orlandoEditorialHome.css?inline';
 import townShowcaseStyles from './townShowcase.css?inline';
@@ -248,6 +249,7 @@ export function mountDaytona(host, {preview=false,assetBase='./',now=Date.now(),
  root.innerHTML=`<style>${townBaseStyles}\n${townTabletStyles}</style>
  ${`<style data-town-showcase>${townShowcaseStyles}
 ${townHomeBodyStyles}
+${giveawayDiscoveryStyles}
 ${mainStreetStyles}
 ${visitorStyles}
 ${editorial?orlandoEditorialStyles:''}</style>`}
@@ -255,6 +257,7 @@ ${editorial?orlandoEditorialStyles:''}</style>`}
  ${preview?'<div class="preview-note">PRIVATE PREVIEW <span>Live Beezio is unchanged.</span></div>':''}
  ${preview?`<nav class="pilot-cities" aria-label="Preview towns"><span>PREVIEW TOWNS</span>${Object.entries(cityData).map(([id,o])=>`<a href="?city=${id}" ${id===key?'aria-current="page"':''}>${o.name}</a>`).join('')}</nav>`:''}
  <header class="bar"><a aria-label="Beezio home" class="logo" href="https://beezio.co/">${bee()} Beezio<span class="brand-label">LOCAL</span></a><div class="town-tools">${unifiedTown&&findTowns?`<form class="orlando-town-chooser" data-town-chooser role="search" aria-label="Change town or ZIP"><label for="town-zip-entry">Change town or ZIP</label><div><input id="town-zip-entry" name="town" type="search" placeholder="City or ZIP" maxlength="80" required autocomplete="off"><button type="submit">Go</button></div><div class="orlando-town-result" data-town-result aria-live="polite" hidden></div></form>`:`<a class="locality" href="${live(townSearch)}">${icon('pin')} Change town or ZIP</a><a class="text-link town-index" href="${live(townIndex)}">All towns</a>`}</div></header>
+ <div data-town-giveaway-banner></div>
  <header class="feed-mast"><div class="town-standard-hero"><div class="feed-welcome"><p class="kicker">BEEZIO · SHOP LOCAL</p><h1>${editorial?'Discover <span>'+safe(city)+' Local</span>':'<span>'+safe(city)+',</span><br>all in one place.'}</h1><p>${editorial?'This week’s events, local deals, and independent businesses. Find what’s happening near you.':'Shop local. Sell everywhere.'}</p>${editorial?townSearchMarkup:''}<div class="feed-top-actions${unifiedTown?' orlando-header-actions':''}"><a class="button primary" href="${live(PATHS.local)}">Shop Marketplace</a><a class="button ghost" href="#sell-a-product" data-section="sell-a-product">Sell an item</a><a class="button ghost" href="${live(PATHS.earn)}">Earn with Beezio</a><a class="button ghost" href="#promote" data-section="promote">Advertise locally</a></div></div>
  ${editorial?townMosaic:`<div class="town-standard-mosaic"><a class="town-mosaic-primary" href="${live(PATHS.town)}"><img src="${pic(cfg.photo)}" alt="${safe(cfg.caption)}" width="700" height="460" fetchpriority="high"><strong>Explore ${safe(city)} <span aria-hidden="true">↗</span></strong></a><a href="${live(preview?PATHS.deal:scopedSearchUrl(townDealsPath))}"><strong>Daily Deals <span aria-hidden="true">↗</span></strong></a><a href="${live(planning({plan:'wedding'}))}"><strong>Plan a Wedding <span aria-hidden="true">↗</span></strong></a></div>`}</div></header>
  <div class="daytona-first-deals town-home-board" data-daytona-first-deals hidden></div>
