@@ -1,7 +1,7 @@
 import type { DirectoryLocation } from '../utils/directoryLocation';
 
 import type { SpotlightCard } from '../utils/townPowerhouseSpotlight';
-export function mountDaytona(host: HTMLElement, options?: { preview?: boolean; assetBase?: string; now?: number; town?: string; platformDeals?: SpotlightCard[]; findTowns?: (value: string) => Promise<DirectoryLocation[]> }): ShadowRoot;
+export function mountDaytona(host: HTMLElement, options?: { preview?: boolean; assetBase?: string; now?: number; town?: string; identity?: DirectoryLocation; platformDeals?: SpotlightCard[]; findTowns?: (value: string) => Promise<DirectoryLocation[]> }): ShadowRoot;
 
 export function currentNationalCoupons(now?: number): { id: string; merchant: string; offer: string; image?: string; sub: string; terms: string; url: string; until: string }[];
 

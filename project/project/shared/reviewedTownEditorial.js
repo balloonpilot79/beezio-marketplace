@@ -17,7 +17,6 @@ deals:[
 ],
 events:[
  ['one-daytona-mixtape','The Mixtape Kids at ONE DAYTONA','Victory Circle · ONE DAYTONA','Sat, Dec. 19 · 5:30–8 p.m. ET','Free live music. Check the venue page before heading out.','https://www.onedaytona.com/events-calendar/a-not-so-silent-night-featuring-the-mixtape-kids/','2026-12-19T20:00:00-05:00'],
- ['boat-parade','Christmas Boat Parade','Halifax River','Sat, Dec. 19 · 6 p.m. ET','Decorated boats head south from Granada Bridge toward Halifax Harbor Marina. Check official viewing details.','https://riverfrontshopsofdaytona.com/event/2026-christmas-boat-parade/','2026-12-20T00:00:00-05:00'],
  ['howliday-pet-parade','Howliday Pet Parade','Riverfront Esplanade','Wed, Dec. 16 · 6–7:30 p.m. ET','Watch costumed dogs and enjoy the riverfront holiday lights.','https://www.riverfrontesplanade.com/events-calendar/howliday-pet-parade-presented-by-woof-gang-bakery-grooming','2026-12-16T19:30:00-05:00'],
  ['nyes-main-street','New Year’s Eve on Main Street','Main Street, Daytona Beach','Dec. 31 · 6 p.m.–2 a.m. ET','Free beachside block party with live entertainment, a midnight ball drop, and fireworks.','https://www.daytonabeach.com/event/new-years-eve-on-main-street/54313/','2027-01-01T02:00:00-05:00'],
  ['rolex-24','Rolex 24 at Daytona','Daytona International Speedway','Jan. 28–31, 2027','The main endurance race is Jan. 30–31. See the official schedule and ticket options.','https://www.daytonainternationalspeedway.com/events/rolex24-at-daytona/','2027-02-01T00:00:00-05:00']

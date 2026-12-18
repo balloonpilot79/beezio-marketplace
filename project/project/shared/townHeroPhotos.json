@@ -1,0 +1,42 @@
+{
+  "homestead-fl": {
+    "url": "/daytona-market/homestead-cc.webp",
+    "alt": "Historic downtown Homestead, Krome Avenue",
+    "caption": "Krome Avenue \u00b7 archival photo (2011)",
+    "source": "https://commons.wikimedia.org/wiki/File:Homestead_FL_Downtown_HD_Krome_Ave02.jpg",
+    "credit": "Ebyabe \u00b7 resized",
+    "license": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  "pigeon-forge-tn": {
+    "url": "/daytona-market/pigeon-forge-tn-hero.webp",
+    "alt": "Pigeon Forge with Mount Le Conte",
+    "caption": "Pigeon Forge \u00b7 archival 2009",
+    "source": "https://commons.wikimedia.org/wiki/File:Pigeonforgeandmountleconte.jpg",
+    "credit": "J654567 \u00b7 resized",
+    "license": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  "kissimmee-fl": {
+    "url": "/daytona-market/kissimmee-fl-hero.webp",
+    "alt": "Kissimmee City Hall",
+    "caption": "Kissimmee City Hall \u00b7 archival 2009",
+    "source": "https://commons.wikimedia.org/wiki/File:Kissimmee_City_Hall_pano01.jpg",
+    "credit": "Ebyabe \u00b7 resized",
+    "license": "https://creativecommons.org/licenses/by-sa/2.5/"
+  },
+  "melbourne-fl": {
+    "url": "/daytona-market/melbourne-fl-hero.webp",
+    "alt": "Historic downtown Melbourne, Florida",
+    "caption": "East New Haven Avenue \u00b7 2020",
+    "source": "https://commons.wikimedia.org/wiki/File:MelbourneFLDowntown2020.jpg",
+    "credit": "Excel23 \u00b7 resized",
+    "license": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "doral-fl": {
+    "url": "/daytona-market/doral-fl-hero.webp",
+    "alt": "Downtown Doral",
+    "caption": "Downtown Doral \u00b7 2021",
+    "source": "https://commons.wikimedia.org/wiki/File:Downtown_Doral%2C_the_city%27s_new_dynamic_urban_core.jpg",
+    "credit": "Richard N Horne \u00b7 resized",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0/"
+  }
+}

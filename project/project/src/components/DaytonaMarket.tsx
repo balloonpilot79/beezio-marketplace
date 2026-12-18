@@ -1,8 +1,13 @@
 import TownDirectStays from './TownDirectStays';
 import TownSourcedListings, { useSourcedTownCards } from './TownSourcedListings';
+import TownVisitorGuide from './TownVisitorGuide';
+import { useTownHomepageMedia } from '../hooks/useTownHomepageMedia';
+import { townCardPhoto } from '../utils/townCardPhoto';
+import { withDirectoryLocation, type DirectoryLocation } from '../utils/directoryLocation';
 import { normalizeSourcedTitle } from '../../shared/sourcedTownListings';
 import TownPublishLinks from './TownPublishLinks';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import TownTodaySpotlight, { type TownTodayListings } from './TownTodaySpotlight';
 import { TownFeaturedShowcase } from './TownFeaturedShowcase';
@@ -18,14 +23,25 @@ import { publicActivityPhoto } from '../utils/localActivity';
 import { activityPath, isActivityId } from '../../shared/publicBusinessActivity';
 import type { SpotlightCard } from '../utils/townPowerhouseSpotlight';
 
-import { pilotTowns, type PilotTown } from '../utils/pilotTowns';
 
-export default function DaytonaMarket({ town, deals, setMarketplaceTarget, setClassifiedTarget, spotlight }: { town: PilotTown; deals: SpotlightCard[]; spotlight?: TownTodayListings; setMarketplaceTarget?: (target: Element | null) => void; setClassifiedTarget?: (target: Element | null) => void }) {
-  const [name, state] = pilotTowns[town];
+export default function DaytonaMarket({ town, location, deals, setMarketplaceTarget, setClassifiedTarget, spotlight }: { town: string; location: DirectoryLocation; deals: SpotlightCard[]; spotlight?: TownTodayListings; setMarketplaceTarget?: (target: Element | null) => void; setClassifiedTarget?: (target: Element | null) => void }) {
+  const { city: name, state, zip } = location;
+  const { search } = useLocation();
+  const directoryParams = new URLSearchParams({view:'directory'});
+  const incoming = new URLSearchParams(search);
+  for(const key of ['ref','ambassador','recruit','influencer','ic']) {
+    const value=incoming.get(key);
+    if(value && /^[A-Za-z0-9_-]{1,64}$/.test(value)) directoryParams.append(key,value);
+  }
+  const directoryPath='/directory/'+state.toLowerCase()+'/'+town;
+  const browsePath=directoryPath+'?'+directoryParams;
   const { stores } = usePublicStores();
+  const { rows: publishedDeals } = useBusinessActivity('daily_deal', state, undefined, true, name);
   const { rows: publishedEvents } = useBusinessActivity('events', state, undefined, true, name);
   const ref = useRef<HTMLDivElement>(null);
-  const area = useMemo(() => ({ city: name, state, zip: '' }), [name, state]);
+  const area = useMemo(() => ({ city: name, state, zip }), [name, state, zip]);
+  const media = useTownHomepageMedia(area);
+  const [visitorTarget, setVisitorTarget] = useState<Element | null>(null);
   const [todayTarget, setTodayTarget] = useState<Element | null>(null);
   const [browseTarget, setBrowseTarget] = useState<Element | null>(null);
   const [publishTarget, setPublishTarget] = useState<Element | null>(null);
@@ -36,7 +52,8 @@ export default function DaytonaMarket({ town, deals, setMarketplaceTarget, setCl
   useEffect(() => {
     const host = ref.current;
     if (!host) return;
-    const root = host.shadowRoot || mountDaytona(host, { town, assetBase: '/daytona-market/', platformDeals: deals, findTowns: findShoppingAreas });
+    const root = host.shadowRoot || mountDaytona(host, { town, identity:area, assetBase: '/daytona-market/', platformDeals: deals, findTowns: findShoppingAreas });
+    setVisitorTarget(root.querySelector('[data-town-visitor-guide]'));
     setBrowseTarget(root.querySelector('[data-town-home-shelf]'));
     setTodayTarget(root.querySelector('[data-town-today-spotlight]'));
     setPublishTarget(root.querySelector('[data-town-publish-links]'));
@@ -45,11 +62,19 @@ export default function DaytonaMarket({ town, deals, setMarketplaceTarget, setCl
     setFeaturedTarget(root.querySelector('[data-town-featured-mount]'));
     setMarketplaceTarget?.(root.querySelector('[data-town-marketplace-picks]'));
     setClassifiedTarget?.(root.querySelector('[data-town-classified-picks]'));
-  }, [town, deals, setMarketplaceTarget, setClassifiedTarget]);
+  }, [town, area, deals, setMarketplaceTarget, setClassifiedTarget]);
+  useEffect(() => {
+    const photo = townCardPhoto(media?.photo_url);
+    if (photo) ref.current?.shadowRoot?.dispatchEvent(new CustomEvent('beezio:town-hero-photo', { detail: {url:photo,alt:media?.photo_alt||name,caption:media?.photo_alt||name} }));
+  }, [media, name, town]);
+  useEffect(() => {
+    const rows=publishedDeals.filter(row=>row.city?.trim().toLowerCase()===name.toLowerCase()&&row.state===state&&isActivityId(row.id)&&Date.parse(row.starts_at)<=Date.now()&&Date.parse(row.ends_at)>Date.now()&&townCardPhoto(publicActivityPhoto(row.image_url))).map(row=>({id:'beezio-'+row.id,merchant:stores.find(store=>store.businessOwnerId===row.owner_user_id)?.name||name+' local business',offer:row.title,kind:'On Beezio',theme:'gold',merchArt:'tag',sub:name+' · On Beezio',terms:row.description||'See the Beezio listing for terms and availability.',url:'https://beezio.co'+activityPath('deals',row.id),image:publicActivityPhoto(row.image_url),native:true}));
+    ref.current?.shadowRoot?.dispatchEvent(new CustomEvent('beezio:published-town-deals',{detail:rows}));
+  }, [name,state,publishedDeals,stores]);
   useEffect(() => {
     const root = ref.current?.shadowRoot;
     if (!root) return;
-    const zone = state === 'FL' ? 'America/New_York' : 'America/Chicago';
+    const zone = state === 'FL' || state === 'TN' && ['Pigeon Forge','Gatlinburg','Sevierville','Knoxville'].includes(name) ? 'America/New_York' : 'America/Chicago';
     const date = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: zone });
     const clock = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: zone });
     const rows = publishedEvents.filter(row => row.city?.trim().toLowerCase() === name.toLowerCase()
@@ -58,7 +83,7 @@ export default function DaytonaMarket({ town, deals, setMarketplaceTarget, setCl
       title: row.title,
       place: row.venue || name,
       desc: row.description || '',
-      when: date.format(new Date(row.starts_at)) + ' · ' + clock.format(new Date(row.starts_at)) + '–' + clock.format(new Date(row.ends_at)) + (state === 'FL' ? ' ET' : ' CT'),
+      when: date.format(new Date(row.starts_at)) + ' · ' + clock.format(new Date(row.starts_at)) + '–' + clock.format(new Date(row.ends_at)) + (zone === 'America/New_York' ? ' ET' : ' CT'),
       starts: row.starts_at,
       until: row.ends_at,
       url: 'https://beezio.co' + activityPath('events', row.id),
@@ -76,17 +101,18 @@ export default function DaytonaMarket({ town, deals, setMarketplaceTarget, setCl
     }] : []);
     ref.current?.shadowRoot?.dispatchEvent(new CustomEvent('beezio:local-stores', { detail: entries }));
   }, [name, stores, area]);
-  return <div data-daytona-market data-town={town} ref={ref}>
+  return <div data-daytona-market data-town={town} data-state={state} ref={ref}>
+    {visitorTarget && createPortal(<TownVisitorGuide location={area} pathFor={path=>withDirectoryLocation(path,area)} now={Date.now()} />, visitorTarget)}
     {publishTarget && createPortal(<TownPublishLinks area={area} />, publishTarget)}
-    {browseTarget && createPortal(<TownHomeShelf area={area} independentDealsPath={'/directory/' + state.toLowerCase() + '/' + town + '/deals'} directoryPath={'/directory/' + state.toLowerCase() + '/' + town + '?view=directory#businesses'} />, browseTarget)}
+    {browseTarget && createPortal(<TownHomeShelf area={area} independentDealsPath={'/directory/' + state.toLowerCase() + '/' + town + '/deals'} directoryPath={browsePath+'#businesses'} />, browseTarget)}
     {todayTarget && spotlight && createPortal(<TownTodaySpotlight location={area} rows={spotlight} />, todayTarget)}
     {staysTarget && createPortal(<>
       <TownDirectStays location={area} embedded exclude={sourcedCards.filter(l => l.category === 'stays').map(l => normalizeSourcedTitle(l.title))} />
       <TownSourcedListings rows={sourcedCards} stays />
     </>, staysTarget)}
     {sourcedTarget && createPortal(<TownSourcedListings rows={sourcedCards} />, sourcedTarget)}
-    {featuredTarget && createPortal(<><TownFeaturedShowcase location={area} stores={stores} /><TownLocalBusinesses location={area} stores={stores} exclude={town === 'ottumwa' ? ['christiansicecream'] : []} limit={Infinity} photosOnly /></>, featuredTarget)}
+    {featuredTarget && createPortal(<><TownFeaturedShowcase location={area} stores={stores} /><TownLocalBusinesses location={area} stores={stores} exclude={town === 'ottumwa' && state === 'IA' ? ['christiansicecream'] : []} limit={Infinity} photosOnly /></>, featuredTarget)}
     <h1>{name}, {state}</h1>
-    <a href={'/directory/' + state.toLowerCase() + '/' + town + '?view=directory'}>Browse the local business directory</a>
+    <a href={browsePath}>Browse the local business directory</a>
   </div>;
 }

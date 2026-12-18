@@ -17,12 +17,13 @@ it('serves a town-specific entry point and does not fabricate a spotlight when a
   const html = render('/directory/ia/fairfield?ref=LOCAL123');
   expect(html).toContain('Fairfield, IA');
   expect(html).not.toContain('Featured Town Offers');
-  expect(html).toContain('aria-label="Search Beezio products"');
+  expect(html).toContain('data-daytona-market');
+  expect(html).toContain('data-town="fairfield"');
+  expect(html).toContain('data-state="IA"');
   expect(html).not.toContain('town-specials-title');
-  expect(html).not.toContain('Browse the local business directory');
+  expect(html).toContain('Browse the local business directory');
   expect(html).not.toContain('Shop the nationwide marketplace');
-  expect(html).toContain('href="/directory/ia/fairfield?ref=LOCAL123&amp;view=directory"');
-  expect(html).toContain('href="/directory/ia/fairfield"');
+  expect(html).toContain('href="/directory/ia/fairfield?view=directory&amp;ref=LOCAL123"');
   expect(html).not.toContain('$50');
 
 });
@@ -41,7 +42,7 @@ it('fails closed for malformed town paths', () => {
 });
 
 
-it('uses the feed on each approved route, and never for the wrong state', () => {
+it('uses the same home renderer for every town, with exact state identity', () => {
   expect(render('/directory/fl/daytona-beach')).toContain('data-daytona-market');
   expect(render('/directory/fl/daytona-beach?view=directory')).not.toContain('data-daytona-market');
   expect(render('/directory/fl/daytona-beach#businesses')).not.toContain('data-daytona-market');
@@ -49,10 +50,12 @@ it('uses the feed on each approved route, and never for the wrong state', () => 
   expect(render('/directory/fl/tampa')).toContain('data-town="tampa"');
   expect(render('/directory/fl/tampa?view=directory')).not.toContain('data-daytona-market');
   expect(render('/directory/fl/orlando?event=polar-express')).toContain('data-town="orlando"');
-  expect(render('/directory/fl/fort-lauderdale')).not.toContain('data-daytona-market');
+  expect(render('/directory/fl/fort-lauderdale')).toContain('data-daytona-market');
   for (const [state, city] of [['ia','ottumwa'],['ia','pella'],['ia','des-moines'],['ia','oskaloosa'],['ia','knoxville'],['mn','minneapolis']]) {
     expect(render('/directory/' + state + '/' + city)).toContain('data-town="' + city + '"');
   }
-  expect(render('/directory/ia/minneapolis')).not.toContain('data-daytona-market');
-  expect(render('/directory/tn/knoxville')).not.toContain('data-daytona-market');
+  expect(render('/directory/ia/minneapolis')).toContain('data-state="IA"');
+  expect(render('/directory/tn/knoxville')).toContain('data-state="TN"');
+  expect(render('/directory/tn/pigeon-forge')).toContain('data-town="pigeon-forge"');
+  expect(render('/directory/fl/homestead')).toContain('data-town="homestead"');
 });

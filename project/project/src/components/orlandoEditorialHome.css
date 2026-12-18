@@ -173,3 +173,13 @@
 .town-nearby-inventory .town-home-realty { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.45rem; }
 .town-nearby-inventory .town-home-realty a { display:flex; align-items:center; min-height:44px; min-width:0; }
 @media(max-width:625px) { .town-nearby-inventory .town-home-realty { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
+/* No fabricated photo when a municipality has not supplied approved media. */
+.market.town-sunlight .town-photo-links-panel{background:#e1f0f7;min-height:0;display:flex;align-items:center;padding:clamp(.8rem,3vw,1.6rem);border:1px solid #c7e1eb}
+.town-photo-links{display:grid;gap:.65rem;width:100%;color:#172d3d}.town-photo-links strong{font-size:clamp(1.25rem,3vw,2rem);font-weight:850}.town-photo-links>a{display:block;border:1px solid #c4dce6;background:#fff;color:#172d3d;padding:.65rem .8rem;border-radius:.6rem;font-weight:750;text-decoration:none}.town-photo-links>a:first-of-type{background:#fff3c9;border-color:#edda9c}
+.editorial-sun-photo>small a{color:inherit;text-decoration:underline}
+.market.town-sunlight [data-town-visitor-guide]:empty{display:none}
+
+/* Town photo credits must never overlap the Explore button, even on iPad. */
+.editorial-sun-photo>a{max-width:45%;white-space:normal;overflow-wrap:anywhere}
+.editorial-sun-photo>small{max-width:49%;white-space:normal;overflow-wrap:anywhere;text-align:right;line-height:1.25}
