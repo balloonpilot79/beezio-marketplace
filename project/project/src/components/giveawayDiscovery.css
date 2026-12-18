@@ -63,3 +63,5 @@
 .local-business-share-dialog small a,.local-business-share>p a{color:#075e7e;text-decoration:underline;font-weight:700}
 .local-business-share>p{font-size:.8rem;margin:.35rem 0}
 .town-giveaway-button svg{flex-shrink:0}
+
+.event-giveaway-share{width:100%;max-width:100%;color:#152d42!important;background:#ffce40!important;border:1px solid #e2b223!important}.event-giveaway-share svg{flex-shrink:0}.post-actions [data-event-key]{display:block;max-width:100%;min-width:0}.local-business-share-dialog p{overflow-wrap:anywhere}

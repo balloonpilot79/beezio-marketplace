@@ -43,7 +43,7 @@ export default function BusinessActivityCards({ rows, stores = [], onStore = fal
               <p className="text-sm font-semibold underline">{events ? 'Event details' : 'View offer'}</p>
             </div>
           </Link>
-          {(canShare?.(row) ?? true) && <div className="px-4 pb-3"><ActivityShareButton path={path} title={row.title} compact /></div>}
+          {(canShare?.(row) ?? true) && <div className="px-4 pb-3"><ActivityShareButton path={path} title={row.title} event={events?{id:row.id,city:row.city,state:row.state,photo:publicActivityPhoto(row.image_url),details:[row.venue,[row.city,row.state].filter(Boolean).join(", "),(Number.isFinite(Date.parse(row.starts_at))?eventTime.format(new Date(row.starts_at)):"")].filter(Boolean).join(" · ")}:undefined} compact /></div>}
           {!onStore && store?.storePath && <Link className="bz-text-link mx-4 mb-3 inline-block" to={withDirectoryLocation(store.storePath, location)}>Visit business</Link>}
           {row.product_id && <Link className="bz-text-link mx-4 mb-3 inline-block" to={withDirectoryLocation(`/product/${row.product_id}`, location)}>Shop this offer</Link>}
         </article>;
@@ -65,7 +65,7 @@ export default function BusinessActivityCards({ rows, stores = [], onStore = fal
               </div>
             </Link>
             <div className={`hm-activity-actions flex flex-wrap items-center gap-3 text-sm font-semibold ${compact ? 'pr-2 sm:px-4 sm:pb-4' : 'px-4 pb-4'}`}>
-              {(canShare?.(row) ?? true) && <ActivityShareButton path={path} title={row.title} compact={compact} />}
+              {(canShare?.(row) ?? true) && <ActivityShareButton path={path} title={row.title} event={events?{id:row.id,city:row.city,state:row.state,photo:publicActivityPhoto(row.image_url),details:[row.venue,[row.city,row.state].filter(Boolean).join(", "),(Number.isFinite(Date.parse(row.starts_at))?eventTime.format(new Date(row.starts_at)):"")].filter(Boolean).join(" · ")}:undefined} compact={compact} />}
               {row.product_id && <Link className="underline" to={withDirectoryLocation(`/product/${row.product_id}`, location)}>Shop this offer</Link>}
               {!onStore && store?.storePath && <Link className={compact ? "hm-activity-store-link hidden underline sm:inline" : "underline"} to={withDirectoryLocation(store.storePath, location)}>Visit business</Link>}
             </div>

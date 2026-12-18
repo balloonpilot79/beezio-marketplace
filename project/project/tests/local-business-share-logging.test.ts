@@ -15,5 +15,15 @@ describe('ordinary local share tracking, separate from tickets',()=>{
  });
  it('records verified account and actual target without ticket, even when giveaway closed',async()=>{const r=await invoke(body);expect(r.statusCode).toBe(200);expect(mocks.upsert).toHaveBeenCalledWith({event_id:eventId,user_id:userId,target_id:'store:christiansicecream',market:'ottumwa-ia',completion:'native_share'},{onConflict:'event_id',ignoreDuplicates:true});expect(mocks.rpc).not.toHaveBeenCalled();});
  it('rejects anonymous analytics without blocking ordinary frontend sharing',async()=>{const r=await invoke(body,'');expect(r.statusCode).toBe(401);expect(mocks.upsert).not.toHaveBeenCalled();});
+ it('records verified event completion separately from giveaway tickets',async()=>{
+  const nativeEvent='aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+  const f=vi.spyOn(globalThis,'fetch').mockResolvedValue(new Response(JSON.stringify({activity:{id:nativeEvent,city:'Ottumwa',state:'IA',title:'Future festival',ends_at:'2099-12-19T01:30:00Z'}})));
+  try{
+   const r=await invoke({...body,targetHint:{market:'ottumwa-ia',event:nativeEvent}});
+   expect(r.statusCode).toBe(200);
+   expect(mocks.upsert).toHaveBeenCalledWith(expect.objectContaining({target_id:'event:'+nativeEvent,market:'ottumwa-ia'}),expect.anything());
+   expect(mocks.rpc).not.toHaveBeenCalled();
+  }finally{f.mockRestore()}
+ });
  it('does not log canceled share or invalid business',async()=>{expect((await invoke({...body,completion:'cancel'})).statusCode).toBe(400);mocks.target.mockResolvedValue(null);expect((await invoke(body)).statusCode).toBe(400);expect(mocks.upsert).not.toHaveBeenCalled();});
 });

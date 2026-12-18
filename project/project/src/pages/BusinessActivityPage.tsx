@@ -84,7 +84,7 @@ export default function BusinessActivityPage({ kind }: { kind: ActivityKind }) {
       {row.description && <p className="whitespace-pre-line break-words">{activityDescription(row.description, isEvent)}</p>}
       <div className="flex flex-wrap items-center gap-4">
         {eventUrl && <a className="bz-text-link" href={eventUrl}>Official tickets or event information</a>}
-        <ActivityShareButton key={id} path={path} title={row.title} />
+        <ActivityShareButton key={id} path={path} title={row.title} event={isEvent?{id:row.id,city:row.city,state:row.state,photo:image,details:[row.venue,area,dateTime.format(new Date(row.starts_at))].filter(Boolean).join(" · ")}:undefined} />
         {row.classified_listing_id && <Link className="bz-text-link" to={listingPath('property', row.classified_listing_id)}>View property</Link>}
         {row.product_id && <Link className="bz-text-link" to={`/product/${row.product_id}`}>Shop this offer</Link>}
         {store?.storePath && <Link className="bz-text-link" to={withDirectoryLocation(store.storePath, browsingArea)}>Visit {store.name}</Link>}

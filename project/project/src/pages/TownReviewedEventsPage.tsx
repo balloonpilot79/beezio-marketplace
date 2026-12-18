@@ -28,7 +28,7 @@ export default function TownReviewedEventsPage() {
           <p className="my-2 text-slate-700">{row.description}</p>
           <div className="flex flex-wrap items-center gap-3">
             <a className="bz-text-link" href={row.url} target="_blank" rel="noreferrer">See organizer details</a>
-            <ActivityShareButton compact path={row.path} title={row.title} />
+            <ActivityShareButton compact path={row.path} title={row.title} event={{id:row.id,city:page.area.city,state:page.area.state,details:row.place+" · "+row.when}} />
           </div>
         </div>
       </article></li>)}

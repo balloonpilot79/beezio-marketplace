@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { createHash, randomBytes, randomInt } from 'node:crypto';
 import { requireEnv, getAuthedUser, isAdminUser } from './_sharedAuth';
 import { resolveGiveawayTarget } from './_giveawayTargets';
+import {resolveEventShareTarget} from './_eventShareTarget';
 import { sendTransactionalEmail } from './_lib/email';
 
 const json=(statusCode:number,body:unknown)=>({statusCode,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'},body:JSON.stringify(body)});
@@ -40,8 +41,8 @@ export const handler:Handler=async event=>{
   // Ordinary shares are analytics, never giveaway tickets or payouts.
   const id=trim(body.eventId),completion=trim(body.completion);
   if(!uuid.test(id)||!['native_share','copy_link'].includes(completion))return json(400,{error:'Invalid share action'});
-  const target=await resolveGiveawayTarget(body.targetHint||{}).catch(()=>null);
-  if(!target)return json(400,{error:'Unknown local business'});
+  const target=await (body.targetHint?.event?resolveEventShareTarget(body.targetHint):resolveGiveawayTarget(body.targetHint||{})).catch(()=>null);
+  if(!target)return json(400,{error:'Unknown local business or event'});
   const {count,error}=await db.from('beezio_local_share_activity').select('event_id',{count:'exact',head:true}).eq('user_id',userId).gte('created_at',new Date(Date.now()-60000).toISOString());
   if(error||count===null||count>=20)return json(429,{error:'Share analytics limited'});
   const saved=await db.from('beezio_local_share_activity').upsert({event_id:id,user_id:userId,target_id:target.id,market:target.market,completion},{onConflict:'event_id',ignoreDuplicates:true});

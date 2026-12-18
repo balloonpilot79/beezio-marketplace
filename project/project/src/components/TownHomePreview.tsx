@@ -134,7 +134,7 @@ export default function TownHomePreview({ location, fallbackDeals }: {
           <p className="text-sm text-slate-700">{row.place} · {row.when}</p>
           <div className="flex flex-wrap items-center gap-3">
             <a className="bz-text-link inline-flex min-h-11 items-center" href={row.url} target="_blank" rel="noopener noreferrer">Event details</a>
-            <ActivityShareButton compact path={reviewed.path + '?event=' + encodeURIComponent(row.id)} title={row.title} />
+            <ActivityShareButton compact path={reviewed.path + '?event=' + encodeURIComponent(row.id)} title={row.title} event={{id:row.id,city:location.city,state:location.state,details:row.place+" · "+row.when}} />
           </div>
         </article>)}
         {eventPreviews.map(item => item.kind === 'business'

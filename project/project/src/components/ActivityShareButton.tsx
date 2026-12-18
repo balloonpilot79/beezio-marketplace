@@ -2,15 +2,22 @@ import './giveawayDiscovery.css';
 import { useState } from 'react';
 import { SEARCH_ORIGIN } from '../../shared/searchMetadata';
 import { businessShareStorage, isBeezioBusinessShareUrl, nextBusinessShareCaption } from '../utils/giveawayShareCaption';
+import LocalBusinessShare from './LocalBusinessShare';
+import { contentSlug } from '../../shared/townContentPaths';
 import { copyTextToClipboard } from '../utils/clipboard';
 
 type ShareTarget = { path: string; externalUrl?: never } | { path?: never; externalUrl: string };
 
-export default function ActivityShareButton({ path, externalUrl, title, compact = false, copyOnly = false, onShare }: ShareTarget &
-  { title: string; compact?: boolean; copyOnly?: boolean; onShare?: () => void }) {
+type Props=ShareTarget & {title:string;compact?:boolean;copyOnly?:boolean;onShare?:()=>void; event?:{id:string;city:string;state:string;photo?:string;details?:string}};
+export default function ActivityShareButton({ path, externalUrl, title, compact = false, copyOnly = false, onShare, event }:Props) {
   const [message, setMessage] = useState('');
   const [manualText, setManualText] = useState('');
   const url = externalUrl ?? SEARCH_ORIGIN + path;
+  if(event&&event.city&&/^[A-Z]{2}$/i.test(event.state)){
+    const market=contentSlug(event.city)+'-'+event.state.toLowerCase();
+    return <LocalBusinessShare target={{title,url,market,event:event.id,photo:event.photo,details:event.details}}/>;
+  }
+
 
   async function share() {
     setMessage('');
