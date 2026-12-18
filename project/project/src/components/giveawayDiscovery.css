@@ -37,3 +37,15 @@
 .share-giveaway-info{border-top:1px solid #d7e0e7;padding-top:.7rem;margin-top:.55rem;color:#203b4e}
 .share-giveaway-info p{margin:.35rem 0}
 .share-giveaway-info .town-giveaway-button{display:inline-flex;background:#ffce40;color:#152d42}
+
+/* One visible yellow share treatment in both React cards and the town shadow layout. */
+.town-giveaway-button,.bz-card-share-button,.share-button,.deal-flash .share-button{display:inline-flex;align-items:center;justify-content:center;gap:.35rem;min-height:44px;padding:.5rem .85rem;border-radius:.55rem;border:1px solid #e2b223;background:#ffce40;color:#152d42;font:inherit;font-size:.88rem;font-weight:800;line-height:1.2;text-align:center;white-space:normal;text-decoration:none;box-sizing:border-box;max-width:100%;cursor:pointer}
+.town-giveaway-button:hover,.bz-card-share-button:hover,.share-button:hover,.deal-flash .share-button:hover{background:#f5be22;color:#152d42}
+.town-giveaway-button:disabled{opacity:.66;cursor:wait}
+.bz-card-share-button:focus-visible,.share-button:focus-visible{outline:3px solid #0f6584;outline-offset:2px}
+.town-giveaway-choices{display:flex;flex:0 1 auto!important;gap:.5rem;align-items:center;flex-wrap:wrap}
+.town-giveaway-free{display:inline-flex;align-items:center;min-height:44px;padding:.5rem .7rem;background:white;color:#152d42;border:1px solid #9db6c8;border-radius:.55rem;text-decoration:none;font-size:.88rem;font-weight:750;box-sizing:border-box}
+@media(max-width:625px){.town-giveaway-banner>.town-giveaway-choices{width:100%;margin-left:2.7rem;display:grid;grid-template-columns:minmax(0,1fr);max-width:calc(100% - 2.7rem)}.town-giveaway-free{justify-content:center}.town-giveaway-choices>.town-giveaway-button{width:100%}}
+
+.town-giveaway-rules-link{color:#152d42;font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.town-giveaway-rules-link:focus-visible{outline:2px solid #0f6584;outline-offset:2px}

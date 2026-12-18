@@ -2,6 +2,8 @@ import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import SiteIndex from "./SiteIndex";
 import { BeezioMark } from "./brand/BeezioBrand";
+import {giveawayLink} from "./TownGiveawayBanner";
+import {townDirectoryIdentity} from "../utils/townPowerhouseSpotlight";
 
 const groups = [
   {
@@ -48,10 +50,18 @@ const terms = [
 ];
 
 const Footer: React.FC<{ resolveHref?: (path: string) => string; compact?: boolean }> = ({ resolveHref = path => path, compact = false }) => {
-  const { hash, pathname } = useLocation();
+  const { hash, pathname, search } = useLocation();
+  const townMatch=pathname.match(/^\/directory\/([a-z]{2})\/([^/]+)/i);
+  const town=townMatch?townDirectoryIdentity(townMatch[1],townMatch[2]):undefined;
+  const entryUrl=giveawayLink(town?{city:town.city,state:town.state,zip:""}:undefined,search,true);
+  const giveawayFooter=<div id="giveaway-free-entry-footer" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 my-2 text-sm text-slate-900">
+    <strong>Beezio giveaway</strong><p className="mt-1">No purchase or sharing required.</p>
+    <Link className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2" to={resolveHref(entryUrl)}>Enter free without sharing &amp; official rules</Link>
+  </div>;
   const siteIndexOpen = hash === "#site-index" && pathname !== "/site-index";
   if (compact) return <footer className="border-t border-amber-200 bg-white text-slate-600">
     <div className="mx-auto max-w-7xl px-4 py-3 text-xs sm:px-6">
+      {giveawayFooter}
       <nav aria-label="Footer links" className="flex flex-wrap items-center gap-x-4">
         <Link className="py-3 font-semibold text-slate-900" to={resolveHref('/')}>Beezio</Link>
         <Link className="py-3" to={resolveHref('/earn')}>Earn on Beezio</Link>
@@ -108,6 +118,7 @@ const Footer: React.FC<{ resolveHref?: (path: string) => string; compact?: boole
           </nav>
         ))}
       </div>
+      {giveawayFooter}
       <div className="mt-10 flex flex-col justify-between gap-4 border-t border-slate-200 pt-6 text-[11px] lg:flex-row">
         <p>© {new Date().getFullYear()} Beezio. All rights reserved.</p>
         <nav aria-label="Footer links" className="flex flex-wrap gap-x-4 gap-y-3">

@@ -1,5 +1,5 @@
+import './giveawayDiscovery.css';
 import { useState } from 'react';
-import { Share2 } from 'lucide-react';
 import { SEARCH_ORIGIN } from '../../shared/searchMetadata';
 import { businessShareStorage, isBeezioBusinessShareUrl, nextBusinessShareCaption } from '../utils/giveawayShareCaption';
 import { copyTextToClipboard } from '../utils/clipboard';
@@ -34,8 +34,8 @@ export default function ActivityShareButton({ path, externalUrl, title, compact 
 
   return <div>
     <button type="button" aria-label={`${copyOnly ? "Copy link to" : "Share"} ${title}`} onClick={() => void share()}
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-900 hover:bg-slate-50 ${compact ? 'w-11 sm:w-auto sm:px-3' : 'px-3'}`}>
-      <Share2 size={16} aria-hidden="true" /> <span className={compact ? 'sr-only sm:not-sr-only' : undefined}>{copyOnly ? "Copy link" : "Share"}</span>
+      className="bz-card-share-button">
+      <span>Share this</span>
     </button>
     {message && <p role="status" className={compact ? 'absolute bottom-0.5 right-2 mt-1 text-[10px] sm:static sm:text-sm' : 'mt-1 text-sm'}>{message}</p>}
     {manualText && <textarea aria-label={`Share text for ${title}`} readOnly value={manualText} rows={4}
