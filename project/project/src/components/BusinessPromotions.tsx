@@ -67,6 +67,7 @@ export default function BusinessPromotions() {
   const [photo, setPhoto] = useState('');
   const [preview, setPreview] = useState<Partial<Activity>>({});
   const [rates, setRates] = useState<AdvertisingRate[]>([]);
+  const [giveawayPricing, setGiveawayPricing] = useState<{owner: string; tiers: {prize_cents:number; fee_cents:number}[] } | null>(null);
   const [featuredAccess, setFeaturedAccess] = useState<{ owner: string; allowed: boolean }>();
   const { rows, loading, error: loadError, reload: load } = useOwnedBusinessList<Promotion>(
     allowed ? user?.id : undefined, 'business_promotions', fields, 'starts_at', false,
@@ -101,6 +102,23 @@ export default function BusinessPromotions() {
         else setRates((data || []) as AdvertisingRate[]);
       });
   }, [user?.id, profile?.id, allowed]);
+
+  useEffect(() => {
+    setGiveawayPricing(null);
+    if (!allowed || !user?.id) return;
+    let canceled = false;
+    const owner = user.id;
+    void supabase.auth.getSession().then(async ({data}) => {
+      if (!data.session?.access_token) return;
+      const response = await fetch('/.netlify/functions/giveaway-sponsor-pricing', {
+        headers: {Authorization: 'Bearer ' + data.session.access_token}, cache: 'no-store',
+      });
+      if (!response.ok) return;
+      const result = await response.json();
+      if (!canceled && Array.isArray(result.tiers)) setGiveawayPricing({owner, tiers: result.tiers});
+    }).catch(() => {});
+    return () => {canceled = true;};
+  }, [allowed, user?.id]);
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -209,6 +227,13 @@ export default function BusinessPromotions() {
       On a new Beezio business plan? <Link to="/join-business" className="underline">Use your plan dashboard to schedule a Daily Deal or boost.</Link>
     </p>}
     <p>Schedule a local deal. Businesses with an approved claim and active Growth or Dominance can schedule Featured placements and are eligible for the automatic Daily Deal Spotlight. Your basic directory listing and website remain free.</p>
+    <section className="space-y-2 rounded border p-4" aria-label="Sponsored giveaways">
+      <h2 className="font-bold">Sponsored giveaways</h2>
+      <p>For the first sponsored giveaway in each of the first 20 towns, Beezio waives its giveaway advertising fee. Your business supplies the prize and sends it to the winner or arranges pickup. Upload only a promotional gift card graphic, never a redeemable code, PIN, or barcode.</p>
+      {giveawayPricing && giveawayPricing.owner === user?.id ? <ul>{giveawayPricing.tiers.map(tier => <li key={tier.prize_cents}>{advertisingMoney(tier.prize_cents)} prize: {advertisingMoney(tier.fee_cents)} advertising fee after the launch offer.</li>)}</ul> : <p>Contact Beezio for current business-only pricing.</p>}
+      <p>Giveaway promotion only; no premium placement or guaranteed traffic. Paid checkout is not yet available.</p>
+      <a className="underline" href="mailto:support@beezio.co?subject=Local%20business%20giveaway">Arrange a sponsored giveaway</a>
+    </section>
     {paymentReturned && <section className="space-y-2 rounded border p-4">
       <h2 className="font-bold">Finish advertising checkout</h2>
       <p>Complete your PayPal payment to schedule this placement.</p>
