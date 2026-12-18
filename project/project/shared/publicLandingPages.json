@@ -37,6 +37,13 @@
     "description": "Discover products from Beezio sellers. Browse the marketplace or explore individual stores and their collections.",
     "links": [["Browse Beezio stores", "/stores"], ["Shop MareBelle", "/store/marebelle"], ["Shop RedTail", "/store/redtail"]]
   },
+  "/giveaways": {
+    "title": "Discover Beezio Local Giveaways | Beezio",
+    "heading": "Discover Beezio Local",
+    "description": "Discover local businesses and Beezio's nationwide $25 gift card giveaway. No purchase, social share or follow is required. See current entry status and rules.",
+    "links": [["Browse local businesses", "/stores"], ["Contact Beezio about sponsoring a giveaway", "mailto:support@beezio.co?subject=Local%20business%20giveaway"]],
+    "localShare": true
+  },
   "/faq": {
     "title": "Selling, Shopping and Referrals FAQ | Beezio",
     "heading": "Frequently Asked Questions",

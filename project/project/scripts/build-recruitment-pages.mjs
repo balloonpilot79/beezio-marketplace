@@ -23,6 +23,7 @@ const routeEntries = {
   '/earn-by-referring': 'AmbassadorPage',
   '/marketplace': 'MarketplacePageDual',
   '/faq': 'FAQPage',
+  '/giveaways': 'DiscoverGiveawayPage',
 };
 
 function preloadRoute(path) {
@@ -37,9 +38,9 @@ const escape = value => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').rep
 const preloadCard = /(<div class="beezio-preload-card">)[\s\S]*?(?=\n        <\/div>\n      <\/div>\n    <\/div>)/;
 if (!preloadCard.test(template)) throw new Error('Unable to locate the initial public page content');
 
-for (const [path, { title, heading, description, links, ambassadorShare }] of Object.entries(pages)) {
+for (const [path, { title, heading, description, links, ambassadorShare, localShare }] of Object.entries(pages)) {
   const url = origin + path;
-  const image = origin + (ambassadorShare ? '/share/beezio-ambassador-v1.jpg' : '/bzobee.png');
+  const image = origin + (ambassadorShare ? '/share/beezio-ambassador-v1.jpg' : localShare ? '/share/beezio-local-wordmark-v1.jpg' : '/bzobee.png');
   const imageAlt = ambassadorShare ? 'Beezio Referral Program' : 'Beezio';
   const tags = [
     ...preloadRoute(path),
@@ -49,13 +50,13 @@ for (const [path, { title, heading, description, links, ambassadorShare }] of Ob
     ...Object.entries({
       'og:type': 'website', 'og:site_name': 'Beezio', 'og:title': title,
       'og:description': description, 'og:url': url, 'og:image': image, 'og:image:alt': imageAlt,
-      ...(ambassadorShare ? {
+      ...((ambassadorShare || localShare) ? {
         'og:image:secure_url': image, 'og:image:type': 'image/jpeg',
-        'og:image:width': '1734', 'og:image:height': '907',
+        'og:image:width': localShare ? '1200' : '1734', 'og:image:height': localShare ? '630' : '907',
       } : {}),
     }).map(([key, value]) => `<meta property="${key}" content="${escape(value)}" />`),
     ...Object.entries({
-      'twitter:card': ambassadorShare ? 'summary_large_image' : 'summary', 'twitter:title': title,
+      'twitter:card': (ambassadorShare || localShare) ? 'summary_large_image' : 'summary', 'twitter:title': title,
       'twitter:description': description, 'twitter:image': image, 'twitter:image:alt': imageAlt,
     }).map(([key, value]) => `<meta name="${key}" content="${escape(value)}" />`),
   ].join('\n');

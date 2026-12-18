@@ -23,4 +23,6 @@
 /api/public/recruit/resolve /.netlify/functions/public-recruit-resolve 200
 /pricing    /promoters/    301!
 /plans    /promoters/    301!
+/giveaways    /giveaways/index.html    200
+/giveaways/    /giveaways/index.html    200
 /*    /index.html   200
