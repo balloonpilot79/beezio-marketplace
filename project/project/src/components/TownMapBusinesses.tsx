@@ -105,7 +105,7 @@ export default function TownMapBusinesses({ market, stores, city, state, categor
                   : <span className="text-slate-600">Claimed on Beezio</span>
                 : <Link className="font-semibold underline" aria-label={`Claim this business: ${business.name}`}
                 to={listingPath}>Claim This Business Free</Link>}
-              <ActivityShareButton path={claimedPath || listingPath} title={business.name} />
+              <ActivityShareButton path={claimedPath || listingPath} title={business.name} /><Link className="font-semibold underline" to={'/giveaways?'+new URLSearchParams({market,listing:business.id,category:business.category,page:String(business.page)})}>Giveaway entry</Link>
             </div>
             </div>
           </li>;

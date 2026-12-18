@@ -25,6 +25,8 @@ export default function TownLocalBusinesses({ location, stores, exclude = [], li
     {rows.map(({ store, photo }) => {
       const path = scope(store.storePath);
       const category = store.directory?.category;
+      const market=location.city.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+location.state.toLowerCase();
+      const giveaway='/giveaways?'+new URLSearchParams({market,store:store.slug});
       return <article key={store.slug} className="main-street-card" data-photo={photo ? 'yes' : undefined}>
         <Link to={path}>
           {photo ? <img src={photo} alt="" width="480" height="270" loading="lazy" decoding="async"
@@ -32,7 +34,7 @@ export default function TownLocalBusinesses({ location, stores, exclude = [], li
             : <MainStreetArt category={category} />}
           <span className="main-street-copy"><strong>{store.name}</strong><small>{category || location.city}</small>
             <span className="bz-text-link">View storefront <span aria-hidden="true">→</span></span></span>
-        </Link>
+        </Link>{photo&&<Link className="block px-3 pb-3 text-sm font-semibold underline" to={giveaway}>Share this business · Giveaway</Link>}
       </article>;
     })}
   </div>;

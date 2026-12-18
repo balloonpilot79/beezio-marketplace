@@ -1,3 +1,5 @@
+import DiscoverGiveawayPage from './pages/DiscoverGiveawayPage';
+import AdminDiscoverGiveawayPage from './pages/AdminDiscoverGiveawayPage';
 import { legacyNationalCouponTarget } from './utils/nationalDealLinks';
 import { BeezioHomeEntry, EntryHeader } from './pages/FrontDoorPage';
 import SignupWelcomeGuide from './components/SignupWelcomeGuide';
@@ -683,6 +685,8 @@ const AppWorking: React.FC = () => {
                   <Routes>
                     <Route path="/" element={<BeezioHomeEntry townHome={<HomePageBZO />} />} />
                     <Route path="/home" element={<HomePageBZO />} />
+                    <Route path="/giveaways" element={<DiscoverGiveawayPage />} />
+                    <Route path="/admin/giveaways" element={<AdminRoute><AdminDiscoverGiveawayPage /></AdminRoute>} />
 <Route path="/events" element={<EventsPage />} />
                     <Route path="/events/local/:id" element={<CuratedEventPage />} />
                     <Route path="/events/:id" element={<BusinessActivityPage kind="events" />} />
