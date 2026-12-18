@@ -35,7 +35,8 @@ export const handler:Handler=async event=>{
   const description=readLocalCardMeta(html,'og:description');
   const canonical=readLocalCardMeta(html,'og:url');
   if(!title||/unavailable|not listed/i.test(title)||!supportedLocalShareUrl(canonical)||new URL(canonical).pathname.replace(/\/$/,'')!==base.pathname.replace(/\/$/,''))return {statusCode:404,body:'Listing unavailable'};
-  const original=safeOriginalCardPhoto(readLocalCardMeta(html,'og:image'));
+  const product=/^\/product\/[0-9a-f-]{36}\/?$/i.test(base.pathname);
+  const original=safeOriginalCardPhoto(readLocalCardMeta(html,'og:image'),product);
   const figcaption=/<figcaption[^>]*>([\s\S]*?)<\/figcaption>/i.exec(html)?.[1]?.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim()||'';
   let photo:Buffer|undefined;
   if(original&&original!==DEFAULT_PUBLIC_SHARE_IMAGE){
@@ -44,7 +45,7 @@ export const handler:Handler=async event=>{
    }catch{}
   }
   const credit=figcaption|| (original?.includes('/daytona-market/events/main-street-pier')?'Photo: Gamweb · Public domain':original?.includes('/daytona-market/events/rolex-24')?'Photo: 350z33 · CC BY-SA 4.0':original?.includes('/daytona-market/events/granada-bridge')?'Photo: Ebyabe · CC BY-SA 3.0':'');
-  if(original?.startsWith(SEARCH_ORIGIN+'/')&&!credit)photo=undefined;
+  if(!product&&original?.startsWith(SEARCH_ORIGIN+'/')&&!credit)photo=undefined;
   const bytes=await renderLocalShareCard(title,description,variant,photo,credit,listingLabel);
   // The launch prize banner must stop being served at the announced close.
   const now=Date.now(), remaining=shareGiveawayOpen(now)?Math.max(0,Math.floor((SHARE_GIVEAWAY_END-now)/1000)):86400;

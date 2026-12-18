@@ -1,4 +1,5 @@
 import { escapeHtml, plainText, SEARCH_ORIGIN } from './searchMetadata.ts';
+import { sharedProductId } from './productShareMetadata.ts';
 
 export const localShareFacts = [
  'Become a Beezio promoter! Earn commissions on qualifying marketplace sales you refer.',
@@ -14,7 +15,7 @@ const individual = new RegExp('^(?:/store/'+slug+'|/(?:events|deals)/'+uuid+'|/d
 export function supportedLocalShareUrl(value:string){
  try{
   const u=new URL(value,SEARCH_ORIGIN);
-  return u.origin===SEARCH_ORIGIN&&u.pathname.length<=220&&individual.test(u.pathname)&&!u.username&&!u.password;
+  return u.origin===SEARCH_ORIGIN&&u.pathname.length<=220&&(individual.test(u.pathname)||!!sharedProductId(u.pathname))&&!u.username&&!u.password;
  }catch{return false}
 }
 export function parseLocalShareVariant(value:unknown){
@@ -28,18 +29,25 @@ export function localShareUrl(value:string,index:number){
 }
 export function localShareImageUrl(value:string,index:number){
  const u=new URL(value,SEARCH_ORIGIN);
- const path=u.pathname.replace(/\/$/,'');
+ const productId=sharedProductId(u.pathname);
+ const path=productId?'/product/'+productId:u.pathname.replace(/\/$/,'');
  const params=new URLSearchParams({path,variant:String(index),v:'4'});
  for(const key of ['category','page']){const v=u.searchParams.get(key);if(v&&/^[a-z0-9-]{1,30}$/.test(v))params.set(key,v)}
  return SEARCH_ORIGIN+'/.netlify/functions/local-share-card?'+params;
 }
 export type SocialVariant = {url:string;title:string;description:string;image:string;width:number;height:number};
 export function localShareVariant(page:{canonical:string;title:string;description:string;image?:string|null},request:URL):SocialVariant|undefined{
- const variant=parseLocalShareVariant(request.searchParams.get('bzshare'));
- if(variant===null||!supportedLocalShareUrl(page.canonical))return;
+ // Plain links pasted by Muse and other publishers must use the same card.
+ // The renderer requests the original metadata via bzcard=1 to avoid recursion.
+ if(request.searchParams.get('bzcard')==='1'||!supportedLocalShareUrl(page.canonical))return;
+ const supplied=request.searchParams.get('bzshare');
+ const variant=supplied===null?0:parseLocalShareVariant(supplied);
+ if(variant===null)return;
  // Distinct, bounded public promotional variants avoid recycling the old cached Facebook card.
  // The actual HTML canonical remains the original listing, not a duplicate indexed URL.
- const url=localShareUrl(page.canonical,variant);
+ const productId=sharedProductId(new URL(page.canonical).pathname);
+ // Retain the actual product storefront and referral parameters for shoppers.
+ const url=localShareUrl(productId&&sharedProductId(request.pathname)===productId&&supportedLocalShareUrl(request.href)?request.href:page.canonical,variant);
  return {url,title:page.title,description:localShareFacts[variant]+' '+plainText(page.description).slice(0,140),image:localShareImageUrl(page.canonical,variant),width:1200,height:630};
 }
 
@@ -49,13 +57,22 @@ export function readLocalCardMeta(html:string,key:string){
  return (tag?.[1]||'').replace(/&(?:amp|quot|lt|gt|#39);/g,v=>({'&amp;':'&','&quot;':'"','&lt;':'<','&gt;':'>','&#39;':"'"}[v]||v));
 }
 export const cleanCardText=(v:string,max:number)=>plainText(v).replace(/\p{C}/gu,'').slice(0,max);
-export function safeOriginalCardPhoto(value:string){
+export function safeOriginalCardPhoto(value:string, product=false){
  try{
   const u=new URL(value);
   if(u.protocol!=='https:'||u.port||u.username||u.password)return;
   // Only approved first-party public media. No arbitrary host or redirect fetching.
   if(u.origin===SEARCH_ORIGIN&&/^\/(?:daytona-market|tourism|share|images|local|deal-art)\//.test(u.pathname))return u.href;
   if(u.origin==='https://jzciypbdqkuwrepbfipx.supabase.co'&&u.pathname.startsWith('/storage/v1/object/public/'))return u.href;
+  // Exact public product-media origins/prefixes observed in Beezio's catalog.
+  // Do not accept arbitrary domains, private buckets or redirected requests.
+  if(product&&(
+   (u.origin===SEARCH_ORIGIN&&/^\/(?:product-display|marebelle-western)\//.test(u.pathname))||
+   (u.origin==='https://images.printify.com'&&u.pathname.startsWith('/mockup/'))||
+   (u.origin==='https://s3.amazonaws.com'&&u.pathname.startsWith('/shineon-cdn-public/fulfillment/'))||
+   (u.origin==='https://raw.githubusercontent.com'&&/^\/balloonpilot79\/beezio-marketplace\/[0-9a-f]{40}\/product-display\//.test(u.pathname))||
+   (['https://6ac1b71c5a2b12ca34f0bb52--beezio-marketplace.netlify.app','https://6ac1bdb23020fc46140bf839--beezio-marketplace.netlify.app'].includes(u.origin)&&u.pathname.startsWith('/marebelle-western/'))
+  ))return u.href;
  }catch{}
 }
 export function wrapCardText(value:string,max:number,lines:number){

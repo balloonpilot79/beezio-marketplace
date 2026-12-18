@@ -15,7 +15,7 @@ describe('share cards for local discovery and giveaways',()=>{
  });
  it('provides a logo/photo on claimed storefronts',async()=>{
   vi.stubGlobal('fetch',vi.fn(async (url:URL)=>url.pathname.includes('public-stores')?new Response(JSON.stringify({ok:true,stores:[{slug:'christiansicecream',name:"Christian’s Ice Cream",storePath:'/store/christiansicecream',image:'https://images.example/christians.jpg'}]}),{headers:{'content-type':'application/json'}}):new Response(JSON.stringify({ok:false}),{headers:{'content-type':'application/json'}})));
-  const r=await storeSearch(new Request('https://beezio.co/store/christiansicecream'),context);const html=await r!.text();
+  const r=await storeSearch(new Request('https://beezio.co/store/christiansicecream?bzcard=1'),context);const html=await r!.text();
   expect(r?.status).toBe(200);expect(html).toContain('Christian’s Ice Cream | Beezio');expect(html).toContain('property="og:image" content="https://images.example/christians.jpg"');
  });
  it('falls back to the honest Beezio wordmark for unphotographed listings',()=>{
@@ -25,7 +25,7 @@ describe('share cards for local discovery and giveaways',()=>{
  it('uses the actual event photo when provided',async()=>{
   const id='12345678-1234-4123-8123-123456789012';
   vi.stubGlobal('fetch',vi.fn(async ()=>new Response(JSON.stringify({activity:{id,title:'Local event',city:'Ottumwa',state:'IA',description:'Event details',image_url:'https://images.example/event.jpg'}}),{headers:{'content-type':'application/json'}})));
-  const r=await businessActivity(new Request('https://beezio.co/events/'+id),context);expect((await r!.text())).toContain('property="og:image" content="https://images.example/event.jpg"');
+  const r=await businessActivity(new Request('https://beezio.co/events/'+id+'?bzcard=1'),context);expect((await r!.text())).toContain('property="og:image" content="https://images.example/event.jpg"');
  });
  it('never reuses Daytona event photos in a different town',()=>{
   const now=Date.parse('2026-12-18T14:00:00Z');

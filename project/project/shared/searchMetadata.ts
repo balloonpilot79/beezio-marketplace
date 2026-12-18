@@ -66,7 +66,7 @@ export function productSearchData(product: any, id: string, storageOrigin: strin
   if (Number.isFinite(price) && price > 0) productSchema.offers = { '@type': 'Offer', url: canonical, price: price.toFixed(2), priceCurrency: currency, availability: 'https://schema.org/InStock' };
   const seller = plainText(product.seller_name || product.profiles?.full_name);
   const content = `<h1>${escapeHtml(title)}</h1>${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(title)}" style="max-width:100%;max-height:400px" />` : ''}<p>${escapeHtml(description)}</p>${Number.isFinite(price) && price > 0 ? `<p>${escapeHtml(currency)} ${price.toFixed(2)} · Shipping calculated at checkout</p>` : ''}${seller ? `<p>Sold by ${escapeHtml(seller)}</p>` : ''}<p><a href="/marketplace">Explore the marketplace</a></p>`;
-  return { title: `${title} | Beezio`, description: description.slice(0,300), canonical, image, content,
+  return { title: `${title} | Beezio`, shareLabel: seller ? `Sold by: ${seller}` : undefined, description: description.slice(0,300), canonical, image, content,
     schema: { '@context': 'https://schema.org', '@graph': [productSchema, { '@type':'BreadcrumbList', itemListElement:[{ '@type':'ListItem',position:1,name:'Beezio',item:SEARCH_ORIGIN+'/' },{ '@type':'ListItem',position:2,name:'Marketplace',item:SEARCH_ORIGIN+'/marketplace' },{ '@type':'ListItem',position:3,name:title,item:canonical }] }] } };
 }
 

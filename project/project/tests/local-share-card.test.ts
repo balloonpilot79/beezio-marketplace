@@ -1,10 +1,12 @@
 import {describe,it,expect,vi,afterEach} from 'vitest';
 import sharp from 'sharp';
 import {shareOutline} from '../netlify/functions/_assets/shareOutline';
+import productEdge from '../netlify/edge-functions/product-share';
+import storeEdge from '../netlify/edge-functions/store-search';
 import townEdge from '../netlify/edge-functions/town-search';
 import activityEdge from '../netlify/edge-functions/business-activity-share';
 import {handler,renderLocalShareCard} from '../netlify/functions/local-share-card';
-import {localShareImageUrl,localShareUrl,localShareFacts,readLocalCardMeta,cardTextSvg} from '../shared/localShareCard';
+import {localShareImageUrl,localShareUrl,localShareFacts,readLocalCardMeta,cardTextSvg,safeOriginalCardPhoto} from '../shared/localShareCard';
 const id='468307c8-71ce-4d9a-8e8f-1b5073b74a43',url='https://beezio.co/events/'+id;
 const img='https://jzciypbdqkuwrepbfipx.supabase.co/storage/v1/object/public/product-images/event.jpg';
 const template='<html><head></head><body><div id="root"></div></body></html>';
@@ -26,6 +28,66 @@ describe('crawler-safe rotating promotional card',()=>{
   }
   expect(localShareUrl('https://evil.example/events/'+id,0)).toContain('evil.example');
   expect(localShareUrl(url,25)).toBe(url);
+ });
+ it('plain event and deal URLs expose precisely the same first variant as the share button',async()=>{
+  vi.useFakeTimers();vi.setSystemTime(new Date('2026-12-18T20:04:00Z'));
+  vi.stubGlobal('fetch',vi.fn(async()=>new Response(JSON.stringify({activity:{id,title:'Jingle Bell Bash',city:'Ottumwa',state:'IA',venue:'Christian’s Ice Cream',description:'Christmas event',image_url:img}}))));
+  for(const [edge,path] of [[activityEdge,url],[townEdge,'https://beezio.co/directory/fl/daytona-beach/deals/mcks-burger']] as const){
+   const direct=await (await edge(new Request(path),context))!.text();
+   const button=await (await edge(new Request(localShareUrl(path,0)),context))!.text();
+   expect(readLocalCardMeta(direct,'og:image')).toBe(readLocalCardMeta(button,'og:image'));
+   expect(readLocalCardMeta(direct,'og:image')).toBe(localShareImageUrl(path,0));
+   expect(readLocalCardMeta(direct,'og:description')).toBe(readLocalCardMeta(button,'og:description'));
+  }
+ });
+ it('public product, direct storefront product and all variants preserve seller, photo and referral link',async()=>{
+  const p='https://beezio.co/product/'+id;
+  const product={title:'Horse shirt',description:'Cotton shirt',seller_name:'MareBelle',images:[img],price:29.99};
+  vi.stubGlobal('fetch',vi.fn(async()=>new Response(JSON.stringify({ok:true,product}))));
+  for(let i=0;i<5;i++){
+   const route='https://beezio.co/store/marebelle/product/'+id+'?ref=abc&code=xyz';
+   const html=await (await productEdge(new Request(localShareUrl(route,i)),context))!.text();
+   expect(readLocalCardMeta(html,'og:image')).toBe(localShareImageUrl(p,i));
+   expect(readLocalCardMeta(html,'og:url')).toBe(localShareUrl(route,i));
+   expect(readLocalCardMeta(html,'beezio:listing-label')).toBe('Sold by: MareBelle');
+   expect(readLocalCardMeta(html,'og:description')).toContain(localShareFacts[i]);
+   expect(html).toContain('rel="canonical" href="'+p+'"');
+  }
+  const direct=await (await productEdge(new Request(p),context))!.text();
+  expect(readLocalCardMeta(direct,'og:image')).toBe(localShareImageUrl(p,0));
+  const raw=await (await productEdge(new Request(p+'?bzcard=1'),context))!.text();
+  expect(readLocalCardMeta(raw,'og:image')).toBe(img);
+  expect(readLocalCardMeta(raw,'og:url')).toBe(p);
+  expect(safeOriginalCardPhoto('https://images.printify.com/mockup/a.jpg',true)).toBeTruthy();
+  expect(safeOriginalCardPhoto('https://images.printify.com/mockup/a.jpg')).toBeUndefined();
+  expect(safeOriginalCardPhoto('https://127.0.0.1/secret',true)).toBeUndefined();
+  // Use a JSON response for an unavailable catalog item.
+  vi.stubGlobal('fetch',vi.fn(async()=>new Response(JSON.stringify({ok:false}),{status:404})));
+  expect((await productEdge(new Request(p),context))?.status).toBe(404);
+ });
+ it('product card reads original metadata, photo bytes and renders the standard JPEG without recursion',async()=>{
+  const p='https://beezio.co/product/'+id;
+  const photo=await sharp({create:{width:120,height:100,channels:3,background:'#ffcc33'}}).jpeg().toBuffer();
+  const f=vi.fn(async(u:string|URL)=>{
+   const x=new URL(String(u));
+   if(x.pathname==='/api/public/product/get')return new Response(JSON.stringify({ok:true,product:{id,title:'Test product',seller_name:'Independent merchant',description:'Product detail',images:[img]}}));
+   if(x.href===img)return new Response(photo,{headers:{'content-type':'image/jpeg'}});
+   if(x.href===p+'?bzcard=1')return (await productEdge(new Request(x),context))!;
+   throw Error('Unexpected URL');
+  });
+  vi.stubGlobal('fetch',f);
+  const r=await (handler as any)({httpMethod:'GET',queryStringParameters:{path:'/product/'+id,variant:'4'}},{},()=>{});
+  expect(r.statusCode).toBe(200);
+  expect(await sharp(Buffer.from(r.body,'base64')).metadata()).toMatchObject({format:'jpeg',width:1200,height:630});
+  expect(f.mock.calls.map(c=>String(c[0]))).toContain(img);
+ });
+ it('direct merchant storefront links use the same card as the share button',async()=>{
+  vi.stubGlobal('fetch',vi.fn(async(u:URL)=>u.pathname.includes('public-stores')?new Response(JSON.stringify({ok:true,stores:[{slug:'christiansicecream',name:'Christian’s Ice Cream',storePath:'/store/christiansicecream',image:img}]})):new Response(JSON.stringify({ok:false}))));
+  const path='https://beezio.co/store/christiansicecream';
+  const html=await (await storeEdge(new Request(path),context))!.text();
+  expect(readLocalCardMeta(html,'og:image')).toBe(localShareImageUrl(path,0));
+  const raw=await (await storeEdge(new Request(path+'?bzcard=1'),context))!.text();
+  expect(readLocalCardMeta(raw,'og:image')).toBe(img);
  });
  it('gives Daytona restaurant deals and local events independent photo cards',async()=>{
   vi.useFakeTimers();vi.setSystemTime(new Date('2026-12-18T20:04:00Z'));

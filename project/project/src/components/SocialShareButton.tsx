@@ -8,6 +8,7 @@ import { reserveShareWindow, navigateShareWindow } from '../utils/shareNavigatio
 import SocialMediaTemplates from './SocialMediaTemplates';
 import QRCodeShare from './QRCodeShare';
 import { useBehaviorTracker } from '../hooks/useBehaviorTracker';
+import { nextBusinessSharePackage, businessShareStorage } from '../utils/giveawayShareCaption';
 import { productShareUrl } from '../../shared/productShareMetadata';
 
 interface Product {
@@ -114,7 +115,7 @@ export const SocialShareButton: React.FC<SocialShareButtonProps> = ({
     return {
       title: `Check out: ${product.title}${sellerText}`,
       description: product.description || `Amazing product for only $${product.price}! Don't miss out on this great deal.`,
-      url: getProductUrl()
+      url: nextBusinessSharePackage(product.title,getProductUrl(),businessShareStorage()).url
     };
   };
 

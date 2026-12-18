@@ -5,6 +5,7 @@ import { useAuth } from '../contexts/AuthContextMultiRole';
 import { DISCLOSURE } from '../utils/promotionKit';
 import { getBusinessAccountRoles } from '../utils/accountRoles';
 import { supabase } from '../lib/supabase';
+import { nextBusinessSharePackage, businessShareStorage } from '../utils/giveawayShareCaption';
 
 interface Props {
   productId: string;
@@ -63,13 +64,16 @@ export default function ProductShareActions({ productId, productUrl, title, pric
     setError('');
     setCopied(false);
     try {
-      const url = await destination(channel);
+      const destinationUrl = await destination(channel);
+      const packet = mode === 'invite' ? null : nextBusinessSharePackage(title,destinationUrl,businessShareStorage());
+      const url = packet?.url ?? destinationUrl;
       const caption = mode === 'sale'
         ? `${title} — $${price.toFixed(2)}. Shop here: ${url}`
         : mode === 'earn'
           ? `Love ${title}? Earn by sharing products with your free Beezio store. Product: ${url}`
           : `Want to earn online? Open a free Beezio store, promote products, or refer others: ${url}`;
-      const message = mode !== 'invite' && promoter && canPromote ? `${caption}\n\n${DISCLOSURE}` : caption;
+      const brandedCaption = packet ? caption+'\n\n'+packet.caption : caption;
+      const message = mode !== 'invite' && promoter && canPromote ? `${brandedCaption}\n\n${DISCLOSURE}` : brandedCaption;
       if (channel === 'facebook') {
         // Facebook builds its preview from the shared URL's Open Graph metadata.
         const facebookUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;

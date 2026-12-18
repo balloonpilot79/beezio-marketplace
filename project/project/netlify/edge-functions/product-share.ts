@@ -1,3 +1,4 @@
+import { localShareVariant } from '../../shared/localShareCard.ts';
 import { injectSearchPage, productSearchData } from '../../shared/searchMetadata.ts';
 import { injectProductShareMetadata, sharedProductId } from '../../shared/productShareMetadata.ts';
 
@@ -17,7 +18,8 @@ export default async (request: Request, context: { next: () => Promise<Response>
     if (result.ok && (!payload.ok || !payload.product)) return response;
     const product = result.ok ? payload.product : null;
     let html = injectProductShareMetadata(await response.clone().text(), product, url.href, 'https://jzciypbdqkuwrepbfipx.supabase.co');
-    html = injectSearchPage(html, product ? productSearchData(product, id, 'https://jzciypbdqkuwrepbfipx.supabase.co') : { title: 'Product unavailable | Beezio', description: 'This product is currently unavailable.', canonical: `https://beezio.co/product/${id}`, content: '<h1>Product unavailable</h1>', noindex: true });
+    const page = product ? productSearchData(product, id, 'https://jzciypbdqkuwrepbfipx.supabase.co') : { title: 'Product unavailable | Beezio', description: 'This product is currently unavailable.', canonical: `https://beezio.co/product/${id}`, content: '<h1>Product unavailable</h1>', noindex: true };
+    html = injectSearchPage(html, {...page, social:product?localShareVariant(page,url):undefined});
     const headers = new Headers(response.headers);
     headers.delete('content-length');
     headers.delete('content-encoding');

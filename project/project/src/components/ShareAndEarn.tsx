@@ -3,6 +3,7 @@ import { Copy, Share2 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 import { copyTextToClipboard } from '../utils/clipboard';
 import { businessShareStorage, isBeezioBusinessShareUrl, nextBusinessSharePackage } from '../utils/giveawayShareCaption';
+import { supportedLocalShareUrl } from '../../shared/localShareCard';
 import { publicShareIdentity, publicSharePath, shareAndEarnSignupUrl, shareAndEarnUrl } from '../utils/shareAndEarnLinks';
 
 type Props = {
@@ -34,7 +35,7 @@ export default function ShareAndEarn({ targetPath, title = 'this page', classNam
 function ShareLink({ link, title, affiliate, onShare }: { link: string; title: string; affiliate: boolean; onShare?: () => void }) {
   const [status, setStatus] = useState<'idle' | 'copied' | 'manual'>('idle');
   const [payload, setPayload] = useState(link);
-  const business = isBeezioBusinessShareUrl(link);
+  const business = isBeezioBusinessShareUrl(link) || supportedLocalShareUrl(link);
   async function copy() {
     const packet = business ? nextBusinessSharePackage(title,link,businessShareStorage()) : null;
     const text = packet ? packet.url + '\n' + packet.caption : link;
