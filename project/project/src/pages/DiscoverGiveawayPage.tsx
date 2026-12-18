@@ -66,7 +66,7 @@ export default function DiscoverGiveawayPage(){
    <div className="giveaway-discovery-copy">
     <h1>Discover Beezio Local</h1>
     {data?.open?<p><strong>Win one $25 gift card of your choice!</strong> One winner nationwide. No purchase, sharing or following required.</p>:<p>Discover local businesses and see current giveaways.</p>}
-    <p>Explore {town?town.city:'your town'}, find a business you love and use Share & Enter on its card. Stay tuned for more giveaways!</p>
+    <p>Explore {town?town.city:'your town'}, find a business you love and share it for a chance to win a gift card. Stay tuned for more giveaways!</p>
    </div>
    <div className="giveaway-discovery-actions">
     <a href="#explore-beezio" className="giveaway-discovery-action">Explore Beezio</a>
@@ -89,7 +89,7 @@ export default function DiscoverGiveawayPage(){
      <button onClick={accept}>Accept rules</button>
      <label className="block">Entry method <select disabled={!!permit} value={source} onChange={e=>setSource(e.target.value)}><option value="free_entry">Free entry without sharing</option><option value="share" disabled={!data.targets.length}>Optional share from Beezio</option></select></label>
      {source==='share'&&<select disabled={!!permit} value={target} onChange={e=>setTarget(e.target.value)}><option value="">Choose a business</option>{(data.targets as Target[]).map(t=><option key={t.id} value={t.id}>{t.title}</option>)}</select>}
-     {!data.targets.length&&<p>To share a local business, <a href={browsePath}>browse Beezio businesses</a> and choose Share & Enter on a business card. Free entry is always available.</p>}
+     {!data.targets.length&&<p>To share a local business, <a href={browsePath}>browse Beezio businesses</a> and choose the gift card giveaway share button on a business card. Free entry is always available.</p>}
      <div ref={challenge}/><button disabled={!proof||!!permit} onClick={prepare}>{source==='share'?'Prepare share':'Prepare free entry'}</button> {permit&&<><button onClick={finish}>{source==='share'?'Share & Enter · record one ticket':'Confirm free entry'}</button> <button onClick={cancel}>Cancel</button></>}{count!==null&&<p>Your tickets: {count}</p>}
     </section>}
    </>}<p role="status">{message}</p>

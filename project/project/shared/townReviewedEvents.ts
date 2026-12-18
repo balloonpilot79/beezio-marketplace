@@ -1,6 +1,6 @@
 import { cityData } from './reviewedTownEditorial.js';
 import { contentSlug, townContentPath, validContentId } from './townContentPaths.ts';
-import { DEFAULT_PUBLIC_SHARE_IMAGE, escapeHtml, SEARCH_ORIGIN } from './searchMetadata.ts';
+import { DEFAULT_PUBLIC_SHARE_IMAGE, publicSocialImage, escapeHtml, SEARCH_ORIGIN } from './searchMetadata.ts';
 
 type Row = [string, string, string, string, string, string, string];
 const extraEvents: Record<string, Row[]> = {
@@ -37,13 +37,18 @@ export function townReviewedEventSearchData(state: string, city: string, now = D
   if (!page) return;
   const event = id ? page.events.find(row => row.id === id) : undefined;
   const visible = id ? (event ? [event] : []) : page.events;
+  const reviewedEventPhotos:Record<string,string> = {
+    'daytona-beach-fl:nyes-main-street':'/daytona-market/events/main-street-pier.webp',
+    'daytona-beach-fl:rolex-24':'/daytona-market/events/rolex-24-2023.webp',
+  };
+  const eventPhoto=event&&reviewedEventPhotos[city+'-'+state.toLowerCase()+':'+event.id];
   const heading = id ? (event?.title || 'Event no longer listed') : 'Upcoming Events in ' + page.area.city;
   return {
     title: heading + ', ' + page.area.state + ' | Beezio',
     description: event ? [event.when, event.place, event.description].join(' · ') : 'Find current local events in ' + page.area.city + '.',
     canonical: SEARCH_ORIGIN + (townContentPath(page.area, 'events', id) ?? page.path),
     noindex: !visible.length, missing: Boolean(id && !event),
-    image: DEFAULT_PUBLIC_SHARE_IMAGE,
+    image: publicSocialImage(eventPhoto) || DEFAULT_PUBLIC_SHARE_IMAGE,
     content: `<nav><a href="${page.townPath}">Town guide</a> · <a href="${page.path}">Upcoming events</a></nav><h1>${escapeHtml(heading)}</h1>` +
       (visible.map(row => `<article>${id ? '' : `<h2><a href="${row.path}">${escapeHtml(row.title)}</a></h2>`}<p>${escapeHtml(row.when)} · ${escapeHtml(row.place)}</p><p>${escapeHtml(row.description)}</p><p><a href="${escapeHtml(row.url)}">See organizer details</a></p></article>`).join('') ||
         '<p>No currently listed events on this page.</p>'),

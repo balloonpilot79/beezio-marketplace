@@ -1,4 +1,4 @@
-import { escapeHtml, injectSearchPage, plainText, SEARCH_ORIGIN, SEARCH_APP_ROUTES, storeSearchUrl } from '../../shared/searchMetadata.ts';
+import { DEFAULT_PUBLIC_SHARE_IMAGE, publicSocialImage, escapeHtml, injectSearchPage, plainText, SEARCH_ORIGIN, SEARCH_APP_ROUTES, storeSearchUrl } from '../../shared/searchMetadata.ts';
 
 export default async (request: Request, context: { next: () => Promise<Response> }) => {
   if (request.method !== 'GET') return;
@@ -11,7 +11,7 @@ export default async (request: Request, context: { next: () => Promise<Response>
   const response = await context.next();
   if (!response.ok || !response.headers.get('content-type')?.includes('text/html')) return response;
   try {
-    const signal = AbortSignal.timeout(1400);
+    const signal = AbortSignal.timeout(4000);
     const result = await fetch(new URL('/.netlify/functions/public-stores',url.origin), { signal });
     if (!result.ok) return response;
     const payload = await result.json();
@@ -29,7 +29,7 @@ export default async (request: Request, context: { next: () => Promise<Response>
       }).join('');
       page = {
         title: 'Business Directory | Beezio',
-        description: 'Discover independent businesses and local services on Beezio.',
+        description: 'Discover independent businesses and local services on Beezio.', image: DEFAULT_PUBLIC_SHARE_IMAGE,
         canonical: SEARCH_ORIGIN + '/stores',
         content: `<h1>Business directory</h1><ul>${entries}</ul>`,
         schema: {
@@ -64,6 +64,7 @@ export default async (request: Request, context: { next: () => Promise<Response>
         : '';
       page = {
         title: `${store.name} | Beezio`, description: description.slice(0, 300), canonical,
+        image: publicSocialImage(store.cover, ...(Array.isArray(store.gallery)?store.gallery:[]), store.image) || DEFAULT_PUBLIC_SHARE_IMAGE,
         content: `<section data-beezio-store-preview="${escapeHtml(store.slug)}"><h1>${escapeHtml(store.name)}</h1><p>${escapeHtml(description)}</p></section>${listings}`,
         schema: {
           '@context': 'https://schema.org',

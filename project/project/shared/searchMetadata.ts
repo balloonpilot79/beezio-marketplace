@@ -3,17 +3,35 @@ import { productShareImage } from './productShareMetadata.ts';
 
 export const SEARCH_ORIGIN = 'https://beezio.co';
 export const DEFAULT_PUBLIC_SHARE_IMAGE = SEARCH_ORIGIN + '/share/beezio-local-wordmark-v1.jpg';
+// A crawler needs a public absolute image URL. Use real media first, and an
+// honest branded fallback only for page types that have no listing photo.
+export function publicSocialImage(...candidates: unknown[]): string | undefined {
+  for (const value of candidates) {
+    if (typeof value !== 'string' || !/^(?:https:\/\/|\/(?!\/))/i.test(value.trim())) continue;
+    try {
+      const u = new URL(value.trim(), SEARCH_ORIGIN);
+      if (u.protocol !== 'https:' || u.username || u.password) continue;
+      const path=decodeURIComponent(u.pathname);
+      if (/(?:^|\/)(?:placeholder(?:[.\/-]|$)|bumblebee\.svg$|no[-_]image(?:[.\/-]|$))/i.test(path) || /\.svg$/i.test(path)) continue;
+      return u.href;
+    } catch { /* Try next real photo. */ }
+  }
+}
+
 export const escapeHtml = (value: unknown) => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 export const plainText = (value: unknown) => String(value ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 export const storeSearchUrl = (slug: string) => `${SEARCH_ORIGIN}/store/${encodeURIComponent(slug)}`;
 const jsonLd = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
 
 export function injectSearchPage(html: string, page: { title: string; description: string; canonical: string; content: string; schema?: unknown; noindex?: boolean; image?: string | null }) {
+  const image=publicSocialImage(page.image);
+  const imageType=image&&/\.jpe?g(?:[?#]|$)/i.test(image)?'image/jpeg':image&&/\.png(?:[?#]|$)/i.test(image)?'image/png':undefined;
   const tags = `<title>${escapeHtml(page.title)}</title>\n<meta name="description" content="${escapeHtml(page.description)}" />\n<link rel="canonical" href="${escapeHtml(page.canonical)}" />\n<meta name="robots" content="${page.noindex ? 'noindex,follow' : 'index,follow'}" />\n` +
-    Object.entries({ 'og:type': 'website', 'og:site_name': 'Beezio', 'og:title': page.title, 'og:description': page.description, 'og:url': page.canonical, ...(page.image ? { 'og:image': page.image } : {}) }).map(([k,v]) => `<meta property="${k}" content="${escapeHtml(v)}" />`).join('\n') +
+    Object.entries({ 'og:type': 'website', 'og:site_name': 'Beezio', 'og:title': page.title, 'og:description': page.description, 'og:url': page.canonical, ...(image ? { 'og:image': image, 'og:image:secure_url':image, 'og:image:alt':page.title, ...(imageType?{'og:image:type':imageType}:{}), ...(image===DEFAULT_PUBLIC_SHARE_IMAGE?{'og:image:width':'1200','og:image:height':'630'}:{})} : {}) }).map(([k,v]) => `<meta property="${k}" content="${escapeHtml(v)}" />`).join('\n')+'\n'+
+    Object.entries({'twitter:card':image?'summary_large_image':'summary','twitter:title':page.title,'twitter:description':page.description,...(image?{'twitter:image':image,'twitter:image:alt':page.title}:{})}).map(([k,v])=>`<meta name="${k}" content="${escapeHtml(v)}" />`).join('\n') +
     (page.schema ? `\n<script type="application/ld+json" id="beezio-search-schema">${jsonLd(page.schema)}</script>` : '');
   let result = html.replace(/<title\b[^>]*>[\s\S]*?<\/title>/gi, '')
-    .replace(/<meta\b[^>]*(?:name|property)\s*=\s*["'](?:description|robots|og:[^"']*)["'][^>]*>/gi, '')
+    .replace(/<meta\b[^>]*(?:name|property)\s*=\s*["'](?:description|robots|og:[^"']*|twitter:[^"']*)["'][^>]*>/gi, '')
     .replace(/<link\b[^>]*rel=["']canonical["'][^>]*>/gi, '')
     .replace(/<script\b[^>]*id=["']beezio-search-schema["'][^>]*>[\s\S]*?<\/script>/gi, '')
     .replace('</head>', `${tags}\n</head>`);

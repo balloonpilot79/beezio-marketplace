@@ -1,5 +1,5 @@
 import { activityPath, isActivityId, type PublicActivity } from '../../shared/publicBusinessActivity.ts';
-import { DEFAULT_PUBLIC_SHARE_IMAGE, escapeHtml, injectSearchPage, plainText, SEARCH_ORIGIN } from '../../shared/searchMetadata.ts';
+import { DEFAULT_PUBLIC_SHARE_IMAGE, publicSocialImage, escapeHtml, injectSearchPage, plainText, SEARCH_ORIGIN } from '../../shared/searchMetadata.ts';
 
 export default async (request: Request, context: { next: () => Promise<Response> }) => {
   if (request.method !== 'GET') return;
@@ -22,7 +22,7 @@ export default async (request: Request, context: { next: () => Promise<Response>
     const location = row ? [row.city, row.state].filter(Boolean).join(', ') : '';
     const summary = row ? [location, plainText(announcement ? row.body : row.description)].filter(Boolean).join(' · ') : 'This listing is no longer available.';
     const description = summary || `View this ${label.toLowerCase()} on Beezio.`;
-    const image = row?.image_url && /^https:\/\//i.test(row.image_url) ? row.image_url : DEFAULT_PUBLIC_SHARE_IMAGE;
+    const image = publicSocialImage(row?.image_url) ?? DEFAULT_PUBLIC_SHARE_IMAGE;
     const html = injectSearchPage(await response.clone().text(), {
       title: title + ' | Beezio',
       description: description.slice(0, 300),

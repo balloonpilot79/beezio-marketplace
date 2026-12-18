@@ -3,7 +3,7 @@
 .town-giveaway-banner p{font-size:.8rem;margin:.2rem 0;line-height:1.35;color:#415467}
 .town-giveaway-banner>div{flex:1 1 14rem;min-width:0}
 .town-giveaway-icon{display:grid;place-items:center;width:2.35rem;height:2.35rem;border-radius:.6rem;background:#ffda5c;color:#21384a;flex-shrink:0}
-.town-giveaway-button,.giveaway-discovery-action{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:.55rem;padding:.5rem .85rem;font-weight:800;color:#152d42;background:#ffce40;border:1px solid #e2b223;text-decoration:none;box-sizing:border-box;font-size:.88rem;line-height:1.2}
+.town-giveaway-button,.giveaway-discovery-action{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:.55rem;padding:.5rem .85rem;font-weight:800;color:#152d42;background:#ffce40;border:1px solid #e2b223;text-decoration:none;box-sizing:border-box;font-size:.88rem;line-height:1.2;white-space:normal;text-align:center;max-width:100%}
 .town-giveaway-button:focus-visible,.giveaway-discovery-action:focus-visible{outline:3px solid #0f6584;outline-offset:2px}
 .giveaway-discovery{background:#f7fbfc;color:#192f43;min-width:0}
 .giveaway-discovery-hero{background:#e7f4fa;border-bottom:1px solid #cfdee5;padding:1.15rem clamp(.8rem,3vw,2.4rem)}
@@ -26,4 +26,14 @@
 .giveaway-discovery-footer h2{font-weight:800;font-size:1.15rem}
 .giveaway-discovery-footer p{font-size:.9rem}
 .giveaway-discovery-footer a{font-weight:700;color:#135571;text-decoration:underline}
-@media(max-width:625px){.town-giveaway-banner{gap:.45rem;padding:.55rem .65rem}.town-giveaway-banner>div{flex-basis: calc(100% - 3rem)}.town-giveaway-button{margin-left:2.7rem;min-height:42px}.giveaway-discovery-hero{padding:.8rem}.giveaway-discovery-mark{width:44px;height:44px;border-radius:.7rem}.giveaway-discovery-copy{flex-basis:calc(100% - 5rem)}.giveaway-discovery-copy p{font-size:.85rem}.giveaway-discovery-actions{width:100%}.giveaway-discovery-actions>a,.giveaway-discovery-actions>button{flex:1 1 9rem}.giveaway-discovery-entry{margin:.75rem .65rem}.giveaway-discovery-hero-inner{gap:.6rem}}
+@media(max-width:625px){.town-giveaway-banner{gap:.45rem;padding:.55rem .65rem}.town-giveaway-banner>div{flex-basis: calc(100% - 3rem)}.town-giveaway-banner>.town-giveaway-button{margin-left:2.7rem}.town-giveaway-button{min-height:42px}.giveaway-discovery-hero{padding:.8rem}.giveaway-discovery-mark{width:44px;height:44px;border-radius:.7rem}.giveaway-discovery-copy{flex-basis:calc(100% - 5rem)}.giveaway-discovery-copy p{font-size:.85rem}.giveaway-discovery-actions{width:100%}.giveaway-discovery-actions>a,.giveaway-discovery-actions>button{flex:1 1 9rem}.giveaway-discovery-entry{margin:.75rem .65rem}.giveaway-discovery-hero-inner{gap:.6rem}}
+
+/* A genuine storefront card, not a stretched generic button. */
+.christians-spotlight-card{display:grid;grid-template-columns:minmax(0,1fr);gap:.6rem;padding:.75rem;border:1px solid #c9d9df;background:white;border-radius:.85rem;max-width:100%;box-sizing:border-box;overflow:hidden;color:#162e40}
+.christians-spotlight-card .christians-spotlight-link{display:grid;grid-template-columns:clamp(68px,18vw,112px) minmax(0,1fr) auto;align-items:center;gap:clamp(.65rem,2vw,1rem);text-decoration:none;color:inherit;min-width:0}
+.christians-spotlight-link img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:contain;max-height:90px}
+.christians-spotlight-link strong{font-size:clamp(1.05rem,2.2vw,1.5rem);white-space:normal;overflow-wrap:anywhere;line-height:1.2;min-width:0}
+.christians-spotlight-card .town-giveaway-button{justify-self:start}
+.share-giveaway-info{border-top:1px solid #d7e0e7;padding-top:.7rem;margin-top:.55rem;color:#203b4e}
+.share-giveaway-info p{margin:.35rem 0}
+.share-giveaway-info .town-giveaway-button{display:inline-flex;background:#ffce40;color:#152d42}

@@ -35,7 +35,7 @@ export default function TownLocalBusinesses({ location, stores, exclude = [], li
             : <MainStreetArt category={category} />}
           <span className="main-street-copy"><strong>{store.name}</strong><small>{category || location.city}</small>
             <span className="bz-text-link">View storefront <span aria-hidden="true">→</span></span></span>
-        </Link>{photo&&<div className="px-3 pb-3"><Link className="town-giveaway-button" to={giveaway}>Share &amp; Enter</Link></div>}
+        </Link>{photo&&<div className="px-3 pb-3"><Link className="town-giveaway-button" to={giveaway}>Share for a chance to win a gift card</Link></div>}
       </article>;
     })}
   </div>;

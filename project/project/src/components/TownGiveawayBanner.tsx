@@ -23,7 +23,7 @@ export default function TownGiveawayBanner({area}: {area?:DirectoryLocation|null
   const {search}=useLocation();
   return <section className="town-giveaway-banner" aria-label="Beezio local giveaways">
     <span className="town-giveaway-icon"><Gift size={23} aria-hidden="true"/></span>
-    <div><strong>Discover Beezio Local Giveaways</strong><p>Discover favorite local businesses. Share & Enter or enter free without sharing.</p></div>
+    <div><strong>Discover Beezio Local Giveaways</strong><p>Share a local business for a chance to win a gift card. Free entry without sharing is always available.</p></div>
     <a className="town-giveaway-button" href={giveawayLink(area,search,true)}>Enter free · Giveaways</a>
   </section>;
 }
