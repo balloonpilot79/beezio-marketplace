@@ -10,7 +10,7 @@ const sections = [
   { label: 'Events', Icon: CalendarDays, path: '/events', tone: 'events' },
   { label: 'Homes', Icon: Home, path: '/real-estate', tone: 'homes' },
   { label: 'Cars', Icon: CarFront, path: '/vehicles', tone: 'cars' },
-  { label: 'Local Services', Icon: Wrench, path: '/stores?group=services&scope=local', tone: 'shops' },
+  { label: 'Local Services', Icon: Wrench, path: '/stores?group=services&scope=local', tone: 'services' },
   { label: 'Marketplace', Icon: ShoppingBag, path: '/marketplace?area=local&town_shop=1', tone: 'market' },
 ];
 
@@ -37,7 +37,7 @@ export default function TownHomeShelf({ area, directoryPath, chooser = '/home?ch
     <p className="town-home-shelf-swipe">Swipe for more categories →</p>
     <nav className="town-home-shelf-grid" aria-label="Town categories">
       {sections.filter(section => !independentDealsPath || section.label !== 'Discounts').map(({ label, Icon, path, tone }) => <a key={label} href={local(independentDealsPath && label === 'Daily Deals' ? independentDealsPath : path)} data-tone={tone}>
-        <Icon size={21} aria-hidden="true" /><strong>{label}</strong>
+        <span className="town-category-icon" aria-hidden="true"><Icon size={25} strokeWidth={2.1} /></span><strong>{label}</strong>
       </a>)}
     </nav>
     {!area && <p className="town-home-shelf-hint"><MapPin size={15} aria-hidden="true" /> Choose a town to see nearby businesses, deals and events first.</p>}
