@@ -23,13 +23,13 @@ export function parseLocalShareVariant(value:unknown){
 export function localShareUrl(value:string,index:number){
  if(!supportedLocalShareUrl(value)||!Number.isInteger(index)||index<0||index>=localShareFacts.length)return value;
  const u=new URL(value,SEARCH_ORIGIN);
- u.searchParams.set('bzshare',String(index));u.hash='';
+ u.searchParams.set('bzshare',String(index));u.searchParams.set('bzsv','4');u.hash='';
  return u.href;
 }
 export function localShareImageUrl(value:string,index:number){
  const u=new URL(value,SEARCH_ORIGIN);
  const path=u.pathname.replace(/\/$/,'');
- const params=new URLSearchParams({path,variant:String(index),v:'3'});
+ const params=new URLSearchParams({path,variant:String(index),v:'4'});
  for(const key of ['category','page']){const v=u.searchParams.get(key);if(v&&/^[a-z0-9-]{1,30}$/.test(v))params.set(key,v)}
  return SEARCH_ORIGIN+'/.netlify/functions/local-share-card?'+params;
 }
@@ -73,7 +73,7 @@ export const SHARE_GIVEAWAY_END=Date.parse('2027-01-17T12:24:29.813262Z');
 export function shareGiveawayOpen(now=Date.now()){
  return now>=Date.parse('2026-12-18T12:24:29.813262Z')&&now<SHARE_GIVEAWAY_END;
 }
-export function cardTextSvg(title:string,description:string,variant:number,hasPhoto:boolean,credit:string='',listingLabel:string='',now=Date.now()){
+export function cardTextSvg(title:string,description:string,variant:number,hasPhoto:boolean,credit:string='',listingLabel:string='',now=Date.now(),outline?:(v:string,x:number,y:number,size:number,weight:number,color:string,centered?:boolean,maxWidth?:number)=>string){
  const left=hasPhoto?650:65, width=hasPhoto?490:1060;
  const headline=cleanCardText(title.replace(/\s*\|\s*Beezio$/i,''),130);
  const titleSize=hasPhoto&&headline.length>44?32:40;
@@ -83,9 +83,9 @@ export function cardTextSvg(title:string,description:string,variant:number,hasPh
  const labelLines=wrapCardText(cleanCardText(listingLabel,110),hasPhoto?43:90,2);
  const bodyY=Math.max(280,labelLines.length?labelY+(labelLines.length-1)*27+37:labelY);
  const active=shareGiveawayOpen(now);
- const line=(v:string,x:number,y:number,size:number,weight:number,color:string)=>'<text x="'+x+'" y="'+y+'" font-family="DejaVu Sans, Arial, sans-serif" font-size="'+size+'" font-weight="'+weight+'" fill="'+color+'">'+escapeHtml(v)+'</text>';
+ const line=(v:string,x:number,y:number,size:number,weight:number,color:string)=>outline?outline(v,x,y,size,weight,color,false,x===10?600:1200-x-50):'<text x="'+x+'" y="'+y+'" font-family="DejaVu Sans, Arial, sans-serif" font-size="'+size+'" font-weight="'+weight+'" fill="'+color+'">'+escapeHtml(v)+'</text>';
  const render=(v:string,y:number,size:number,cap:number,count:number,weight:number,color:string)=>wrapCardText(v,cap,count).map((t,i)=>line(t,left,y+i*(size+10),size,weight,color)).join('');
- const centered=(v:string,y:number,size:number,weight:number,color:string)=>'<text x="600" y="'+y+'" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="'+size+'" font-weight="'+weight+'" fill="'+color+'">'+escapeHtml(v)+'</text>';
+ const centered=(v:string,y:number,size:number,weight:number,color:string)=>outline?outline(v,600,y,size,weight,color,true,1150):'<text x="600" y="'+y+'" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="'+size+'" font-weight="'+weight+'" fill="'+color+'">'+escapeHtml(v)+'</text>';
  return '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630"><rect x="'+(hasPhoto?620:0)+'" width="'+(hasPhoto?580:1200)+'" height="630" fill="#12283e"/><rect x="'+left+'" y="35" width="'+width+'" height="43" rx="9" fill="#ffce40"/>'+line('BEEZIO DIRECTORY & MARKETPLACE',left+15,65,22,800,'#12283e')+
  render(headline,132,titleSize,titleCap,3,800,'#ffffff')+
  labelLines.map((label,i)=>line(label,left,labelY+i*27,20,700,'#ffce40')).join('')+

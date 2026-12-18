@@ -1,6 +1,5 @@
 import type {Handler} from '@netlify/functions';
-import {existsSync} from 'node:fs';
-import {resolve} from 'node:path';
+import {shareOutline} from './_assets/shareOutline';
 import {SEARCH_ORIGIN,DEFAULT_PUBLIC_SHARE_IMAGE} from '../../shared/searchMetadata';
 import {supportedLocalShareUrl,parseLocalShareVariant,readLocalCardMeta,safeOriginalCardPhoto,cardTextSvg,SHARE_GIVEAWAY_END,shareGiveawayOpen} from '../../shared/localShareCard';
 
@@ -14,12 +13,10 @@ async function boundedBytes(response:Response,max:number){
  return Buffer.concat(chunks);
 }
 export async function renderLocalShareCard(title:string,description:string,variant:number,photo?:Buffer,credit='',listingLabel=''){
- const fontConfig=resolve(process.cwd(),'netlify/functions/_assets/share-fonts/fonts.conf');
- if(existsSync(fontConfig)&&!process.env.FONTCONFIG_FILE)process.env.FONTCONFIG_FILE=fontConfig;
  const {default:sharp}=await import('sharp');
  let raster:Buffer|undefined;
  try{if(photo)raster=await sharp(photo,{limitInputPixels:16000000,failOn:'error'}).rotate().resize(620,credit?504:530,{fit:'contain',background:'#e7f0f5'}).jpeg({quality:86}).toBuffer()}catch{}
- const svg=Buffer.from(cardTextSvg(title,description,variant,!!raster,credit,listingLabel));
+ const svg=Buffer.from(cardTextSvg(title,description,variant,!!raster,credit,listingLabel,Date.now(),shareOutline));
  const layers=[...(raster?[{input:raster,left:0,top:0}]:[]),{input:svg,left:0,top:0}];
  return sharp({create:{width:1200,height:630,channels:3,background:'#12283e'}}).composite(layers).jpeg({quality:86}).toBuffer();
 }

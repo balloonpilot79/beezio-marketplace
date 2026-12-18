@@ -1,5 +1,6 @@
 import {describe,it,expect,vi,afterEach} from 'vitest';
 import sharp from 'sharp';
+import {shareOutline} from '../netlify/functions/_assets/shareOutline';
 import townEdge from '../netlify/edge-functions/town-search';
 import activityEdge from '../netlify/edge-functions/business-activity-share';
 import {handler,renderLocalShareCard} from '../netlify/functions/local-share-card';
@@ -15,7 +16,7 @@ describe('crawler-safe rotating promotional card',()=>{
   for(let i=0;i<5;i++){
    const response=await activityEdge(new Request(localShareUrl(url,i)),context);const html=await response!.text();
    expect(html).toContain('rel="canonical" href="'+url+'"');
-   expect(readLocalCardMeta(html,'og:url')).toBe(url+'?bzshare='+i);
+   expect(readLocalCardMeta(html,'og:url')).toBe(localShareUrl(url,i));
    expect(readLocalCardMeta(html,'og:image')).toBe(localShareImageUrl(url,i));
    expect(readLocalCardMeta(html,'og:description')).toContain(localShareFacts[i]);
    expect(readLocalCardMeta(html,'og:image:width')).toBe('1200');
@@ -44,6 +45,8 @@ describe('crawler-safe rotating promotional card',()=>{
   const b=await renderLocalShareCard('Jingle Bell Bash','Ottumwa, IA',1,photo);
   expect(await sharp(a).metadata()).toMatchObject({format:'jpeg',width:1200,height:630});
   expect(a.equals(b)).toBe(false);
+  const outlines=cardTextSvg('Event','Ottumwa',1,true,'','At: Christian’s Ice Cream',Date.parse('2026-12-18T20:15:00Z'),shareOutline);
+  expect(outlines).not.toContain('<text');expect(outlines).toContain('<path d=');expect(outlines).toContain('scale(');
   const card=cardTextSvg('Jingle Bell Bash','Ottumwa',1,true,'','At: Christian’s Ice Cream');
   expect(card).toContain('Claim your free');expect(card).toContain('BEEZIO DIRECTORY &amp; MARKETPLACE');expect(card).toContain('At: Christian’s Ice Cream');
   const active=cardTextSvg('Event','Ottumwa',0,true,'','Local business',Date.parse('2026-12-18T20:15:00Z'));

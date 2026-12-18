@@ -22,10 +22,10 @@ describe('event share UI uses the same gift card control',()=>{
   expect(view!.root.findByProps({'aria-label':'Share local event'})).toBeTruthy();
   expect(share).not.toHaveBeenCalled();
   const fb=view!.root.findAllByType('a').find(a=>a.children.includes('Share on Facebook'))!;
-  expect(new URL(fb.props.href).searchParams.get('u')).toBe(url+'?bzshare=0');
+  expect(new URL(fb.props.href).searchParams.get('u')).toBe(url+'?bzshare=0&bzsv=4');
   const native=view!.root.findAllByType('button').find(b=>b.children.includes('Share to another app…'))!;
   await act(async()=>native.props.onClick());
-  expect(share).toHaveBeenCalledWith({title:'Jingle Bell Bash',url:url+'?bzshare=0',text:expect.stringContaining('Christian’s Ice Cream')});
+  expect(share).toHaveBeenCalledWith({title:'Jingle Bell Bash',url:url+'?bzshare=0&bzsv=4',text:expect.stringContaining('Christian’s Ice Cream')});
   expect(fetch).toHaveBeenCalledTimes(1);
   const data=JSON.parse(fetch.mock.calls[0][1].body);
   expect(data).toMatchObject({action:'track_share',completion:'native_share',targetHint:{market:'ottumwa-ia',event}});

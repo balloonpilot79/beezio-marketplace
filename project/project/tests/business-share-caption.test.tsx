@@ -37,7 +37,7 @@ describe('ordinary individual-business sharing',()=>{
     act(()=>{view=create(<ActivityShareButton title="Anaya Coffee" path={path} onShare={action}/>)});
     await act(async()=>view!.root.findByType('button').props.onClick());
     await act(async()=>view!.root.findByType('button').props.onClick());
-    expect(share.mock.calls[0][0]).toMatchObject({title:'Anaya Coffee',text:expect.stringContaining('giveaways'),url:url+'&bzshare=0'});
+    expect(share.mock.calls[0][0]).toMatchObject({title:'Anaya Coffee',text:expect.stringContaining('giveaways'),url:url+'&bzshare=0&bzsv=4'});
     expect(share.mock.calls[1][0].text).not.toBe(share.mock.calls[0][0].text);
     expect(action).toHaveBeenCalledTimes(1);expect(copy).not.toHaveBeenCalled();
     act(()=>view!.unmount());
