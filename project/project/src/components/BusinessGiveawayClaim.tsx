@@ -96,7 +96,6 @@ export function BusinessGiveawayReview() {
     <h2 className="text-lg font-bold">Local business giveaway requests</h2>
     <p>Review and publish merchant giveaways individually. These requests are separate from the national drawing.</p>
     <button className="bz-button" onClick={()=>page ? setRetry(i=>i+1) : go(1)}>{page?'Refresh giveaway requests':'Load giveaway requests'}</button>
-    {state?.live && state.claim && <a className="bz-button bz-button-gold" href={localGiveawayPath(state.claim.id)}>View and share your giveaway</a>}
     {error && <p role="alert">{error}</p>}
     {page>0 && !result && !error && <p role="status">Loading requests…</p>}
     {result?.claims.length===0 && <p>No requests on this page.</p>}
