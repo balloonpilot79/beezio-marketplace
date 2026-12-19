@@ -40,7 +40,11 @@ def build_preview(manifest, read_page):
     version = manifest.get("version", "")
     if not re.fullmatch(r"[a-f0-9]{24}", version):
         raise ValueError(f"Invalid town snapshot version: {slug}")
-    for category, group in sorted(manifest["categories"].items()):
+    preferred = ("restaurants", "retail", "things-to-do", "services", "lodging",
+                 "automotive", "vehicles", "real-estate")
+    rank = {category: i for i, category in enumerate(preferred)}
+
+    def local_rows(category, group):
         if not re.fullmatch(r"[a-z-]+", category):
             raise ValueError(f"Invalid town category: {slug}")
         for i, path in enumerate(group["pages"], start=1):
@@ -60,13 +64,23 @@ def build_preview(manifest, read_page):
                     continue
                 ids.add(source_id)
                 addresses.setdefault(key, set()).add(street_key)
-                rows.append([label.strip(), category, street[:180]])
+                yield [label.strip(), category, street[:180]]
+
+    # Sample one per category each round so a deep automotive inventory
+    # cannot crowd every other category out of the crawlable town preview.
+    groups = manifest["categories"]
+    pending = [local_rows(category, groups[category])
+               for category in sorted(groups, key=lambda c: (rank.get(c, len(rank)), c))]
+    while pending and len(rows) < PREVIEW_LIMIT:
+        remaining = []
+        for group in pending:
+            row = next(group, None)
+            if row is not None:
+                rows.append(row)
+                remaining.append(group)
                 if len(rows) >= PREVIEW_LIMIT:
                     break
-            if len(rows) >= PREVIEW_LIMIT:
-                break
-        if len(rows) >= PREVIEW_LIMIT:
-            break
+        pending = remaining
     return {"schema": 1, "slug": slug, "name": name, "state": state, "point": market_point(market), "rows": rows}
 
 

@@ -5,6 +5,7 @@ import { townDirectDeals, townDirectDealSearchData } from '../../shared/townDire
 import { townReviewedEvents, townReviewedEventSearchData } from '../../shared/townReviewedEvents.ts';
 import { injectSearchPage } from '../../shared/searchMetadata.ts';
 import { townSearchData, townSeoStorage, validTownSeoPreview } from '../../shared/townSeo.ts';
+import { townSeoCategoryRefresh } from '../../shared/townSeoCategoryRefresh.ts';
 import { loadLegacyTownPreview, readTownObject } from '../../shared/townSeoLegacy.ts';
 
 export default async (request: Request, context: { next: () => Promise<Response> }) => {
@@ -79,7 +80,13 @@ export default async (request: Request, context: { next: () => Promise<Response>
   // undefined means incomplete/error, not empty. Keep the previous app
   // response on outages or unfinished backfills; never demote affected towns.
   if (preview === undefined) return response;
-  const page = townSearchData(slug, preview, nearby);
+  // Only replace the known, fully populated single-category previews. Do not
+  // promote thin/missing towns or override a newer mixed-category snapshot.
+  const refresh = townSeoCategoryRefresh[slug];
+  const needsRefresh = validTownSeoPreview(slug, preview) && preview.rows.length === 24 &&
+    preview.rows.every(row => Array.isArray(row) && row[1] === 'automotive');
+  const balanced = needsRefresh && validTownSeoPreview(slug, refresh) ? refresh : preview;
+  const page = townSearchData(slug, balanced, nearby);
   if (!page) return response;
   const directPage = townDirectDeals(match[1], match[2]);
   if (directPage?.deals.length) {

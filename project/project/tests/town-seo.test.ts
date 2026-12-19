@@ -59,6 +59,24 @@ describe('crawlable town directory', () => {
       '/directory/fl/port-orange', '/directory/fl/ormond-beach', '/directory/fl/de-land']);
   });
 
+  it('repairs the five existing all-automotive previews without changing their canonical URLs', async () => {
+    for (const city of ['daytona-beach', 'fort-lauderdale', 'jacksonville', 'miami', 'tampa']) {
+      const market = city + '-fl';
+      const link = 'https://beezio.co/directory/fl/' + city;
+      const old = { schema: 1, slug: market, state: 'FL', name: city,
+        rows: Array.from({ length: 24 }, (_, i) => [`Automotive listing ${i}`, 'automotive', '']) };
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(old)));
+      const response = await townEdge(new Request(link + '?ref=example'), { next });
+      const html = await response!.text();
+      expect(html).toContain(`rel="canonical" href="${link}"`);
+      expect(html).toContain('content="index,follow"');
+      expect(html).toContain(' · Restaurants');
+      expect(html).toContain(' · Retail');
+      expect(html).toContain(' · Things to Do');
+      expect(html).not.toContain('Automotive listing 0');
+    }
+  });
+
   it('keeps thin towns usable but non-indexable', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ ...town, rows: rows.slice(1) })));
     const response = await townEdge(new Request(url), { next });

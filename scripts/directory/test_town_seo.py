@@ -28,6 +28,25 @@ class TownSeoTests(unittest.TestCase):
         self.assertEqual(self.storage.objects[ROOT]["processed"], {SLUG: 1})
         self.assertEqual(len(self.storage.objects[preview_path(SLUG)]["rows"]), 15)
 
+    def test_deep_automotive_category_cannot_hide_food_and_shops(self):
+        groups = {"automotive": 40, "restaurants": 3, "retail": 3, "things-to-do": 2}
+        categories = {}
+        for group_num, (category, count) in enumerate(groups.items(), start=1):
+            path = f"{VERSION}/{category}/1.json"
+            categories[category] = {"pages": [path]}
+            self.storage.objects[f"v1/{SLUG}/{path}"] = [
+                {"id": f"node-{group_num * 100 + i}", "name": f"{category} store {i}",
+                 "address": {"city": MARKET["name"], "region": MARKET["state"], "line1": f"{i} Main Street"}}
+                for i in range(count)
+            ]
+        self.manifest["categories"] = categories
+        update_after_publication(self.storage, self.manifest)
+        rows = self.storage.objects[preview_path(SLUG)]["rows"]
+        self.assertEqual(len(rows), 24)
+        self.assertEqual([row[1] for row in rows[:4]], ["restaurants", "retail", "things-to-do", "automotive"])
+        self.assertEqual(sum(row[1] == "restaurants" for row in rows), 3)
+        self.assertEqual(self.storage.objects[ROOT]["processed"], {SLUG: 1})
+
     def test_duplicates_and_nonlocal_addresses_do_not_count(self):
         duplicate = {**self.rows[0], "id": "way-100"}
         out_of_town = {"id": "way-101", "name": "Elsewhere", "address": {"city": "Orlando", "region": "FL"}}
