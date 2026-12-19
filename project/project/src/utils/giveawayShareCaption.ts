@@ -3,12 +3,14 @@ const key = 'beezio:giveaway-share-caption-next';
 export const giveawayShareCaptionCount = snippets.length;
 export function giveawayShareCaption(index: number, business: string) {
   const normalized = Number.isSafeInteger(index) && index >= 0 ? index % snippets.length : 0;
-  return `Discover ${business} on Beezio! ${snippets[normalized]}\nEnter free for a chance to win one nationwide $25 gift card. No purchase, sharing or following required. Tell your friends to enter, too! https://beezio.co/giveaways`;
+  return `Discover ${business} on Beezio! ${snippets[normalized]}\nEnter free for a chance to win one nationwide $25 gift card. No purchase, sharing or following required. Free entry & official rules: https://beezio.co/giveaways\nTell your friends to enter, too!`;
 }
-/** Ordinary business links can outlive a campaign. Don't advertise an expired prize. */
+/** Ordinary business links can outlive a campaign. Don't advertise an expired prize.
+ * Keep the rules URL away from the end of text: some native share targets
+ * splice the separate item URL directly after the caption. */
 export function businessShareCaption(index: number, business: string) {
   const normalized = Number.isSafeInteger(index) && index >= 0 ? index % snippets.length : 0;
-  return `Discover ${business} on Beezio! ${snippets[normalized]}\nMore giveaways coming soon! Tell your friends to enter, too. Free entry & official rules: https://beezio.co/giveaways`;
+  return `Discover ${business} on Beezio! ${snippets[normalized]}\nMore giveaways coming soon! Free entry & official rules: https://beezio.co/giveaways\nTell your friends to enter, too.`;
 }
 
 function nextCaptionIndex(storage?: Pick<Storage,'getItem'|'setItem'>) {

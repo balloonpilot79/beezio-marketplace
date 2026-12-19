@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { createHash, randomBytes, randomInt } from 'node:crypto';
 import { requireEnv, getAuthedUser, isAdminUser } from './_sharedAuth';
 import { resolveGiveawayTarget } from './_giveawayTargets';
+import {hasGiveawayEntryTarget,resolveGiveawayEntryTarget} from './_giveawayEntryTargets';
 import {resolveEventShareTarget} from './_eventShareTarget';
 import { sendTransactionalEmail } from './_lib/email';
 
@@ -26,7 +27,7 @@ export const handler:Handler=async event=>{
  const c=campaign.data, open=configured()&&c.state==='scheduled'&&Date.now()>=Date.parse(c.starts_at)&&Date.now()<Date.parse(c.ends_at);
  if(event.httpMethod==='GET'){
   const selectedInput=event.queryStringParameters||{};
-  const selected=selectedInput.market?await resolveGiveawayTarget(selectedInput).catch(()=>null):null;
+  const selected=hasGiveawayEntryTarget(selectedInput)?await resolveGiveawayEntryTarget(selectedInput).catch(()=>null):null;
   // Actual town-card context supplies the target. No arbitrary nationwide cap or caller-provided business data.
   return json(200,{campaign:{id:c.id,state:c.state,starts_at:c.starts_at,ends_at:c.ends_at,rules:c.rules,prize_cents:c.prize_cents,sponsor_identity:c.sponsor_identity,sponsor_contact_email:c.sponsor_contact_email},open,siteKey:open?cfg().site:null,targets:selected?[selected]:[],selected});
  }
@@ -41,7 +42,7 @@ export const handler:Handler=async event=>{
   // Ordinary shares are analytics, never giveaway tickets or payouts.
   const id=trim(body.eventId),completion=trim(body.completion);
   if(!uuid.test(id)||!['native_share','copy_link'].includes(completion))return json(400,{error:'Invalid share action'});
-  const target=await (body.targetHint?.event?resolveEventShareTarget(body.targetHint):resolveGiveawayTarget(body.targetHint||{})).catch(()=>null);
+  const target=await (body.targetHint?.event?resolveEventShareTarget(body.targetHint):body.targetHint?.deal?resolveGiveawayEntryTarget(body.targetHint):resolveGiveawayTarget(body.targetHint||{})).catch(()=>null);
   if(!target)return json(400,{error:'Unknown local business or event'});
   const {count,error}=await db.from('beezio_local_share_activity').select('event_id',{count:'exact',head:true}).eq('user_id',userId).gte('created_at',new Date(Date.now()-60000).toISOString());
   if(error||count===null||count>=20)return json(429,{error:'Share analytics limited'});
@@ -128,10 +129,10 @@ export const handler:Handler=async event=>{
   const source=trim(body.source),target=trim(body.target),challenge=trim(body.challenge),eventId=trim(body.eventId);
   if(!uuid.test(eventId)||!['share','free_entry'].includes(source)||(source==='share'?!target:!!target))return json(400,{error:'Invalid entry action'});
   if(!await human(challenge))return json(403,{error:'Complete the human verification'});
-  let checkedTarget:null|Awaited<ReturnType<typeof resolveGiveawayTarget>>=null;
+  let checkedTarget:null|Awaited<ReturnType<typeof resolveGiveawayEntryTarget>>=null;
   if(source==='share'){
-   const selected=await resolveGiveawayTarget(body.targetHint||{}).catch(()=>null);
-   if(!selected||selected.id!==target)return json(400,{error:'Choose a current published business from your town'});
+   const selected=await resolveGiveawayEntryTarget(body.targetHint||{}).catch(()=>null);
+   if(!selected||selected.id!==target)return json(400,{error:'Choose a current published Beezio listing'});
    const saved=await db.from('beezio_giveaway_targets').upsert({id:selected.id,title:selected.title,url:selected.url,active:true});
    if(saved.error)return json(503,{error:'Target temporarily unavailable'});checkedTarget=selected;
   }

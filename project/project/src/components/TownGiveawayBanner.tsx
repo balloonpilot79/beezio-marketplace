@@ -66,7 +66,7 @@ export default function TownGiveawayBanner({area}: {area?:DirectoryLocation|null
  };
  return <section className="town-giveaway-banner" aria-label="Beezio local giveaways">
     <span className="town-giveaway-icon"><Gift size={23} aria-hidden="true"/></span>
-    <div><strong>Discover Beezio Local Giveaways</strong><p>Share a local business for a chance to win a gift card. No purchase or sharing required. <a className="town-giveaway-rules-link" href="#giveaway-free-entry-footer" onClick={e=>{const footer=document.getElementById('giveaway-free-entry-footer');if(footer){e.preventDefault();footer.scrollIntoView({block:'center'});footer.querySelector('a')?.focus({preventScroll:true})}}}>Official rules</a>.</p></div>
+    <div><strong>Discover Beezio Local Giveaways</strong><p>Copy a local business link on Beezio or enter free without sharing for a chance to win a gift card. No purchase or sharing required. Posting elsewhere never earns a ticket. <a className="town-giveaway-rules-link" href="#giveaway-free-entry-footer" onClick={e=>{const footer=document.getElementById('giveaway-free-entry-footer');if(footer){e.preventDefault();footer.scrollIntoView({block:'center'});footer.querySelector('a')?.focus({preventScroll:true})}}}>Official rules</a>.</p></div>
     <div className="town-giveaway-choices"><button className="town-giveaway-button" type="button" onClick={()=>void pick()} disabled={busy}><Gift size={18} aria-hidden="true"/>{busy?'Choosing a business…':'Share a local business'}</button>
     </div>
     {message&&<p role="status">{message}</p>}{flow.done&&<p role="status">{flow.status} <a href={giveawayLink(area,search,true)}>Giveaway entry &amp; rules</a></p>}{flow.panel}

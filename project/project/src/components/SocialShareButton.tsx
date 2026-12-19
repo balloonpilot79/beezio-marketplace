@@ -10,6 +10,7 @@ import QRCodeShare from './QRCodeShare';
 import { useBehaviorTracker } from '../hooks/useBehaviorTracker';
 import { nextBusinessSharePackage, businessShareStorage } from '../utils/giveawayShareCaption';
 import { productShareUrl } from '../../shared/productShareMetadata';
+import {giveawayEntryHref,giveawayShareHint,hasGiveawayHint} from '../utils/giveawayEntry';
 
 interface Product {
   id: string;
@@ -99,6 +100,7 @@ export const SocialShareButton: React.FC<SocialShareButtonProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
+  const [nativeShared,setNativeShared]=useState(false);
   const track = (channel: string) => {
     try { void Promise.resolve(trackShare(product.id, channel)).catch(() => {}); } catch { /* Analytics must not block sharing. */ }
   };
@@ -164,7 +166,7 @@ export const SocialShareButton: React.FC<SocialShareButtonProps> = ({
         });
 
         // Track native share for analytics
-        track('native_share');
+        track('native_share');setNativeShared(true);
       } catch (err) {
         if (!(err instanceof Error && err.name === 'AbortError')) setIsOpen(true);
       }
@@ -185,6 +187,8 @@ export const SocialShareButton: React.FC<SocialShareButtonProps> = ({
     lg: 'w-6 h-6'
   };
 
+  const giveawayHint=giveawayShareHint('https://beezio.co/product/'+encodeURIComponent(product.id));
+  const giveawayLink=hasGiveawayHint(giveawayHint)?<a className="town-giveaway-button" href={giveawayEntryHref(giveawayHint)}>🎁 Enter giveaway on Beezio (optional)</a>:null;
   if (variant === 'floating') {
     return (
       <div className="fixed right-4 top-1/2 transform -translate-y-1/2 z-40">
@@ -199,6 +203,7 @@ export const SocialShareButton: React.FC<SocialShareButtonProps> = ({
 
           {isOpen && (
             <div className="flex flex-col space-y-2 animate-in slide-in-from-right duration-200">
+              {giveawayLink}
               {sharePlatforms.map((platform) => {
                 const Icon = platform.icon;
                 return (
@@ -237,6 +242,7 @@ export const SocialShareButton: React.FC<SocialShareButtonProps> = ({
         {variant !== 'icon' && <span>Share</span>}
       </button>
 
+      {nativeShared&&giveawayLink}
       {copyError && <p role="alert">Could not copy. Select and copy the link below.</p>}
       {/* Share Modal */}
       {isOpen && (
@@ -253,6 +259,7 @@ export const SocialShareButton: React.FC<SocialShareButtonProps> = ({
             </div>
 
             <div className="p-6">
+              {giveawayLink&&<div className="mb-3">{giveawayLink}<p className="text-xs text-slate-600">Post anywhere only if you choose. Posting never awards a ticket.</p></div>}
               {/* Product Preview */}
               <div className="flex space-x-3 mb-6 p-3 bg-gray-50 rounded-lg">
                 <img

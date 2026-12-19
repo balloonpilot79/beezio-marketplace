@@ -11,3 +11,16 @@ it('rotates all messages before repeating and includes the sponsor invitation',(
 it('works when browser storage is blocked',()=>{expect(nextGiveawayShareCaption('Local Store',{getItem(){throw Error('blocked')},setItem(){throw Error('blocked')}})).toBe(giveawayShareCaption(0,'Local Store'))});
 
 it('keeps ordinary business captions share-first and links to free entry and official rules',()=>{const caption=businessShareCaption(0,'Local Store');expect(caption).toContain('More giveaways coming soon');expect(caption).toContain('Free entry & official rules: https://beezio.co/giveaways');expect(caption).not.toContain('sharing or following required');});
+
+it('protects all variants when a native share target appends the item URL without whitespace',()=>{
+ const item='https://beezio.co/directory/fl/orlando/deals/sushi-saint-bites?bzshare=0&bzsv=4';
+ for(let i=0;i<giveawayShareCaptionCount;i++){
+  for(const caption of [giveawayShareCaption(i,'Sushi Saint'),businessShareCaption(i,'Sushi Saint')]){
+   // Share APIs supply text and URL separately; consumer apps do not always
+   // preserve the whitespace between these fields.
+   const merged=caption+item;
+   expect(merged).not.toContain('https://beezio.co/giveawayshttps://');
+   expect(merged.match(/https?:\/\/[^\s]+/g)).toEqual(['https://beezio.co/giveaways',item]);
+  }
+ }
+});

@@ -25,7 +25,7 @@ const cityData={
  'daytona-beach':{name:'Daytona Beach',photo:'beachview',caption:'Daytona Beach shoreline',body:'bandshell',bodyCaption:'Daytona Beach oceanfront · area photo',extra:daytonaExtras},
  'orlando':{name:'Orlando',photo:'orlando',caption:'Lake Eola, Orlando',body:'orlando',bodyCaption:'Lake Eola, Orlando · area photo',credits:[['Lake Eola','https://commons.wikimedia.org/wiki/File:Lake_Eola_Lake,_Orlando_Florida.jpg','DoctorDotDJ','https://creativecommons.org/licenses/by-sa/4.0/','CC BY-SA 4.0']],extra:{
  deals:[
- ['sushi-saint-bites','Sushi Saint Downtown','$5 select happy-hour bites','$5','Downtown Orlando · Mon noon–10; Tue–Fri 3–6','Select bites only. The merchant lists an 18% service charge and a 2% benefits fee; not combinable.','https://www.sushisaint.com/downtown#happy-hour'],
+ ['sushi-saint-bites','Sushi Saint Downtown','$5 select happy-hour bites','$5','Downtown Orlando · Mon noon–10; Tue–Fri 3–6','Select bites only. The merchant lists an 18% service charge and a 2% benefits fee; not combinable.','https://www.sushisaint.com/downtown#happy-hour','2027-01-11T00:00:00-05:00'],
  ['ocean-prime-gift','Ocean Prime Orlando','$25 bonus per $100 in gift cards','$25 bonus','Orlando · Through Dec. 30','Bonus valid Jan. 3–Feb. 28, Sun–Thu, excluding Feb. 14. See purchase exclusions.','https://ocean-prime.com/locations-menus/orlando/holiday-buzz/','2026-12-31T00:00:00-05:00','Gift cards'],
  ['cafe-tango-bites','Café Tu Tu Tango','$4.22 select small plates','$4.22','International Drive · Mon–Fri, 3–6 p.m.','Happy-hour menu at the bar, lounge, and patio. Check current terms.','https://cafetututango.com/'],
  ['cuba-libre-gift','Cuba Libre Orlando','$10 bonus per $50 in gift cards','$10 bonus','International Drive · Through Dec. 31','Bonus redeemable in restaurant Jan. 1–May 31, 2027. No stacking or cash back.','https://www.cubalibrerestaurant.com/en/orlando/post/2026/11/09/give-a-night-in-havana-cuba-libres-holiday-gift-card-bonus-is-back/','2027-01-01T00:00:00-05:00','Gift cards'],
@@ -43,12 +43,12 @@ const cityData={
  ]}},
  'tampa':{name:'Tampa',photo:'tampa',caption:'Garrison Channel, downtown Tampa',body:'tampa',bodyCaption:'Tampa waterfront · area photo',credits:[['Garrison Channel in Downtown Tampa','https://commons.wikimedia.org/wiki/File:Garrison_Channel_in_Downtown_Tampa_-_Eric_Statzer.jpg','Eric Statzer','https://creativecommons.org/licenses/by-sa/4.0/','CC BY-SA 4.0']],extra:{
  deals:[
- ['stones-tacos','Stones Throw','$4 Taco Tuesday tacos','$4','Armature Works · Tuesdays','The merchant lists $4 taco specials all day Tuesday.','https://www.stonesthrowtampa.com/event/taco-tuesday-at-stones-throw/'],
+ ['stones-tacos','Stones Throw','$4 Taco Tuesday tacos','$4','Armature Works · Tuesdays','The merchant lists $4 taco specials all day Tuesday.','https://www.stonesthrowtampa.com/event/taco-tuesday-at-stones-throw/','2027-01-11T00:00:00-05:00'],
  ['melting-kids','The Melting Pot Tampa','Kids eat free on Sundays','Kids eat free','Tampa · Sundays','One kids’ entrée free for each adult entrée purchased; kids under 12. Excludes holidays and special events; not combinable.','https://www.meltingpot.com/tampa-fl/melting-pot-events.aspx'],
  ['liangs-bonus','Liang’s Bistro Tampa','$10 bonus voucher with $50 in gift cards','$10 bonus','Tampa · Through Dec. 31','Bonus is redeemable Jan. 1–Feb. 28, 2027. See restaurant terms.','https://www.liangsbistro.com/','2027-01-01T00:00:00-05:00','Gift cards'],
  ['sunda-bonus','Sunda New Asian Tampa','$25 bonus per $100 in gift cards','$25 bonus','Tampa · Through Dec. 31','Dine-in bonus Jan. 1–Mar. 31; excludes Feb. 12–14; one per check.','https://www.sundanewasian.com/tampa/happenings/holiday-gift-cards','2027-01-01T00:00:00-05:00','Gift cards'],
  ['bulla-churros','Bulla Gastrobar Tampa','Free family churros on $100+ catering','Free churros','Tampa · Through Dec. 31','Use BULLAHOLIDAY on a qualifying catering order.','https://bullagastrobar.com/locations/tampa/','2027-01-01T00:00:00-05:00'],
- ['melting-happy','The Melting Pot Tampa','$20 cheese and chocolate','$20','Tampa · Mon–Fri, 5–7 p.m. ET','Happy-hour offer in the bar area. Check restaurant terms.','https://www.meltingpot.com/tampa-fl/melting-pot-events.aspx']
+ ['melting-happy','The Melting Pot Tampa','$20 cheese and chocolate','$20','Tampa · Mon–Fri, 5–7 p.m. ET','Happy-hour offer in the bar area. Check restaurant terms.','https://www.meltingpot.com/tampa-fl/melting-pot-events.aspx','2027-01-11T00:00:00-05:00']
  ],
  events:[
  ['davis-market','Davis Islands Holiday Market','Davis Islands Village','Sat, Dec. 12 · 10 a.m.–2 p.m. ET','Local vendors at 223 E. Davis Blvd.','https://www.tampa.gov/events/davis-islands-holiday-market/198396','2026-12-12T14:00:00-05:00'],

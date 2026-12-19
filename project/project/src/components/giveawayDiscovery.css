@@ -69,3 +69,15 @@
 .local-social-card{width:100%;max-height:unset;aspect-ratio:1200/630;object-fit:contain;background:#e7f0f5}.local-business-share-actions .town-giveaway-button{flex:1 1 100%}
 
 .share-dialog-fallback{position:fixed;inset:0;z-index:2147483000;box-shadow:0 0 0 100vmax #102638a0}.local-business-share,.local-business-share-dialog textarea{max-width:100%;min-width:0;box-sizing:border-box}.local-business-share-dialog textarea{width:100%;min-height:100px}
+
+.giveaway-inline-entry{margin:.6rem 0;padding:.75rem;border:1px solid #d3bf80;border-radius:.6rem;background:#fff9e7;color:#152d42;min-width:0;font-size:.9rem}
+.giveaway-inline-entry p{margin:.45rem 0;font-size:.86rem;line-height:1.4}
+.giveaway-inline-title{display:flex;align-items:center;gap:.4rem;font-weight:800}
+.giveaway-inline-entry details{border:1px solid #d8cfb2;border-radius:.4rem;padding:.4rem;margin:.55rem 0}
+.giveaway-inline-entry summary{font-weight:700;cursor:pointer}
+.giveaway-rules-copy{white-space:pre-wrap;max-height:18rem;overflow:auto}
+.giveaway-inline-options,.giveaway-accept-controls{display:grid;gap:.5rem;grid-template-columns:minmax(0,1fr)}
+.giveaway-inline-options button{width:100%;min-height:44px}
+.giveaway-accept-controls label{display:block}
+.giveaway-accept-controls input:not([type=checkbox]){display:block;width:100%;max-width:100%;min-height:44px;border:1px solid #b3c5cf;border-radius:.4rem;padding:.45rem .6rem;background:white}
+.giveaway-entry-status{font-weight:700;color:#194a39}

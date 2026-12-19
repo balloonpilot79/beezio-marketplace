@@ -5,20 +5,22 @@ import {copyTextToClipboard} from '../utils/clipboard';
 import {supabase} from '../lib/supabase';
 import './giveawayDiscovery.css';
 import {localShareImageUrl,supportedLocalShareUrl} from '../../shared/localShareCard';
+import {giveawayEntryHref,giveawayShareHint} from '../utils/giveawayEntry';
+import GiveawayEntryPanel from './GiveawayEntryPanel';
 
 export type LocalBusinessShareTarget={title:string;url:string;market:string;store?:string;listing?:string;category?:string;page?:string;photo?:string;event?:string;deal?:boolean;details?:string;photoCredit?:string;photoCreditLinks?:{href:string;label:string}[]};
 type Completion='native_share'|'copy_link';
-const entryLink=(target:LocalBusinessShareTarget)=>'/giveaways'+(target.market?'?'+new URLSearchParams({market:target.market}):'')+'#giveaway-entry';
+const entryLink=(target:LocalBusinessShareTarget)=>giveawayEntryHref(giveawayShareHint(target.url,target.market));
 export async function recordLocalShare(target:LocalBusinessShareTarget,completion:Completion){
- if(!target.market||(!target.store&&!target.listing&&!target.event))return;
+ const targetHint=giveawayShareHint(target.url,target.market);
+ if(!targetHint.market||(!targetHint.store&&!targetHint.listing&&!targetHint.event&&!targetHint.deal))return;
  try{
   const {data}=await supabase.auth.getSession();if(!data.session)return;
-  const {market,store,listing,category,page,event}=target;
-  await fetch('/.netlify/functions/discover-giveaway',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({action:'track_share',eventId:crypto.randomUUID(),completion,targetHint:{market,store,listing,category,page,event}}),keepalive:true});
+  await fetch('/.netlify/functions/discover-giveaway',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({action:'track_share',eventId:crypto.randomUUID(),completion,targetHint}),keepalive:true});
  }catch{/* Analytics never prevents normal sharing. */}
 }
 export function useLocalBusinessShare(){
- const [draft,setDraft]=useState<{target:LocalBusinessShareTarget;caption:string;index:number;shareUrl:string}|null>(null),[done,setDone]=useState(false),[status,setStatus]=useState('');
+ const [draft,setDraft]=useState<{target:LocalBusinessShareTarget;caption:string;index:number;shareUrl:string}|null>(null),[done,setDone]=useState(false),[status,setStatus]=useState(''),[entry,setEntry]=useState(false);
  const dialog=useRef<HTMLDialogElement>(null);
  useEffect(()=>{if(draft&&dialog.current&&!dialog.current.open){try{dialog.current.showModal()}catch{dialog.current.setAttribute('open','');dialog.current.classList.add('share-dialog-fallback')}}},[draft]);
  const close=()=>{try{dialog.current?.close()}catch{}setDraft(null)};
@@ -28,7 +30,7 @@ export function useLocalBusinessShare(){
   catch(e){if(e&&typeof e==='object'&&'name' in e&&e.name==='AbortError')return true;setStatus('Sharing is unavailable in this app. Use Facebook or copy the link below.');return false}
  };
  const open=async(target:LocalBusinessShareTarget)=>{
-  setDone(false);setStatus('');
+  setDone(false);setStatus('');setEntry(false);
   const packet=nextBusinessSharePackage(target.title,target.url,businessShareStorage());
   const caption=(target.event&&target.details?target.details+'\n\n':'')+packet.caption;
   // A social app can discard native text. Show the exact promotional card and
@@ -40,16 +42,20 @@ export function useLocalBusinessShare(){
   {(supportedLocalShareUrl(draft.target.url)||draft.target.photo)&&<img className="local-business-share-image local-social-card" src={supportedLocalShareUrl(draft.target.url)?localShareImageUrl(draft.target.url,draft.index):draft.target.photo} alt="Beezio social share card" onError={e=>{if(draft.target.photo&&e.currentTarget.src!==draft.target.photo)e.currentTarget.src=draft.target.photo;else e.currentTarget.hidden=true}}/>}
   <h2>{draft.target.title}</h2>{draft.target.photoCredit&&<small>{draft.target.photoCredit} {draft.target.photoCreditLinks?.map(link=><a key={link.href} href={link.href} target="_blank" rel="noreferrer">{link.label} </a>)}</small>}{draft.target.details&&<p>{draft.target.details}</p>}<p className="local-business-share-url">{draft.shareUrl}</p>
   <p className="local-business-share-caption">{draft.caption}</p>
+  <div className="share-giveaway-info"><button className="town-giveaway-button" type="button" onClick={()=>setEntry(v=>!v)} aria-expanded={entry}><Gift size={18} aria-hidden="true"/>{entry?'Hide giveaway entry':'Enter giveaway on Beezio'}</button>
+   {!entry&&<p>Optional entry on Beezio. No external posting, tagging or following required. Sharing outside Beezio does not award tickets.</p>}
+   {entry&&<GiveawayEntryPanel hint={giveawayShareHint(draft.target.url,draft.target.market)}/>}
+  </div>
   <div className="local-business-share-actions">
    <a className="town-giveaway-button" href={'https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(draft.shareUrl)} target="_blank" rel="noopener noreferrer">Share on Facebook</a>
    {typeof navigator!=='undefined'&&typeof navigator.share==='function'&&<button className="town-giveaway-button" type="button" onClick={()=>void native(draft.target,draft.caption,draft.shareUrl)}>Share to another app…</button>}
-   <button className="town-giveaway-free" type="button" onClick={async()=>{if(await copyTextToClipboard(draft.caption+'\n'+draft.shareUrl)){void recordLocalShare(draft.target,'copy_link');setDone(true);setStatus('Caption and link copied.')}else setStatus('Copy the text above manually.')}}>Copy caption &amp; link</button>
+   <button className="town-giveaway-free" type="button" onClick={async()=>{if(await copyTextToClipboard(draft.shareUrl+'\n\n'+draft.caption)){void recordLocalShare(draft.target,'copy_link');setDone(true);setStatus('Caption and link copied.')}else setStatus('Copy the text above manually.')}}>Copy caption &amp; link</button>
    <a className="town-giveaway-free" href={'https://twitter.com/intent/tweet?text='+encodeURIComponent(draft.caption)+'&url='+encodeURIComponent(draft.shareUrl)} target="_blank" rel="noopener noreferrer">X</a>
    {supportedLocalShareUrl(draft.target.url)&&<a className="town-giveaway-free" href={localShareImageUrl(draft.target.url,draft.index)} target="_blank" rel="noopener noreferrer">Open / save share image</a>}
   </div>
   {status&&<p role="status">{status}</p>}
-  {status==="Copy the text above manually."&&<textarea className="local-business-share-caption" aria-label="Text and link to copy" readOnly value={draft.caption+"\n"+draft.shareUrl} onFocus={e=>e.currentTarget.select()}/>}
-  <small><a href={entryLink(draft.target)}>🎁 Giveaway entry &amp; official rules</a></small>
+  {status==="Copy the text above manually."&&<textarea className="local-business-share-caption" aria-label="Text and link to copy" readOnly value={draft.shareUrl+"\n\n"+draft.caption} onFocus={e=>e.currentTarget.select()}/>}
+  <small><a href={entryLink(draft.target)}>Giveaway entry &amp; official rules on Beezio</a></small>
  </dialog>;
  return {open,panel,done,status};
 }

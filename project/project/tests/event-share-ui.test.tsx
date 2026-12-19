@@ -44,3 +44,26 @@ describe('event share UI uses the same gift card control',()=>{
   act(()=>view!.unmount());
  });
 });
+
+it('local deal share panel keeps rules and item link separate in native, Facebook and copied payloads',async()=>{
+ const share=vi.fn().mockResolvedValue(undefined);
+ vi.stubGlobal('navigator',{share});
+ mocks.getSession.mockResolvedValue({data:{session:null}});
+ mocks.copy.mockResolvedValue(true);
+ const path='/directory/fl/orlando/deals/sushi-saint-bites';
+ const item='https://beezio.co'+path+'?bzshare=0&bzsv=4';
+ let view:ReactTestRenderer;
+ act(()=>{view=create(<ActivityShareButton title="Sushi Saint" path={path}/>)});
+ await act(async()=>view!.root.findByProps({'aria-label':'Share Sushi Saint'}).props.onClick());
+ const fb=view!.root.findAllByType('a').find(a=>a.children.includes('Share on Facebook'))!;
+ expect(new URL(fb.props.href).searchParams.get('u')).toBe(item);
+ await act(async()=>view!.root.findAllByType('button').find(b=>b.children.includes('Share to another app…'))!.props.onClick());
+ const native=share.mock.calls[0][0];
+ expect(native.url).toBe(item);
+ expect((native.text+native.url).match(/https?:\/\/[^\s]+/g)).toEqual(['https://beezio.co/giveaways',item]);
+ await act(async()=>view!.root.findAllByType('button').find(b=>b.children.includes('Copy caption & link'))!.props.onClick());
+ const copied=mocks.copy.mock.calls[0][0];
+ expect(copied.startsWith(item+'\n\n')).toBe(true);
+ expect(copied.match(/https?:\/\/[^\s]+/g)).toEqual([item,'https://beezio.co/giveaways']);
+ act(()=>view!.unmount());
+});

@@ -111,7 +111,7 @@ export function cardTextSvg(title:string,description:string,variant:number,hasPh
  wrapCardText(localShareFacts[variant],hasPhoto?31:70,4).map((t,i)=>line(t,left+19,402+i*31,24,700,'#12283e')).join('')+
  (credit&&hasPhoto?'<rect y="504" width="620" height="26" fill="#12283e"/>'+line(cleanCardText(credit,95),10,522,12,500,'#fff'):'')+
  '<rect x="0" y="530" width="1200" height="100" fill="#ffce40"/>'+
- centered(active?'Share a local post • Enter for a chance to win a $25 gift card of your choice!':'Share a local post • More giveaways coming soon!',565,25,800,'#12283e')+
- centered(active?'Ends Jan 17, 6:24 AM CT • Free entry & rules: beezio.co/giveaways • More giveaways coming soon!':'Explore local businesses, events and deals at beezio.co',599,19,600,'#12283e')+
+ centered(active?'Enter on Beezio for a chance to win a $25 gift card of your choice!':'Share a local post • More giveaways coming soon!',565,25,800,'#12283e')+
+ centered(active?'Ends Jan 17, 6:24 AM CT • Free entry & rules: beezio.co/giveaways • No posting required':'Explore local businesses, events and deals at beezio.co',599,19,600,'#12283e')+
  '</svg>';
 }

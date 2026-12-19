@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Share2, Copy, Facebook } from 'lucide-react';
+import { Share2, Copy, Facebook, Gift } from 'lucide-react';
+import {giveawayEntryHref,giveawayShareHint,hasGiveawayHint} from '../utils/giveawayEntry';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 import { DISCLOSURE } from '../utils/promotionKit';
 import { getBusinessAccountRoles } from '../utils/accountRoles';
@@ -31,6 +32,7 @@ export default function ProductShareActions({ productId, productUrl, title, pric
   const mode = (selectedMode === 'earn' && promoter && canPromote) || (selectedMode === 'invite' && influencer)
     ? selectedMode : 'sale';
   const productLink = new URL(productUrl, window.location.origin).toString();
+  const giveawayTarget=giveawayShareHint(productLink);
 
   async function destination(channel: 'copy' | 'facebook'): Promise<string> {
     if (mode === 'invite') {
@@ -115,6 +117,7 @@ export default function ProductShareActions({ productId, productUrl, title, pric
         <button type="button" disabled={busy} onClick={() => share('facebook')} className="flex items-center gap-2 rounded-lg bg-blue-700 px-3 py-2 text-white disabled:opacity-50"><Facebook size={16}/> Facebook</button>
         <button type="button" disabled={busy} onClick={() => share('copy')} className="flex items-center gap-2 rounded-lg border px-3 py-2 text-gray-800 disabled:opacity-50"><Copy size={16}/>{copied ? 'Copied' : 'Copy post'}</button>
       </div>
+      {mode==='sale'&&hasGiveawayHint(giveawayTarget)&&<a className="town-giveaway-button mt-2" href={giveawayEntryHref(giveawayTarget)}><Gift size={16}/> Enter giveaway on Beezio (optional)</a>}
     </div>
   );
 }
