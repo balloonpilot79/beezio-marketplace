@@ -1,3 +1,4 @@
+import {trackVisitorAction} from '../lib/visitorConversionAnalytics';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { townDirectDeals } from '../../shared/townDirectDeals';
 import PublicLayout from '../components/layout/PublicLayout';
@@ -25,6 +26,7 @@ export default function TownDirectDealsPage() {
       <Link className="bz-text-link" to="/sell">Post a deal</Link>
     </nav>
     <h1 className="text-3xl font-bold tracking-tight sm:text-5xl">{id ? deals[0]?.offer || 'Offer no longer listed' : `Direct Deals in ${area.city}, ${area.state}`}</h1>
+    {id && <Link onClick={()=>trackVisitorAction('town_cta_click',{action_kind:'explore',item_kind:'deal'})} className="bz-button bz-button-gold mt-4 inline-flex" to={page.townPath + carry}>Explore {area.city} on Beezio</Link>}
     <p className="mt-3 text-slate-600">Redeem these offers with the business, not in Beezio checkout.</p>
     {deals.length ? <ul className={'mt-6 grid gap-4 ' + (id ? 'max-w-2xl' : 'sm:grid-cols-2 lg:grid-cols-3')}>
       {deals.map(deal => <li key={deal.id} id={'offer-' + deal.id} className="min-w-0">
@@ -37,7 +39,7 @@ export default function TownDirectDealsPage() {
             {deal.sub && <p className="mt-1 text-sm">{deal.sub}</p>}
             <p className="my-2 break-words text-sm text-slate-600">{deal.terms}</p>
             <div className="flex flex-wrap items-center gap-3">
-              <a className="bz-text-link" href={deal.url} target="_blank" rel="noreferrer">See official offer</a>
+              <a onClick={()=>trackVisitorAction('local_offer_click',{action_kind:'official_offer',item_kind:'deal'})} className="bz-button bz-button-outline" href={deal.url} target="_blank" rel="noreferrer">See official offer</a>
               <ActivityShareButton compact path={deal.sharePath || page.path} title={deal.offer} />
             </div>
           </div>

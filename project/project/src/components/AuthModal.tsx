@@ -381,7 +381,6 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, mode: initialMod
             onClose();
             const verifyParams = new URLSearchParams({
               flow: 'signup',
-              email: formData.email,
               email_sent: '1',
             });
             navigate(`/auth/verify?${verifyParams.toString()}`);

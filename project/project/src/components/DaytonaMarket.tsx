@@ -1,3 +1,4 @@
+import {trackTownActionClick} from '../lib/visitorConversionAnalytics';
 import TownDirectStays from './TownDirectStays';
 import TownSourcedListings, { sourcedListingPhoto, useSourcedTownCards } from './TownSourcedListings';
 import TownVisitorGuide from './TownVisitorGuide';
@@ -72,6 +73,12 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
     setMarketplaceTarget?.(root.querySelector('[data-town-marketplace-picks]'));
     setClassifiedTarget?.(root.querySelector('[data-town-classified-picks]'));
   }, [town, area, deals, setMarketplaceTarget, setClassifiedTarget]);
+  useEffect(() => {
+    const root=ref.current?.shadowRoot;
+    if(!root) return;
+    root.addEventListener('click',trackTownActionClick);
+    return ()=>root.removeEventListener('click',trackTownActionClick);
+  }, [town]);
   useEffect(() => {
     const photo = townCardPhoto(media?.photo_url);
     if (photo) ref.current?.shadowRoot?.dispatchEvent(new CustomEvent('beezio:town-hero-photo', { detail: {url:photo,alt:media?.photo_alt||name,caption:media?.photo_alt||name} }));

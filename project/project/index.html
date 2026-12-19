@@ -24,18 +24,36 @@
       function gtag(){dataLayer.push(arguments);}
       window.gtag = gtag;
       gtag('js', new Date());
-      gtag('config', 'G-RNZSDH7MB9', { send_page_view: false });
+      // Restrict analytics URLs to public paths and campaign attribution, never
+      // verification email, tokens, arbitrary next URLs, or URL fragments.
+      function analyticsUrl(raw) {
+        try {
+          var u = new URL(raw);
+          if (!/^https?:$/.test(u.protocol)) return '';
+          var safe = new URL(u.origin);
+          var decoded = decodeURIComponent(u.pathname);
+          safe.pathname = decoded.indexOf('@') >= 0 ? '/' : u.pathname;
+          if (u.origin !== location.origin) return safe.href;
+          u.searchParams.forEach(function(value, key) {
+            if ((/^utm_(source|medium|campaign|id|content|term)$/.test(key) || /^(ref|ambassador|recruit|influencer|ic|gclid|dclid|fbclid|msclkid|ttclid|bzshare|bzsv)$/.test(key))
+                && /^[A-Za-z0-9 ._~-]{1,128}$/.test(value)) safe.searchParams.append(key, value);
+          });
+          return safe.href;
+        } catch (_) { return ''; }
+      }
+      function analyticsLocation() {
+        return { page_location: analyticsUrl(location.href), page_referrer: analyticsUrl(document.referrer) };
+      }
+      gtag('config', 'G-RNZSDH7MB9', Object.assign({ send_page_view: false }, analyticsLocation()));
       (function () {
         var previousUrl = '';
         function trackPage() {
-          var url = location.href;
+          var fields = analyticsLocation();
+          var url = fields.page_location;
           if (url === previousUrl) return;
           previousUrl = url;
-          gtag('event', 'page_view', {
-            page_location: url,
-            page_title: document.title,
-            page_referrer: document.referrer
-          });
+          gtag('set', fields);
+          gtag('event', 'page_view', Object.assign({ page_title: document.title }, fields));
         }
         var pending = false;
         function schedulePageView() {
@@ -47,6 +65,7 @@
           var original = history[method];
           history[method] = function () {
             var result = original.apply(this, arguments);
+            gtag('set', analyticsLocation());
             schedulePageView();
             return result;
           };

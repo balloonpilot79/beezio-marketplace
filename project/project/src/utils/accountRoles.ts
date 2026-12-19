@@ -32,3 +32,10 @@ export const getBusinessAccountRoles = (...sources: unknown[]): BusinessAccountR
 
 export const hasBusinessAccountAccess = (...sources: unknown[]) =>
   getBusinessAccountRoles(...sources).length > 0;
+
+// Claim and claim-status are identity-gated public workflows, not business
+// dashboard tools. The claim API verifies ownership, the reviewer grants seller
+// access only after approval, and the status API reads only the claimant's rows.
+export function isDirectoryClaimSurface(pathname: string) {
+  return /^\/business\/claims?\/?$/.test(pathname);
+}

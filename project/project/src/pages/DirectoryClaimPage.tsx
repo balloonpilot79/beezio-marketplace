@@ -1,3 +1,4 @@
+import {trackVisitorAction} from '../lib/visitorConversionAnalytics';
 import PoweredByBeezioBadge from '../components/PoweredByBeezioBadge';
 import ShareAndEarn from '../components/ShareAndEarn';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -54,6 +55,7 @@ export default function DirectoryClaimPage() {
       await directoryClaimRequest('submit', {
         body: { ...Object.fromEntries(resolved), ref: params.get('ref') || localStorage.getItem('bz_ref'), plan: 'free', authorized: form.get('authorized') === 'on', details: form.get('details') },
       });
+      trackVisitorAction('business_claim_submitted');
       setStatus('Your claim was submitted. You can track it while Beezio verifies ownership.');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Could not submit your claim.');
@@ -79,10 +81,10 @@ export default function DirectoryClaimPage() {
       <p className="mt-4 text-slate-600">The request takes about a minute. We verify ownership before enabling your dashboard.</p>
       <p className="mt-2 text-sm text-slate-600">Your free profile includes your business name, address, phone, hours, category, and a contact or website link. No credit card or PayPal account is required.</p>
       <form onSubmit={submit} className="mt-5 space-y-5">
-        {!loading && !user && <div className="flex flex-wrap gap-3">
-          <Link to={login} className="bz-button bz-button-gold">Sign in to claim</Link>
-          <Link to={signup} onClick={() => setPostAuthPath(next)} className="bz-button bz-button-outline">Create a Beezio account</Link>
-        </div>}
+        {!loading && !user && <div className="space-y-2"><p className="text-sm text-slate-600">Already have a Beezio account? Sign in to claim with that account. You do not need a second account.</p><div className="flex flex-wrap gap-3">
+          <Link to={login} onClick={()=>trackVisitorAction('business_claim_start')} className="bz-button bz-button-gold">Sign in to claim</Link>
+          <Link to={signup} onClick={() => {trackVisitorAction('business_claim_start');setPostAuthPath(next)}} className="bz-button bz-button-outline">Create a Beezio account</Link>
+        </div></div>}
         {user && listing && <div className="max-w-xl space-y-4">
           <label className="block">
             How can Beezio verify that you represent this business?

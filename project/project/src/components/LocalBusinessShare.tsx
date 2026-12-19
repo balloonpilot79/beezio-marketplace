@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
+import {trackVisitorAction} from '../lib/visitorConversionAnalytics';
 import {Gift} from 'lucide-react';
 import {nextBusinessSharePackage,businessShareStorage} from '../utils/giveawayShareCaption';
 import {copyTextToClipboard} from '../utils/clipboard';
@@ -26,10 +27,12 @@ export function useLocalBusinessShare(){
  const close=()=>{try{dialog.current?.close()}catch{}setDraft(null)};
  const native=async(t:LocalBusinessShareTarget,caption:string,url:string)=>{
   if(typeof navigator.share!=='function')return false;
-  try{await navigator.share({title:t.title,text:caption,url});void recordLocalShare(t,'native_share');setDone(true);setStatus('Share sent to your chosen app.');return true}
+  try{await navigator.share({title:t.title,text:caption,url});trackVisitorAction('share_channel_click',{item_kind:kind(t),action_kind:'native'});void recordLocalShare(t,'native_share');setDone(true);setStatus('Share sent to your chosen app.');return true}
   catch(e){if(e&&typeof e==='object'&&'name' in e&&e.name==='AbortError')return true;setStatus('Sharing is unavailable in this app. Use Facebook or copy the link below.');return false}
  };
+ const kind=(t:LocalBusinessShareTarget)=>t.event?'event':t.deal?'deal':'business';
  const open=async(target:LocalBusinessShareTarget)=>{
+  trackVisitorAction('share_preview_open',{item_kind:kind(target)});
   setDone(false);setStatus('');setEntry(false);
   const packet=nextBusinessSharePackage(target.title,target.url,businessShareStorage());
   const caption=(target.event&&target.details?target.details+'\n\n':'')+packet.caption;
@@ -42,15 +45,15 @@ export function useLocalBusinessShare(){
   {(supportedLocalShareUrl(draft.target.url)||draft.target.photo)&&<img className="local-business-share-image local-social-card" src={supportedLocalShareUrl(draft.target.url)?localShareImageUrl(draft.target.url,draft.index):draft.target.photo} alt="Beezio social share card" onError={e=>{if(draft.target.photo&&e.currentTarget.src!==draft.target.photo)e.currentTarget.src=draft.target.photo;else e.currentTarget.hidden=true}}/>}
   <h2>{draft.target.title}</h2>{draft.target.photoCredit&&<small>{draft.target.photoCredit} {draft.target.photoCreditLinks?.map(link=><a key={link.href} href={link.href} target="_blank" rel="noreferrer">{link.label} </a>)}</small>}{draft.target.details&&<p>{draft.target.details}</p>}<p className="local-business-share-url">{draft.shareUrl}</p>
   <p className="local-business-share-caption">{draft.caption}</p>
-  <div className="share-giveaway-info"><button className="town-giveaway-button" type="button" onClick={()=>setEntry(v=>!v)} aria-expanded={entry}><Gift size={18} aria-hidden="true"/>{entry?'Hide giveaway entry':'Enter giveaway on Beezio'}</button>
+  <div className="share-giveaway-info"><button className="town-giveaway-button" type="button" onClick={()=>{if(!entry)trackVisitorAction('giveaway_entry_open',{item_kind:kind(draft.target)});setEntry(v=>!v)}} aria-expanded={entry}><Gift size={18} aria-hidden="true"/>{entry?'Hide giveaway entry':'Enter giveaway on Beezio'}</button>
    {!entry&&<p>Optional entry on Beezio. No external posting, tagging or following required. Sharing outside Beezio does not award tickets.</p>}
    {entry&&<GiveawayEntryPanel hint={giveawayShareHint(draft.target.url,draft.target.market)}/>}
   </div>
   <div className="local-business-share-actions">
-   <a className="town-giveaway-button" href={'https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(draft.shareUrl)} target="_blank" rel="noopener noreferrer">Share on Facebook</a>
+   <a className="town-giveaway-button" onClick={()=>trackVisitorAction('share_channel_click',{item_kind:kind(draft.target),action_kind:'facebook'})} href={'https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(draft.shareUrl)} target="_blank" rel="noopener noreferrer">Share on Facebook</a>
    {typeof navigator!=='undefined'&&typeof navigator.share==='function'&&<button className="town-giveaway-button" type="button" onClick={()=>void native(draft.target,draft.caption,draft.shareUrl)}>Share to another app…</button>}
-   <button className="town-giveaway-free" type="button" onClick={async()=>{if(await copyTextToClipboard(draft.shareUrl+'\n\n'+draft.caption)){void recordLocalShare(draft.target,'copy_link');setDone(true);setStatus('Caption and link copied.')}else setStatus('Copy the text above manually.')}}>Copy caption &amp; link</button>
-   <a className="town-giveaway-free" href={'https://twitter.com/intent/tweet?text='+encodeURIComponent(draft.caption)+'&url='+encodeURIComponent(draft.shareUrl)} target="_blank" rel="noopener noreferrer">X</a>
+   <button className="town-giveaway-free" type="button" onClick={async()=>{if(await copyTextToClipboard(draft.shareUrl+'\n\n'+draft.caption)){trackVisitorAction('share_link_copied',{item_kind:kind(draft.target),action_kind:'copy'});void recordLocalShare(draft.target,'copy_link');setDone(true);setStatus('Caption and link copied.')}else setStatus('Copy the text above manually.')}}>Copy caption &amp; link</button>
+   <a className="town-giveaway-free" onClick={()=>trackVisitorAction('share_channel_click',{item_kind:kind(draft.target),action_kind:'x'})} href={'https://twitter.com/intent/tweet?text='+encodeURIComponent(draft.caption)+'&url='+encodeURIComponent(draft.shareUrl)} target="_blank" rel="noopener noreferrer">X</a>
    {supportedLocalShareUrl(draft.target.url)&&<a className="town-giveaway-free" href={localShareImageUrl(draft.target.url,draft.index)} target="_blank" rel="noopener noreferrer">Open / save share image</a>}
   </div>
   {status&&<p role="status">{status}</p>}

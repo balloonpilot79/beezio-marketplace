@@ -1,9 +1,12 @@
+import {clearLegacySignupPassword} from './utils/signupDraft';
 import React, { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
 import App from './App';
 import { captureInitialStorePreview } from './lib/initialStorePreview';
 import AppErrorBoundary from './components/AppErrorBoundary';
+
+clearLegacySignupPassword();
 
 // Beezio rebuild boot marker. Changing this forces a fresh production bundle.
 const BEEZIO_REBUILD_BOOT_VERSION = '2026-09-10-1';

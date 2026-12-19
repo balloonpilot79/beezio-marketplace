@@ -189,10 +189,9 @@ const SimpleSignupModal: React.FC<SimpleSignupModalProps> = ({ isOpen, onClose, 
           onSuccess();
           const verifyParams = new URLSearchParams({
             flow: 'signup',
-            email: formData.email,
             email_sent: emailSent ? '1' : '0',
           });
-          if (sendError) verifyParams.set('send_error', sendError);
+          if (sendError) verifyParams.set('send_error', 'Please request a new verification email.');
           navigate(`/auth/verify?${verifyParams.toString()}`);
           setLoading(false);
           return;

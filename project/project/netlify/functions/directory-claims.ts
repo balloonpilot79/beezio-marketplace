@@ -33,6 +33,7 @@ export const handler: Handler = async event => {
     if (!user) throw new ClaimError(401, 'Sign in again to manage claims.');
     const db = createSupabaseAdmin();
     if (method === 'GET' && action === 'mine') {
+      assertEmailVerified(user);
       const claims = await db.from('directory_business_claims').select(claimSelect).eq('claimant_id', user.id)
         .order('created_at', { ascending: false }).limit(100);
       if (claims.error) throw claims.error;

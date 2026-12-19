@@ -36,3 +36,10 @@ describe('account role separation', () => {
     expect(getBusinessAccountRoles(['buyer', 'seller'])).toEqual(['seller']);
   });
 });
+
+it('treats only the public claim and own status routes as buyer claim workflow exceptions', async ()=>{
+  const {isDirectoryClaimSurface}=await import('./accountRoles');
+  expect(isDirectoryClaimSurface('/business/claim')).toBe(true);
+  expect(isDirectoryClaimSurface('/business/claims/')).toBe(true);
+  for(const other of ['/business/claim/admin','/business/claims/other','/business/community','/business/products/add','/dashboard','/admin/directory-claims']) expect(isDirectoryClaimSurface(other)).toBe(false);
+});

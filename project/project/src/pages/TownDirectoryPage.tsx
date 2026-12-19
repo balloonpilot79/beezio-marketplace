@@ -63,7 +63,7 @@ export default function TownDirectoryPage({ homeTown, homeLocation, giveawayEmbe
   const validTown = snapshot?.market.state === town?.state;
   const townName = validTown && snapshot?.market.name?.trim() ? snapshot.market.name.trim() : (market === 'deland-fl' ? 'DeLand' : homeLocation?.city || town?.city || '');
   const stateCode = town?.state;
-  useTownDiscoveryView(town?.state === 'FL' && !showDirectory ? { city: townName, state: town.state } : null);
+  useTownDiscoveryView(town && !showDirectory && !giveawayEmbed ? { city: townName, state: town.state } : null);
   useEffect(() => {
     if (giveawayEmbed || !townName || !stateCode) return;
     const before = document.title;

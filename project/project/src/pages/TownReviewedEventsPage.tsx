@@ -1,3 +1,4 @@
+import {trackVisitorAction} from '../lib/visitorConversionAnalytics';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { townReviewedEvents } from '../../shared/townReviewedEvents';
 import PublicLayout from '../components/layout/PublicLayout';
@@ -19,6 +20,7 @@ export default function TownReviewedEventsPage() {
       <Link className="bz-text-link" to={id ? page.path + carry : '/events?' + browse}>Browse all local events</Link>
     </nav>
     <h1 className="text-3xl font-bold tracking-tight sm:text-5xl">{id ? visible[0]?.title || 'Event no longer listed' : 'Upcoming Events in ' + page.area.city}</h1>
+    {id && <Link onClick={()=>trackVisitorAction('town_cta_click',{action_kind:'explore',item_kind:'event'})} className="bz-button bz-button-gold mt-4 inline-flex" to={page.townPath + carry}>Explore {page.area.city} on Beezio</Link>}
     {visible.length > 0 ? <ul className={'mt-6 grid gap-4 ' + (id ? 'max-w-2xl' : 'sm:grid-cols-2 lg:grid-cols-3')}>
       {visible.map(row => <li key={row.id}><article className="bz-panel overflow-hidden">
         <div className="bg-amber-100 px-4 py-3 text-sm font-semibold text-amber-950">{row.when}</div>
@@ -27,7 +29,7 @@ export default function TownReviewedEventsPage() {
           <p className="mt-1 font-semibold">{row.place}</p>
           <p className="my-2 text-slate-700">{row.description}</p>
           <div className="flex flex-wrap items-center gap-3">
-            <a className="bz-text-link" href={row.url} target="_blank" rel="noreferrer">See organizer details</a>
+            <a onClick={()=>trackVisitorAction('local_event_click',{action_kind:'organizer',item_kind:'event'})} className="bz-button bz-button-outline" href={row.url} target="_blank" rel="noreferrer">See organizer details</a>
             <ActivityShareButton compact path={row.path} title={row.title} event={{id:row.id,city:page.area.city,state:page.area.state,details:row.place+" · "+row.when}} />
           </div>
         </div>

@@ -1,3 +1,5 @@
+import {SIGNUP_DRAFT_KEY,safeSignupDraft} from '../utils/signupDraft';
+import {trackVisitorAction} from '../lib/visitorConversionAnalytics';
 import { directoryClaimRequest } from '../utils/directoryClaimsClient';
 import { businessOnboardingReturn } from '../utils/businessBillingClient';
 import { AFFILIATE_WORKSPACE } from "../utils/businessNavigation";
@@ -6,7 +8,7 @@ import { setPostAuthPath } from '../utils/storefrontScope';
 import JoinPage from "./JoinPage";
 import { readDirectoryLocation, withDirectoryLocation, type DirectoryLocation } from "../utils/directoryLocation";
 import SignupAddressFields from "../components/SignupAddressFields";
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import { useNavigate, useSearchParams, Link, Navigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContextMultiRole";
 import { supabase } from "../lib/supabase";
@@ -26,7 +28,7 @@ import {
   isBuyerOnlyAccount,
 } from "../utils/accountRoles";
 
-const SIGNUP_DRAFT_KEY = "beezio_signup_draft_v1";
+
 
 type SignupIntent = "sell" | "earn" | "ambassador" | "local" | "community";
 
@@ -76,6 +78,7 @@ function BusinessSignupForm({ intent, recruit, area, claimPath, shareReturn }: {
     loading: authLoading,
   } = useAuth();
   const navigate = useNavigate();
+  const startedSignup=useRef(false);
 
   // Password strength calculation
   const getPasswordStrength = (password: string) => {
@@ -195,7 +198,7 @@ function BusinessSignupForm({ intent, recruit, area, claimPath, shareReturn }: {
     try {
       const raw = localStorage.getItem(SIGNUP_DRAFT_KEY);
       if (!raw) return;
-      const parsed = JSON.parse(raw);
+      const parsed = safeSignupDraft(JSON.parse(raw));
       if (parsed?.formData) {
         setFormData((prev) => ({ ...prev, ...parsed.formData }));
       }
@@ -222,7 +225,6 @@ function BusinessSignupForm({ intent, recruit, area, claimPath, shareReturn }: {
         JSON.stringify({
           formData: {
             email: formData.email,
-            password: formData.password,
             fullName: formData.fullName,
             storeName: formData.storeName,
             phone: formData.phone,
@@ -290,6 +292,7 @@ function BusinessSignupForm({ intent, recruit, area, claimPath, shareReturn }: {
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
   ) => {
+    if(!startedSignup.current){startedSignup.current=true;trackVisitorAction('business_signup_start',{action_kind:intent==='community'?'business_list':intent==='earn'||intent==='ambassador'?'earn':'sell'});}
     setFormData({
       ...formData,
       [e.target.name]: e.target.value,
@@ -402,7 +405,6 @@ function BusinessSignupForm({ intent, recruit, area, claimPath, shareReturn }: {
           // confirmation email through the configured SMTP provider.
           const verifyParams = new URLSearchParams({
             flow: "signup",
-            email: formData.email,
             email_sent: "1",
           });
           const authReturn = verifiedClaimReturn || shareReturn || (isAffiliateSignup ? AFFILIATE_WORKSPACE : businessOnboardingReturn(claimPath || ""));

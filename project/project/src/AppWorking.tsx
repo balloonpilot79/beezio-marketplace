@@ -21,7 +21,7 @@ import ScrollToTop from './components/ScrollToTop';
 import CustomDomainHandler from './components/CustomDomainHandler';
 import { initializeReferralTracking } from './utils/referralTracking';
 import { canAccessCJImport } from './utils/cjImportAccess';
-import { getNormalizedAccountRoles, hasBusinessAccountAccess, isBuyerOnlyAccount } from './utils/accountRoles';
+import { getNormalizedAccountRoles, hasBusinessAccountAccess, isBuyerOnlyAccount, isDirectoryClaimSurface } from './utils/accountRoles';
 
 const AuthModal = lazy(() => import('./components/AuthModal'));
 const SimpleSignupModal = lazy(() => import('./components/SimpleSignupModal'));
@@ -587,11 +587,12 @@ const AppWorking: React.FC = () => {
 
     const shouldRedirectBuyerDashboard =
       isDashboardPath &&
+      !isDirectoryClaimSurface(location.pathname) &&
       !authLoading &&
       !isFallbackBusinessHydration &&
       (activeDashboardSection === 'buyer' || buyerOnlyDashboard);
 
-    const showPersistentDashboardSubNav = !shouldRedirectBuyerDashboard &&
+    const showPersistentDashboardSubNav = !shouldRedirectBuyerDashboard && !(buyerOnlyDashboard && isDirectoryClaimSurface(location.pathname)) &&
       showBusinessNavigation(location.pathname, Boolean(user), hidePlatformChrome, isProductEditorRoute);
     const dashboardTasks = dashboardBusinessTasks(requestedDashboardSection, location.pathname, tabParam || '', dashboardCanBrowseAffiliateOffers);
     return (

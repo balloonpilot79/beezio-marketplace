@@ -167,3 +167,12 @@ it('offers explicit recovery for an unmatched pending signup without quietly pol
   expect(JSON.stringify(view.toJSON())).toContain('couldn’t match this pending request');
   expect(JSON.stringify(view.toJSON())).toContain('Go to sign in');
 });
+
+it('continues a pending signup from protected browser state without an email query parameter', async () => {
+  pendingSignup();
+  (window.location as any).search='?flow=signup&email_sent=1';
+  await act(async () => { view=create(<Page/>); });
+  expect(JSON.stringify(view.toJSON())).toContain(pendingEmail);
+  expect(JSON.stringify(view.toJSON())).toContain('Go to sign in');
+  expect(mocks.verify).not.toHaveBeenCalled();
+});

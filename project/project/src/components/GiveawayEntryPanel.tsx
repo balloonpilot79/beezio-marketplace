@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
+import {trackVisitorAction} from '../lib/visitorConversionAnalytics';
 import {Gift} from 'lucide-react';
 import {supabase} from '../lib/supabase';
 import {copyTextToClipboard} from '../utils/clipboard';
@@ -52,6 +53,7 @@ export default function GiveawayEntryPanel({hint={},initialData,signInNext}:{hin
    if(source==='share'){copied=await copyTextToClipboard(data!.selected!.url);if(!copied){setStatus('Could not copy the Beezio link. No ticket recorded. You can still enter free without sharing.');return;}}
    const token=await getToken();
    await recordGiveawayEntry({source,target:data?.selected,challenge:proof,token,hint,eventId:crypto.randomUUID()});
+   trackVisitorAction('giveaway_entry_confirmed',{action_kind:source});
    setStatus(copied?'Beezio link copied. One ticket recorded!':'One free ticket recorded!');
    await refresh(token).catch(()=>{});
   }catch(e){setStatus((copied?'Link copied. ':'')+'No new ticket confirmed. '+(e as Error).message);}

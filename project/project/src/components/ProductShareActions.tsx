@@ -1,3 +1,4 @@
+import {trackVisitorAction} from '../lib/visitorConversionAnalytics';
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Share2, Copy, Facebook, Gift } from 'lucide-react';
@@ -78,6 +79,7 @@ export default function ProductShareActions({ productId, productUrl, title, pric
       const message = mode !== 'invite' && promoter && canPromote ? `${brandedCaption}\n\n${DISCLOSURE}` : brandedCaption;
       if (channel === 'facebook') {
         // Facebook builds its preview from the shared URL's Open Graph metadata.
+        if(mode==='sale')trackVisitorAction('share_channel_click',{item_kind:'product',action_kind:'facebook'});
         const facebookUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
         if (shareWindow && !shareWindow.closed) {
           shareWindow.location.replace(facebookUrl);
@@ -88,6 +90,7 @@ export default function ProductShareActions({ productId, productUrl, title, pric
       } else {
         try {
           await navigator.clipboard.writeText(message);
+          if(mode==='sale')trackVisitorAction('share_link_copied',{item_kind:'product',action_kind:'copy'});
           setCopied(true);
         } catch {
           window.prompt('Copy your share message:', message);
