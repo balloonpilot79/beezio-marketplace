@@ -88,6 +88,13 @@ describe("Beezio public message and account boundaries", () => {
     expect(html).toContain('href="/signup?intent=earn&amp;recruit=example"');
     expect(html).toContain('href="/account/signup?recruit=example"');
   });
+  it("carries the official invite’s separate signed-capture marker into all account choices", () => {
+    const html = render(<JoinPage />, "/join?city=Ottumwa&state=IA&recruit=BZO123456&ambassador=BZO123456");
+    for (const intent of ["community", "sell", "earn"]) {
+      expect(html).toContain(`/signup?intent=${intent}&amp;recruit=BZO123456&amp;city=Ottumwa&amp;state=IA&amp;ambassador=BZO123456`);
+    }
+    expect(html).toContain('/account/signup?recruit=BZO123456&amp;ambassador=BZO123456');
+  });
   it("keeps a town and referral in both business onboarding paths", () => {
     const query = "?city=Ottumwa&state=IA&zip=52501&recruit=example";
     for (const [page, path] of [[<HomePageBZO />, "/"], [<JoinPage />, "/join"]] as const) {

@@ -28,8 +28,19 @@ export function buildAmbassadorPrintInvite(code: string): string {
   return cleanCode ? `https://beezio.co/i/${encodeURIComponent(cleanCode)}?intent=sell` : '';
 }
 
+// Official invite routes carry the legacy recruitment code as well as the
+// explicit marker for the separate server-verified lifetime attribution.
+export function withAmbassadorCapture(path: string, code: string | null | undefined): string {
+  const cleanCode = code?.trim() || '';
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(cleanCode)) return path;
+  const separator = path.includes('?') ? '&' : '?';
+  return path + separator + new URLSearchParams({ ambassador: cleanCode });
+}
+
 export function getRecruitSignupPath(code: string | undefined, intent: string | null): string {
   const cleanCode = code?.trim();
-  if (intent !== 'sell' || !cleanCode) return withRecruitCode('/join', cleanCode);
-  return `/signup?${new URLSearchParams({ intent: 'sell', recruit: cleanCode })}`;
+  const path = intent === 'sell' && cleanCode
+    ? `/signup?${new URLSearchParams({ intent: 'sell', recruit: cleanCode })}`
+    : withRecruitCode('/join', cleanCode);
+  return withAmbassadorCapture(path, cleanCode);
 }

@@ -67,6 +67,11 @@ it('protects first verified signup attribution and keeps old/refund/effective da
     expect(await token('unsafe.%')).toBeNull();
     await expect(db.query('select public.resolve_lifetime_affiliate_referrer($1)',[uid(1)])).rejects.toThrow(/permission denied/);
     await db.exec('reset role');
+    await db.query("insert into affiliate_store_settings values($1,'FIRST')",[uid(3)]);
+    await db.exec('set role anon');
+    expect(await token('FIRST')).toBeNull(); // Two eligible matches cannot grant anyone credit.
+    await db.exec('reset role');
+    await db.query("delete from affiliate_store_settings where affiliate_id=$1 and subdomain='FIRST'",[uid(3)]);
     await db.exec(fixtureMigration);
     expect((await db.query('select count(*)::int as count from profile_hook_payloads')).rows[0]).toEqual({count:0});
     expect((await db.query('select beezio_affiliate_private.read_capture($1) as value',[first])).rows[0]).toEqual({value:uid(1)});

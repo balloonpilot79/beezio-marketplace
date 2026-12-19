@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getRecruitSignupPath, buildAmbassadorPrintInvite, withAmbassadorCapture, withRecruitCode } from './referralSharing';
 
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock('../lib/supabase', () => ({ supabase: { rpc } }));
@@ -55,6 +56,41 @@ describe('lifetime affiliate browser capture', () => {
     expect(values.get(keys.receipt)).toBe(receipt);
     expect(cookies.get(keys.receipt)).toBe(receipt);
     expect(values.has(keys.provisional)).toBe(false);
+  });
+
+  it.each(['chooser','seller-qr'])('starts signed first-touch from the actual %s invite and preserves it on signup', async mode => {
+    rpc.mockImplementation((_name,{ referral_code, observed_at })=>({
+      abortSignal:async () => ({ data:referral_code==='BZO123' ? candidate(1,observed_at) : null, error:null }),
+    }));
+    const module=await import('./lifetimeAffiliateAttribution');
+    const invite=mode==='seller-qr' ? new URL(buildAmbassadorPrintInvite('BZO123')) : new URL('https://beezio.co/i/BZO123');
+    const entry=new URL(getRecruitSignupPath(decodeURIComponent(invite.pathname.split('/')[2]),invite.searchParams.get('intent')),invite.origin);
+    location.pathname=entry.pathname;location.search=entry.search;
+    const initial=await module.lifetimeAffiliateSignupReceipt();
+    expect(initial).toBeTruthy();
+    expect(rpc.mock.calls[0][1].referral_code).toBe('BZO123');
+    const signup=new URL(withAmbassadorCapture(withRecruitCode('/signup?intent=community','BZO123'),'BZO123'),invite.origin);
+    location.pathname=signup.pathname;location.search=signup.search;
+    expect(await module.lifetimeAffiliateSignupReceipt()).toBe(initial);
+    const later=new URL(getRecruitSignupPath('SECOND',null),invite.origin);
+    location.pathname=later.pathname;location.search=later.search;
+    expect(await module.lifetimeAffiliateSignupReceipt()).toBe(initial);
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps malformed legacy invite separate and fails closed for an unresolved/ambiguous official invite',async()=>{
+    const module=await import('./lifetimeAffiliateAttribution');
+    rpc.mockImplementation(()=>({abortSignal:async()=>({data:null,error:null})}));
+    const invalid=new URL(getRecruitSignupPath('bad&code',null),'https://beezio.co');
+    expect(invalid.searchParams.get('recruit')).toBe('bad&code');
+    location.pathname=invalid.pathname;location.search=invalid.search;
+    expect(await module.lifetimeAffiliateSignupReceipt()).toBeUndefined();
+    expect(rpc).not.toHaveBeenCalled();
+    const ambiguous=new URL(getRecruitSignupPath('DUPLICATE',null),'https://beezio.co');
+    location.pathname=ambiguous.pathname;location.search=ambiguous.search;
+    expect(await module.lifetimeAffiliateSignupReceipt()).toBeUndefined();
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(values.has(keys.receipt)).toBe(false);
   });
 
   it('keeps clean town deal arrivals provisional without a database call', async () => {

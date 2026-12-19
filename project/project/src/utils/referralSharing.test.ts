@@ -48,12 +48,14 @@ describe('printed Ambassador invites', () => {
       const signup = new URL(getRecruitSignupPath(incomingCode, invite.searchParams.get('intent')), invite.origin);
       expect(invite.origin).toBe('https://beezio.co');
       expect(signup.pathname).toBe('/signup');
-      expect([...signup.searchParams.entries()]).toEqual([['intent', 'sell'], ['recruit', code]]);
+      expect(signup.searchParams.get('intent')).toBe('sell');
+      expect(signup.searchParams.get('recruit')).toBe(code);
+      expect(signup.searchParams.get('ambassador')).toBe(/^[A-Za-z0-9_-]{1,64}$/.test(code) ? code : null);
     }
   });
 
   it('leaves the account chooser available for regular Ambassador links', () => {
-    expect(getRecruitSignupPath('BZO111111', null)).toBe('/join?recruit=BZO111111');
+    expect(getRecruitSignupPath('BZO111111', null)).toBe('/join?recruit=BZO111111&ambassador=BZO111111');
     expect(buildAmbassadorPrintInvite('')).toBe('');
   });
 });

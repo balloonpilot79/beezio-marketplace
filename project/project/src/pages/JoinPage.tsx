@@ -4,7 +4,7 @@ import PublicLayout from "../components/layout/PublicLayout";
 import RecruitInviteNotice, { useRecruitInvite } from "../components/RecruitInviteNotice";
 import { useAuth } from "../contexts/AuthContextMultiRole";
 import { readDirectoryLocation, withDirectoryLocation } from "../utils/directoryLocation";
-import { withRecruitCode } from "../utils/referralSharing";
+import { withRecruitCode, withAmbassadorCapture } from "../utils/referralSharing";
 
 const signupPaths = [
   {
@@ -38,6 +38,7 @@ export default function JoinPage() {
   const [params] = useSearchParams();
   const recruit = params.get("recruit") || params.get("influencer") || params.get("ic");
   const invite = useRecruitInvite(recruit);
+  const ambassador = params.get("ambassador");
   const area = readDirectoryLocation(params);
 
   return (
@@ -58,8 +59,8 @@ export default function JoinPage() {
               <Link
                 key={intent}
                 to={intent === "buyer"
-                  ? withRecruitCode(user ? "/account" : "/account/signup", recruit)
-                  : withDirectoryLocation(`/signup?${next}`, area)}
+                  ? (user ? withRecruitCode("/account", recruit) : withAmbassadorCapture(withRecruitCode("/account/signup", recruit), ambassador))
+                  : withAmbassadorCapture(withDirectoryLocation(`/signup?${next}`, area), ambassador)}
                 aria-labelledby={`signup-${intent}-title`}
                 aria-describedby={`signup-${intent}-description`}
                 className="bz-panel flex flex-col p-7 transition-shadow hover:shadow-lg"
@@ -75,7 +76,7 @@ export default function JoinPage() {
         <div className="mt-8 space-y-3 text-center text-sm text-slate-600">
           <p>
             Just shopping?{" "}
-            <Link to={user ? "/account" : withRecruitCode("/account/signup", recruit)} className="bz-text-link">
+            <Link to={user ? "/account" : withAmbassadorCapture(withRecruitCode("/account/signup", recruit), ambassador)} className="bz-text-link">
               {user ? "Open your shopper account" : "Create a shopper account"}
             </Link>
           </p>
