@@ -12,6 +12,7 @@ from urllib.error import HTTPError
 from ingest import CATEGORIES, DirectoryStorage, STORAGE_SETTINGS, build_snapshot, encode, publish, request, storage_missing
 from markets import ESTIMATES, FIRST_PULL, PILOT, VINTAGE, eligible_places, load_place
 from powerhouse_spotlight import attach_spotlight, refresh_spotlights
+from indexnow import configured_key, PENDING
 
 FLORIDA_PRIORITY = (
     "1235000",  # Jacksonville
@@ -89,6 +90,7 @@ def run(size, output, storage=None, delay=20, refresh_geoids=()):
     if len(places) < 1000:
         raise ValueError("Incomplete national Census registry")
     checkpoint = read_checkpoint(storage)
+    indexnow_options = {"indexnow_pending": checkpoint.setdefault(PENDING, [])} if storage and configured_key() else {}
     if len(refresh_geoids) > 16 or any(geoid not in places for geoid in refresh_geoids):
         raise ValueError("A targeted refresh needs up to 16 eligible Census GEOIDs")
     selected = list(dict.fromkeys(refresh_geoids)) if refresh_geoids else select_batch(
@@ -152,7 +154,7 @@ def run(size, output, storage=None, delay=20, refresh_geoids=()):
                             print(f"::warning::{market['slug']}: paid spotlight deferred; publishing the directory", flush=True)
                         else:
                             published_spotlights.add(market["slug"])
-                    publish(*snapshot, storage=storage)
+                    publish(*snapshot, storage=storage, **indexnow_options)
                     print(f"Verified Storage publication: {market['slug']}", flush=True)
                 else:
                     print(f"Built snapshot without publishing: {market['slug']}", flush=True)

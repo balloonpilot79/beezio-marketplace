@@ -123,3 +123,5 @@ if __name__ == "__main__":
     # Already-public directories: versioned storage reads only, no Geofabrik or database query.
     from backfill_business_seo import backfill_existing_markets
     backfill_existing_markets(storage, folders)
+    from indexnow import flush_pending
+    flush_pending(storage)

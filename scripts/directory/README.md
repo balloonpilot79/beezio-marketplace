@@ -95,3 +95,35 @@ pages crawlable; it does not guarantee indexing or search rank.
 No new metered Supabase database queries, merchant data, or media uploads.
 Directory claims, city home URLs, existing specials, event/deal/business update
 detail shares and their social images keep their current route behavior.
+
+### Optional IndexNow change notifications (disabled by default)
+
+For participating search engines, IndexNow complements the existing sitemap.
+It does not promise crawling, indexing, or Google Search visibility. See the
+[official IndexNow protocol](https://www.indexnow.org/documentation) and
+[FAQ](https://www.indexnow.org/faq).
+
+After review, configure a fresh `INDEXNOW_KEY` GitHub Actions secret (8–128
+alphanumeric/dash characters) and the explicit `INDEXNOW_ENABLED=true`
+repository variable. Include the root ownership text file in the next approved
+production deploy. Confirm that `https://beezio.co/<key>.txt` returns precisely
+the key over HTTPS. Never expose publisher credentials or use an alternate host.
+
+The existing external publisher queues only canonical eligible town/business
+URLs whose visible directory content or sitemap eligibility actually changed
+during a new validated publication. Timestamp/version-only refreshes do not
+generate notifications; historical backfill is intentionally excluded. New towns
+are treated identically to existing ones. A business removed during refresh or a
+town that falls below the existing indexing threshold is notified at its
+existing canonical URL. The automatic job submits at most one 10,000-URL batch
+per Site Index run, only after verifying the actual production root key file.
+The existing private rollout checkpoint keeps pending URLs across failures and
+retries on a later run; invalid keys and HTTP failure do not erase pending
+URLs. The queue uses existing publisher permission and serialized workflows,
+with no new runtime API, database tables, or Netlify deploys per town.
+
+Only content published through this directory snapshot workflow is covered;
+editorial updates delivered by a separate application deploy are outside this
+hook. Current town deletions are not a supported directory rollout operation.
+Disable the variable to stop submitting while retaining existing queue state.
+No automatic submissions occur without the explicit enable switch and key.

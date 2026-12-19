@@ -47,6 +47,19 @@ jobs:
       - name: Run production build once
         run: npm run build
 
+      - name: Include approved IndexNow ownership file
+        env:
+          INDEXNOW_ENABLED: ${{ vars.INDEXNOW_ENABLED }}
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+        run: |
+          if [[ "$INDEXNOW_ENABLED" == true ]]; then
+            if [[ "$INDEXNOW_KEY" =~ ^[A-Za-z0-9-]{8,128}$ ]]; then
+              printf '%s' "$INDEXNOW_KEY" > "dist/$INDEXNOW_KEY.txt"
+            else
+              echo "::warning::IndexNow disabled: ownership key missing or invalid"
+            fi
+          fi
+
       - name: Verify Vite output is actually compiled
         shell: bash
         run: |

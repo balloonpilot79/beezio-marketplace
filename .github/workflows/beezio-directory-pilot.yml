@@ -12,6 +12,7 @@ on:
       - 'scripts/directory/powerhouse_spotlight.py'
       - 'scripts/directory/extract.py'
       - 'scripts/directory/ingest.py'
+      - 'scripts/directory/indexnow.py'
   workflow_dispatch:
     inputs:
       market:
@@ -103,6 +104,8 @@ jobs:
           DIRECTORY_SUPABASE_ANON_KEY: ${{ secrets.DIRECTORY_SUPABASE_ANON_KEY }}
           DIRECTORY_PUBLISHER_EMAIL: ${{ secrets.DIRECTORY_PUBLISHER_EMAIL }}
           DIRECTORY_PUBLISHER_PASSWORD: ${{ secrets.DIRECTORY_PUBLISHER_PASSWORD }}
+          INDEXNOW_ENABLED: ${{ vars.INDEXNOW_ENABLED }}
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
         run: |
           args=()
           if [[ "$SOURCE" == geofabrik ]]; then args+=(--extract-dir osm-extracts); fi
@@ -124,6 +127,8 @@ jobs:
           DIRECTORY_SUPABASE_ANON_KEY: ${{ secrets.DIRECTORY_SUPABASE_ANON_KEY }}
           DIRECTORY_PUBLISHER_EMAIL: ${{ secrets.DIRECTORY_PUBLISHER_EMAIL }}
           DIRECTORY_PUBLISHER_PASSWORD: ${{ secrets.DIRECTORY_PUBLISHER_PASSWORD }}
+          INDEXNOW_ENABLED: ${{ vars.INDEXNOW_ENABLED }}
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
         run: python scripts/directory/publish_prepared.py pilot.json.gz --publish
       - uses: actions/upload-artifact@v4
         if: inputs.source != 'prepared'
@@ -152,6 +157,8 @@ jobs:
           DIRECTORY_SUPABASE_ANON_KEY: ${{ secrets.DIRECTORY_SUPABASE_ANON_KEY }}
           DIRECTORY_PUBLISHER_EMAIL: ${{ secrets.DIRECTORY_PUBLISHER_EMAIL }}
           DIRECTORY_PUBLISHER_PASSWORD: ${{ secrets.DIRECTORY_PUBLISHER_PASSWORD }}
+          INDEXNOW_ENABLED: ${{ vars.INDEXNOW_ENABLED }}
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
           PUBLISH: ${{ github.event_name != 'workflow_dispatch' || inputs.publish }}
           REFRESH_GEOIDS: ${{ inputs.refresh_geoids }}
           DIRECTORY_POWERHOUSE_SPOTLIGHT_ENABLED: ${{ vars.DIRECTORY_POWERHOUSE_SPOTLIGHT_ENABLED }}
@@ -183,4 +190,6 @@ jobs:
           DIRECTORY_SUPABASE_ANON_KEY: ${{ secrets.DIRECTORY_SUPABASE_ANON_KEY }}
           DIRECTORY_PUBLISHER_EMAIL: ${{ secrets.DIRECTORY_PUBLISHER_EMAIL }}
           DIRECTORY_PUBLISHER_PASSWORD: ${{ secrets.DIRECTORY_PUBLISHER_PASSWORD }}
+          INDEXNOW_ENABLED: ${{ vars.INDEXNOW_ENABLED }}
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
         run: python scripts/directory/site_index.py

@@ -348,7 +348,7 @@ def storage_missing(error):
     return False
 
 
-def publish(market, artifacts, manifest, source, raw, storage=None):
+def publish(market, artifacts, manifest, source, raw, storage=None, indexnow_pending=None):
     storage = storage or DirectoryStorage()
     root = f"v1/{market['slug']}"
     manifest_path = f"{root}/manifest.json"
@@ -384,18 +384,25 @@ def publish(market, artifacts, manifest, source, raw, storage=None):
         print(f"Business SEO deferred for {market['slug']}: {type(error).__name__}", flush=True)
     # The external publisher workflow serializes all writes to this pointer.
     storage.write("directory-public", manifest_path, encode(manifest), manifest=True)
+    business_ready = False
     if business_index is not None:
         try:
             record_ready_market(storage, business_index)
+            business_ready = True
         except (ValueError, OSError, KeyError, TypeError) as error:
             print(f"Business sitemap deferred for {market['slug']}: {type(error).__name__}", flush=True)
     from town_seo import update_after_publication
+    town_ready = False
     try:
         update_after_publication(storage, manifest)
+        town_ready = True
     except (ValueError, OSError, KeyError, TypeError) as error:
         # Search publication cannot stall/decrement the 3-town directory batch.
         # Missing SEO metadata is retried by the independent Site Index job.
         print(f"Town SEO deferred for {market['slug']}: {type(error).__name__}", flush=True)
+    from indexnow import queue_publication
+    queue_publication(storage, previous, manifest, artifacts,
+                      town_ready=town_ready, business_ready=business_ready, pending=indexnow_pending)
 
 
 def build_snapshot(market_slug, output, extracted=None, place=None):
