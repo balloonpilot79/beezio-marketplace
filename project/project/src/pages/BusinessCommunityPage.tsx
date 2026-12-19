@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import type { BusinessDirectoryListing } from '../../shared/businessDirectoryListing';
 import { directoryCategories } from '../../shared/classifiedListings';
 import { followingStates } from '../../shared/following';
+import { BusinessGiveawayClaim } from '../components/BusinessGiveawayClaim';
 import ActivityShareButton from '../components/ActivityShareButton';
 import PublicLayout from '../components/layout/PublicLayout';
 import { useAuth } from '../contexts/AuthContextMultiRole';
@@ -89,7 +90,9 @@ export default function BusinessCommunityPage() {
       {status && <p role="status" className="font-semibold">{status}</p>}
       {!page && !error && <p role="status">Loading your business page…</p>}
       {page && !page.slug && <p><Link className="underline" to="/business?tab=store-customization">Set your business page name</Link> to get started.</p>}
+      {page && !page.directory && !composingDeal && <BusinessGiveawayClaim ready={false}/> }
       {page?.slug && <>
+        {page.directory && !composingDeal && <BusinessGiveawayClaim ready={true}/> }
         <section className={panel}>
           <h2 className="text-xl font-bold">{page.directory ? page.name || 'Your business page' : 'Publish your business page'}</h2>
           <form key={JSON.stringify(page.directory)} className="grid gap-3 sm:grid-cols-2" onSubmit={event => void submit(event, 'page')}>

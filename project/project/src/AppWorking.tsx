@@ -23,6 +23,7 @@ import { initializeReferralTracking } from './utils/referralTracking';
 import { canAccessCJImport } from './utils/cjImportAccess';
 import { getNormalizedAccountRoles, hasBusinessAccountAccess, isBuyerOnlyAccount, isDirectoryClaimSurface } from './utils/accountRoles';
 
+const LocalBusinessGiveawayPage = lazy(() => import('./pages/LocalBusinessGiveawayPage'));
 const AuthModal = lazy(() => import('./components/AuthModal'));
 const SimpleSignupModal = lazy(() => import('./components/SimpleSignupModal'));
 const PaymentForm = lazy(() => import('./components/PaymentForm'));
@@ -687,6 +688,8 @@ const AppWorking: React.FC = () => {
                     <Route path="/" element={<BeezioHomeEntry townHome={<HomePageBZO />} />} />
                     <Route path="/home" element={<HomePageBZO />} />
                     <Route path="/giveaways" element={<DiscoverGiveawayPage />} />
+                    <Route path="/giveaways/local" element={<LocalBusinessGiveawayPage />} />
+                    <Route path="/giveaways/local/:id" element={<LocalBusinessGiveawayPage />} />
                     <Route path="/admin/giveaways" element={<AdminRoute><AdminDiscoverGiveawayPage /></AdminRoute>} />
 <Route path="/events" element={<EventsPage />} />
                     <Route path="/events/local/:id" element={<CuratedEventPage />} />

@@ -1,3 +1,4 @@
+import { businessGiveawayClaimOpen } from '../../shared/businessGiveawayClaim';
 import PromotionMarketPicker from './PromotionMarketPicker';
 import { MAX_PROMOTION_TOWN_DAYS, promotionWindows, type PromotionMarket } from '../utils/promotionMarkets';
 import { activityPath } from '../../shared/publicBusinessActivity';
@@ -229,10 +230,10 @@ export default function BusinessPromotions() {
     <p>Schedule a local deal. Businesses with an approved claim and active Growth or Dominance can schedule Featured placements and are eligible for the automatic Daily Deal Spotlight. Your basic directory listing and website remain free.</p>
     <section className="space-y-2 rounded border p-4" aria-label="Sponsored giveaways">
       <h2 className="font-bold">Sponsored giveaways</h2>
-      <p>For the first sponsored giveaway in each of the first 20 towns, Beezio waives its giveaway advertising fee. Your business supplies the prize and sends it to the winner or arranges pickup. Upload only a promotional gift card graphic, never a redeemable code, PIN, or barcode.</p>
+      {businessGiveawayClaimOpen() ? <p>Open to every business in every town: claim free promotion by January 31, 2027 (Central time) and provide a gift card of $25 or more. Your giveaway can end later.</p> : <p>The free claim window closed January 31.</p>}
       {giveawayPricing && giveawayPricing.owner === user?.id ? <ul>{giveawayPricing.tiers.map(tier => <li key={tier.prize_cents}>{advertisingMoney(tier.prize_cents)} prize: {advertisingMoney(tier.fee_cents)} advertising fee after the launch offer.</li>)}</ul> : <p>Contact Beezio for current business-only pricing.</p>}
       <p>Giveaway promotion only; no premium placement or guaranteed traffic. Paid checkout is not yet available.</p>
-      <a className="underline" href="mailto:support@beezio.co?subject=Local%20business%20giveaway">Arrange a sponsored giveaway</a>
+      <Link className="bz-button bz-button-gold" to="/business/community#business-giveaway">{businessGiveawayClaimOpen() ? 'Claim free giveaway spot' : 'View your giveaway request'}</Link>
     </section>
     {paymentReturned && <section className="space-y-2 rounded border p-4">
       <h2 className="font-bold">Finish advertising checkout</h2>

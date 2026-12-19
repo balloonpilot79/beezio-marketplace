@@ -1,3 +1,4 @@
+import {businessGiveawayClaimOpen} from '../../shared/businessGiveawayClaim';
 import {lazy,Suspense,useEffect,useState,useRef} from 'react';
 import {useLocation} from 'react-router-dom';
 import {Gift} from 'lucide-react';
@@ -75,8 +76,8 @@ export default function DiscoverGiveawayPage(){
    </Suspense>
   </section>
   <aside className="giveaway-discovery-footer" aria-label="Sponsor a local giveaway">
-   <div><h2>Promote your local business with a giveaway</h2><p>First sponsored giveaway in each of the first 20 towns: Beezio advertising fee waived. You provide the prize. No premium placement or guaranteed traffic included.</p>
-   <p>Sign in to your business dashboard for pricing and sponsorship details. <a href="mailto:support@beezio.co?subject=Local%20business%20giveaway">Contact Beezio</a> · <a href="/business/promotions">Business promotions dashboard</a></p></div>
+   <div><a href="/giveaways/local">Browse local business giveaways</a><h2>Run a free giveaway for your business</h2>{businessGiveawayClaimOpen() ? <><p>Open to every business in every town: provide a gift card of $25 or more and Beezio waives the advertising fee. Claim by January 31, 2027 (Central time). Your giveaway can end later.</p>
+   <p><a href={'/signup?'+new URLSearchParams({intent:'community',...(town?{city:town.city,state:town.state}:{})})}>Create a free business account</a> · <a href="/business/community#business-giveaway">Already have an account? Claim a spot</a></p></> : <p>The free claim window closed January 31. Approved giveaways can continue past that date.</p>}</div>
    <a href={giveawayLink(town,route.search,true)} onClick={e=>{e.preventDefault();openEntry()}}>Entry & official rules ↑</a>
   </aside>
  </div>;
