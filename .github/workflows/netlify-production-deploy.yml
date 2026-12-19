@@ -47,19 +47,6 @@ jobs:
       - name: Run production build once
         run: npm run build
 
-      - name: Include approved IndexNow ownership file
-        env:
-          INDEXNOW_ENABLED: ${{ vars.INDEXNOW_ENABLED }}
-          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
-        run: |
-          if [[ "$INDEXNOW_ENABLED" == true ]]; then
-            if [[ "$INDEXNOW_KEY" =~ ^[A-Za-z0-9-]{8,128}$ ]]; then
-              printf '%s' "$INDEXNOW_KEY" > "dist/$INDEXNOW_KEY.txt"
-            else
-              echo "::warning::IndexNow disabled: ownership key missing or invalid"
-            fi
-          fi
-
       - name: Verify Vite output is actually compiled
         shell: bash
         run: |
@@ -93,6 +80,23 @@ jobs:
           test -n "$site_id" || { echo "Could not find the beezio.co Netlify site"; exit 1; }
           echo "NETLIFY_SITE_ID=$site_id" >> "$GITHUB_ENV"
 
+      - name: Stage and verify IndexNow ownership file in final publish directory
+        if: vars.INDEXNOW_ENABLED == 'true'
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$INDEXNOW_KEY" =~ ^[A-Za-z0-9-]{8,128}$ ]] || {
+            echo "::error::IndexNow is enabled but its ownership key is missing or invalid"
+            exit 1
+          }
+          artifact="$PWD/dist"
+          test -s "$artifact/index.html"
+          printf '%s' "$INDEXNOW_KEY" > "$artifact/$INDEXNOW_KEY.txt"
+          cmp -s "$artifact/$INDEXNOW_KEY.txt" <(printf '%s' "$INDEXNOW_KEY")
+          echo 'IndexNow ownership file verified in the final publish directory.'
+
       - name: Deploy the already-built canonical Beezio application
         run: npx --yes netlify-cli@latest deploy --site "$NETLIFY_SITE_ID" --prod-if-unlocked --context production --dir dist --message "Beezio unified production $GITHUB_SHA"
 
@@ -108,3 +112,25 @@ jobs:
             exit 1
           fi
           echo 'Production smoke check passed.'
+
+      - name: Verify canonical live IndexNow ownership file
+        if: vars.INDEXNOW_ENABLED == 'true'
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          url="https://beezio.co/$INDEXNOW_KEY.txt"
+          response="$(mktemp)"
+          trap 'rm -f "$response"' EXIT
+          for attempt in 1 2 3; do
+            if status="$(curl --silent --max-time 15 --output "$response" --write-out '%{http_code}' "$url")" &&
+              [ "$status" = 200 ] &&
+              cmp -s "$response" <(printf '%s' "$INDEXNOW_KEY"); then
+              echo 'Canonical IndexNow ownership file verified.'
+              exit 0
+            fi
+            [ "$attempt" -eq 3 ] || sleep 5
+          done
+          echo "::error::Canonical IndexNow ownership file could not be verified; notifications stay queued"
+          exit 1
