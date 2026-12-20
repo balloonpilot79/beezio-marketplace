@@ -1,3 +1,4 @@
+import ActivityShareButton from '../components/ActivityShareButton';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {Link,useParams,useSearchParams} from 'react-router-dom';
 import {Gift} from 'lucide-react';
@@ -65,6 +66,7 @@ function Campaign({id}:{id:string}){
   <p className="font-semibold text-amber-900">{g.city}, {g.state} · Local business giveaway</p>
   <h1 className="text-3xl font-bold">Win a {dollars(g.prize_cents)} {g.business_name} gift card</h1>
   <p><Link to={'/store/'+encodeURIComponent(g.store_slug)} className="underline">{g.business_name}</Link> supplies the prize. No purchase, sharing or following required.</p>
+  <ActivityShareButton path={'/store/'+encodeURIComponent(g.store_slug)} title={g.business_name} compact />
   <p>{open?'Enter through '+ends(g.campaign.ends_at)+'.':'Entries are closed.'} One free entry per eligible participant.</p>
   <details className="rounded-lg border p-3"><summary className="cursor-pointer font-semibold">Official rules</summary><p className="mt-2 whitespace-pre-wrap break-words">{g.campaign.rules}</p></details>
   {mine?.winner ? <p className="rounded-lg bg-amber-100 p-3 font-semibold">{mine.fulfilled?'Your prize has been marked fulfilled.':'You were selected, subject to eligibility verification. See the official rules for prize instructions.'}</p> :
@@ -103,10 +105,10 @@ function Directory(){
    <button className="bz-button bz-button-gold">Find giveaways</button>
   </form>
   {error?<p role="alert">{error}</p>:!data?<p role="status">Loading local giveaways…</p>:!data.giveaways.length?<p>No open local giveaways{city?' in '+city:''} right now.</p>:
-  <div className="grid gap-4 sm:grid-cols-2">{data.giveaways.map(g=><Link key={g.id} to={localGiveawayPath(g.id)} className="overflow-hidden rounded-xl border bg-white">
+  <div className="grid gap-4 sm:grid-cols-2">{data.giveaways.map(g=><article key={g.id} className="overflow-hidden rounded-xl border bg-white"><Link className="block" to={localGiveawayPath(g.id)}>
    {g.artwork&&<img className="h-44 w-full bg-slate-50 object-contain" src={g.artwork} loading="lazy" alt={g.business_name+' giveaway artwork'}/>}
    <div className="p-4"><h2 className="text-xl font-bold">{g.business_name}</h2><p>{g.city}, {g.state} · {dollars(g.prize_cents)} gift card</p><p>Ends {ends(g.ends_at)}</p></div>
-  </Link>)}</div>}
+  </Link><div className="px-4 pb-3"><ActivityShareButton path={'/store/'+encodeURIComponent(g.store_slug)} title={g.business_name} compact /></div></article>)}</div>}
   {data&&<div className="flex gap-4">{Number(page)>1&&<button className="bz-button" onClick={()=>setParams({city,page:String(Number(page)-1)})}>Previous</button>}
    {data.more&&<button className="bz-button" onClick={()=>setParams({city,page:String(Number(page)+1)})}>Next</button>}</div>}
  </>;

@@ -7,6 +7,7 @@ import PoweredByBeezioBadge from '../components/PoweredByBeezioBadge';
 import LocalBusinessUpdates, { useLocalBusinessUpdates } from '../components/LocalBusinessUpdates';
 import TownMapBusinesses from '../components/TownMapBusinesses';
 import { directoryCategories, isDirectoryCategory, publishedDirectoryMarket } from '../../shared/directoryPilot';
+import ActivityShareButton from '../components/ActivityShareButton';
 import FollowBusinessButton from '../components/FollowBusinessButton';
 import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -33,6 +34,7 @@ const serviceSearchTerms: Record<string, string[]> = {
 const DirectoryContent: React.FC = () => {
   const { stores, loading, error, retry } = usePublicStores();
   const [params] = useSearchParams();
+  const requestedBusiness = params.get('business');
   const requestedGroup = params.get('group');
   const group: TownDirectoryGroup | null = requestedGroup === 'services' || requestedGroup === 'automotive' ? requestedGroup : null;
   const serviceFilter = params.get('service');
@@ -63,6 +65,7 @@ const DirectoryContent: React.FC = () => {
   const categories = [...new Set([...stores.filter(matchingArea)
     .map(store => store.directory?.category).filter((name): name is string => Boolean(name)), ...(market ? Object.values(directoryCategories) : [])])].sort();
   const visibleStores = stores.filter(store => {
+    if (requestedBusiness && requestedBusiness !== store.listingId) return false;
     if (!matchingArea(store) || (group && (!store.directory || !store.storePath))) return false;
     const selectedMapCategory = mapCategory || (Object.keys(directoryCategories) as (keyof typeof directoryCategories)[]).find(key => directoryCategories[key] === category);
     if (category && !selectedMapCategory && store.directory?.category !== category) return false;
@@ -183,6 +186,7 @@ const DirectoryContent: React.FC = () => {
                   {store.directory && <p className="text-sm text-slate-600">{store.directory.category} · {store.directory.city}, {store.directory.state}</p>}
                   {store.directory?.website && <a className="bz-text-link mr-3" href={store.directory.website}>Website</a>}
                   {store.directory?.phone && <a className="bz-text-link" href={`tel:${store.directory.phone}`}>Call</a>}
+                  {(store.storePath||store.listingId) && <ActivityShareButton path={store.storePath||('/stores?'+new URLSearchParams({business:store.listingId!}))} title={store.name} compact />}
                 </div>
               }>{(photo, onError) => <article className="bz-panel overflow-hidden">
                 <div className="flex h-56 items-center justify-center bg-[#faf9f5] p-5">
@@ -215,7 +219,9 @@ const DirectoryContent: React.FC = () => {
                       </a>
                     )}
                   </div>
+                  {!store.storePath && store.listingId && <ActivityShareButton path={'/stores?'+new URLSearchParams({business:store.listingId})} title={store.name} compact />}
                   {store.storePath && <div className="mt-3 flex flex-wrap items-center gap-3">
+                    <ActivityShareButton path={store.storePath} title={store.name} compact />
                     <ShareAndEarn targetPath={withDirectoryLocation(store.storePath, location)} title={store.name} />
                     <PoweredByBeezioBadge ownerId={store.businessOwnerId} />
                   </div>}
@@ -223,7 +229,7 @@ const DirectoryContent: React.FC = () => {
               </article>}</PhotoFirstTownEntry>
             ))}
           </div>
-          {market && <TownMapBusinesses key={market + ':' + (mapCategory || '') + ':' + category} market={market} stores={stores} city={location?.city || ''} state={location?.state || ''} category={mapCategory}
+          {!requestedBusiness && market && <TownMapBusinesses key={market + ':' + (mapCategory || '') + ':' + category} market={market} stores={stores} city={location?.city || ''} state={location?.state || ''} category={mapCategory}
             query={query} categoryFilter={category} serviceFilter={group === 'services' ? serviceFilter : null}
             announceEmpty={!visibleStores.length && !bookable.length} />}
           {!market && !visibleStores.length && !bookable.length && !fulfillment.loading && <p className="mt-8 text-slate-600">{group

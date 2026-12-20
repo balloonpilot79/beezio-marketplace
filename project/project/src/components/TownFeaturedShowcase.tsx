@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import ActivityShareButton from './ActivityShareButton';
 import { Link } from 'react-router-dom';
 import { useBusinessActivity } from '../hooks/useBusinessActivity';
 import { usePublicStores, type PublicStore } from '../hooks/usePublicStores';
@@ -34,11 +35,11 @@ export function TownFeaturedShowcase({ location, stores }: { location: Directory
     <header><h3>Featured Local Businesses</h3>{cards.length > 3 && <button type="button" aria-expanded={expanded}
       onClick={() => setExpanded(value => !value)}>{expanded ? 'Show fewer' : 'See all featured businesses'}</button>}</header>
     <div className={expanded ? 'town-featured-expanded' : 'town-featured-row'}>
-      {(expanded ? rotated : rotated.slice(0, 3)).map(({ id, store, path, photo }) => <Link key={id} to={path}>
+      {(expanded ? rotated : rotated.slice(0, 3)).map(({ id, store, path, photo }) => <article key={id}><Link to={path}>
         <img src={photo} width="192" height="108" loading="lazy" decoding="async" alt=""
           onError={() => setBroken(previous => new Set(previous).add(photo))} />
         <strong>{store.name}</strong><small>{store.directory?.category || location.city}</small>
-      </Link>)}
+      </Link><ActivityShareButton path={store.storePath!} title={store.name} compact /></article>)}
     </div>
   </section>;
 }

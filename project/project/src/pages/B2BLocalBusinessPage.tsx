@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import ActivityShareButton from '../components/ActivityShareButton';
 import PublicLayout from '../components/layout/PublicLayout';
 
 type PublicBusiness = {
@@ -39,6 +40,7 @@ export default function B2BLocalBusinessPage() {
         {b.booking && <a className="bz-button bz-button-gold" href={b.booking} rel="noreferrer" target="_blank">Book or request a quote</a>}
         {b.storePath && <Link className="bz-button bz-button-gold" to={b.storePath}>Visit storefront</Link>}
       </div>
+      <ActivityShareButton path={'/local-business/'+b.id} title={b.name} />
       {b.roster.length>0 && <section aria-labelledby="b2b-office-roster">
         <h2 id="b2b-office-roster" className="text-xl font-bold">Our agents</h2>
         <ul className="mt-3 grid gap-2 sm:grid-cols-2">{b.roster.map((agent,index)=><li key={index} className="rounded-lg border p-3">

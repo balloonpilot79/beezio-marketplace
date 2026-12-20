@@ -7,6 +7,7 @@ import {supabase} from '../lib/supabase';
 import './giveawayDiscovery.css';
 import {localShareImageUrl,supportedLocalShareUrl} from '../../shared/localShareCard';
 import {giveawayEntryHref,giveawayShareHint} from '../utils/giveawayEntry';
+import BusinessEngagement, {countBusinessShare} from './BusinessEngagement';
 import GiveawayEntryPanel from './GiveawayEntryPanel';
 
 export type LocalBusinessShareTarget={title:string;url:string;market:string;store?:string;listing?:string;category?:string;page?:string;photo?:string;event?:string;deal?:boolean;details?:string;photoCredit?:string;photoCreditLinks?:{href:string;label:string}[]};
@@ -20,14 +21,14 @@ export async function recordLocalShare(target:LocalBusinessShareTarget,completio
   await fetch('/.netlify/functions/discover-giveaway',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({action:'track_share',eventId:crypto.randomUUID(),completion,targetHint}),keepalive:true});
  }catch{/* Analytics never prevents normal sharing. */}
 }
-export function useLocalBusinessShare(){
+export function useLocalBusinessShare(onShare?:()=>void){
  const [draft,setDraft]=useState<{target:LocalBusinessShareTarget;caption:string;index:number;shareUrl:string}|null>(null),[done,setDone]=useState(false),[status,setStatus]=useState(''),[entry,setEntry]=useState(false);
  const dialog=useRef<HTMLDialogElement>(null);
  useEffect(()=>{if(draft&&dialog.current&&!dialog.current.open){try{dialog.current.showModal()}catch{dialog.current.setAttribute('open','');dialog.current.classList.add('share-dialog-fallback')}}},[draft]);
  const close=()=>{try{dialog.current?.close()}catch{}setDraft(null)};
  const native=async(t:LocalBusinessShareTarget,caption:string,url:string)=>{
   if(typeof navigator.share!=='function')return false;
-  try{await navigator.share({title:t.title,text:caption,url});trackVisitorAction('share_channel_click',{item_kind:kind(t),action_kind:'native'});void recordLocalShare(t,'native_share');setDone(true);setStatus('Share sent to your chosen app.');return true}
+  try{await navigator.share({title:t.title,text:caption,url});trackVisitorAction('share_channel_click',{item_kind:kind(t),action_kind:'native'});void recordLocalShare(t,'native_share');if(!t.deal&&!t.event)void countBusinessShare(t.url);onShare?.();setDone(true);setStatus('Share sent to your chosen app.');return true}
   catch(e){if(e&&typeof e==='object'&&'name' in e&&e.name==='AbortError')return true;setStatus('Sharing is unavailable in this app. Use Facebook or copy the link below.');return false}
  };
  const kind=(t:LocalBusinessShareTarget)=>t.event?'event':t.deal?'deal':'business';
@@ -52,7 +53,7 @@ export function useLocalBusinessShare(){
   <div className="local-business-share-actions">
    <a className="town-giveaway-button" onClick={()=>trackVisitorAction('share_channel_click',{item_kind:kind(draft.target),action_kind:'facebook'})} href={'https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(draft.shareUrl)} target="_blank" rel="noopener noreferrer">Share on Facebook</a>
    {typeof navigator!=='undefined'&&typeof navigator.share==='function'&&<button className="town-giveaway-button" type="button" onClick={()=>void native(draft.target,draft.caption,draft.shareUrl)}>Share to another app…</button>}
-   <button className="town-giveaway-free" type="button" onClick={async()=>{if(await copyTextToClipboard(draft.shareUrl+'\n\n'+draft.caption)){trackVisitorAction('share_link_copied',{item_kind:kind(draft.target),action_kind:'copy'});void recordLocalShare(draft.target,'copy_link');setDone(true);setStatus('Caption and link copied.')}else setStatus('Copy the text above manually.')}}>Copy caption &amp; link</button>
+   <button className="town-giveaway-free" type="button" onClick={async()=>{if(await copyTextToClipboard(draft.shareUrl+'\n\n'+draft.caption)){trackVisitorAction('share_link_copied',{item_kind:kind(draft.target),action_kind:'copy'});void recordLocalShare(draft.target,'copy_link');if(!draft.target.deal&&!draft.target.event)void countBusinessShare(draft.target.url);onShare?.();setDone(true);setStatus('Caption and link copied.')}else setStatus('Copy the text above manually.')}}>Copy caption &amp; link</button>
    <a className="town-giveaway-free" onClick={()=>trackVisitorAction('share_channel_click',{item_kind:kind(draft.target),action_kind:'x'})} href={'https://twitter.com/intent/tweet?text='+encodeURIComponent(draft.caption)+'&url='+encodeURIComponent(draft.shareUrl)} target="_blank" rel="noopener noreferrer">X</a>
    {supportedLocalShareUrl(draft.target.url)&&<a className="town-giveaway-free" href={localShareImageUrl(draft.target.url,draft.index)} target="_blank" rel="noopener noreferrer">Open / save share image</a>}
   </div>
@@ -62,7 +63,7 @@ export function useLocalBusinessShare(){
  </dialog>;
  return {open,panel,done,status};
 }
-export default function LocalBusinessShare({target,label='Share for a chance to win a gift card',ariaLabel}:{target:LocalBusinessShareTarget;label?:string;ariaLabel?:string}){
- const flow=useLocalBusinessShare();
- return <div className="local-business-share"><button type="button" className="town-giveaway-button" aria-label={ariaLabel||(target.event||target.deal?'Share '+target.title:'Share this business: '+target.title)} onClick={()=>void flow.open(target)}><Gift size={18} aria-hidden="true"/>{label}</button>{flow.done&&<p role="status">{flow.status} <a href={entryLink(target)}>Giveaway entry &amp; rules</a></p>}{flow.panel}</div>;
+export default function LocalBusinessShare({target,label='Share for a chance to win a gift card',ariaLabel,onShare}:{target:LocalBusinessShareTarget;label?:string;ariaLabel?:string;onShare?:()=>void}){
+ const flow=useLocalBusinessShare(onShare);
+ return <div className="local-business-share"><button type="button" className="town-giveaway-button" aria-label={ariaLabel||(target.event||target.deal?'Share '+target.title:'Share this business: '+target.title)} onClick={()=>void flow.open(target)}><Gift size={18} aria-hidden="true"/>{label}</button>{!target.event&&!target.deal&&<BusinessEngagement key={target.url} url={target.url} title={target.title}/>}{flow.done&&<p role="status">{flow.status} <a href={entryLink(target)}>Giveaway entry &amp; rules</a></p>}{flow.panel}</div>;
 }

@@ -35,8 +35,10 @@ describe('ordinary individual-business sharing',()=>{
     const share=vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce({name:'AbortError'});setup(share);
     const action=vi.fn();let view:ReactTestRenderer;
     act(()=>{view=create(<ActivityShareButton title="Anaya Coffee" path={path} onShare={action}/>)});
-    await act(async()=>view!.root.findByType('button').props.onClick());
-    await act(async()=>view!.root.findByType('button').props.onClick());
+    for(let i=0;i<2;i++){
+      await act(async()=>view!.root.findByProps({'aria-label':'Share Anaya Coffee'}).props.onClick());
+      await act(async()=>view!.root.findAllByType('button').find(b=>b.children.includes('Share to another app…'))!.props.onClick());
+    }
     expect(share.mock.calls[0][0]).toMatchObject({title:'Anaya Coffee',text:expect.stringContaining('giveaways'),url:url+'&bzshare=0&bzsv=4'});
     expect(share.mock.calls[1][0].text).not.toBe(share.mock.calls[0][0].text);
     expect(action).toHaveBeenCalledTimes(1);expect(copy).not.toHaveBeenCalled();

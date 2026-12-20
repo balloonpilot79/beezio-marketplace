@@ -1,5 +1,6 @@
 import {trackVisitorAction} from '../lib/visitorConversionAnalytics';
 import PoweredByBeezioBadge from '../components/PoweredByBeezioBadge';
+import ActivityShareButton from '../components/ActivityShareButton';
 import ShareAndEarn from '../components/ShareAndEarn';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
@@ -100,6 +101,7 @@ export default function DirectoryClaimPage() {
       </form>
     </>}
     {listing && state && city && businessSlug && <div className="mt-8 space-y-3 border-t pt-4">
+      <ActivityShareButton path={location.pathname + '?' + new URLSearchParams({category:listing.category,page:String(listing.page)})} title={listing.name} />
       <ShareAndEarn targetPath={location.pathname + location.search} title={listing.name} />
       <PoweredByBeezioBadge />
     </div>}

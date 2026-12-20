@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import {countBusinessShare} from './BusinessEngagement';
 import { Copy, Share2 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 import { copyTextToClipboard } from '../utils/clipboard';
@@ -42,7 +43,7 @@ function ShareLink({ link, title, affiliate, onShare }: { link: string; title: s
     setPayload(text);
     const success = await copyTextToClipboard(text);
     setStatus(success ? 'copied' : 'manual');
-    if (success) onShare?.();
+    if (success) { void countBusinessShare(link); onShare?.(); }
   }
   return <div className="space-y-2">
     <button type="button" aria-label={`Share & Earn: copy link to ${title}`}
