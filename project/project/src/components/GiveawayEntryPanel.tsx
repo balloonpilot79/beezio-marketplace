@@ -10,7 +10,8 @@ declare global {interface Window {turnstile?:{render:(el:HTMLElement,options:Rec
 const fmt=(s:string)=>new Intl.DateTimeFormat('en-US',{dateStyle:'long',timeStyle:'short',timeZone:'America/Chicago'}).format(new Date(s));
 
 /** Explicit entry only. Merely opening, copying, or posting an ordinary share is never a ticket. */
-export default function GiveawayEntryPanel({hint={},initialData,signInNext}:{hint?:GiveawayHint;initialData?:GiveawayData;signInNext?:string}){
+export default function GiveawayEntryPanel({hint={},initialData,signInNext,placement}:{hint?:GiveawayHint;initialData?:GiveawayData;signInNext?:string;placement?:'business-share'}){
+ const sharePanel=placement==='business-share';
  const hintKey=new URLSearchParams(hint).toString();
  const [data,setData]=useState<GiveawayData|null>(initialData||null),[status,setStatus]=useState(''),[auth,setAuth]=useState<'checking'|'guest'|'verified'|'unverified'>('checking');
  const [accepted,setAccepted]=useState(false),[count,setCount]=useState<number|null>(null),[name,setName]=useState(''),[eligible,setEligible]=useState(false),[consent,setConsent]=useState(false),[proof,setProof]=useState(''),[busy,setBusy]=useState(false);
@@ -61,7 +62,7 @@ export default function GiveawayEntryPanel({hint={},initialData,signInNext}:{hin
  };
  return <section className="giveaway-inline-entry" aria-label="Beezio giveaway entry">
   <div className="giveaway-inline-title"><Gift size={20} aria-hidden="true"/><strong>Enter on Beezio</strong></div>
-  <p>One $25 gift card, one nationwide winner. Both free entry methods have the same verification, limits and chances. Posting, tagging or following anywhere never earns an extra ticket.</p>
+  <p>{sharePanel?'One $25 gift card, one nationwide winner. Verify your entry and copy this Beezio business link for one ticket. No social post is required.':'One $25 gift card, one nationwide winner. Both free entry methods have the same verification, limits and chances. Posting, tagging or following anywhere never earns an extra ticket.'}</p>
   {!data&&<p role="status">{status||'Checking giveaway…'}</p>}
   {data&&<>
    {!data.open?<p>Entries are not open.</p>:<p>Open through {fmt(data.campaign.ends_at)} CT.</p>}
@@ -82,11 +83,12 @@ export default function GiveawayEntryPanel({hint={},initialData,signInNext}:{hin
      <div ref={challenge} aria-label="Human verification"/>
      <div className="giveaway-inline-options">
       {data.selected&&<button type="button" className="town-giveaway-button" disabled={busy||!proof} onClick={()=>void enter('share')}>Copy Beezio link &amp; enter</button>}
-      <button type="button" className="town-giveaway-button" disabled={busy||!proof} onClick={()=>void enter('free_entry')}>Enter free without sharing</button>
+      {!sharePanel&&<button type="button" className="town-giveaway-button" disabled={busy||!proof} onClick={()=>void enter('free_entry')}>Enter free without sharing</button>}
      </div>
-     <p>No need to send or publish the copied link. Both actions give one ticket.</p>
+     {!sharePanel&&<p>No need to send or publish the copied link. Both actions give one ticket.</p>}
     </>}
-    {count!==null&&<p><strong>Your tickets: {count}</strong></p>}
+    {sharePanel&&<p><a href={giveawayEntryHref()}>Terms and Conditions</a></p>}
+   {count!==null&&<p><strong>Your tickets: {count}</strong></p>}
    </>}
    <p role="status" className="giveaway-entry-status">{status}</p>
   </>}

@@ -1,5 +1,5 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ActivityShareButton from '../src/components/ActivityShareButton';
 import ShareAndEarn from '../src/components/ShareAndEarn';
 import { isBeezioBusinessShareUrl } from '../src/utils/giveawayShareCaption';
@@ -14,7 +14,9 @@ function setup(share?: ReturnType<typeof vi.fn>) {
   vi.stubGlobal('navigator', { share });
   copy.mockReset().mockResolvedValue(true);
 }
-afterEach(()=>{vi.unstubAllGlobals();vi.clearAllMocks()});
+// Exercise the normal Share fallback after the temporary giveaway ends.
+beforeEach(()=>{vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(new Date('2027-01-18T00:00:00Z'));});
+afterEach(()=>{vi.useRealTimers();vi.unstubAllGlobals();vi.clearAllMocks()});
 describe('ordinary individual-business sharing',()=>{
   it('restricts the new captions to real Beezio business routes',()=>{
     for(const p of [path,'/store/coffee','/local-business/abc','https://beezio.co/store/coffee?ref=abc']) expect(isBeezioBusinessShareUrl(p)).toBe(true);

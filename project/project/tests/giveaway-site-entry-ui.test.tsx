@@ -3,7 +3,7 @@ import {describe,it,expect,vi,afterEach,beforeEach} from 'vitest';
 const m=vi.hoisted(()=>({session:vi.fn(),copy:vi.fn(),fetch:vi.fn(),render:vi.fn(),reset:vi.fn(),remove:vi.fn()}));
 vi.mock('../src/lib/supabase',()=>({supabase:{auth:{getSession:m.session}}}));
 vi.mock('../src/utils/clipboard',()=>({copyTextToClipboard:m.copy}));
-import LocalBusinessShare from '../src/components/LocalBusinessShare';
+import LocalBusinessShare,{businessGiveawayShareLabel,businessGiveawayShareOpen} from '../src/components/LocalBusinessShare';
 import GiveawayEntryPanel from '../src/components/GiveawayEntryPanel';
 const target={id:'deal:orlando-fl:sushi-saint-bites',market:'orlando-fl',title:'Sushi Saint',url:'https://beezio.co/directory/fl/orlando/deals/sushi-saint-bites'};
 const hint={market:'orlando-fl',deal:'sushi-saint-bites'};
@@ -46,6 +46,45 @@ describe('entry remains optional, explicit and on Beezio',()=>{
   expect(calls().some(x=>x.completion==='free_entry')).toBe(true);
   expect(m.copy).toHaveBeenCalledTimes(1);
   await act(async()=>view!.unmount());
+ });
+ it('uses the existing business button to open verified entry, without creating a ticket on click',async()=>{
+  vi.useFakeTimers({toFake:['Date']});
+  try {
+   vi.setSystemTime(new Date('2026-12-20T15:00:00Z'));
+   const merchant={title:'Christian’s Ice Cream',url:'https://beezio.co/store/christiansicecream',market:'ottumwa-ia'};
+   const selected={id:'store:christiansicecream',title:merchant.title,url:merchant.url,market:merchant.market};
+   m.fetch.mockImplementation(async(_url,opts)=>{
+    const body=opts?.body?JSON.parse(opts.body):null;
+    if(body?.action==='mine')return new Response(JSON.stringify({accepted,count}));
+    if(body?.action==='prepare')return new Response(JSON.stringify({permit:'A'.repeat(43),selected}));
+    if(body?.action==='complete')return new Response(JSON.stringify({result:++count}));
+    return new Response(JSON.stringify({...campaign,selected,targets:[selected]}));
+   });
+   let view:ReactTestRenderer;
+   await act(async()=>{view=create(<LocalBusinessShare target={merchant}/>,{createNodeMock:e=>e.props['aria-label']==='Human verification'?{}:null});});
+   const trigger=view!.root.findAllByType('button').filter(x=>x.props['aria-label']===businessGiveawayShareLabel+': '+merchant.title);
+   expect(trigger).toHaveLength(1);
+   expect(m.fetch).not.toHaveBeenCalled();
+   await act(async()=>trigger[0].props.onClick());
+   expect(calls()).toEqual([{action:'mine'}]);expect(m.copy).not.toHaveBeenCalled();
+   expect(button(view!,'Enter giveaway on Beezio')).toBeFalsy();
+   expect(button(view!,'Enter free without sharing')).toBeFalsy();
+   await act(async()=>m.render.mock.calls[0][1].callback('human-proof'));
+   await act(async()=>button(view!,'Copy Beezio link & enter').props.onClick());
+   expect(m.copy).toHaveBeenCalledWith(merchant.url);
+   expect(calls().filter(x=>x.action==='complete')).toEqual([{action:'complete',permit:'A'.repeat(43),completion:'copy_link'}]);
+   expect(JSON.stringify(view!.toJSON())).toContain('One ticket recorded!');
+   await act(async()=>view!.unmount());
+  } finally {vi.useRealTimers();}
+ });
+ it('never applies the promotion wording to products, deals, events or after the cutoff',()=>{
+  const t={title:'Cafe',url:'https://beezio.co/directory/ia/ottumwa/node-12?category=restaurants&page=1',market:'ottumwa-ia'};
+  const now=Date.parse('2027-01-17T12:24:29.813Z');
+  expect(businessGiveawayShareOpen(t,now-1)).toBe(true);
+  expect(businessGiveawayShareOpen(t,now)).toBe(false);
+  expect(businessGiveawayShareOpen({...t,deal:true},now-1)).toBe(false);
+  expect(businessGiveawayShareOpen({...t,event:'event'},now-1)).toBe(false);
+  expect(businessGiveawayShareOpen({...t,url:'https://beezio.co/product/11111111-1111-4111-8111-111111111111'},now-1)).toBe(false);
  });
  it('guest can use ordinary share and sees optional target-preserved sign-in, no ticket or form',async()=>{
   m.session.mockResolvedValue({data:{session:null}});let view:ReactTestRenderer;

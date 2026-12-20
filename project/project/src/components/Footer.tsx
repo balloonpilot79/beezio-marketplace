@@ -55,8 +55,8 @@ const Footer: React.FC<{ resolveHref?: (path: string) => string; compact?: boole
   const town=townMatch?townDirectoryIdentity(townMatch[1],townMatch[2]):undefined;
   const entryUrl=giveawayLink(town?{city:town.city,state:town.state,zip:""}:undefined,search,true);
   const giveawayFooter=<div id="giveaway-free-entry-footer" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 my-2 text-sm text-slate-900">
-    <strong>Beezio giveaway</strong><p className="mt-1">No purchase or sharing required.</p>
-    <Link className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2" to={resolveHref(entryUrl)}>Enter free without sharing &amp; official rules</Link>
+    <strong>Beezio giveaway</strong><p className="mt-1">No purchase or sharing required. Free entry and official rules:</p>
+    <Link className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2" to={resolveHref(entryUrl)}>Terms and Conditions</Link>
   </div>;
   const siteIndexOpen = hash === "#site-index" && pathname !== "/site-index";
   if (compact) return <footer className="border-t border-amber-200 bg-white text-slate-600">

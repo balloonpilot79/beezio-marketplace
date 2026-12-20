@@ -1,16 +1,23 @@
 import {useEffect,useRef,useState} from 'react';
 import {trackVisitorAction} from '../lib/visitorConversionAnalytics';
-import {Gift} from 'lucide-react';
+import {Gift,Share2} from 'lucide-react';
 import {nextBusinessSharePackage,businessShareStorage} from '../utils/giveawayShareCaption';
 import {copyTextToClipboard} from '../utils/clipboard';
 import {supabase} from '../lib/supabase';
 import './giveawayDiscovery.css';
-import {localShareImageUrl,supportedLocalShareUrl} from '../../shared/localShareCard';
+import {localShareImageUrl,shareGiveawayOpen,SHARE_GIVEAWAY_END,supportedLocalShareUrl} from '../../shared/localShareCard';
 import {giveawayEntryHref,giveawayShareHint} from '../utils/giveawayEntry';
 import BusinessEngagement, {countBusinessShare} from './BusinessEngagement';
 import GiveawayEntryPanel from './GiveawayEntryPanel';
 
 export type LocalBusinessShareTarget={title:string;url:string;market:string;store?:string;listing?:string;category?:string;page?:string;photo?:string;event?:string;deal?:boolean;details?:string;photoCredit?:string;photoCreditLinks?:{href:string;label:string}[]};
+export const businessGiveawayShareLabel='Share & enter to win $25';
+export function businessGiveawayShareOpen(target:LocalBusinessShareTarget,now=Date.now()){
+ if(target.event||target.deal||!shareGiveawayOpen(now))return false;
+ const hint=giveawayShareHint(target.url,target.market);
+ return !!(hint.store||hint.listing);
+}
+
 type Completion='native_share'|'copy_link';
 const entryLink=(target:LocalBusinessShareTarget)=>giveawayEntryHref(giveawayShareHint(target.url,target.market));
 export async function recordLocalShare(target:LocalBusinessShareTarget,completion:Completion){
@@ -22,7 +29,7 @@ export async function recordLocalShare(target:LocalBusinessShareTarget,completio
  }catch{/* Analytics never prevents normal sharing. */}
 }
 export function useLocalBusinessShare(onShare?:()=>void){
- const [draft,setDraft]=useState<{target:LocalBusinessShareTarget;caption:string;index:number;shareUrl:string}|null>(null),[done,setDone]=useState(false),[status,setStatus]=useState(''),[entry,setEntry]=useState(false);
+ const [draft,setDraft]=useState<{target:LocalBusinessShareTarget;caption:string;index:number;shareUrl:string;giveaway:boolean}|null>(null),[done,setDone]=useState(false),[status,setStatus]=useState(''),[entry,setEntry]=useState(false);
  const dialog=useRef<HTMLDialogElement>(null);
  useEffect(()=>{if(draft&&dialog.current&&!dialog.current.open){try{dialog.current.showModal()}catch{dialog.current.setAttribute('open','');dialog.current.classList.add('share-dialog-fallback')}}},[draft]);
  const close=()=>{try{dialog.current?.close()}catch{}setDraft(null)};
@@ -32,24 +39,27 @@ export function useLocalBusinessShare(onShare?:()=>void){
   catch(e){if(e&&typeof e==='object'&&'name' in e&&e.name==='AbortError')return true;setStatus('Sharing is unavailable in this app. Use Facebook or copy the link below.');return false}
  };
  const kind=(t:LocalBusinessShareTarget)=>t.event?'event':t.deal?'deal':'business';
- const open=async(target:LocalBusinessShareTarget)=>{
+ const open=async(target:LocalBusinessShareTarget,giveaway=false)=>{
   trackVisitorAction('share_preview_open',{item_kind:kind(target)});
-  setDone(false);setStatus('');setEntry(false);
+  const showGiveaway=giveaway&&businessGiveawayShareOpen(target);
+  setDone(false);setStatus('');setEntry(showGiveaway);
+  if(showGiveaway)trackVisitorAction('giveaway_entry_open',{item_kind:'business'});
   const packet=nextBusinessSharePackage(target.title,target.url,businessShareStorage());
   const caption=(target.event&&target.details?target.details+'\n\n':'')+packet.caption;
   // A social app can discard native text. Show the exact promotional card and
   // explicit channels instead of immediately sending the guest to a bare composer.
-  setDraft({target,caption,index:packet.index,shareUrl:packet.url});
+  setDraft({target,caption,index:packet.index,shareUrl:packet.url,giveaway:showGiveaway});
  };
  const panel=draft&&<dialog ref={dialog} className="local-business-share-dialog" aria-label={draft.target.event?"Share local event":draft.target.deal?"Share local deal":"Share local business"} onClose={()=>setDraft(null)}>
   <div className="local-business-share-head"><strong>{draft.target.event?"Share this event":draft.target.deal?"Share this deal":"Share this business"}</strong><button type="button" onClick={close} aria-label="Close share preview">×</button></div>
   {(supportedLocalShareUrl(draft.target.url)||draft.target.photo)&&<img className="local-business-share-image local-social-card" src={supportedLocalShareUrl(draft.target.url)?localShareImageUrl(draft.target.url,draft.index):draft.target.photo} alt="Beezio social share card" onError={e=>{if(draft.target.photo&&e.currentTarget.src!==draft.target.photo)e.currentTarget.src=draft.target.photo;else e.currentTarget.hidden=true}}/>}
   <h2>{draft.target.title}</h2>{draft.target.photoCredit&&<small>{draft.target.photoCredit} {draft.target.photoCreditLinks?.map(link=><a key={link.href} href={link.href} target="_blank" rel="noreferrer">{link.label} </a>)}</small>}{draft.target.details&&<p>{draft.target.details}</p>}<p className="local-business-share-url">{draft.shareUrl}</p>
+  {draft.giveaway&&<GiveawayEntryPanel hint={giveawayShareHint(draft.target.url,draft.target.market)} placement="business-share"/>}
   <p className="local-business-share-caption">{draft.caption}</p>
-  <div className="share-giveaway-info"><button className="town-giveaway-button" type="button" onClick={()=>{if(!entry)trackVisitorAction('giveaway_entry_open',{item_kind:kind(draft.target)});setEntry(v=>!v)}} aria-expanded={entry}><Gift size={18} aria-hidden="true"/>{entry?'Hide giveaway entry':'Enter giveaway on Beezio'}</button>
+  {!draft.giveaway&&<div className="share-giveaway-info"><button className="town-giveaway-button" type="button" onClick={()=>{if(!entry)trackVisitorAction('giveaway_entry_open',{item_kind:kind(draft.target)});setEntry(v=>!v)}} aria-expanded={entry}><Gift size={18} aria-hidden="true"/>{entry?'Hide giveaway entry':'Enter giveaway on Beezio'}</button>
    {!entry&&<p>Enter free on Beezio. No purchase, sharing, tagging or following required. Sharing outside Beezio does not award tickets.</p>}
    {entry&&<GiveawayEntryPanel hint={giveawayShareHint(draft.target.url,draft.target.market)}/>}
-  </div>
+  </div>}
   <div className="local-business-share-actions">
    <a className="town-giveaway-button" onClick={()=>trackVisitorAction('share_channel_click',{item_kind:kind(draft.target),action_kind:'facebook'})} href={'https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(draft.shareUrl)} target="_blank" rel="noopener noreferrer">Share on Facebook</a>
    {typeof navigator!=='undefined'&&typeof navigator.share==='function'&&<button className="town-giveaway-button" type="button" onClick={()=>void native(draft.target,draft.caption,draft.shareUrl)}>Share to another app…</button>}
@@ -65,5 +75,21 @@ export function useLocalBusinessShare(onShare?:()=>void){
 }
 export default function LocalBusinessShare({target,label='Share this so people can see it better',ariaLabel,onShare}:{target:LocalBusinessShareTarget;label?:string;ariaLabel?:string;onShare?:()=>void}){
  const flow=useLocalBusinessShare(onShare);
- return <div className="local-business-share"><button type="button" className="town-giveaway-button" aria-label={ariaLabel||(target.event||target.deal?'Share '+target.title:'Share this business: '+target.title)} onClick={()=>void flow.open(target)}><Gift size={18} aria-hidden="true"/>{label}</button>{!target.event&&!target.deal&&<BusinessEngagement key={target.url} url={target.url} title={target.title}/>}{flow.done&&<p role="status">{flow.status} <a href={entryLink(target)}>Giveaway entry &amp; rules</a></p>}{flow.panel}</div>;
+ const [currentTime,setCurrentTime]=useState(Date.now);
+ // Refresh already-open pages after the campaign closes without polling the API.
+ useEffect(()=>{
+  if(!businessGiveawayShareOpen(target))return;
+  const refresh=()=>setCurrentTime(Date.now());
+  let timer:ReturnType<typeof setTimeout>;
+  const arm=()=>{
+   const remaining=SHARE_GIVEAWAY_END-Date.now();
+   if(remaining<=0){refresh();return;}
+   timer=setTimeout(arm,Math.min(remaining,2_147_483_647));
+  };
+  arm();
+  window.addEventListener?.('focus',refresh);
+  return()=>{clearTimeout(timer);window.removeEventListener?.('focus',refresh)};
+ },[target.url,target.market,target.event,target.deal]);
+ const giveaway=businessGiveawayShareOpen(target,currentTime);
+ return <div className="local-business-share"><button type="button" className={giveaway?"town-giveaway-button business-giveaway-share":"town-giveaway-button"} aria-label={giveaway?businessGiveawayShareLabel+': '+target.title:ariaLabel||(target.event||target.deal?'Share '+target.title:'Share this business: '+target.title)} onClick={()=>void flow.open(target,giveaway)}>{giveaway&&<Share2 size={17} aria-hidden="true"/>}<Gift size={18} aria-hidden="true"/>{giveaway?<span>{businessGiveawayShareLabel}</span>:label}</button>{!target.event&&!target.deal&&<BusinessEngagement key={target.url} url={target.url} title={target.title}/>}{flow.done&&<p role="status">{flow.status} <a href={entryLink(target)}>Giveaway entry &amp; rules</a></p>}{flow.panel}</div>;
 }

@@ -42,4 +42,4 @@ describe('random local business picker',()=>{
  });
 });
 
-it('keeps the free entry and official rules visible in the actual site footer',()=>{ const html=renderToStaticMarkup(<MemoryRouter initialEntries={['/directory/ia/ottumwa?ref=ABC']}><Footer compact/></MemoryRouter>);expect(html).toContain('id="giveaway-free-entry-footer"');expect(html).toContain('Enter free without sharing');expect(html).toContain('market=ottumwa-ia&amp;ref=ABC#giveaway-entry'); });
+it('keeps the free entry and official rules visible in the actual site footer',()=>{ const html=renderToStaticMarkup(<MemoryRouter initialEntries={['/directory/ia/ottumwa?ref=ABC']}><Footer compact/></MemoryRouter>);expect(html).toContain('id="giveaway-free-entry-footer"');expect(html).toContain('Terms and Conditions');expect(html).toContain('Free entry and official rules');expect(html).toContain('market=ottumwa-ia&amp;ref=ABC#giveaway-entry'); });
