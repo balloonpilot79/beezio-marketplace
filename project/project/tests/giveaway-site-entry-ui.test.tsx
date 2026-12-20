@@ -1,7 +1,7 @@
 import {act,create,type ReactTestRenderer} from 'react-test-renderer';
 import {describe,it,expect,vi,afterEach,beforeEach} from 'vitest';
-const m=vi.hoisted(()=>({session:vi.fn(),copy:vi.fn(),fetch:vi.fn(),render:vi.fn(),reset:vi.fn(),remove:vi.fn()}));
-vi.mock('../src/lib/supabase',()=>({supabase:{auth:{getSession:m.session}}}));
+const m=vi.hoisted(()=>({session:vi.fn(),verifyOtp:vi.fn(),copy:vi.fn(),fetch:vi.fn(),render:vi.fn(),reset:vi.fn(),remove:vi.fn()}));
+vi.mock('../src/lib/supabase',()=>({supabase:{auth:{getSession:m.session,verifyOtp:m.verifyOtp}}}));
 vi.mock('../src/utils/clipboard',()=>({copyTextToClipboard:m.copy}));
 import LocalBusinessShare,{businessGiveawayShareLabel,businessGiveawayShareOpen} from '../src/components/LocalBusinessShare';
 import GiveawayEntryPanel from '../src/components/GiveawayEntryPanel';
@@ -16,6 +16,7 @@ beforeEach(()=>{count=0;accepted=true;m.session.mockResolvedValue({data:{session
  vi.stubGlobal('navigator',{share:vi.fn().mockResolvedValue(undefined)});
  vi.stubGlobal('fetch',m.fetch.mockImplementation(async(_url,opts)=>{
   const body=opts?.body?JSON.parse(opts.body):null;let data:any=campaign;
+  if(_url==='/.netlify/functions/giveaway-email')return new Response(JSON.stringify({sent:true}));
   if(body?.action==='mine')data={accepted,count};if(body?.action==='accept'){accepted=true;data={result:null};}
   if(body?.action==='prepare')data={permit:'A'.repeat(43),selected:target};if(body?.action==='complete'){count++;data={result:count};}
   return new Response(JSON.stringify(data));
@@ -90,12 +91,24 @@ describe('entry remains optional, explicit and on Beezio',()=>{
   expect(businessGiveawayShareOpen({...t,event:'event'},now-1)).toBe(false);
   expect(businessGiveawayShareOpen({...t,url:'https://beezio.co/product/11111111-1111-4111-8111-111111111111'},now-1)).toBe(false);
  });
- it('guest can use ordinary share and sees optional target-preserved sign-in, no ticket or form',async()=>{
-  m.session.mockResolvedValue({data:{session:null}});let view:ReactTestRenderer;
-  await act(async()=>{view=create(<GiveawayEntryPanel hint={hint} initialData={campaign}/>);});
+ it('guest can request and verify an email code without address or ticket, preserving the business target',async()=>{
+  m.session.mockResolvedValue({data:{session:null}});accepted=false;let view:ReactTestRenderer;
+  m.verifyOtp.mockResolvedValue({data:{user:{email_confirmed_at:'now'},session:{access_token:'verified-token'}},error:null});
+  await act(async()=>{view=create(<GiveawayEntryPanel hint={hint} initialData={campaign}/>,{createNodeMock:e=>e.props['aria-label']==='Human verification'?{}:null});});
   const sign=view!.root.findAllByType('a').find(a=>a.children.includes('Sign in with verified email to enter'))!;
   expect(new URL(sign.props.href,'https://beezio.co').searchParams.get('next')).toBe('/giveaways?market=orlando-fl&deal=sushi-saint-bites#giveaway-entry');
-  expect(calls()).toEqual([]);expect(m.render).not.toHaveBeenCalled();expect(m.copy).not.toHaveBeenCalled();
+  expect(calls()).toEqual([]);expect(m.copy).not.toHaveBeenCalled();
+  expect(m.render.mock.calls[0][1].action).toBe('giveaway_email');
+  expect(button(view!,'Send verification code').props.disabled).toBe(true);
+  await act(async()=>{view!.root.findByProps({type:'email'}).props.onChange({target:{value:'visitor@example.com'}});view!.root.findByProps({type:'checkbox'}).props.onChange({target:{checked:true}});m.render.mock.calls[0][1].callback('email-proof');});
+  await act(async()=>button(view!,'Send verification code').props.onClick());
+  expect(calls()).toEqual([{email:'visitor@example.com',consent:true,challenge:'email-proof'}]);
+  await act(async()=>view!.root.findByProps({autoComplete:'one-time-code'}).props.onChange({target:{value:'123456'}}));
+  await act(async()=>button(view!,'Verify email').props.onClick());
+  expect(m.verifyOtp).toHaveBeenCalledWith({email:'visitor@example.com',token:'123456',type:'email'});
+  expect(button(view!,'Accept rules once').props.disabled).toBe(true);
+  expect(calls().some(x=>x.action==='prepare'||x.action==='complete')).toBe(false);
+  expect(count).toBe(0);expect(m.copy).not.toHaveBeenCalled();
   await act(async()=>view!.unmount());
  });
  it('requiring one-time current rule consent and failed clipboard never awards an entry',async()=>{

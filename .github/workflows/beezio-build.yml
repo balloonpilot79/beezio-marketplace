@@ -32,6 +32,10 @@ jobs:
         working-directory: project/project
         run: npm test -- --maxWorkers=2 src/components/StoreCustomization.test.tsx src/services/productService.variant.test.ts src/utils/accountRoles.test.ts src/utils/businessNavigation.test.ts src/utils/checkoutAttribution.test.ts src/utils/buyerPrice.test.ts src/utils/storefrontBuyerPrice.test.ts src/utils/homeCatalog.test.ts src/components/brand/BeezioBrand.test.tsx
 
+      - name: Giveaway email, entry, and address safety tests
+        working-directory: project/project
+        run: npm test -- --maxWorkers=2 tests/giveaway-email.test.ts tests/giveaway-site-entry-ui.test.tsx tests/giveaway-site-entry.test.ts server/giveawayEmailFirst.test.ts server/signupAddress.test.ts
+
       - name: Vite production build
         working-directory: project/project
         run: npm run build

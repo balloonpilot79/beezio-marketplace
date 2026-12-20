@@ -15,6 +15,7 @@ export default function GiveawayEntryPanel({hint={},initialData,signInNext,place
  const hintKey=new URLSearchParams(hint).toString();
  const [data,setData]=useState<GiveawayData|null>(initialData||null),[status,setStatus]=useState(''),[auth,setAuth]=useState<'checking'|'guest'|'verified'|'unverified'>('checking');
  const [accepted,setAccepted]=useState(false),[count,setCount]=useState<number|null>(null),[name,setName]=useState(''),[eligible,setEligible]=useState(false),[consent,setConsent]=useState(false),[proof,setProof]=useState(''),[busy,setBusy]=useState(false);
+ const [email,setEmail]=useState(''),[accountConsent,setAccountConsent]=useState(false),[sentTo,setSentTo]=useState(''),[code,setCode]=useState('');
  const [entryConfirmed,setEntryConfirmed]=useState(false);
  const challenge=useRef<HTMLDivElement>(null),widget=useRef<string|null>(null),running=useRef(false);
  const entryHref=signInNext||giveawayEntryHref(hint);
@@ -31,10 +32,12 @@ export default function GiveawayEntryPanel({hint={},initialData,signInNext,place
   return()=>{active=false};
  },[hintKey,initialData]);
  const ready=auth==='verified'&&accepted&&data?.open===true;
+ const guest=(auth==='guest'||auth==='unverified')&&data?.open===true;
+ const challengeAction=ready?'giveaway_entry':guest&&!sentTo?'giveaway_email':null;
  useEffect(()=>{
-  if(!ready||!data?.siteKey||!challenge.current)return;
+  if(!challengeAction||!data?.siteKey||!challenge.current)return;
   let gone=false;
-  const mount=()=>{if(gone||widget.current||!challenge.current||!window.turnstile)return;widget.current=window.turnstile.render(challenge.current,{sitekey:data.siteKey,action:'giveaway_entry',callback:(v:string)=>{if(!gone)setProof(v)},'expired-callback':()=>setProof(''),'error-callback':()=>setProof('')});};
+  const mount=()=>{if(gone||widget.current||!challenge.current||!window.turnstile)return;widget.current=window.turnstile.render(challenge.current,{sitekey:data.siteKey,action:challengeAction,callback:(v:string)=>{if(!gone)setProof(v)},'expired-callback':()=>setProof(''),'error-callback':()=>setProof('')});};
   let script:HTMLScriptElement|null=null;
   if(window.turnstile)mount();else{
    script=document.querySelector('script[data-beezio-giveaway-turnstile]');
@@ -42,9 +45,31 @@ export default function GiveawayEntryPanel({hint={},initialData,signInNext,place
    script.addEventListener('load',mount);
   }
   return()=>{gone=true;script?.removeEventListener('load',mount);if(widget.current)window.turnstile?.remove(widget.current);widget.current=null;setProof('')};
- },[ready,data?.siteKey]);
+ },[challengeAction,data?.siteKey]);
  const getToken=async()=>{const {data:session}=await supabase.auth.getSession();const token=session.session?.access_token;if(!token)throw Error('Sign in with a verified Beezio account first');return token;};
  const refresh=async(token:string)=>{const mine=await requestGiveaway({action:'mine'},token);setCount(mine.count);setAccepted(mine.accepted===true);};
+ const sendCode=async()=>{
+  if(running.current||!guest||!email.trim()||!accountConsent||!proof)return;
+  running.current=true;setBusy(true);setStatus('');
+  try{
+   const r=await fetch('/.netlify/functions/giveaway-email',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email.trim(),consent:true,challenge:proof})});
+   const result=await r.json();
+   if(!r.ok||result.sent!==true)throw Error(result.error||'Unable to send a verification code.');
+   setSentTo(email.trim().toLowerCase());setCode('');setStatus('Check your email for the one-time code. You are not entered yet.');
+   trackVisitorAction('giveaway_email_requested');
+  }catch(e){setStatus((e as Error).message)}
+  finally{setProof('');if(widget.current)window.turnstile?.reset(widget.current);running.current=false;setBusy(false)}
+ };
+ const verifyCode=async()=>{
+  if(running.current||!sentTo||!/^[0-9]{6,10}$/.test(code.trim()))return;
+  running.current=true;setBusy(true);setStatus('');
+  try{
+   const {data:verified,error}=await supabase.auth.verifyOtp({email:sentTo,token:code.trim(),type:'email'});
+   if(error||!verified.user?.email_confirmed_at||!verified.session?.access_token)throw Error('This code could not be verified. Try again or request another code.');
+   await refresh(verified.session.access_token);setAuth('verified');setCode('');setSentTo('');setStatus('Email verified. Finish your entry below.');trackVisitorAction('giveaway_email_verified');
+  }catch(e){setStatus((e as Error).message)}
+  finally{running.current=false;setBusy(false)}
+ };
  const accept=async()=>{if(running.current||!name.trim()||!eligible||!consent||!data?.campaign.rules)return;running.current=true;setBusy(true);setStatus('');
   try{const token=await getToken();await requestGiveaway({action:'accept',name,eligible:true,acceptRules:true,rules:data.campaign.rules},token);await refresh(token);setStatus('Rules accepted. Choose either free entry method.');}catch(e){setStatus((e as Error).message)}finally{running.current=false;setBusy(false)}
  };
@@ -73,7 +98,20 @@ export default function GiveawayEntryPanel({hint={},initialData,signInNext,place
    {hasGiveawayHint(hint)&&!data.selected&&<p>This share listing cannot be verified right now. Free entry without sharing is still available.</p>}
    {data.open&&<>
     {auth==='checking'&&<p>Checking your account…</p>}
-    {(auth==='guest'||auth==='unverified')&&<p><a className="town-giveaway-button" href={login}>Sign in with verified email to enter</a></p>}
+    {guest&&<div className="giveaway-accept-controls">
+     {!sentTo?<><p>Enter your email to get a one-time verification code. No password or street address needed.</p>
+      <label>Email <input type="email" value={email} maxLength={254} onChange={e=>setEmail(e.target.value)} autoComplete="email"/></label>
+      <label><input type="checkbox" checked={accountConsent} onChange={e=>setAccountConsent(e.target.checked)}/> I agree to the Beezio <a href="/legal/terms" target="_blank" rel="noopener noreferrer">Terms of Service</a> and <a href="/legal/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a> and request an email code.</label>
+      <div ref={challenge} aria-label="Human verification"/>
+      <button type="button" className="town-giveaway-button" disabled={busy||!email.trim()||!accountConsent||!proof} onClick={()=>void sendCode()}>Send verification code</button>
+     </>:<>
+      <p>Enter the one-time code sent to <strong>{sentTo}</strong>. Check spam if you don't see it.</p>
+      <label>Verification code <input type="text" inputMode="numeric" autoComplete="one-time-code" value={code} maxLength={10} onChange={e=>setCode(e.target.value.replace(/[^0-9]/g,''))}/></label>
+      <button type="button" className="town-giveaway-button" disabled={busy||!/^[0-9]{6,10}$/.test(code)} onClick={()=>void verifyCode()}>Verify email</button>
+      <button type="button" disabled={busy} onClick={()=>{setSentTo('');setCode('');setStatus('');}}>Change email or request new code</button>
+     </>}
+     <p>Already have an account? <a href={login}>Sign in with verified email to enter</a></p>
+    </div>}
     {auth==='verified'&&!accepted&&<div className="giveaway-accept-controls">
      <label>Name <input value={name} maxLength={80} onChange={e=>setName(e.target.value)} autoComplete="name"/></label>
      <label><input type="checkbox" checked={eligible} onChange={e=>setEligible(e.target.checked)}/> I meet the official eligibility requirements.</label>
