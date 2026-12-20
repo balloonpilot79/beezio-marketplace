@@ -40,8 +40,10 @@ if (!preloadCard.test(template)) throw new Error('Unable to locate the initial p
 
 for (const [path, { title, heading, description, links, ambassadorShare, localShare }] of Object.entries(pages)) {
   const url = origin + path;
-  const image = origin + (ambassadorShare ? '/share/beezio-ambassador-v1.jpg' : localShare ? '/share/beezio-local-wordmark-v1.jpg' : '/bzobee.png');
-  const imageAlt = ambassadorShare ? 'Beezio Referral Program' : 'Beezio';
+  const homeShare = path === '/';
+  const image = origin + (homeShare ? '/share/beezio-list-your-business-v1.jpg' : ambassadorShare ? '/share/beezio-ambassador-v1.jpg' : localShare ? '/share/beezio-local-wordmark-v1.jpg' : '/bzobee.png');
+  const imageAlt = homeShare ? 'Beezio: List your business for free' : ambassadorShare ? 'Beezio Referral Program' : 'Beezio';
+  const largeShare = homeShare || ambassadorShare || localShare;
   const tags = [
     ...preloadRoute(path),
     `<title>${escape(title)}</title>`,
@@ -50,13 +52,13 @@ for (const [path, { title, heading, description, links, ambassadorShare, localSh
     ...Object.entries({
       'og:type': 'website', 'og:site_name': 'Beezio', 'og:title': title,
       'og:description': description, 'og:url': url, 'og:image': image, 'og:image:alt': imageAlt,
-      ...((ambassadorShare || localShare) ? {
+      ...(largeShare ? {
         'og:image:secure_url': image, 'og:image:type': 'image/jpeg',
-        'og:image:width': localShare ? '1200' : '1734', 'og:image:height': localShare ? '630' : '907',
+        'og:image:width': (homeShare || localShare) ? '1200' : '1734', 'og:image:height': (homeShare || localShare) ? '630' : '907',
       } : {}),
     }).map(([key, value]) => `<meta property="${key}" content="${escape(value)}" />`),
     ...Object.entries({
-      'twitter:card': (ambassadorShare || localShare) ? 'summary_large_image' : 'summary', 'twitter:title': title,
+      'twitter:card': largeShare ? 'summary_large_image' : 'summary', 'twitter:title': title,
       'twitter:description': description, 'twitter:image': image, 'twitter:image:alt': imageAlt,
     }).map(([key, value]) => `<meta name="${key}" content="${escape(value)}" />`),
   ].join('\n');
