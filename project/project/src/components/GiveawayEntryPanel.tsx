@@ -56,6 +56,7 @@ export default function GiveawayEntryPanel({hint={},initialData,signInNext,place
    const result=await r.json();
    if(!r.ok||result.sent!==true)throw Error(result.error||'Unable to send a verification code.');
    setSentTo(email.trim().toLowerCase());setCode('');setStatus('Check your email for the one-time code. You are not entered yet.');
+   trackVisitorAction('giveaway_email_requested');
   }catch(e){setStatus((e as Error).message)}
   finally{setProof('');if(widget.current)window.turnstile?.reset(widget.current);running.current=false;setBusy(false)}
  };
@@ -65,7 +66,7 @@ export default function GiveawayEntryPanel({hint={},initialData,signInNext,place
   try{
    const {data:verified,error}=await supabase.auth.verifyOtp({email:sentTo,token:code.trim(),type:'email'});
    if(error||!verified.user?.email_confirmed_at||!verified.session?.access_token)throw Error('This code could not be verified. Try again or request another code.');
-   await refresh(verified.session.access_token);setAuth('verified');setCode('');setSentTo('');setStatus('Email verified. Finish your entry below.');
+   await refresh(verified.session.access_token);setAuth('verified');setCode('');setSentTo('');setStatus('Email verified. Finish your entry below.');trackVisitorAction('giveaway_email_verified');
   }catch(e){setStatus((e as Error).message)}
   finally{running.current=false;setBusy(false)}
  };
