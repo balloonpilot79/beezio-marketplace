@@ -31,6 +31,7 @@ describe('entry remains optional, explicit and on Beezio',()=>{
   expect(m.fetch).not.toHaveBeenCalled();expect(m.session).not.toHaveBeenCalled();
   await act(async()=>button(view!,'Enter giveaway on Beezio').props.onClick());
   expect(calls()).toEqual([{action:'mine'}]);expect(button(view!,'Copy Beezio link & enter').props.disabled).toBe(true);
+  expect(view!.root.findAllByProps({href:'/contact?topic=local-business'})).toHaveLength(0);
   expect(button(view!,'Enter free without sharing').props.disabled).toBe(true);
   await act(async()=>m.render.mock.calls[0][1].callback('human-proof'));
   await act(async()=>button(view!,'Copy Beezio link & enter').props.onClick());
@@ -39,6 +40,9 @@ describe('entry remains optional, explicit and on Beezio',()=>{
   expect(calls()[2]).toMatchObject({completion:'copy_link'});expect(navigator.share).not.toHaveBeenCalled();
   expect(JSON.stringify(view!.toJSON())).toContain('One ticket recorded!');
   expect(JSON.stringify(view!.toJSON())).toContain('Your tickets: ');
+  expect(JSON.stringify(view!.toJSON())).toContain("Congratulations! You're entered.");
+  expect(view!.root.findAllByProps({href:'/contact?topic=local-business'})).toHaveLength(1);
+  expect(JSON.stringify(view!.toJSON())).toContain('Suggestions do not earn tickets or affect your chances.');
   expect(button(view!,'Enter free without sharing').props.disabled).toBe(true);expect(m.reset).toHaveBeenCalled();
   await act(async()=>m.render.mock.calls[0][1].callback('fresh-proof'));
   await act(async()=>button(view!,'Enter free without sharing').props.onClick());
@@ -106,6 +110,8 @@ describe('entry remains optional, explicit and on Beezio',()=>{
   await act(async()=>m.render.mock.calls[0][1].callback('human'));
   m.copy.mockResolvedValue(false);await act(async()=>button(view!,'Copy Beezio link & enter').props.onClick());
   expect(calls().some(x=>x.action==='prepare'||x.action==='complete')).toBe(false);
-  expect(JSON.stringify(view!.toJSON())).toContain('No ticket recorded');await act(async()=>view!.unmount());
+  expect(JSON.stringify(view!.toJSON())).toContain('No ticket recorded');
+  expect(view!.root.findAllByProps({href:'/contact?topic=local-business'})).toHaveLength(0);
+  await act(async()=>view!.unmount());
  });
 });
