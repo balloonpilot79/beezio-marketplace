@@ -3,7 +3,7 @@
 export type VisitorAction =
   | 'town_cta_click' | 'local_offer_click' | 'local_event_click' | 'share_preview_open'
   | 'share_channel_click' | 'share_link_copied' | 'giveaway_entry_open'
-  | 'giveaway_entry_confirmed' | 'business_signup_start' | 'business_claim_start'
+  | 'giveaway_email_requested' | 'giveaway_email_verified' | 'giveaway_entry_confirmed' | 'business_signup_start' | 'business_claim_start'
   | 'business_claim_submitted';
 type Detail = {
   action_kind?: 'explore' | 'shop' | 'sell' | 'earn' | 'business_list' | 'business_claim' | 'official_offer' | 'organizer' | 'facebook' | 'x' | 'native' | 'copy' | 'share' | 'free_entry';
