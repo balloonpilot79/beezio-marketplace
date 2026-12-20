@@ -25,7 +25,9 @@ afterEach(()=>{vi.unstubAllGlobals();vi.clearAllMocks();});
 describe('entry remains optional, explicit and on Beezio',()=>{
  it('ordinary sharing opens without any giveaway API calls; explicit entry panel offers equal free routes',async()=>{
   let view:ReactTestRenderer;await act(async()=>{view=create(<LocalBusinessShare target={{title:target.title,url:target.url,market:target.market,deal:true}}/>,{createNodeMock:e=>e.props['aria-label']==='Human verification'?{}:null});});
+  expect(button(view!,'Share this so people can see it better')).toBeTruthy();
   await act(async()=>view!.root.findByProps({'aria-label':'Share Sushi Saint'}).props.onClick());
+  expect(JSON.stringify(view!.toJSON())).toContain('No purchase, sharing, tagging or following required.');
   expect(m.fetch).not.toHaveBeenCalled();expect(m.session).not.toHaveBeenCalled();
   await act(async()=>button(view!,'Enter giveaway on Beezio').props.onClick());
   expect(calls()).toEqual([{action:'mine'}]);expect(button(view!,'Copy Beezio link & enter').props.disabled).toBe(true);

@@ -17,7 +17,7 @@ describe('event share UI uses the same gift card control',()=>{
   let view:ReactTestRenderer;act(()=>{view=create(<ActivityShareButton title="Jingle Bell Bash" path={'/events/'+event} event={{id:event,city:'Ottumwa',state:'IA',details:'Christian’s Ice Cream'}} />)});
   const button=view!.root.findByProps({'aria-label':'Share Jingle Bell Bash'});
   expect(button.props.className).toBe('town-giveaway-button');
-  expect(button.children).toContain('Share for a chance to win a gift card');
+  expect(button.children).toContain('Share this so people can see it better');
   await act(async()=>button.props.onClick());
   expect(view!.root.findByProps({'aria-label':'Share local event'})).toBeTruthy();
   expect(share).not.toHaveBeenCalled();

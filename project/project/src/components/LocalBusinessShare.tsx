@@ -47,7 +47,7 @@ export function useLocalBusinessShare(onShare?:()=>void){
   <h2>{draft.target.title}</h2>{draft.target.photoCredit&&<small>{draft.target.photoCredit} {draft.target.photoCreditLinks?.map(link=><a key={link.href} href={link.href} target="_blank" rel="noreferrer">{link.label} </a>)}</small>}{draft.target.details&&<p>{draft.target.details}</p>}<p className="local-business-share-url">{draft.shareUrl}</p>
   <p className="local-business-share-caption">{draft.caption}</p>
   <div className="share-giveaway-info"><button className="town-giveaway-button" type="button" onClick={()=>{if(!entry)trackVisitorAction('giveaway_entry_open',{item_kind:kind(draft.target)});setEntry(v=>!v)}} aria-expanded={entry}><Gift size={18} aria-hidden="true"/>{entry?'Hide giveaway entry':'Enter giveaway on Beezio'}</button>
-   {!entry&&<p>Optional entry on Beezio. No external posting, tagging or following required. Sharing outside Beezio does not award tickets.</p>}
+   {!entry&&<p>Enter free on Beezio. No purchase, sharing, tagging or following required. Sharing outside Beezio does not award tickets.</p>}
    {entry&&<GiveawayEntryPanel hint={giveawayShareHint(draft.target.url,draft.target.market)}/>}
   </div>
   <div className="local-business-share-actions">
@@ -63,7 +63,7 @@ export function useLocalBusinessShare(onShare?:()=>void){
  </dialog>;
  return {open,panel,done,status};
 }
-export default function LocalBusinessShare({target,label='Share for a chance to win a gift card',ariaLabel,onShare}:{target:LocalBusinessShareTarget;label?:string;ariaLabel?:string;onShare?:()=>void}){
+export default function LocalBusinessShare({target,label='Share this so people can see it better',ariaLabel,onShare}:{target:LocalBusinessShareTarget;label?:string;ariaLabel?:string;onShare?:()=>void}){
  const flow=useLocalBusinessShare(onShare);
  return <div className="local-business-share"><button type="button" className="town-giveaway-button" aria-label={ariaLabel||(target.event||target.deal?'Share '+target.title:'Share this business: '+target.title)} onClick={()=>void flow.open(target)}><Gift size={18} aria-hidden="true"/>{label}</button>{!target.event&&!target.deal&&<BusinessEngagement key={target.url} url={target.url} title={target.title}/>}{flow.done&&<p role="status">{flow.status} <a href={entryLink(target)}>Giveaway entry &amp; rules</a></p>}{flow.panel}</div>;
 }

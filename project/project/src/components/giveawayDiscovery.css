@@ -81,3 +81,12 @@
 .giveaway-accept-controls label{display:block}
 .giveaway-accept-controls input:not([type=checkbox]){display:block;width:100%;max-width:100%;min-height:44px;border:1px solid #b3c5cf;border-radius:.4rem;padding:.45rem .6rem;background:white}
 .giveaway-entry-status{font-weight:700;color:#194a39}
+
+/* Explicit styles also work on town pages rendered inside their own shadow root. */
+.business-engagement{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;margin:.25rem 0;color:#203b52;font-size:.875rem;line-height:1.25}
+.business-engagement button{display:inline-flex;align-items:center;gap:.3rem;min-height:44px;padding:0 .5rem;border:0;border-radius:.5rem;background:#f3f6f9;color:#203b52;font:inherit;font-weight:700;cursor:pointer}
+.business-engagement button[aria-pressed=true] svg{fill:#be123c;color:#be123c}
+.business-engagement button:focus-visible{outline:2px solid #0f6584;outline-offset:2px}
+.post-actions:has(.editorial-business-reactions>*)>button[data-share]{display:none}
+.editorial-business-reactions:empty{display:none}
+.editorial-business-reactions{min-width:0}

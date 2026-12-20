@@ -15,6 +15,7 @@ import { sameSpecialTown } from '../utils/townSpecials';
 import { isUpcomingBusinessEvent } from '../utils/upcomingBusinessEvents';
 import { currentReviewedTown } from './daytonaMarket.js';
 import { townHomepageBusinesses } from '../utils/townHomepageMedia';
+import { townEditorialBusinessPath } from '../utils/townEditorialBusinessLinks';
 import ActivityShareButton from './ActivityShareButton';
 import TownNearbyInventory from './TownNearbyInventory';
 import TownNearbyEditorial from './TownNearbyEditorial';
@@ -64,7 +65,9 @@ export default function TownHomePreview({ location, fallbackDeals }: {
   const promoted = new Set(featured.slice(0, 2).map(item => titleKey(item.store.name)));
   const localStores = townHomepageBusinesses(stores, location).filter((store): store is typeof store & { storePath: string } => !!store.storePath && !promoted.has(titleKey(store.name))).slice(0, 2);
   const names = new Set([...promoted, ...localStores.map(store => titleKey(store.name))]);
-  const localBusinesses = reviewed?.townBusinesses.filter(place => !names.has(titleKey(place.name))).slice(0, 2 - localStores.length) || [];
+  const localBusinesses = reviewed?.townBusinesses.filter(place => !names.has(titleKey(place.name))).slice(0, 2 - localStores.length).map(place=>({
+    ...place, sharePath:townEditorialBusinessPath(reviewed.key+'-'+location.state.toLowerCase(),place.id),
+  })) || [];
   const native = offers.deals.length ? { ...offers, deals: offers.deals.slice(0,1), products: [] } :
     { ...offers, products: offers.products.slice(0,1) };
   const hasNative = native.deals.length + native.products.length > 0;
@@ -113,6 +116,7 @@ export default function TownHomePreview({ location, fallbackDeals }: {
           <h3 className="font-bold">{store.name}</h3>
           <p className="text-sm text-slate-700">{store.directory?.category || location.city}</p>
           <Link className="bz-text-link inline-flex min-h-11 items-center" to={withDirectoryLocation(store.storePath, location)}>View storefront</Link>
+          <ActivityShareButton path={store.storePath} title={store.name} compact />
         </article>)}
         {localBusinesses.map(place => <article key={place.id} className={cardStyle}>
           {place.pic && <img src={'/daytona-market/' + place.pic + '.webp'} alt="" loading="lazy"
@@ -120,6 +124,7 @@ export default function TownHomePreview({ location, fallbackDeals }: {
           <h3 className="font-bold">{place.name}</h3>
           <p className="text-sm text-slate-700">{place.desc}</p>
           <a className="bz-text-link inline-flex min-h-11 items-center" href={place.url} target="_blank" rel="noopener noreferrer">Visit business</a>
+          {place.sharePath && <ActivityShareButton path={place.sharePath} title={place.name} compact />}
         </article>)}
       </div>
     </section>}

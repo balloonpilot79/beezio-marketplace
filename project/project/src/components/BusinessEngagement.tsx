@@ -73,7 +73,7 @@ export default function BusinessEngagement({url,title}:{url:string;title:string}
  },[key]);
  if(!target)return null;
  const count=counts?.key===key?counts:undefined;
- return <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-700" aria-label={title+' lifetime activity'}>
+ return <div className="business-engagement mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-700" aria-label={title+' lifetime activity'}>
   <button type="button" className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 font-semibold hover:bg-rose-50 focus-visible:outline disabled:opacity-60"
    aria-pressed={!!count?.liked} aria-label={(count?.liked?'Unlike ':'Like ')+title+(count?' ('+count.likes+' '+(count.likes===1?'like':'likes')+')':'')}
    disabled={busy} onClick={async()=>{
