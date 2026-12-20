@@ -15,6 +15,7 @@ export default function GiveawayEntryPanel({hint={},initialData,signInNext,place
  const hintKey=new URLSearchParams(hint).toString();
  const [data,setData]=useState<GiveawayData|null>(initialData||null),[status,setStatus]=useState(''),[auth,setAuth]=useState<'checking'|'guest'|'verified'|'unverified'>('checking');
  const [accepted,setAccepted]=useState(false),[count,setCount]=useState<number|null>(null),[name,setName]=useState(''),[eligible,setEligible]=useState(false),[consent,setConsent]=useState(false),[proof,setProof]=useState(''),[busy,setBusy]=useState(false);
+ const [entryConfirmed,setEntryConfirmed]=useState(false);
  const challenge=useRef<HTMLDivElement>(null),widget=useRef<string|null>(null),running=useRef(false);
  const entryHref=signInNext||giveawayEntryHref(hint);
  const login='/auth/login?'+new URLSearchParams({audience:'buyer',next:entryHref});
@@ -54,6 +55,7 @@ export default function GiveawayEntryPanel({hint={},initialData,signInNext,place
    if(source==='share'){copied=await copyTextToClipboard(data!.selected!.url);if(!copied){setStatus('Could not copy the Beezio link. No ticket recorded. You can still enter free without sharing.');return;}}
    const token=await getToken();
    await recordGiveawayEntry({source,target:data?.selected,challenge:proof,token,hint,eventId:crypto.randomUUID()});
+   setEntryConfirmed(true);
    trackVisitorAction('giveaway_entry_confirmed',{action_kind:source});
    setStatus(copied?'Beezio link copied. One ticket recorded!':'One free ticket recorded!');
    await refresh(token).catch(()=>{});
@@ -91,6 +93,12 @@ export default function GiveawayEntryPanel({hint={},initialData,signInNext,place
    {count!==null&&<p><strong>Your tickets: {count}</strong></p>}
    </>}
    <p role="status" className="giveaway-entry-status">{status}</p>
+   {auth==='verified'&&accepted&&(entryConfirmed||(count!==null&&count>0))&&<div className="giveaway-accept-controls" aria-label="Giveaway entry confirmed">
+    <p><strong>Congratulations! You're entered.</strong> If you win, we'll notify you by email.</p>
+    <p>Know a great restaurant or small business in your town? Help your neighbors discover it on Beezio.</p>
+    <p><a className="town-giveaway-button" href="/contact?topic=local-business">Suggest a local business</a></p>
+    <p>Optional — your entry is already recorded. Suggestions do not earn tickets or affect your chances.</p>
+   </div>}
   </>}
  </section>;
 }
