@@ -143,7 +143,29 @@ export const handler:Handler=async event=>{
  if(body.action==='complete'){
   const permit=trim(body.permit),completion=trim(body.completion);
   if(!/^[A-Za-z0-9_-]{43}$/.test(permit)||!['free_entry','native_share','copy_link'].includes(completion))return json(400,{error:'Invalid completion'});
-  return rpc('beezio_giveaway_complete',{p_user:userId,p_session:session,p_permit:hash(permit),p_completion:completion});
+  const ticket=await db.rpc('beezio_giveaway_complete',{p_user:userId,p_session:session,p_permit:hash(permit),p_completion:completion});
+  if(ticket.error)return json(409,{error:'Action unavailable; verify eligibility, wait 10 seconds, or try a new action.'});
+  // Email delivery must never invalidate an already-confirmed ticket. A durable reservation
+  // before the provider call prevents repeat emails even after a replay or uncertain delivery.
+  try {
+   const reservation=await db.rpc('beezio_giveaway_reserve_entry_confirmation',{p_user:userId,p_ticket:ticket.data,p_start:c.starts_at});
+   if(!reservation.error&&reservation.data===true){
+    let accepted=false,providerReference:string|null=null;
+    try {
+     const sent=await sendTransactionalEmail({
+      to:user.email,
+      subject:"You're entered in the Beezio $25 giveaway!",
+      html:"<h2>Congratulations! You're entered.</h2><p>Your first entry in the Beezio $25 gift card giveaway has been recorded. If you win, Beezio will notify you by email.</p><p>No purchase or sharing is required. <a href='https://beezio.co/giveaways#giveaway-entry'>Official rules and entry status</a>.</p><p>Thank you, Beezio</p>",
+      replyTo:'support@beezio.co',
+      idempotencyKey:'giveaway-entry-confirmation-'+hash(c.starts_at+':'+userId),
+      timeoutMs:6000,
+     });
+     accepted=sent.sent;providerReference=sent.providerId||null;
+    }catch{/* An uncertain send is not retried automatically. */}
+    await db.from('beezio_giveaway_entry_confirmations').update({status:accepted?'accepted':'not_confirmed',provider_reference:providerReference}).eq('campaign_start',c.starts_at).eq('user_id',userId);
+   }
+  }catch{/* Keep ticket confirmation independent of email delivery. */}
+  return json(200,{result:ticket.data});
  }
  if(body.action==='cancel'){
   const permit=trim(body.permit);if(!/^[A-Za-z0-9_-]{43}$/.test(permit))return json(400,{error:'Invalid permit'});
