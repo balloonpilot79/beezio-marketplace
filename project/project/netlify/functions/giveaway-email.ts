@@ -13,7 +13,7 @@ export const handler:Handler=async event=>{
  try{
   if(event.httpMethod!=='POST')return json(405,{error:'Method not allowed'});
   // Preview deploys cannot create production users or send real verification mail.
-  if(process.env.CONTEXT!=='production'||event.headers.origin!=='https://beezio.co')return json(403,{error:'Email verification is available on the live Beezio site only.'});
+  if(process.env.BEEZIO_GIVEAWAY_EMAIL_ENABLED!=='1'||new URL(event.rawUrl).origin!=='https://beezio.co'||event.headers.origin!=='https://beezio.co')return json(403,{error:'Email verification is available on the live Beezio site only.'});
   if(!event.body||event.body.length>5000)return json(400,{error:'Invalid request'});
   let body:any;try{body=JSON.parse(event.body)}catch{return json(400,{error:'Invalid request'})}
   const email=trim(body?.email).toLowerCase(),challenge=trim(body?.challenge);
