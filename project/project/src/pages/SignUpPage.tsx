@@ -105,7 +105,7 @@ function BusinessSignupForm({ intent, recruit, area, claimPath, shareReturn }: {
   const verifiedClaimReturn = directoryClaimContinuationPath(claimPath);
   const [claimListing, setClaimListing] = useState<{ name: string; city: string; state: string } | null>(null);
   useEffect(() => {
-    if (!verifiedClaimReturn) return;
+    if (!verifiedClaimReturn?.startsWith('/business/claim?')) return;
     const request = new AbortController();
     const params = new URL(verifiedClaimReturn, window.location.origin).searchParams;
     directoryClaimRequest<{ listing: NonNullable<typeof claimListing> }>('listing', { params, signal: request.signal })

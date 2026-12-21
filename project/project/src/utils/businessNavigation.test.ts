@@ -5,7 +5,7 @@ import {
   legacyDashboardTarget,
   showBusinessNavigation,
 } from "./businessNavigation";
-import { directoryClaimContinuationPath, publicSharePath, signupContinuationPath } from "./shareAndEarnLinks";
+import { directoryClaimContinuationPath, publicSharePath, signupContinuationPath, signupFromBusinessLogin } from "./shareAndEarnLinks";
 import { safePostAuthPath } from "./storefrontScope";
 
 describe("business and shopping navigation", () => {
@@ -100,4 +100,18 @@ it('preserves only a valid, exact claim across signup without making it a share 
   expect(signupContinuationPath(path.replace('page=1', 'page=1001'))).toBeNull();
   expect(signupContinuationPath(path.replace('way-718994822', 'unknown'))).toBeNull();
   expect(signupContinuationPath('https://evil.example' + path)).toBeNull();
+});
+
+it('preserves a sourced listing claim from the signup button through confirmation', () => {
+  const id = '4c27a798-9829-47a7-afbc-652995616467';
+  const path = '/directory/fl/daytona-beach?listing=' + id + '&request=claim&ref=LOCAL123&unknown=1';
+  const expected = '/directory/fl/daytona-beach?view=directory&listing=' + id + '&request=claim&ref=LOCAL123#sourced-listings';
+  const signup = new URL(signupFromBusinessLogin(path), 'https://beezio.co');
+  expect(signup.pathname).toBe('/signup');
+  expect(signup.searchParams.get('intent')).toBe('community');
+  expect(signupContinuationPath(signup.searchParams.get('next')!)).toBe(expected);
+  expect(signupFromBusinessLogin(path.replace('request=claim', 'request=remove'))).toBe('/signup');
+  expect(signupFromBusinessLogin(path + '&listing=' + id)).toBe('/signup');
+  expect(signupFromBusinessLogin('https://example.com' + path)).toBe('/signup');
+  expect(signupFromBusinessLogin('/business')).toBe('/signup');
 });

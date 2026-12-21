@@ -56,10 +56,21 @@ export function poweredByBeezioUrl(ownerId?: string): string {
 }
 
 export function directoryClaimContinuationPath(value: unknown): string | null {
-  if (typeof value !== 'string' || !value.startsWith('/business/claim?')) return null;
+  if (typeof value !== 'string' || !/^\/(?:business\/claim\?|directory\/)/.test(value)) return null;
   const safe = safePostAuthPath(value);
   if (!safe) return null;
   const input = new URL(safe, SEARCH_ORIGIN);
+  if (/^\/directory\/[a-z]{2}\/[a-z0-9]+(?:-[a-z0-9]+)*\/?$/.test(input.pathname)) {
+    const listing = input.searchParams.get('listing') || '';
+    if (input.searchParams.getAll('listing').length !== 1 ||
+        input.searchParams.getAll('request').length !== 1 ||
+        input.searchParams.get('request') !== 'claim' ||
+        !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(listing)) return null;
+    const params = new URLSearchParams({ view: 'directory', listing, request: 'claim' });
+    const ref = publicShareIdentity(input.searchParams.get('ref'));
+    if (ref) params.set('ref', ref);
+    return input.pathname + '?' + params + '#sourced-listings';
+  }
   if (input.pathname !== '/business/claim' || input.hash) return null;
   const market = input.searchParams.get('market') || '';
   const listing = input.searchParams.get('listing') || '';
@@ -73,6 +84,11 @@ export function directoryClaimContinuationPath(value: unknown): string | null {
   const ref = publicShareIdentity(input.searchParams.get('ref'));
   if (ref) result.set('ref', ref);
   return '/business/claim?' + result;
+}
+
+export function signupFromBusinessLogin(returnTo: unknown): string {
+  const claim = directoryClaimContinuationPath(returnTo);
+  return claim ? '/signup?' + new URLSearchParams({ intent: 'community', next: claim }) : '/signup';
 }
 
 export function signupContinuationPath(path: string) {

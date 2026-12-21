@@ -10,6 +10,7 @@ import { buildDeterministicReferralCode } from '../utils/referralCode';
 import { consumePostAuthPath, safePostAuthPath } from '../utils/storefrontScope';
 import { PASSWORD_REQUIREMENT_MESSAGE, validatePasswordPolicy } from '../utils/passwordPolicy';
 import { isBeezioEmailVerified } from '../utils/emailVerification';
+import { signupFromBusinessLogin } from '../utils/shareAndEarnLinks';
 
 // Runtime check for Vite env vars (will be inlined at build time)
 const RUNTIME_SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || '';
@@ -774,7 +775,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, mode: initialMod
                 <button
                   type="button"
                   onClick={() => {
-                    if (mode === 'login' && isBusinessAudience) { onClose(); navigate('/signup'); return; }
+                    if (mode === 'login' && isBusinessAudience) { onClose(); navigate(signupFromBusinessLogin(returnTo)); return; }
                     setMode(mode === 'login' ? 'register' : 'login');
                   }}
                   className="ml-1 text-amber-600 hover:text-amber-700 font-medium"

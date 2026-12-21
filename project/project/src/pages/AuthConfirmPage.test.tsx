@@ -176,3 +176,16 @@ it('continues a pending signup from protected browser state without an email que
   expect(JSON.stringify(view.toJSON())).toContain('Go to sign in');
   expect(mocks.verify).not.toHaveBeenCalled();
 });
+
+it('returns a confirmed new business owner to the sourced claim, without submitting a claim', async () => {
+  const target = '/directory/fl/daytona-beach?view=directory&listing=4c27a798-9829-47a7-afbc-652995616467&request=claim#sourced-listings';
+  const user = { id: 'test', email: 'test@example.test', email_confirmed_at: '2026-12-20',
+    user_metadata: { role: 'seller', community_business_signup: true, directory_claim_return: target } };
+  mocks.verify.mockResolvedValue({ data: { user }, error: null });
+  mocks.session.mockResolvedValue({ data: { session: { user } } });
+  vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ createdProfile: true, role: 'seller' })));
+  await act(async () => { view = create(<Page />); });
+  await act(async () => view.root.findAllByType('button').find(x => x.children.includes('Confirm my email'))!.props.onClick());
+  await act(async () => { await vi.advanceTimersByTimeAsync(1400); });
+  expect(mocks.navigate).toHaveBeenCalledWith(target, { replace: true });
+});
