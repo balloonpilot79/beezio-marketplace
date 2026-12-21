@@ -19,11 +19,11 @@ export function businessLocationIndex(value: unknown, slug: string, version: str
   const row = Object.prototype.hasOwnProperty.call(data.listings, id) ? data.listings[id] : undefined;
   if (row === undefined) return null;
   if (!Array.isArray(row) || row.length !== 3 || typeof row[0] !== 'string' || !isDirectoryCategory(row[0]) ||
-      !Number.isSafeInteger(row[1]) || row[1] < 1 || row[1] > 1000 || typeof row[2] !== 'boolean') return;
-  return { category: row[0], page: row[1] as number, indexable: row[2] as boolean };
+      !Number.isSafeInteger(row[1]) || row[1] < 1 || row[1] > 1000 || (typeof row[2] !== 'boolean' && row[2] !== 0 && row[2] !== 1)) return;
+  return { category: row[0], page: row[1] as number, indexable: row[2] === true || row[2] === 1 };
 }
 
-type Listing = { name?: unknown; city?: unknown; state?: unknown; address?: unknown; category?: unknown; page?: unknown; indexable?: boolean; stable?: boolean; directory?: { category?: unknown; phone?: unknown; website?: unknown } };
+type Listing = { name?: unknown; city?: unknown; state?: unknown; address?: unknown; category?: unknown; page?: unknown; indexable?: boolean; stable?: boolean; directory?: { category?: unknown; phone?: unknown; website?: unknown } | null };
 export function businessSearchPage(market: string, id: string, row?: Listing) {
   const parent = townPath(market);
   if (!parent) return;

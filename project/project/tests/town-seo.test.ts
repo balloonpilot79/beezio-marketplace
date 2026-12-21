@@ -140,7 +140,7 @@ describe('crawlable town directory', () => {
 
   it('returns valid sitemap XML with new eligible routes and omits unqualified routes', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ schema: 1, processed: {
-      [slug]: 1, 'ottumwa-ia': 1, 'thin-fl': 0, 'unfinished-fl': null,
+      [slug]: 1, 'ottumwa-ia': 1, 'thin-fl': 0, 'unfinished-fl': null, 'oxford-nc': 1, 'granville-county-nc': 1,
     } })));
     const response = await sitemapHandler({} as never, {} as never);
     expect(response?.statusCode).toBe(200);
@@ -148,5 +148,7 @@ describe('crawlable town directory', () => {
     expect(response?.body).toContain(`<loc>${url}</loc>`);
     expect(response?.body).not.toContain('/directory/fl/thin');
     expect(response?.body).not.toContain('/directory/fl/unfinished');
+    expect(response?.body).not.toContain('/directory/nc/oxford');
+    expect(response?.body).toContain('/directory/nc/granville-county');
   });
 });

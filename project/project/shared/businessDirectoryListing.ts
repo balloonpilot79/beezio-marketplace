@@ -1,4 +1,4 @@
-import { publicWebUrl } from './publicWebUrl';
+import { publicWebUrl } from './publicWebUrl.ts';
 
 export type BusinessDirectoryListing = {
   enabled: boolean;

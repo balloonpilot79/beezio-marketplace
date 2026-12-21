@@ -1,4 +1,4 @@
-import { countyPath } from '../../shared/granvilleGuide';
+import { countyPath, isCountyPath } from '../../shared/granvilleGuide';
 import { townReviewedEventSitemapUrls } from "../../shared/townReviewedEvents";
 import { townDirectDealSitemapUrls, townIndividualDealSitemapUrls } from '../../shared/townDirectDeals';
 import { loadPublicSearchStores } from './_lib/publicSearchStores';
@@ -22,7 +22,7 @@ const handler: Handler = async () => {
       ...Object.keys(publicLandingPages).map(path => SEARCH_ORIGIN + path),
       SEARCH_ORIGIN + '/stores',
       SEARCH_ORIGIN + countyPath,
-      ...towns,
+      ...towns.filter(url => { const [, , state, town] = new URL(url).pathname.split('/'); return !isCountyPath(state, town) || new URL(url).pathname === countyPath; }),
       ...townDirectDealSitemapUrls(),
       ...townIndividualDealSitemapUrls(),
       ...townReviewedEventSitemapUrls(),
