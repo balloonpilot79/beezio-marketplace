@@ -99,7 +99,6 @@ export default function TownDirectoryPage({ homeTown, homeLocation, giveawayEmbe
     <div className="hm-wrap town-compact-wrap">
     <TownDiscoveryHeading place={`${townName}, ${town.state}`}
       changePath={withDirectoryLocation('/home?changeLocation=1', location)} />
-    {!giveawayEmbed && <TownGiveawayBanner area={location}/>}
     {showDirectory && <div className="space-y-6 py-4">
     <Link className="discovery-text-link" to={town.path}>Back to town highlights</Link>
     <div className="flex flex-wrap gap-4">
@@ -139,6 +138,7 @@ export default function TownDirectoryPage({ homeTown, homeLocation, giveawayEmbe
         <a className="font-semibold underline" href="#businesses">Find a business to claim</a></div>
     </section>
 
+    {!giveawayEmbed && <TownGiveawayBanner area={location}/>}
     <section id="businesses" aria-labelledby="businesses-heading" className="space-y-3">
       <h2 id="businesses-heading" className="text-2xl font-bold">Browse the local business directory</h2>
       {snapshot && validTown ? <>
