@@ -168,6 +168,7 @@ export default function HomePageBZO({giveawayEmbed = false}:{giveawayEmbed?:bool
         locationControl={<button className="town-change-link" type="button" onClick={toggleLocation}>Change location</button>} />
       {location?.city && <TownHomePreview key={`${location.state}:${location.city}`} location={location} />}
       {!giveawayEmbed && <TownHomeProductRail area={location} marketplacePath={localFrontDoorScopePath('nationwide', location, params.toString())} />}
+      {!giveawayEmbed && <TownSavingsFallback area={location}/>}
       {!giveawayEmbed && <TownGiveawayBanner area={location}/>}
       <TownHomeShelf area={location} />
       <TownLinks area={location} productRail={giveawayEmbed} />
