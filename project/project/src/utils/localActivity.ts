@@ -1,13 +1,14 @@
 import { directoryPriority, type DirectoryLocation, type ZipCoordinates } from './directoryLocation';
 
-export function getLocalActivity<T extends DirectoryLocation>(
+export function getLocalActivity<T extends DirectoryLocation & { chamber_home_town_only?: boolean }>(
   rows: T[],
   area: DirectoryLocation,
   coordinates: ZipCoordinates | null,
   limit: number,
   statewide = false,
 ) {
-  const ranked = rows.map(row => ({ row, ...directoryPriority(row, area, coordinates) }))
+  const localOnly = rows.filter(row => !row.chamber_home_town_only || (row.state.trim().toUpperCase() === area.state.trim().toUpperCase() && row.city.trim().toLowerCase() === area.city.trim().toLowerCase()));
+  const ranked = localOnly.map(row => ({ row, ...directoryPriority(row, area, coordinates) }))
     .filter(item => item.rank < 3);
   return ranked.sort((a, b) => statewide ? 0 : a.rank - b.rank || a.distance - b.distance)
     .slice(0, limit).map(item => item.row);
