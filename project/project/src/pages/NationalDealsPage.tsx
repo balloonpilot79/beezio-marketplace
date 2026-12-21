@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import ActivityShareButton from '../components/ActivityShareButton';
+import TownSavingsFallback, { OfficialOfferQR } from '../components/TownSavingsFallback';
 import { currentNationalCoupons } from '../components/daytonaMarket.js';
 import PublicLayout from '../components/layout/PublicLayout';
 import { nationalCouponArt } from '../utils/reviewedDealPhoto';
@@ -20,8 +21,8 @@ export default function NationalDealsPage() {
       <Link className="bz-text-link" to="/deals">Browse Direct Deals</Link>
       <Link className="bz-text-link" to="/marketplace">Shop Beezio Marketplace</Link>
     </nav>
-    <h1 id="national-coupons" className="text-3xl font-bold tracking-tight sm:text-5xl">National Fast-Food Deals</h1>
-    <p className="mt-3 text-slate-600">Redeem these offers with the restaurant, not through Beezio. Check the merchant’s terms and participating locations before you order. Photos are representative.</p>
+    <h1 id="national-coupons" className="text-3xl font-bold tracking-tight sm:text-5xl">National & Regional Savings</h1>
+    <p className="mt-3 text-slate-600">Find official restaurant offers, fuel price sources, retail ads and things to do. Redeem offers with the merchant, not through Beezio. Check terms and participating locations. Photos are representative.</p>
     {coupon && !offers.some(offer => offer.id === coupon) && (
       <p role="status" className="mt-4">That offer is no longer listed. {offers.length > 0 && 'Here’s what’s available now.'}</p>
     )}
@@ -45,6 +46,7 @@ export default function NationalDealsPage() {
               <h3 className="text-xl font-bold">{offer.offer}</h3>
               <p className="mt-2 text-sm font-semibold text-slate-700">{offer.sub}</p>
               <p className="my-2 text-sm text-slate-600">{offer.terms}</p>
+              <OfficialOfferQR url={offer.url} label={'Open '+offer.merchant+' official offer'}/>
               <div className="flex flex-wrap items-center gap-3">
                 <a className="bz-text-link inline-flex min-h-11 items-center" href={offer.url}>View official offer</a>
                 <ActivityShareButton path={'/national-deals?coupon=' + encodeURIComponent(offer.id)} title={offer.offer + ' at ' + offer.merchant} />
@@ -53,6 +55,7 @@ export default function NationalDealsPage() {
             </li>
           ))}
         </ul>
-    ) : <p className="mt-4 text-slate-600">No verified national offers are currently listed.</p>}
+    ) : <p className="mt-4 text-slate-600">No dated restaurant offers are currently listed. Check the current merchant sources below.</p>}
+    <TownSavingsFallback all />
   </PublicLayout>;
 }
