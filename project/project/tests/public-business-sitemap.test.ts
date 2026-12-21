@@ -12,6 +12,8 @@ const page = { schema: 1, slug: market, version, listings: {
   'node-222': ['services', 2, 1],
   'relation-555': ['restaurants', 1, false],
   'node-777': ['other-private', 1, true],
+  'node-778': ['lodging', 1, true],
+  'node-123456789012345678901': ['services', 1, true],
   'way-900': ['services', 9999, true],
   'malformed-id': ['services', 1, true],
 }};
@@ -48,7 +50,7 @@ describe('public business sitemap', () => {
     expect(res.body).toContain('<urlset');
     expect(res.body).toContain('https://beezio.co/directory/fl/daytona-beach/node-222');
     expect(res.body).toContain('https://beezio.co/directory/fl/daytona-beach/way-123');
-    expect(res.body).not.toMatch(/relation-555|node-777|way-900|malformed-id|category=/);
+    expect(res.body).not.toMatch(/relation-555|node-777|node-778|node-123456789012345678901|way-900|malformed-id|category=/);
     expect(fetch).toHaveBeenCalledTimes(3);
   });
   it('assembles a large town from its version-bound index shards', async () => {

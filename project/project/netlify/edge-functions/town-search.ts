@@ -1,6 +1,7 @@
 import {localShareVariant} from '../../shared/localShareCard.ts';
 import { countyPath,countySeo,isCountyPath } from '../../shared/granvilleGuide.ts';
 import { businessSearchPage } from '../../shared/directoryBusinessSeo.ts';
+import { ClaimError, resolvePublicDirectoryListing } from '../../shared/publicDirectoryListing.ts';
 import { townDirectDeals, townDirectDealSearchData } from '../../shared/townDirectDeals.ts';
 import { townReviewedEvents, townReviewedEventSearchData } from '../../shared/townReviewedEvents.ts';
 import { injectSearchPage } from '../../shared/searchMetadata.ts';
@@ -32,16 +33,25 @@ export default async (request: Request, context: { next: () => Promise<Response>
   if (individual && individual[2].length <= 97) {
     const requestUrl = new URL(request.url);
     const market = individual[2] + '-' + individual[1];
-    const api = new URL('/.netlify/functions/directory-claims', requestUrl.origin);
-    api.search = new URLSearchParams({
-      action: 'listing', stable: '1', market, listing: individual[3],
-      category: requestUrl.searchParams.get('category') || '', page: requestUrl.searchParams.get('page') || '',
-    }).toString();
+    // Read the same public, version-checked snapshot directly. Avoid a nested
+    // functions invocation, cold start and competing timeout budgets.
+    const signal = AbortSignal.timeout(6200);
+    const readSnapshot = async (url: string) => {
+      const result = await fetch(url, { signal });
+      if (!result.ok) throw new ClaimError(503, 'Directory storage unavailable.');
+      return result.json();
+    };
     const [response, result] = await Promise.all([
-      context.next(), fetch(api, { signal: AbortSignal.timeout(4500) }).catch(() => null),
+      context.next(),
+      resolvePublicDirectoryListing({
+        stable: '1', market, listing: individual[3],
+        category: requestUrl.searchParams.get('category') || '', page: requestUrl.searchParams.get('page') || '',
+      }, townSeoStorage, readSnapshot)
+        .then(value => ({ row: value.snapshot, status: 200 }))
+        .catch(error => ({ row: undefined, status: error instanceof ClaimError ? error.status : 503 })),
     ]);
     if (!response.ok || !response.headers.get('content-type')?.includes('text/html')) return response;
-    const row = result?.ok ? (await result.json().catch(() => null))?.listing : undefined;
+    const row = result.row ?? undefined;
     const page = businessSearchPage(market, individual[3], row);
     if (!page) return response;
     const headers = new Headers(response.headers);
@@ -50,7 +60,7 @@ export default async (request: Request, context: { next: () => Promise<Response>
     headers.set('cache-control', 'no-store');
     if (page.noindex) headers.set('x-robots-tag', 'noindex, follow');
     return new Response(injectSearchPage(await response.text(), {...page,social:row?localShareVariant(page,requestUrl):undefined}), {
-      status: row ? response.status : result?.status === 404 ? 404 : 503, headers,
+      status: row ? response.status : result.status === 404 ? 404 : 503, headers,
     });
   }
   // Match only the town itself. Claims, dashboards, and content shares keep

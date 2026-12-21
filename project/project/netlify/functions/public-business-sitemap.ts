@@ -1,11 +1,11 @@
 import type { Handler } from '@netlify/functions';
+import { isDirectoryCategory } from '../../shared/directoryPilot';
 import { SEARCH_ORIGIN, escapeHtml } from '../../shared/searchMetadata';
 import { townPath, townSeoStorage } from '../../shared/townSeo';
 
 const catalogPath = 'business-seo-sitemap/manifest.json';
 const versionPattern = /^[a-f0-9]{24}$/;
-const idPattern = /^(?:node|way|relation)-[1-9][0-9]{0,20}$/;
-const publicCategories = new Set(['restaurants', 'automotive', 'services', 'things-to-do', 'vehicles', 'retail', 'real-estate', 'lodging']);
+const idPattern = /^(?:node|way|relation)-[1-9][0-9]{0,19}$/;
 const maxRecords = 50_000;
 const XML = '<?xml version="1.0" encoding="UTF-8"?>\n';
 const xmlns = 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"';
@@ -91,7 +91,7 @@ const handler: Handler = async event => {
       });
     } else return reply(503, 'Business sitemap is updating');
     const published = [...new Set(segments.flatMap(segment => Object.entries(segment).filter(([id, value]) =>
-      idPattern.test(id) && Array.isArray(value) && value.length === 3 && publicCategories.has(value[0]) &&
+      idPattern.test(id) && Array.isArray(value) && value.length === 3 && typeof value[0] === 'string' && isDirectoryCategory(value[0]) &&
       Number.isInteger(value[1]) && value[1] >= 1 && value[1] <= 1000 &&
       (value[2] === true || value[2] === 1)).map(([id]) => id)))];
     if (!published.length) return reply(404, 'Sitemap not found');
