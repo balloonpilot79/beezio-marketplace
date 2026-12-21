@@ -243,8 +243,8 @@ export function mountDaytona(host, {preview=false,assetBase='./',now=Date.now(),
  const heroMarkup=(photo)=>photo&&townCardPhoto(photo.url)?`<img src="${safe(photo.url)}" alt="${safe(photo.alt||city)}" width="1360" height="1020" fetchpriority="high"><a href="${cityLink}">Explore ${safe(city)} ↗</a><small>${safe(photo.caption||photo.alt||city)}${photo.source?` · <a href="${safe(photo.source)}">${safe(photo.credit||'Photo source')}</a> · <a href="${safe(photo.license)}">License</a>`:''}</small>`:`<div class="town-photo-links"><strong>Explore ${safe(city)}</strong><a href="${cityLink}">Browse local businesses ↗</a><a href="${live(townDealsPath)}">See daily deals ↗</a><a href="${live(planning({plan:'wedding'}))}">Plan an event ↗</a></div>`;
  const townMosaic=`<div class="editorial-sun-photo${hero?'':' town-photo-links-panel'}" data-town-hero>${heroMarkup(hero)}</div>`;
  let displayDeals=[...liveDeals,...localDeals];
- const marketDoor=`<section class="market-door" aria-labelledby="market-door-heading"><div class="market-door-head"><div><p class="kicker">SHOP ON BEEZIO</p><h2 id="market-door-heading">Beezio Marketplace</h2><p>Shop items near ${safe(city)} or browse products that ship nationwide.</p></div><a class="button primary" href="${live(PATHS.local)}">Shop Marketplace</a></div>
- <a class="text-link" href="${live(PATHS.nationwide)}">Browse the nationwide marketplace</a>${unifiedTown?'<div data-town-marketplace-picks></div>':''}</section>`;
+ const marketDoor=`<section class="market-door" aria-labelledby="market-door-heading"><div class="market-door-head"><div><p class="kicker">SHOP LOCAL · SELL EVERYWHERE</p><h2 id="market-door-heading">Beezio Marketplace</h2><p>Shop real products from independent sellers near you and across the country.</p></div><a class="button primary" href="${live(PATHS.nationwide)}">Shop Marketplace</a></div>
+ <a class="text-link" href="${live(PATHS.local)}">Shop products near ${safe(city)} ↗</a>${unifiedTown?'<div data-town-marketplace-picks></div>':''}</section>`;
  const discoveryMenus=`<details class="feed-category-menu"><summary>Browse by business category</summary><div>
  ${[['restaurants','Restaurants'],['retail','Shopping'],['services','Local services'],['automotive','Automotive'],['vehicles','Dealerships'],['things-to-do','Things to do']].map(([value,label])=>`<a class="button outline" href="${live(planning({category:value}))}">${label}</a>`).join('')}</div></details>
  <details class="feed-category-menu"><summary>Plan a wedding, prom or birthday</summary><div>
@@ -263,6 +263,7 @@ ${editorial?orlandoEditorialStyles:''}</style>`}
  <div data-town-giveaway-banner></div>
  <header class="feed-mast"><div class="town-standard-hero"><div class="feed-welcome"><p class="kicker">BEEZIO · SHOP LOCAL</p><h1>${editorial?'Discover <span>'+safe(city)+' Local</span>':'<span>'+safe(city)+',</span><br>all in one place.'}</h1><p>${editorial?'This week’s events, local deals, and independent businesses. Find what’s happening near you.':'Shop local. Sell everywhere.'}</p>${editorial?townSearchMarkup:''}<div class="feed-top-actions${unifiedTown?' orlando-header-actions':''}"><a class="button primary" href="${live(PATHS.local)}">Shop Marketplace</a><a class="button ghost" href="#sell-a-product" data-section="sell-a-product">Sell an item</a><a class="button ghost" href="${live(PATHS.earn)}">Earn with Beezio</a><a class="button ghost" href="#promote" data-section="promote">Advertise locally</a></div></div>
  ${editorial?townMosaic:`<div class="town-standard-mosaic"><a class="town-mosaic-primary" href="${live(PATHS.town)}"><img src="${pic(cfg.photo)}" alt="${safe(cfg.caption)}" width="700" height="460" fetchpriority="high"><strong>Explore ${safe(city)} <span aria-hidden="true">↗</span></strong></a><a href="${live(preview?PATHS.deal:scopedSearchUrl(townDealsPath))}"><strong>Daily Deals <span aria-hidden="true">↗</span></strong></a><a href="${live(planning({plan:'wedding'}))}"><strong>Plan a Wedding <span aria-hidden="true">↗</span></strong></a></div>`}</div></header>
+ ${unifiedTown?`<div data-town-marketplace-anchor></div><div data-town-marketplace-section>${marketDoor}</div>`:'' }
  <div class="daytona-first-deals town-home-board" data-daytona-first-deals hidden></div>
  <section class="daytona-lodging" id="daytona-places-to-stay" aria-labelledby="daytona-lodging-heading" tabindex="-1">
  <div class="orlando-section-head"><h2 id="daytona-lodging-heading">Lodging</h2>
@@ -293,7 +294,6 @@ ${editorial?orlandoEditorialStyles:''}</style>`}
  <div class="feed-topline town-home-feed-heading"><div>${unifiedTown?'':'<p class="kicker">LOCAL DEALS · BUSINESSES · EVENTS</p>'}<h2 data-feed-title>${safe(city)} Local</h2></div><a class="text-link" href="${live(PATHS.town)}">Browse local businesses</a></div>
  <div data-feed-content></div></section>
  ${editorial?'<div class="town-home-featured"><div data-town-today-spotlight></div></div>':''}
- <div data-town-marketplace-anchor></div>${unifiedTown?`<div data-town-marketplace-section>${marketDoor}</div>`: ''}
 
  ${editorial?'<div data-editorial-inventory-anchor></div><div class="editorial-inventory" data-editorial-inventory>':''}
  ${officialSections}<div data-town-visitor-guide></div><p class="orlando-other-businesses"><a class="text-link" href="${live(PATHS.town)}">Browse more ${safe(city)} businesses</a></p>
@@ -457,7 +457,6 @@ ${editorial?orlandoEditorialStyles:''}</style>`}
      firstDeals.hidden=false;
     }
    }
-   if(marketplaceSection) feedContent.querySelector('[data-town-section=businesses]')?.after(marketplaceSection);
 
    feedContent.querySelector('[data-town-featured-businesses]')?.append(featuredTownMount);
    updateEditorialBusinessMounts();
