@@ -112,6 +112,6 @@ export function townSearchData(slug: string, value: unknown, nearbyIndex?: unkno
         '@type': 'ListItem', position: i + 1, name: label,
       })) },
     } } : {}),
-    content: `<h1>Local businesses in ${place}</h1>${entries ? `<ul>${entries}</ul><p>Map listings © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</p>` : '<p>Browse the Beezio business directory.</p>'}${nearbyHtml}<p><a href="/site-index?state=${state}">Browse more town directories in ${state}</a></p>`,
+    content: `<h1>Local businesses in ${place}</h1>${entries ? `<ul>${entries}</ul><p>Map listings © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</p>` : '<p>Browse the Beezio business directory.</p>'}${nearbyHtml}<nav aria-label="Beezio local and shared savings"><a href="/national-deals">Browse national and regional savings</a> · <a href="/signup?intent=community&amp;city=${encodeURIComponent(name)}&amp;state=${state}">List your local business free</a></nav><p><a href="/site-index?state=${state}">Browse more town directories in ${state}</a></p>`,
   };
 }
