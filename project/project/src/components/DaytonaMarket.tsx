@@ -29,7 +29,7 @@ import { activityPath, isActivityId } from '../../shared/publicBusinessActivity'
 import type { SpotlightCard } from '../utils/townPowerhouseSpotlight';
 
 
-export default function DaytonaMarket({ town, location, deals, setMarketplaceTarget, setClassifiedTarget, spotlight, giveawayEmbed = false }: { town: string; location: DirectoryLocation; deals: SpotlightCard[]; spotlight?: TownTodayListings; giveawayEmbed?: boolean; setMarketplaceTarget?: (target: Element | null) => void; setClassifiedTarget?: (target: Element | null) => void }) {
+export default function DaytonaMarket({ town, location, deals, setMarketplaceTarget, setClassifiedTarget, spotlight, savingsBrands, giveawayEmbed = false }: { town: string; location: DirectoryLocation; deals: SpotlightCard[]; spotlight?: TownTodayListings; savingsBrands?: string[]; giveawayEmbed?: boolean; setMarketplaceTarget?: (target: Element | null) => void; setClassifiedTarget?: (target: Element | null) => void }) {
   const { city: name, state, zip } = location;
   const { search } = useLocation();
   const directoryParams = new URLSearchParams({view:'directory'});
@@ -129,7 +129,7 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
     {giveawayTarget && !giveawayEmbed && createPortal(<TownGiveawayBanner area={area}/>, giveawayTarget)}
     {visitorTarget && createPortal(<TownVisitorGuide location={area} pathFor={path=>withDirectoryLocation(path,area)} now={Date.now()} />, visitorTarget)}
     {publishTarget && createPortal(<TownPublishLinks area={area} />, publishTarget)}
-    {savingsTarget && createPortal(<TownSavingsFallback area={area} target={savingsTarget} />, savingsTarget)}
+    {savingsTarget && createPortal(<TownSavingsFallback area={area} target={savingsTarget} brands={savingsBrands} />, savingsTarget)}
     {browseTarget && createPortal(<TownHomeShelf area={area} independentDealsPath={'/directory/' + state.toLowerCase() + '/' + town + '/deals'} directoryPath={browsePath+'#businesses'} />, browseTarget)}
     {todayTarget && spotlight && createPortal(<TownTodaySpotlight location={area} rows={spotlight} />, todayTarget)}
     {staysTarget && createPortal(<>
