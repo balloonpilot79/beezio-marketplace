@@ -65,13 +65,17 @@ export default function TownNearbyInventory({ location, geo, marketplaceTarget, 
   const photoFor = (row: any) => townCardPhoto(resolveProductImageFromList(row.images));
   const photographed = filteredProducts.filter(row => {
     const photo = photoFor(row);
-    return photo && !failedPhotos.has(row.id);
+    const price = getBuyerFacingProductPrice(row);
+    return photo && !failedPhotos.has(row.id) && !row.catalog_preview && Number.isFinite(price) && price > 0;
   });
   const rankedProducts = rankTownRows(photographed, marketplaceOrigin, location, geo);
-  const nearbyProducts = localPhotosOnly ? rankedProducts.filter(x => x.scope === 0).slice(0, 5) : showInside ? rankedProducts.slice(0, 5) : townFirst(rankedProducts);
+  const localProducts = rankedProducts.filter(x => x.scope === 0);
+  // Keep local inventory first; when no local products are available, only show eligible shippable items.
+  const shippableProducts = rankedProducts.filter(({ row }) => ['shipping', 'both'].includes(row.fulfillment?.kind) && !row.catalog_preview);
+  const nearbyProducts = (localPhotosOnly ? (localProducts.length ? localProducts : shippableProducts).slice(0, 5) : showInside ? rankedProducts.slice(0, 5) : townFirst(rankedProducts));
   const marketplace = withDirectoryLocation('/marketplace', location);
   const picks = only !== 'classifieds' && nearbyProducts.length > 0 && <section className={showInside ? "orlando-picks" : "hm-shop"} aria-label="Marketplace products">
-      <div className="hm-section-heading"><h2>{showInside ? 'Marketplace Picks' : 'Marketplace picks'}</h2>{!showInside && <Link className="hm-all-link" to={marketplace}>Shop Marketplace</Link>}</div>
+      <div className="hm-section-heading"><h2>{localPhotosOnly ? (localProducts.length ? 'Shop local products' : 'Products that ship to your area') : 'Marketplace picks'}</h2>{!showInside && <Link className="hm-all-link" to={marketplace}>Shop Marketplace</Link>}</div>
       <div className={showInside ? "orlando-picks-row" : "grid gap-2 sm:grid-cols-2"} tabIndex={showInside ? 0 : undefined}>
         {nearbyProducts.map(({ row, origin, proximity }) => {
           const image = photoFor(row);

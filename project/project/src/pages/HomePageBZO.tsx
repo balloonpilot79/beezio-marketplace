@@ -1,4 +1,5 @@
 import TownHomeShelf from '../components/TownHomeShelf';
+import TownHomeProductRail from '../components/TownHomeProductRail';
 import TownGiveawayBanner from '../components/TownGiveawayBanner';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -11,7 +12,7 @@ import { useAuth } from '../contexts/AuthContextMultiRole';
 import { useTownDiscoveryView } from '../lib/townDiscoveryAnalytics';
 import { browseShoppingArea, saveShoppingArea } from '../hooks/useShoppingArea';
 import { useResolvedShoppingArea } from '../hooks/useResolvedShoppingArea';
-import { localFrontDoorCategoryPath } from '../utils/localFrontDoorRouting';
+import { localFrontDoorCategoryPath, localFrontDoorScopePath } from '../utils/localFrontDoorRouting';
 import { findShoppingAreas, getDeviceShoppingArea } from '../utils/homeShoppingArea';
 import { resolvePilotTown } from '../utils/pilotTowns';
 import type { DirectoryLocation } from '../utils/directoryLocation';
@@ -165,9 +166,10 @@ export default function HomePageBZO({giveawayEmbed = false}:{giveawayEmbed?:bool
       <TownDiscoveryHeading place={place} changePath="/home?changeLocation=1"
         locationControl={<button className="town-change-link" type="button" onClick={toggleLocation}>Change location</button>} />
       {location?.city && <TownHomePreview key={`${location.state}:${location.city}`} location={location} />}
+      {!giveawayEmbed && <TownHomeProductRail area={location} marketplacePath={localFrontDoorScopePath('nationwide', location, params.toString())} />}
       {!giveawayEmbed && <TownGiveawayBanner area={location}/>}
       <TownHomeShelf area={location} />
-      <TownLinks area={location} productRail />
+      <TownLinks area={location} productRail={giveawayEmbed} />
     </div>
   </div>;
 }

@@ -81,28 +81,20 @@ function rankProduct(row: PreviewProduct, area: DirectoryLocation | null, coordi
 
 export default function TownHomeProductRail({ area, marketplacePath }: { area: DirectoryLocation | null; marketplacePath: string }) {
   const sentinel = useRef<HTMLDivElement>(null);
-  const [mobile, setMobile] = useState(false);
   const [near, setNear] = useState(false);
   const [rows, setRows] = useState<PreviewProduct[]>([]);
   const [failedPhotos, setFailedPhotos] = useState<Set<string>>(() => new Set());
   useEffect(() => {
-    const query = window.matchMedia('(max-width: 550px)');
-    const update = () => setMobile(query.matches);
-    update();
-    query.addEventListener('change', update);
-    return () => query.removeEventListener('change', update);
-  }, []);
-  useEffect(() => {
-    if (!mobile || near || !sentinel.current) return;
+    if (near || !sentinel.current) return;
     if (typeof IntersectionObserver === 'undefined') { setNear(true); return; }
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) { setNear(true); observer.disconnect(); }
     }, { rootMargin: '240px' });
     observer.observe(sentinel.current);
     return () => observer.disconnect();
-  }, [mobile, near]);
+  }, [near]);
   useEffect(() => {
-    if (!mobile || !near) return;
+    if (!near) return;
     const controller = new AbortController();
     loadPreviewCatalog(controller.signal)
       .then(products => {
@@ -110,8 +102,8 @@ export default function TownHomeProductRail({ area, marketplacePath }: { area: D
       })
       .catch(() => { /* Town links and Marketplace stay available. */ });
     return () => controller.abort();
-  }, [mobile, near]);
-  const needCoordinates = Boolean(mobile && area?.zip && rows.some(row => {
+  }, [near]);
+  const needCoordinates = Boolean(area?.zip && rows.some(row => {
     const delivery = row.fulfillment;
     return delivery?.kind === 'shipping' && Boolean(delivery.region?.zip && delivery.region.zip !== area.zip);
   }));
@@ -128,21 +120,19 @@ export default function TownHomeProductRail({ area, marketplacePath }: { area: D
     }));
   }, [rows, area, coordinates, failedPhotos]);
 
-  if (!mobile) return null;
-
   return <div ref={sentinel} className="min-h-px min-w-0">
-    {cards.length > 0 && <section className="mt-3" aria-labelledby="town-product-rail-heading">
+    {cards.length > 0 && <section className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 sm:p-4" aria-labelledby="town-product-rail-heading">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-2">
-        <h2 id="town-product-rail-heading" className="text-base font-bold">{scopeTitles[cards[0].scope]}</h2>
+        <h2 id="town-product-rail-heading" className="text-lg font-bold">Marketplace · {scopeTitles[cards[0].scope]}</h2>
         {cards.length > 2 && <span className="text-xs text-slate-600">Swipe to browse</span>}
       </div>
       <div className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-2"
         role="region" aria-labelledby="town-product-rail-heading" tabIndex={0}>
         {cards.map(({ row, image, price, label }) =>
           <Link key={row.id}
-            className="w-36 shrink-0 snap-start overflow-hidden rounded-xl border border-amber-200 bg-white"
+            className="w-36 shrink-0 snap-start overflow-hidden rounded-xl border border-amber-200 bg-white sm:w-48"
             to={withDirectoryLocation('/product/' + encodeURIComponent(row.id), area)}>
-            <img className="h-24 w-full bg-white object-contain" alt="" src={image}
+            <img className="h-28 w-full bg-white object-contain sm:h-36" alt="" src={image}
               loading="lazy" decoding="async" onError={() => setFailedPhotos(previous => new Set(previous).add(row.id))} />
             <div className="space-y-0.5 p-2">
               <h3 className="line-clamp-2 text-sm font-semibold">{row.title}</h3>
