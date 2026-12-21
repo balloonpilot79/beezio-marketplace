@@ -19,3 +19,5 @@
 .town-savings-qr small {display:block;color:#475569;line-height:1.4}
 @media(max-width:540px){.town-savings{padding:12px}.town-savings-grid{grid-template-columns:1fr 1fr}.town-savings-card{padding:10px}.town-savings-card h3{font-size:16px}}
 @media(max-width:340px){.town-savings-grid{grid-template-columns:1fr}}
+
+.town-savings-qr-code svg {max-width:100%;height:auto;display:block}.town-savings-qr-code {max-width:100%}.town-savings-qr[open] summary{margin-bottom:3px}
