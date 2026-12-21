@@ -162,6 +162,7 @@ export default function TownDirectoryPage({ homeTown, homeLocation, giveawayEmbe
           ? <p>This town does not have a published directory snapshot yet.</p>
           : <p role="status">Loading local businesses…</p>}
       <Link to={browse} className="underline">Open the full Beezio business directory</Link>
+      <p className="mt-2"><Link className="underline" to={'/site-index?state=' + town.state}>Browse more town directories in {town.state}</Link></p>
     </section>
 
 

@@ -5,9 +5,10 @@ import { fetchIndexJson, includeExistingIowaTownPages, parseIndexBootstrap, pars
 
 type Index = { states: IndexState[]; towns?: Map<string, IndexTown[]> };
 
-export default function SiteIndex({ open, resolveHref }: { open: boolean; resolveHref: (path: string) => string }) {
+export default function SiteIndex({ open, resolveHref, statePage }: { open: boolean; resolveHref: (path: string) => string; statePage?: string }) {
   const [index, setIndex] = useState<Index>();
-  const [selected, setSelected] = useState('');
+  const [internalState, setSelected] = useState('');
+  const selected = statePage ?? internalState;
   const [results, setResults] = useState<{ state: string; towns?: IndexTown[] }>();
   const [indexError, setIndexError] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -67,7 +68,15 @@ export default function SiteIndex({ open, resolveHref }: { open: boolean; resolv
         </p>
         <p className="mb-3"><Link className="font-semibold underline" to={resolveHref(countyPath)}>{countyName}, North Carolina · county guide (five communities)</Link></p>
         <div className="flex flex-wrap gap-2" aria-label="States with published towns">
-          {index.states.map(item => <button key={item.code} type="button" aria-expanded={item.code === selected}
+          {statePage !== undefined ? <>
+            {selected && <Link className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-3 text-sm font-semibold underline" to="/site-index">All states</Link>}
+            {index.states.map(item => <Link key={item.code} to={'/site-index?state=' + item.code}
+              aria-current={item.code === selected ? 'page' : undefined}
+              className={'min-h-11 rounded-lg border px-3 py-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-amber-600 ' +
+                (item.code === selected ? 'border-amber-400 bg-amber-100 text-slate-950' : 'border-slate-300 bg-white hover:border-amber-500')}>
+              {item.label} ({item.count.toLocaleString()})
+            </Link>)}
+          </> : index.states.map(item => <button key={item.code} type="button" aria-expanded={item.code === selected}
             aria-controls="site-index-towns" onClick={() => setSelected(code => code === item.code ? '' : item.code)}
             className={'min-h-11 rounded-lg border px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-amber-600 ' +
               (item.code === selected ? 'border-amber-400 bg-amber-100 text-slate-950' : 'border-slate-300 bg-white hover:border-amber-500')}>

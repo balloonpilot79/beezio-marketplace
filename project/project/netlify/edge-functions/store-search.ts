@@ -32,7 +32,7 @@ export default async (request: Request, context: { next: () => Promise<Response>
         title: 'Business Directory | Beezio',
         description: 'Discover independent businesses and local services on Beezio.', image: DEFAULT_PUBLIC_SHARE_IMAGE,
         canonical: SEARCH_ORIGIN + '/stores',
-        content: `<h1>Business directory</h1><ul>${entries}</ul>`,
+        content: `<h1>Business directory</h1><p><a href="/site-index">Browse local business directories by town and state</a></p><ul>${entries}</ul>`,
         schema: {
           '@context': 'https://schema.org',
           '@type': 'CollectionPage',
