@@ -21,7 +21,7 @@ function SavingsCard({entry}: {entry:SavingsEntry}) {
   </article>;
 }
 
-export default function TownSavingsFallback({area, target, localCount=0, all=false}: {area?:DirectoryLocation|null;target?:Element|null;localCount?:number;all?:boolean}) {
+export default function TownSavingsFallback({area, target, localCount=0, all=false, brands}: {area?:DirectoryLocation|null;target?:Element|null;localCount?:number;all?:boolean;brands?:string[]}) {
   const [count,setCount]=useState(localCount);
   const [now,setNow]=useState(Date.now);
   useEffect(()=>{const timer=window.setInterval(()=>setNow(Date.now()),60_000);return ()=>window.clearInterval(timer)},[]);
@@ -33,7 +33,7 @@ export default function TownSavingsFallback({area, target, localCount=0, all=fal
     observer.observe(target,{attributes:true,attributeFilter:['data-local-count']});
     return ()=>observer.disconnect();
   },[target,localCount]);
-  const entries=all?currentSavings(undefined,now,true):townSavings(area?.state,count,now,area?.city);
+  const entries=all?currentSavings(undefined,now,true):townSavings(area?.state,count,now,area?.city,brands);
   const place=area?.city ? area.city+', '+area.state : 'your area';
   const scoped=(path:string)=>area?withDirectoryLocation(path,area):path;
   return <section className="town-savings" aria-label={all?'Savings catalog':'More ways to save near '+place}>
