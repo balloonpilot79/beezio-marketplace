@@ -276,6 +276,19 @@ describe('candidate order-fee snapshots', () => {
     expect(buildPayPalLedgerPlan(order)).toEqual(plan);
   });
 
+  it('credits the same buyer referrer on two distinct completed purchases, with deterministic retry keys per purchase', () => {
+    const first=buildPayPalLedgerPlan(order);
+    const second=buildPayPalLedgerPlan({...order,orderId:'repeat-order-2',providerOrderId:'repeat-provider-order-2',providerCaptureId:'repeat-capture-2'});
+    const reward=(plan:typeof first)=>plan.moneyEntries.filter(row=>row.payeeType==='influencer'&&row.payeeId==='buyer-referrer');
+    expect(reward(first)).toHaveLength(1);
+    expect(reward(second)).toHaveLength(1);
+    expect(reward(first)[0].netAmount).toBe(1);
+    expect(reward(second)[0].netAmount).toBe(1);
+    expect(reward(first)[0].sourceKey).not.toBe(reward(second)[0].sourceKey);
+    expect(reward(buildPayPalLedgerPlan(order))).toEqual(reward(first));
+    expect(reward(buildPayPalLedgerPlan({...order,buyerReferrerId:null}))).toEqual([]);
+  });
+
   it('settles an immutable fee waiver without taking referral money from the seller', () => {
     const waived = { ...order, orderPlatformFeeCents: 0, subtotalListing: 72.25 };
     const plan = buildPayPalLedgerPlan(waived);
