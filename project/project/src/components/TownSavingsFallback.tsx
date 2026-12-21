@@ -4,8 +4,8 @@ import { currentSavings, townSavings, type SavingsEntry } from '../../shared/sav
 import { withDirectoryLocation, type DirectoryLocation } from '../utils/directoryLocation';
 import './townSavings.css';
 
-export function OfficialOfferQR({url, label}: {url:string;label:string}) {
-  return <details className="town-savings-qr"><summary>Scan official link</summary>
+export function OfficialOfferQR({url, label, visible=false}: {url:string;label:string;visible?:boolean}) {
+  return <details className="town-savings-qr" open={visible || undefined}><summary>Scan official link</summary>
     <div className="town-savings-qr-code"><QRCodeSVG value={url} size={132} level="M" marginSize={4} title={label}/></div>
     <small>Opens the merchant or price finder. Not a checkout barcode.</small>
   </details>;
@@ -17,7 +17,7 @@ function SavingsCard({entry}: {entry:SavingsEntry}) {
     <strong>{entry.merchant}</strong><h3>{entry.title}</h3><p>{entry.terms}</p>
     <a className="town-savings-primary" href={entry.url} target="_blank" rel="noopener noreferrer">{entry.kind==='finder' ? 'Check current savings' : 'View official offer'} ↗</a>
     {entry.secondary && <div className="town-savings-secondary">{entry.secondary.map(link=><a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer">{link.label} ↗</a>)}</div>}
-    <OfficialOfferQR url={entry.url} label={'Open '+entry.merchant+' official link'}/>
+    <OfficialOfferQR url={entry.url} label={'Open '+entry.merchant+' official link'} visible/>
   </article>;
 }
 
@@ -33,7 +33,7 @@ export default function TownSavingsFallback({area, target, localCount=0, all=fal
     observer.observe(target,{attributes:true,attributeFilter:['data-local-count']});
     return ()=>observer.disconnect();
   },[target,localCount]);
-  const entries=all?currentSavings(undefined,now,true):townSavings(area?.state,count,now);
+  const entries=all?currentSavings(undefined,now,true):townSavings(area?.state,count,now,area?.city);
   const place=area?.city ? area.city+', '+area.state : 'your area';
   const scoped=(path:string)=>area?withDirectoryLocation(path,area):path;
   return <section className="town-savings" aria-label={all?'Savings catalog':'More ways to save near '+place}>
