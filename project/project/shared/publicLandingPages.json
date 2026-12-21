@@ -3,7 +3,7 @@
     "title": "Beezio Marketplace and Directory",
     "heading": "Shop Local, Sell Everywhere.",
     "description": "Find local deals and services, shop near home or nationwide, or open a free seller or affiliate store.",
-    "links": [["Shop Local & National", "/marketplace"], ["List & Sell Free", "/sell"], ["Earn with Beezio", "/earn"]]
+    "links": [["Shop Local & National", "/marketplace"], ["Browse local businesses by town", "/site-index"], ["List & Sell Free", "/sell"], ["Earn with Beezio", "/earn"]]
   },
   "/sellers": {
     "title": "Open a Free Online Store for Sellers | Beezio",
@@ -43,6 +43,12 @@
     "description": "Discover local businesses and Beezio's nationwide $25 gift card giveaway. No purchase, social share or follow is required. See current entry status and rules.",
     "links": [["Browse local businesses", "/stores"], ["Contact Beezio about sponsoring a giveaway", "mailto:support@beezio.co?subject=Local%20business%20giveaway"]],
     "localShare": true
+  },
+  "/site-index": {
+    "title": "Browse local business directories by state | Beezio",
+    "heading": "Browse local business directories by state",
+    "description": "Choose a state and find local businesses, shops, restaurants, deals and services in published Beezio town directories.",
+    "links": [["Browse the business directory", "/stores"], ["Granville County, North Carolina", "/directory/nc/granville-county"]]
   },
   "/faq": {
     "title": "Selling, Shopping and Referrals FAQ | Beezio",
