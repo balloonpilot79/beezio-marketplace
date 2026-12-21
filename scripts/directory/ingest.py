@@ -257,6 +257,25 @@ def encode(value):
     return (json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False) + "\n").encode()
 
 
+def savings_brands(records):
+    """Small, positive-only hints from businesses already in the town snapshot."""
+    aliases = {
+        "caseys": ("caseys", "caseys general store"), "pilot": ("pilot travel center", "pilot flying j", "flying j", "pilot"),
+        "loves": ("loves", "loves travel stop", "loves travel stops", "loves country store"),
+        "amc": ("amc theatres", "amc theater", "amc classic", "amc dine in", "amc"),
+        "cinemark": ("cinemark",), "regal": ("regal cinemas", "regal cinema", "regal",),
+        "target": ("target", "super target"), "dominos": ("dominos", "dominos pizza"),
+    }
+    found = set()
+    for row in records:
+        value = re.sub(r"[^a-z0-9 ]+", " ", row.get("name", "").casefold().replace("’", "").replace("'", ""))
+        value = " ".join(value.split())
+        for key, names in aliases.items():
+            if any(value == name or value.startswith(name + " ") for name in names):
+                found.add(key)
+    return sorted(found)
+
+
 def make_artifacts(market, records, fetched_at):
     if not records:
         raise ValueError("Empty market cannot replace a healthy directory")
@@ -290,6 +309,7 @@ def make_artifacts(market, records, fetched_at):
         "attribution": "© OpenStreetMap contributors",
         "license_url": LICENSE,
         "categories": categories,
+        "savings_brands": savings_brands(records),
     }
     return artifacts, manifest, source
 
