@@ -124,3 +124,12 @@
 .town-standard-dark .orlando-pick{border-color:#dac48f;background:#fffdf7}
 
 .town-home-shelf-swipe{display:none}
+
+/* Preview: give the existing marketplace panel room for real product photos. */
+.town-standard-dark [data-town-marketplace-section]{width:min(100%,890px);margin:.6rem auto;padding:0 clamp(.64rem,2vw,1rem);box-sizing:border-box}
+.town-standard-dark [data-town-marketplace-section] .market-door{max-width:none;width:100%;margin:0;box-sizing:border-box}
+.town-standard-dark [data-town-marketplace-section] .orlando-picks-row{gap:.55rem}
+.town-standard-dark [data-town-marketplace-section] .orlando-pick{flex:0 0 clamp(8.5rem,24vw,12rem);padding:.55rem}
+.town-standard-dark [data-town-marketplace-section] .orlando-pick img{width:100%;height:clamp(6rem,22vw,9rem);object-fit:contain;background:white;aspect-ratio:auto}
+.town-standard-dark [data-town-marketplace-section] .orlando-pick h3{font-size:.92rem;line-height:1.25;margin:.4rem 0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.town-standard-dark [data-town-marketplace-section] .orlando-pick p{font-size:1rem}
