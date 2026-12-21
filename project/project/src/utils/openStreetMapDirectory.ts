@@ -89,6 +89,7 @@ export async function readTownDirectorySnapshot(base: string, market: DirectoryM
     schema_version?: number; market?: { slug: string; name?: string; state?: string }; version?: string;
     categories?: Partial<Record<DirectoryCategory, { pages?: string[] }>>;
     powerhouse_spotlight?: unknown;
+    savings_brands?: unknown;
   } | null;
   if (manifest?.schema_version !== 1 || manifest.market?.slug !== market ||
       typeof manifest.version !== 'string' || !/^[a-f0-9]{24}$/.test(manifest.version)) {
@@ -102,7 +103,8 @@ export async function readTownDirectorySnapshot(base: string, market: DirectoryM
       return { url: root + path, category, page: index + 1 };
     });
   });
-  return { pages, market: manifest.market, spotlight: manifest.powerhouse_spotlight };
+  const savingsBrands = Array.isArray(manifest.savings_brands) ? manifest.savings_brands.filter((brand): brand is string => typeof brand === 'string' && ['caseys','pilot','loves','amc','cinemark','regal','target','dominos'].includes(brand)) : undefined;
+  return { pages, market: manifest.market, spotlight: manifest.powerhouse_spotlight, savingsBrands };
 }
 
 export async function readMapPages(base: string, market: DirectoryMarket, signal: AbortSignal) {
