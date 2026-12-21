@@ -81,7 +81,7 @@ export default function TownDirectoryPage({ homeTown, homeLocation, giveawayEmbe
   const data = readTownPowerhouseSpotlight(validTown ? snapshot?.spotlight : undefined, market, now);
   if (!showDirectory) {
     const dealKeys = data.rows.deals.map(card => card.id + ':' + (card.ends ?? 0) + ':' + card.title + ':' + (card.image ?? '')).join('|');
-    return <><DaytonaMarket key={market + '|' + townName + '|' + dealKeys} town={city!} location={location} deals={data.rows.deals} spotlight={data.rows} giveawayEmbed={giveawayEmbed} setMarketplaceTarget={setMarketplaceTarget} setClassifiedTarget={setClassifiedTarget} />
+    return <><DaytonaMarket key={market + '|' + townName + '|' + dealKeys} town={city!} location={location} deals={data.rows.deals} spotlight={data.rows} savingsBrands={validTown ? snapshot?.savingsBrands : undefined} giveawayEmbed={giveawayEmbed} setMarketplaceTarget={setMarketplaceTarget} setClassifiedTarget={setClassifiedTarget} />
       {<div className="hm-wrap town-compact-wrap">
         <TownNearbyInventory location={location} geo={nearbyGeo} marketplaceTarget={marketplaceTarget} classifiedTarget={classifiedTarget} compact localPhotosOnly spotlightPhotos={[...data.rows.properties, ...data.rows.vehicles]} />
       </div>}</>;

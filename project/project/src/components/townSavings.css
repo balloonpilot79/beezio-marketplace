@@ -1,0 +1,23 @@
+.town-savings {box-sizing:border-box; margin:20px auto; padding:16px; width:min(100%, 1220px); color:#12283e; background:#f5f7f9; border:1px solid #d9e1e8; border-radius:12px; font-family:inherit}
+.town-savings * {box-sizing:border-box}
+.town-savings-heading {display:flex; align-items:baseline; gap:10px; justify-content:space-between; flex-wrap:wrap}
+.town-savings-heading h2 {font-size:clamp(20px,2.5vw,26px);font-weight:800;color:#12283e;margin:0}
+.town-savings a {color:#174868;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.town-savings-note {font-size:14px;color:#475569;margin:6px 0 12px}
+.town-savings-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:10px}
+.town-savings-card {background:#fff;border:1px solid #dce4ec;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.town-savings-card-heading {display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px;font-size:11px;font-weight:700;color:#475569}
+.town-savings-card>strong {color:#174868;font-size:14px}
+.town-savings-card h3 {color:#12283e;font-size:18px;line-height:1.25;margin:0;font-weight:800}
+.town-savings-card p {font-size:13px;color:#475569;margin:0;line-height:1.5;flex:1}
+.town-savings .town-savings-primary {display:block;padding:10px 12px;border-radius:7px;background:#ffcf40;color:#14283d;text-decoration:none;font-size:14px;text-align:center}
+.town-savings-secondary,.town-savings-footer {display:flex;gap:12px;flex-wrap:wrap;font-size:13px}
+.town-savings-footer {margin-top:14px}
+.town-savings-qr {font-size:13px;color:#475569;margin:3px 0}
+.town-savings-qr summary {cursor:pointer;font-weight:700}
+.town-savings-qr-code {background:#fff;display:inline-flex;padding:4px;border:1px solid #dce4ec;border-radius:5px;margin:8px 0}
+.town-savings-qr small {display:block;color:#475569;line-height:1.4}
+@media(max-width:540px){.town-savings{padding:12px}.town-savings-grid{grid-template-columns:1fr 1fr}.town-savings-card{padding:10px}.town-savings-card h3{font-size:16px}}
+@media(max-width:340px){.town-savings-grid{grid-template-columns:1fr}}
+
+.town-savings-qr-code svg {max-width:100%;height:auto;display:block}.town-savings-qr-code {max-width:100%}.town-savings-qr[open] summary{margin-bottom:3px}

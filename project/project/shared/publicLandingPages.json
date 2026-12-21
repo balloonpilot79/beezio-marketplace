@@ -3,51 +3,191 @@
     "title": "Beezio Marketplace and Directory",
     "heading": "Shop Local, Sell Everywhere.",
     "description": "Find local deals and services, shop near home or nationwide, or open a free seller or affiliate store.",
-    "links": [["Shop Local & National", "/marketplace"], ["Browse local businesses by town", "/site-index"], ["List & Sell Free", "/sell"], ["Earn with Beezio", "/earn"]]
+    "links": [
+      [
+        "Shop Local & National",
+        "/marketplace"
+      ],
+      [
+        "Browse local businesses by town",
+        "/site-index"
+      ],
+      [
+        "National and regional savings",
+        "/national-deals"
+      ],
+      [
+        "List & Sell Free",
+        "/sell"
+      ],
+      [
+        "Earn with Beezio",
+        "/earn"
+      ]
+    ]
   },
   "/sellers": {
     "title": "Open a Free Online Store for Sellers | Beezio",
     "heading": "Your products. Your website. More people selling for you.",
     "description": "Open a free Beezio store with no monthly or listing fees. Sell directly to shoppers and choose the products that affiliates can promote.",
-    "links": [["Start Your Free Store", "/signup?intent=sell"], ["Start a Free Business Page", "/signup?intent=community"], ["See MareBelle", "/store/marebelle"], ["Storefront setup guide", "/faq/storefronts"]]
+    "links": [
+      [
+        "Start Your Free Store",
+        "/signup?intent=sell"
+      ],
+      [
+        "Start a Free Business Page",
+        "/signup?intent=community"
+      ],
+      [
+        "See MareBelle",
+        "/store/marebelle"
+      ],
+      [
+        "Storefront setup guide",
+        "/faq/storefronts"
+      ]
+    ]
   },
   "/affiliates": {
     "title": "Build a Free Affiliate Storefront | Beezio",
     "heading": "Build a free affiliate storefront.",
     "description": "Choose eligible Beezio products and earn commissions when your recommendations lead to qualifying sales. The seller fulfills the orders.",
-    "links": [["Start your affiliate storefront", "/signup?intent=earn"], ["Browse the marketplace", "/marketplace"], ["Beezio Referral Program", "/referrals"], ["Promoter rates and business pricing", "/promoters/"]]
+    "links": [
+      [
+        "Start your affiliate storefront",
+        "/signup?intent=earn"
+      ],
+      [
+        "Browse the marketplace",
+        "/marketplace"
+      ],
+      [
+        "Beezio Referral Program",
+        "/referrals"
+      ],
+      [
+        "Promoter rates and business pricing",
+        "/promoters/"
+      ]
+    ]
   },
   "/referrals": {
     "title": "Beezio Referral Program | Beezio",
     "heading": "Help grow Beezio. Earn from qualifying sales.",
     "description": "Join the Beezio Referral Program. Introduce shoppers, sellers, and affiliates using your personal referral link and earn from qualifying sales.",
-    "links": [["Join Beezio", "/signup?role=influencer"], ["Read referral program terms", "/legal/influencer-terms"], ["Planned business promoter rates", "/promoters/"]],
+    "links": [
+      [
+        "Join Beezio",
+        "/signup?role=influencer"
+      ],
+      [
+        "Read referral program terms",
+        "/legal/influencer-terms"
+      ],
+      [
+        "Planned business promoter rates",
+        "/promoters/"
+      ]
+    ],
     "ambassadorShare": true
   },
   "/earn-by-referring": {
     "title": "Earn Extra Income by Referring | Beezio",
     "heading": "Looking to earn extra side income? When they sell, you can earn too.",
     "description": "Introduce sellers and affiliates to Beezio and earn referral commissions on qualifying sales. Free to join. Earnings depend on eligible sales.",
-    "links": [["Join Beezio", "/signup?role=influencer"], ["See the Referral Program", "/referrals"]],
+    "links": [
+      [
+        "Join Beezio",
+        "/signup?role=influencer"
+      ],
+      [
+        "See the Referral Program",
+        "/referrals"
+      ]
+    ],
     "ambassadorShare": true
   },
   "/marketplace": {
     "title": "Shop the Beezio Marketplace | Beezio",
     "heading": "Shop the Beezio Marketplace",
     "description": "Discover products from Beezio sellers. Browse the marketplace or explore individual stores and their collections.",
-    "links": [["Browse Beezio stores", "/stores"], ["Shop MareBelle", "/store/marebelle"], ["Shop RedTail", "/store/redtail"]]
+    "links": [
+      [
+        "Browse Beezio stores",
+        "/stores"
+      ],
+      [
+        "Shop MareBelle",
+        "/store/marebelle"
+      ],
+      [
+        "Shop RedTail",
+        "/store/redtail"
+      ]
+    ]
   },
   "/giveaways": {
     "title": "Discover Beezio Local Giveaways | Beezio",
     "heading": "Discover Beezio Local",
     "description": "Discover local businesses and Beezio's nationwide $25 gift card giveaway. No purchase, social share or follow is required. See current entry status and rules.",
-    "links": [["Browse local businesses", "/stores"], ["Contact Beezio about sponsoring a giveaway", "mailto:support@beezio.co?subject=Local%20business%20giveaway"]],
+    "links": [
+      [
+        "Browse local businesses",
+        "/stores"
+      ],
+      [
+        "Contact Beezio about sponsoring a giveaway",
+        "mailto:support@beezio.co?subject=Local%20business%20giveaway"
+      ]
+    ],
     "localShare": true
   },
   "/faq": {
     "title": "Selling, Shopping and Referrals FAQ | Beezio",
     "heading": "Frequently Asked Questions",
     "description": "Find answers about shopping, opening a free store, affiliate commissions, Beezio referral rewards, and payout timing.",
-    "links": [["For sellers", "/sellers"], ["For affiliates", "/affiliates"], ["Beezio Referral Program", "/referrals"], ["Storefront setup guide", "/faq/storefronts"]]
+    "links": [
+      [
+        "For sellers",
+        "/sellers"
+      ],
+      [
+        "For affiliates",
+        "/affiliates"
+      ],
+      [
+        "Beezio Referral Program",
+        "/referrals"
+      ],
+      [
+        "Storefront setup guide",
+        "/faq/storefronts"
+      ]
+    ]
+  },
+  "/national-deals": {
+    "title": "National & Regional Savings, Fuel Prices & Coupons | Beezio",
+    "heading": "National & Regional Savings",
+    "description": "Find official restaurant coupons, regional offers, fuel price finders, weekly retail ads and entertainment savings. Check participating locations and shop local first.",
+    "links": [
+      [
+        "Browse your town",
+        "/site-index"
+      ],
+      [
+        "Shop Beezio Marketplace",
+        "/marketplace"
+      ],
+      [
+        "Compare reported fuel prices",
+        "https://www.gasbuddy.com/"
+      ],
+      [
+        "Explore parks and activities",
+        "https://www.recreation.gov/"
+      ]
+    ],
+    "localShare": true
   }
 }

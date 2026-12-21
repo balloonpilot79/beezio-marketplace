@@ -1,3 +1,4 @@
+import TownSavingsFallback from '../components/TownSavingsFallback';
 import '../components/orlandoEditorialHome.css';
 import TownHomeShelf from '../components/TownHomeShelf';
 import TownGiveawayBanner from '../components/TownGiveawayBanner';
@@ -146,6 +147,7 @@ function TownFrontDoor() {
         </div>
       </section>
       <TownHomeProductRail area={area} marketplacePath={localFrontDoorScopePath('nationwide', area, search)} />
+      <TownSavingsFallback area={area}/>
       <TownGiveawayBanner area={area} />
       <TownHomeShelf area={area} chooser={local.town} />
       {approximate && area?.city && <p className="discovery-location-note">Showing results near {area.city}, {area.state}.</p>}
