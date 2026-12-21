@@ -21,6 +21,7 @@ const handler: Handler = async () => {
     const urls = new Set([
       ...Object.keys(publicLandingPages).map(path => SEARCH_ORIGIN + path),
       SEARCH_ORIGIN + '/stores',
+      SEARCH_ORIGIN + '/site-index',
       SEARCH_ORIGIN + countyPath,
       ...towns.filter(url => { const [, , state, town] = new URL(url).pathname.split('/'); return !isCountyPath(state, town) || new URL(url).pathname === countyPath; }),
       ...townDirectDealSitemapUrls(),
