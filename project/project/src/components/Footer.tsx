@@ -26,6 +26,7 @@ const groups = [
       ["Referral program", "/referrals"],
       ["How it works", "/how-it-works"],
       ["Business Center", "/business"],
+      ...(import.meta.env.VITE_BEEZIO_CHAMBER_PARTNERSHIPS === "true" ? [["Chamber partnerships", "/chamber-partnerships"]] : []),
     ],
   },
   {
