@@ -7,6 +7,7 @@ import { townCardPhoto } from '../utils/townCardPhoto';
 import { withDirectoryLocation, type DirectoryLocation } from '../utils/directoryLocation';
 import { normalizeSourcedTitle } from '../../shared/sourcedTownListings';
 import TownPublishLinks from './TownPublishLinks';
+import TownSavingsFallback from './TownSavingsFallback';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { createPortal } from 'react-dom';
@@ -55,6 +56,7 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
   const [todayTarget, setTodayTarget] = useState<Element | null>(null);
   const [browseTarget, setBrowseTarget] = useState<Element | null>(null);
   const [publishTarget, setPublishTarget] = useState<Element | null>(null);
+  const [savingsTarget, setSavingsTarget] = useState<Element | null>(null);
   const sourcedCards = useSourcedTownCards(area);
   const [sourcedTarget, setSourcedTarget] = useState<Element | null>(null);
   const [staysTarget, setStaysTarget] = useState<Element | null>(null);
@@ -69,6 +71,7 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
     setBrowseTarget(root.querySelector('[data-town-home-shelf]'));
     setTodayTarget(root.querySelector('[data-town-today-spotlight]'));
     setPublishTarget(root.querySelector('[data-town-publish-links]'));
+    setSavingsTarget(root.querySelector('[data-town-savings]'));
     setStaysTarget(root.querySelector('[data-daytona-stays]'));
     setSourcedTarget(root.querySelector('[data-town-sourced-listings]'));
     setFeaturedTarget(root.querySelector('[data-town-featured-mount]'));
@@ -126,6 +129,7 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
     {giveawayTarget && !giveawayEmbed && createPortal(<TownGiveawayBanner area={area}/>, giveawayTarget)}
     {visitorTarget && createPortal(<TownVisitorGuide location={area} pathFor={path=>withDirectoryLocation(path,area)} now={Date.now()} />, visitorTarget)}
     {publishTarget && createPortal(<TownPublishLinks area={area} />, publishTarget)}
+    {savingsTarget && createPortal(<TownSavingsFallback area={area} target={savingsTarget} />, savingsTarget)}
     {browseTarget && createPortal(<TownHomeShelf area={area} independentDealsPath={'/directory/' + state.toLowerCase() + '/' + town + '/deals'} directoryPath={browsePath+'#businesses'} />, browseTarget)}
     {todayTarget && spotlight && createPortal(<TownTodaySpotlight location={area} rows={spotlight} />, todayTarget)}
     {staysTarget && createPortal(<>
