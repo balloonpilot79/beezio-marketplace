@@ -133,3 +133,7 @@
 .town-standard-dark [data-town-marketplace-section] .orlando-pick img{width:100%;height:clamp(6rem,22vw,9rem);object-fit:contain;background:white;aspect-ratio:auto}
 .town-standard-dark [data-town-marketplace-section] .orlando-pick h3{font-size:.92rem;line-height:1.25;margin:.4rem 0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .town-standard-dark [data-town-marketplace-section] .orlando-pick p{font-size:1rem}
+
+/* Put the giveaway in the same guide column, not the global masthead. */
+.town-home-body [data-town-giveaway-banner]:has(.town-giveaway-banner){margin:.5rem 0 .5rem}
+.town-home-body .town-giveaway-banner,.granville-content .town-giveaway-banner,.town-compact-wrap .town-giveaway-banner{border-radius:.75rem;margin-block:.5rem}
