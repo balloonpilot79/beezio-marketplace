@@ -29,6 +29,8 @@ export const handler:Handler=async event=>{
   const base=new URL(SEARCH_ORIGIN+path);for(const key of ['category','page']){const v=q[key];if(v&&/^[a-z0-9-]{1,30}$/.test(v))base.searchParams.set(key,v)}
   base.searchParams.set('bzcard','1');
   const page=await fetch(base,{redirect:'error',signal:AbortSignal.timeout(7500),headers:{Accept:'text/html'}});
+  // An expired or removed public listing is not a transient renderer failure.
+  if(page.status===404||page.status===410)return {statusCode:page.status,headers:{'Cache-Control':'no-store'},body:'Listing unavailable'};
   const html=(await boundedBytes(page,1500000)).toString('utf8');
   const title=readLocalCardMeta(html,'og:title');
   const listingLabel=readLocalCardMeta(html,'beezio:listing-label');
