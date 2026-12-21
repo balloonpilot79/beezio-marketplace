@@ -24,6 +24,7 @@ const routeEntries = {
   '/marketplace': 'MarketplacePageDual',
   '/faq': 'FAQPage',
   '/giveaways': 'DiscoverGiveawayPage',
+  '/national-deals': 'NationalDealsPage',
 };
 
 function preloadRoute(path) {
