@@ -25,6 +25,8 @@ export const savingsCatalog: readonly SavingsEntry[] = [
     url:'https://www.target.com/weeklyad', terms:'Choose your store by city or ZIP. Ads, prices and availability vary by store.', checked },
   { id:'amc-offers', merchant:'AMC Theatres', title:'Check movie ticket discounts', category:'Entertainment', kind:'finder',
     url:'https://www.amctheatres.com/offers', terms:'Check participating theatres, current promotions, membership requirements and exclusions.', checked },
+  { id:'cinemark-offers', merchant:'Cinemark', title:'Find current movie ticket discounts', category:'Entertainment', kind:'finder', url:'https://www.cinemark.com/discounts', terms:'Check participating theaters and current ticket deals. Restrictions and holiday exclusions apply.', checked },
+  { id:'regal-offers', merchant:'Regal', title:'Find movie and concession offers', category:'Entertainment', kind:'finder', url:'https://www.regmovies.com/promotions', terms:'See current promotions and participating theater or rewards program terms.', checked },
   { id:'recreation', merchant:'Recreation.gov', title:'Explore parks, activities and experiences', category:'Things to do', kind:'finder',
     url:'https://www.recreation.gov/', terms:'Search by ZIP or destination for nearby public lands, activities and reservations. Some have fees.', checked },
   { id:'pilot-fuel', merchant:'Pilot / Flying J', title:'Check current fuel rewards', category:'Fuel', kind:'finder',
@@ -46,15 +48,20 @@ const verifiedFuelLocations: Record<string, { label: string; url: string }[]> = 
   'IA:cedar rapids': [{label:'Pilot · Earhart Ln prices',url:'https://pilotcompany.com/locations/us/ia/cedar-rapids/8950-earhart-ln-sw'}],
   'IA:williams': [{label:'Flying J · 220th St prices',url:'https://pilotcompany.com/locations/us/ia/williams/3040-220th-st'}],
 };
-export function townSavings(state: string | undefined, localDealCount: number, now = Date.now(), city = '') {
+export function townSavings(state: string | undefined, localDealCount: number, now = Date.now(), city = '', brands?: readonly string[]) {
   const available = currentSavings(state, now);
   const limit = Math.max(0, 4 - Math.max(0, Math.floor(localDealCount)));
+  const localBrands = new Set(brands || []);
+  const knownCity = (state || '').toUpperCase()+':'+city.trim().toLowerCase();
+  const knownCaseys = (verifiedFuelLocations[knownCity] || []).some(link => link.label.startsWith('Casey'));
+  const caseysEligible = knownCaseys || localBrands.has('caseys') || (brands === undefined && Boolean(state) && CASEYS_STATES.includes(state!.toUpperCase() as typeof CASEYS_STATES[number]));
   const selected = [
     available.find(x => x.id === 'fuel-prices'),
-    available.find(x => x.id === 'caseys-pizza') || available.find(x => x.id === 'caseys-locator') || available.find(x => x.id === 'dominos-deals'),
+    (caseysEligible && (available.find(x => x.id === 'caseys-pizza') || available.find(x => x.id === 'caseys-locator'))) || available.find(x => x.id === 'dominos-deals'),
     available.find(x => x.id === 'target-weekly'),
-    available.find(x => x.id === 'amc-offers'),
+    available.find(x => x.id === (localBrands.has('cinemark') ? 'cinemark-offers' : localBrands.has('regal') ? 'regal-offers' : localBrands.has('amc') || brands === undefined ? 'amc-offers' : 'recreation')),
   ].filter((x): x is SavingsEntry => Boolean(x));
-  const nearby = verifiedFuelLocations[(state || '').toUpperCase()+':'+city.trim().toLowerCase()] || [];
-  return selected.slice(0, limit).map(entry => entry.id === 'fuel-prices' && nearby.length ? {...entry, secondary:[...nearby,...(entry.secondary || [])]} : entry);
+  const nearby = verifiedFuelLocations[knownCity] || [];
+  const chainRewards = [localBrands.has('pilot') ? {label:'Pilot rewards offers',url:'https://pilotcompany.com/auto-and-rv-rewards'} : null,localBrands.has('loves') ? {label:'Love’s fuel discounts',url:'https://www.loves.com/gasdiscount'} : null].filter((link): link is {label:string;url:string} => Boolean(link));
+  return selected.slice(0, limit).map(entry => entry.id === 'fuel-prices' ? {...entry, secondary:[...nearby,...chainRewards,...(entry.secondary || [])]} : entry);
 }
