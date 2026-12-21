@@ -1,3 +1,4 @@
+import TownSavingsFallback from '../components/TownSavingsFallback';
 import TownHomeShelf from '../components/TownHomeShelf';
 import TownHomeProductRail from '../components/TownHomeProductRail';
 import TownGiveawayBanner from '../components/TownGiveawayBanner';
