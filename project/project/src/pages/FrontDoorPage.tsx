@@ -1,5 +1,6 @@
 import '../components/orlandoEditorialHome.css';
 import TownHomeShelf from '../components/TownHomeShelf';
+import TownHomeProductRail from '../components/TownHomeProductRail';
 import { ArrowRight, Megaphone, Store } from 'lucide-react';
 import { lazy, Suspense, type ReactNode } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
@@ -7,7 +8,7 @@ import PublicLayout from '../components/layout/PublicLayout';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 import { useResolvedShoppingArea } from '../hooks/useResolvedShoppingArea';
 import { getNormalizedAccountRoles } from '../utils/accountRoles';
-import { localFrontDoorLinks } from '../utils/localFrontDoorRouting';
+import { localFrontDoorLinks, localFrontDoorScopePath } from '../utils/localFrontDoorRouting';
 
 import { resolvePilotTown } from '../utils/pilotTowns';
 import TownLinks from '../components/TownLinks';
@@ -138,16 +139,18 @@ function TownFrontDoor() {
         <h1 id="discovery-home-title">Shop Local, Sell Everywhere.</h1>
         <p>Find local deals, products, and services near you.</p>
         <div className="discovery-cta-row">
-          <Link className="discovery-button discovery-gold" to={local.shop}>Shop local deals and products</Link>
+          <Link className="discovery-button discovery-gold" to={localFrontDoorScopePath('nationwide', area, search)}>Shop Marketplace</Link>
+          <Link className="discovery-button" to="/giveaways">Win giveaways</Link>
           <Link className="discovery-button" to="/sell">List your business free</Link>
           <Link className="discovery-text-link" to="/earn">Earn on Beezio</Link>
         </div>
       </section>
+      <TownHomeProductRail area={area} marketplacePath={localFrontDoorScopePath('nationwide', area, search)} />
       {approximate && area?.city && <p className="discovery-location-note">Showing results near {area.city}, {area.state}.</p>}
       {area?.city && <Suspense fallback={<p className="mt-4 text-sm" role="status">Loading local highlights…</p>}>
         <TownHomePreview key={`${area.state}:${area.city}`} location={area} />
       </Suspense>}
-      <TownLinks area={area} productRail />
+      <TownLinks area={area} />
       <Link className="discovery-text-link" to={local.town}>{area?.city ? `Explore ${area.city}` : 'Choose your town'}</Link>
     </div>
   </div>;
