@@ -7,6 +7,7 @@ import mainStreetStyles from './mainStreet.css?inline';
 import townTabletStyles from './orlandoTablet.css?inline';
 import giveawayDiscoveryStyles from './giveawayDiscovery.css?raw';
 import townHomeBodyStyles from './townHomeBody.css?inline';
+import townSavingsStyles from './townSavings.css?inline';
 import orlandoEditorialStyles from './orlandoEditorialHome.css?inline';
 import townShowcaseStyles from './townShowcase.css?inline';
 import { nationalCouponArt, reviewedDealPhoto } from '../utils/reviewedDealPhoto';
@@ -252,6 +253,7 @@ export function mountDaytona(host, {preview=false,assetBase='./',now=Date.now(),
  root.innerHTML=`<style>${townBaseStyles}\n${townTabletStyles}</style>
  ${`<style data-town-showcase>${townShowcaseStyles}
 ${townHomeBodyStyles}
+${townSavingsStyles}
 ${giveawayDiscoveryStyles}
 ${mainStreetStyles}
 ${visitorStyles}
@@ -264,6 +266,7 @@ ${editorial?orlandoEditorialStyles:''}</style>`}
  ${editorial?townMosaic:`<div class="town-standard-mosaic"><a class="town-mosaic-primary" href="${live(PATHS.town)}"><img src="${pic(cfg.photo)}" alt="${safe(cfg.caption)}" width="700" height="460" fetchpriority="high"><strong>Explore ${safe(city)} <span aria-hidden="true">↗</span></strong></a><a href="${live(preview?PATHS.deal:scopedSearchUrl(townDealsPath))}"><strong>Daily Deals <span aria-hidden="true">↗</span></strong></a><a href="${live(planning({plan:'wedding'}))}"><strong>Plan a Wedding <span aria-hidden="true">↗</span></strong></a></div>`}</div></header>
  ${unifiedTown?`<div data-town-marketplace-anchor></div><div data-town-marketplace-section>${marketDoor}</div>`:'' }
  <div class="daytona-first-deals town-home-board" data-daytona-first-deals hidden></div>
+ ${unifiedTown?'<div data-town-savings data-local-count="0"></div>':''}
  <section class="daytona-lodging" id="daytona-places-to-stay" aria-labelledby="daytona-lodging-heading" tabindex="-1">
  <div class="orlando-section-head"><h2 id="daytona-lodging-heading">Lodging</h2>
  <a class="text-link" href="${live('https://beezio.co/stores?directoryCategory=things-to-do&q=hotel&scope=local&'+area)}">Places to stay</a></div>
@@ -430,6 +433,11 @@ ${editorial?orlandoEditorialStyles:''}</style>`}
 
   feedContent.toggleAttribute('data-home-all',unifiedTown&&feedMode==='All');
   if(firstDeals) { firstDeals.hidden=true; firstDeals.replaceChildren(); }
+  const savings=root.querySelector('[data-town-savings]');
+  if(savings){
+   savings.hidden=feedMode!=='All';
+   savings.dataset.localCount=String(new Set(allDeals.filter(({record})=>record.kind!==nationalOfferKind&&photoFor(record)&&!failedFeedPhotos.has(record.id)).map(({record})=>record.id)).size);
+  }
   if(unifiedTown&&feedMode==='All'){
    const shopDeals=[...liveDeals,...localDeals];
    const merchants=[...new Set(shopDeals.filter(deal=>photoFor(deal)&&!failedFeedPhotos.has(deal.id)).map(deal=>deal.merchant))].slice(0,6);
