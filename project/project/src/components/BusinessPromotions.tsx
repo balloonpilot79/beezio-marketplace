@@ -27,7 +27,7 @@ export function useFeaturedBusinesses(
   const { rows } = useBusinessActivity('featured', location?.state);
   const placements = exactTown && location?.city
     ? rows.filter(row => row.state === location.state && townCityKey(row.city) === townCityKey(location.city))
-    : location ? getLocalActivity(rows, location, coordinates, rows.length) : rows;
+    : location ? getLocalActivity(rows, location, coordinates, rows.length) : rows.filter(row => !row.chamber_home_town_only);
   const storesByOwner = new Map(stores.map(store => [store.businessOwnerId, store]));
   const seen = new Set<string>();
   return placements.flatMap(placement => {
@@ -228,6 +228,7 @@ export default function BusinessPromotions() {
       On a new Beezio business plan? <Link to="/join-business" className="underline">Use your plan dashboard to schedule a Daily Deal or boost.</Link>
     </p>}
     <p>Schedule a local deal. Businesses with an approved claim and active Growth or Dominance can schedule Featured placements and are eligible for the automatic Daily Deal Spotlight. Your basic directory listing and website remain free.</p>
+    {import.meta.env.VITE_BEEZIO_CHAMBER_PARTNERSHIPS === 'true' && <section className="space-y-2 rounded border p-4"><h2 className="font-bold">Chamber member welcome benefits</h2><p>Verified members of partner chambers can request their free home-town placements.</p><Link to="/chamber-partnerships" className="underline">Manage chamber benefits</Link></section>}
     <section className="space-y-2 rounded border p-4" aria-label="Sponsored giveaways">
       <h2 className="font-bold">Sponsored giveaways</h2>
       {businessGiveawayClaimOpen() ? <p>Open to every business in every town: claim free promotion by January 31, 2027 (Central time) and provide a gift card of $25 or more. Your giveaway can end later.</p> : <p>The free claim window closed January 31.</p>}
