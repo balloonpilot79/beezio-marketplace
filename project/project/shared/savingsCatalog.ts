@@ -39,7 +39,14 @@ export function currentSavings(state?: string, now = Date.now(), allRegions = fa
     (!entry.states || allRegions || entry.states.includes((state || '').toUpperCase())));
 }
 // Four categories, never four copies of the same merchant. Independent offers remain above these.
-export function townSavings(state: string | undefined, localDealCount: number, now = Date.now()) {
+// Verified city-specific station sources are stored as lightweight links, not copied listings.
+const verifiedFuelLocations: Record<string, { label: string; url: string }[]> = {
+  'IA:ottumwa': [{label:'Casey’s · W 2nd St prices',url:'https://www.caseys.com/general-store/ia-ottumwa/1603-w-2nd-st/2208'},{label:'Casey’s · W Mary St prices',url:'https://www.caseys.com/general-store/ia-ottumwa/504-w-mary-st/1886'}],
+  'IA:des moines': [{label:'Casey’s · E Army Post Rd prices',url:'https://www.caseys.com/general-store/ia-desmoines/2150-e-army-post-rd/2244'},{label:'Casey’s · NW 66 Ave prices',url:'https://www.caseys.com/general-store/ia-desmoines/2541-nw-66-ave/1901'}],
+  'IA:cedar rapids': [{label:'Pilot · Earhart Ln prices',url:'https://pilotcompany.com/locations/us/ia/cedar-rapids/8950-earhart-ln-sw'}],
+  'IA:williams': [{label:'Flying J · 220th St prices',url:'https://pilotcompany.com/locations/us/ia/williams/3040-220th-st'}],
+};
+export function townSavings(state: string | undefined, localDealCount: number, now = Date.now(), city = '') {
   const available = currentSavings(state, now);
   const limit = Math.max(0, 4 - Math.max(0, Math.floor(localDealCount)));
   const selected = [
@@ -48,5 +55,6 @@ export function townSavings(state: string | undefined, localDealCount: number, n
     available.find(x => x.id === 'target-weekly'),
     available.find(x => x.id === 'amc-offers'),
   ].filter((x): x is SavingsEntry => Boolean(x));
-  return selected.slice(0, limit);
+  const nearby = verifiedFuelLocations[(state || '').toUpperCase()+':'+city.trim().toLowerCase()] || [];
+  return selected.slice(0, limit).map(entry => entry.id === 'fuel-prices' && nearby.length ? {...entry, secondary:[...nearby,...(entry.secondary || [])]} : entry);
 }
