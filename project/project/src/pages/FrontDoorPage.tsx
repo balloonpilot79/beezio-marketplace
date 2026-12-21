@@ -1,5 +1,6 @@
 import '../components/orlandoEditorialHome.css';
 import TownHomeShelf from '../components/TownHomeShelf';
+import TownGiveawayBanner from '../components/TownGiveawayBanner';
 import TownHomeProductRail from '../components/TownHomeProductRail';
 import { ArrowRight, Megaphone, Store } from 'lucide-react';
 import { lazy, Suspense, type ReactNode } from 'react';
@@ -134,7 +135,6 @@ function TownFrontDoor() {
   return <div className="hm-page discovery-page discovery-front">
     <DiscoveryHeader area={area} showSectionLinks={false} />
     <div className="hm-wrap town-home-body">
-      <TownHomeShelf area={area} chooser={local.town} />
       <section className="discovery-hero discovery-home-hero town-home-secondary-panel" aria-labelledby="discovery-home-title">
         <h1 id="discovery-home-title">Shop Local, Sell Everywhere.</h1>
         <p>Find local deals, products, and services near you.</p>
@@ -146,6 +146,8 @@ function TownFrontDoor() {
         </div>
       </section>
       <TownHomeProductRail area={area} marketplacePath={localFrontDoorScopePath('nationwide', area, search)} />
+      <TownGiveawayBanner area={area} />
+      <TownHomeShelf area={area} chooser={local.town} />
       {approximate && area?.city && <p className="discovery-location-note">Showing results near {area.city}, {area.state}.</p>}
       {area?.city && <Suspense fallback={<p className="mt-4 text-sm" role="status">Loading local highlights…</p>}>
         <TownHomePreview key={`${area.state}:${area.city}`} location={area} />
