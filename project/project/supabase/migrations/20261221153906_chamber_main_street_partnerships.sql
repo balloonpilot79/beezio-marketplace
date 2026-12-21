@@ -103,7 +103,8 @@ begin
  select * into strict b from public.directory_crm_businesses where id=c.business_id for update;
  if b.store_id is null or not exists(select 1 from public.profiles s where s.id=b.owner_profile_id and (s.user_id=p_owner or s.id=p_owner))
    then raise exception 'The approved business must have a linked storefront'; end if;
- if nullif(trim(b.listing->>'city'),'') is null or coalesce(b.listing->>'state','') !~ '^[A-Z]{2}$'
+ if length(coalesce(trim(b.listing->>'city'),'')) not between 1 and 100 or coalesce(b.listing->>'state','') !~ '^[A-Z]{2}$'
+    or coalesce(b.listing->'directory'->>'zip','') !~ '^[0-9]{5}$'
    then raise exception 'Verified home town is unavailable'; end if;
  select * into m from public.chamber_memberships where business_id=b.id for update;
  if found then
@@ -148,6 +149,7 @@ returns boolean language sql stable security definer set search_path='' as $$
    and c.status='approved' and c.claimant_id=p_owner and c.business_id=m.business_id
    and (s.user_id=p_owner or s.id=p_owner) and b.store_id is not null
    and trim(b.listing->>'city')=m.city and b.listing->>'state'=m.state
+   and b.listing->'directory'->>'zip'=m.zip
  )
 $$;
 
@@ -220,6 +222,36 @@ create or replace view public.public_directory_promotions with (security_barrier
  where not p.cancelled and p.starts_at<=now() and p.ends_at>now()
  and (not p.directory_powerhouse_required or public.directory_can_read_featured_promotion(p.id));
 
+-- Existing production check caps every Daily Deal at 24 hours. Keep that
+-- limit for ordinary placements and allow up to 72 hours only for an exact
+-- chamber reservation; the trigger runs on INSERT and UPDATE, not only paid routing.
+alter table public.business_promotions drop constraint business_promotions_check1;
+alter table public.business_promotions add constraint business_promotions_check1 check (
+ (placement='daily_deal' and ends_at-starts_at<=interval '72 hours')
+ or (placement='featured' and ends_at-starts_at<=interval '168 hours')
+);
+create function public.chamber_guard_daily_duration() returns trigger
+language plpgsql security definer set search_path='' as $$
+begin
+ if new.placement='daily_deal' and new.ends_at-new.starts_at>interval '24 hours' then
+   if tg_op='UPDATE' then
+     -- Existing grant may be cancelled even after membership is revoked.
+     if (new.id,new.owner_user_id,new.placement,new.city,new.state,new.zip,new.starts_at,new.ends_at)
+        is not distinct from
+        (old.id,old.owner_user_id,old.placement,old.city,old.state,old.zip,old.starts_at,old.ends_at)
+        and exists(select 1 from public.chamber_redemptions where promotion_id=old.id) then
+       return new;
+     end if;
+   end if;
+   if not public.chamber_promotion_matches(new.id,new.owner_user_id,new.placement,new.city,new.state,new.zip,new.starts_at,new.ends_at)
+     then raise exception 'Ordinary Daily Deals cannot exceed 24 hours' using errcode='42501'; end if;
+ end if;
+ return new;
+end $$;
+revoke all on function public.chamber_guard_daily_duration() from public,anon,authenticated;
+create trigger chamber_z_daily_duration before insert or update on public.business_promotions
+ for each row execute function public.chamber_guard_daily_duration();
+
 -- Do not allow even privileged edits to turn a welcome grant into other-town
 -- or extended promotion. Cancellation remains possible.
 create function public.chamber_guard_redemption_update() returns trigger
@@ -240,8 +272,8 @@ returns uuid language plpgsql set search_path='' as $$
 declare m public.chamber_memberships; existing uuid; rid uuid; start_time timestamptz:=now(); end_time timestamptz;
 begin
  if p_placement is null or p_placement not in ('daily_deal','featured') then raise exception 'Invalid placement'; end if;
- if p_title is null or length(trim(p_title)) not between 1 and 160 or
-    p_description is null or length(trim(p_description)) not between 1 and 1500 or
+ if p_title is null or length(trim(p_title)) not between 1 and 150 or
+    p_description is null or length(trim(p_description)) not between 1 and 1000 or
     p_image is null or length(p_image) not between 9 and 1000 or p_image !~ '^https://'
     then raise exception 'Enter a real offer or business title, description and HTTPS photo'; end if;
  select * into m from public.chamber_memberships where business_id=p_business and owner_user_id=p_owner for update;

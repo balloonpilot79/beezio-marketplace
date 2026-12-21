@@ -79,7 +79,7 @@ export const handler: Handler = async event => {
    if(r.error) throw r.error; return reply(200,{id:r.data});
   }
   if(operation==='redeem'){
-   const r=await db.rpc('chamber_redeem',{p_owner:user.id,p_business:uuid(b.business),p_placement:action(b.placement,['daily_deal','featured']),p_title:input(b.title,1,160,'title'),p_description:input(b.description,1,1500,'description'),p_image:https(b.image,1000,'photo URL')});
+   const r=await db.rpc('chamber_redeem',{p_owner:user.id,p_business:uuid(b.business),p_placement:action(b.placement,['daily_deal','featured']),p_title:input(b.title,1,150,'title'),p_description:input(b.description,1,1000,'description'),p_image:https(b.image,1000,'photo URL')});
    if(r.error) throw r.error; return reply(200,{id:r.data});
   }
   if(operation==='review-partner'||operation==='review-member'){

@@ -46,7 +46,11 @@ const fixture = `
     id uuid primary key default gen_random_uuid(), owner_user_id uuid not null, product_id uuid,
     title text not null, description text default '', city text, state text, zip text,
     placement text not null, starts_at timestamptz not null default now(), ends_at timestamptz not null default now()+interval '1 day',
-    image_url text, cancelled boolean not null default false, beezio_exclusive boolean default false, ad_checkout_id uuid
+    image_url text, cancelled boolean not null default false, beezio_exclusive boolean default false, ad_checkout_id uuid,
+    constraint business_promotions_check1 check ((placement='daily_deal' and ends_at-starts_at<=interval '24 hours') or (placement='featured' and ends_at-starts_at<=interval '168 hours')),
+    constraint business_promotions_title_check check (length(trim(title)) between 1 and 150),
+    constraint business_promotions_description_check check (length(description)<=1000),
+    constraint business_promotions_zip_check check (zip ~ '^[0-9]{5}$')
   );
   insert into business_promotions(owner_user_id,title,placement) values ('${free}','Legacy feature','featured');
   alter table business_promotions enable row level security;
@@ -115,6 +119,11 @@ it('verifies chamber and real business member, atomically redeems exact same-tow
  await expect(redeem()).rejects.toThrow(/permission denied/);
  await expect(db.exec(`insert into public.business_promotions(owner_user_id,title,placement) values ('${free}','bypass','featured')`)).rejects.toThrow(/requires an approved claim/);
  await expect(db.exec(`insert into public.business_promotions(owner_user_id,title,placement) values ('${free}','daily bypass','daily_deal')`)).rejects.toThrow(/Business plan dashboard/);
+ await asRole('authenticated',paid);
+ await expect(db.exec(`insert into public.business_promotions(owner_user_id,title,placement,starts_at,ends_at) values ('${paid}','ordinary extended deal','daily_deal',now(),now()+interval '72 hours')`)).rejects.toThrow(/cannot exceed 24 hours/);
+ const ordinary=await one(`insert into public.business_promotions(owner_user_id,title,placement,starts_at,ends_at) values ('${paid}','ordinary daily deal','daily_deal',now(),now()+interval '24 hours') returning id`);
+ await asRole('service_role');
+ await expect(db.query("update public.business_promotions set ends_at=starts_at+interval '72 hours' where id=$1",[(ordinary as any).id])).rejects.toThrow(/cannot exceed 24 hours/);
  await asRole('anon');
  const visible=()=>db.query("select placement,directory_spotlight_eligible from public.public_directory_promotions where title='Genuine local deal' order by placement");
  expect((await visible()).rows).toEqual([{placement:'daily_deal',directory_spotlight_eligible:true},{placement:'featured',directory_spotlight_eligible:true}]);
@@ -122,4 +131,7 @@ it('verifies chamber and real business member, atomically redeems exact same-tow
  await one("select public.chamber_review_partner($1,$2,'pause','paused by official review')",[partner,admin]);
  await asRole('anon');
  expect((await visible()).rows).toEqual([]);
+ await asRole('service_role');
+ await db.query('update public.business_promotions set cancelled=true where id=$1',[(first as any).id]);
+ expect(await one('select cancelled from public.business_promotions where id=$1',[(first as any).id])).toEqual({cancelled:true});
 });

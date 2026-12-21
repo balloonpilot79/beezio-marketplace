@@ -62,7 +62,8 @@ export default function ChamberPartnershipPage(){
  if(!enabled)return <main className="mx-auto max-w-3xl p-5"><h1 className="text-2xl font-bold">Chamber partnerships</h1><p>Applications are not open yet.</p><Link to="/" className="underline">Back to Beezio</Link></main>;
  return <main className="mx-auto max-w-3xl space-y-5 p-5 text-slate-900">
   <header className="rounded-xl bg-slate-900 p-6 text-white"><h1 className="text-3xl font-bold">Your community's online Main Street</h1>
-  <p className="mt-3">Beezio helps chambers offer their members another way to reach neighbors and sell beyond their town. Partner at no cost to your chamber.</p></header>
+  <p className="mt-3">Beezio helps chambers bring business back to Main Street. Members can reach neighbors and sell nationwide while keeping their own name, prices, website and existing payment systems. Beezio handles checkout only for purchases made on Beezio. Partner at no cost to your chamber.</p></header>
+  <section className={panel}><h2 className="text-xl font-bold">Your chamber can sell, too</h2><p>Open a free branded storefront for eligible chamber merchandise and products. Keep your prices and fulfillment choices; existing Beezio checkout fees apply on completed sales. No need to switch payment providers or move membership dues.</p><Link className="underline font-semibold" to="/signup?intent=sell">Open your free storefront</Link><p>Existing buyer referrals and seller-approved affiliates can earn on qualifying completed sales. No earnings, sales or traffic are guaranteed.</p></section>
   <section className={panel}><h2 className="text-xl font-bold">A welcome benefit for verified members</h2>
   <ul className="list-disc pl-5"><li>Three days in Daily Deals and seven days as a Featured Business in your verified home town.</li><li>No subscription or automatic charge for these welcome placements.</li><li>Free basic business listing and storefront remain available without a chamber.</li></ul>
   <p className="text-sm">This is a welcome offer, not a recurring monthly grant. Other-town promotions and optional paid advertising are separate.</p></section>
@@ -92,8 +93,8 @@ export default function ChamberPartnershipPage(){
      {used.map(r=><p key={r.placement}>{r.placement==='daily_deal'?'Daily Deal':'Featured Business'}: welcome benefit used; ends {new Date(r.ends_at).toLocaleString()}.</p>)}
      {m.status==='verified'&&available.length>0&&<form className="space-y-3" onSubmit={e=>void submit('redeem',{...values(e),business:m.business_id,image:photos[m.business_id]||''})}>
        <label className="block">Welcome placement<select name="placement" className={field}>{available.map(p=><option key={p} value={p}>{p==='daily_deal'?'Daily Deal · 3 days':'Featured Business · 7 days'}</option>)}</select></label>
-       <label className="block">Title<input name="title" className={field} required maxLength={160}/></label>
-       <label className="block">Description<textarea name="description" className={field} required maxLength={1500}/></label>
+       <label className="block">Title<input name="title" className={field} required maxLength={150}/></label>
+       <label className="block">Description<textarea name="description" className={field} required maxLength={1000}/></label>
        <ImageUploader label="Real business or offer photo" currentImageUrl={photos[m.business_id]||''} onImageUpload={url=>setPhotos(old=>({...old,[m.business_id]:url}))} folderPath={user.id+'/promotions'} aspectRatio="banner"/>
        <p className="text-sm">Starts immediately in your approved home town. $0, no payment.</p><button className={button} disabled={busy||!photos[m.business_id]}>Publish welcome placement</button>
      </form>}</section>})}
