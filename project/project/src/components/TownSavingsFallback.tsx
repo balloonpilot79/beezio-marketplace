@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Film, Fuel, Pizza, ShoppingCart, Trees } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { currentSavings, townSavings, type SavingsEntry } from '../../shared/savingsCatalog';
 import { withDirectoryLocation, type DirectoryLocation } from '../utils/directoryLocation';
@@ -11,8 +12,28 @@ export function OfficialOfferQR({url, label, visible=false}: {url:string;label:s
   </details>;
 }
 
+// A single set of optimized, unbranded category illustrations is shared across
+// every town. These are not photos of the named merchant or its actual offer.
+const savingsArt = {
+  Fuel: { image:'fuel', Icon:Fuel },
+  Food: { image:'food', Icon:Pizza },
+  Shopping: { image:'shopping', Icon:ShoppingCart },
+  Entertainment: { image:'entertainment', Icon:Film },
+  'Things to do': { image:'outdoors', Icon:Trees },
+} satisfies Record<SavingsEntry['category'], { image:string; Icon:typeof Fuel }>;
+
+function SavingsCardVisual({category}: {category:SavingsEntry['category']}) {
+  const {image, Icon}=savingsArt[category];
+  return <figure className="town-savings-visual" data-savings-category={image}>
+    <div className="town-savings-visual-fallback" aria-hidden="true"><Icon size={38} strokeWidth={1.7}/></div>
+    <img src={'/deal-art/shared-savings-v1/'+image+'.webp'} alt="" width="540" height={image==='outdoors'?338:540} loading="lazy" decoding="async" onError={event=>{event.currentTarget.hidden=true;}}/>
+    <figcaption>Category illustration</figcaption>
+  </figure>;
+}
+
 function SavingsCard({entry}: {entry:SavingsEntry}) {
   return <article className="town-savings-card">
+    <SavingsCardVisual category={entry.category}/>
     <div className="town-savings-card-heading"><span>{entry.category}</span><span>{entry.states ? 'Regional' : 'Nationwide'} · {entry.kind === 'finder' ? 'Finder' : 'Offer'}</span></div>
     <strong>{entry.merchant}</strong><h3>{entry.title}</h3><p>{entry.terms}</p>
     <a className="town-savings-primary" href={entry.url} target="_blank" rel="noopener noreferrer">{entry.kind==='finder' ? 'Check current savings' : 'View official offer'} ↗</a>
@@ -44,3 +65,4 @@ export default function TownSavingsFallback({area, target, localCount=0, all=fal
     {!all && <div className="town-savings-footer"><a href={scoped('/events')}>Find local events</a><a href="https://www.recreation.gov/" target="_blank" rel="noopener noreferrer">Explore nearby activities ↗</a><a href={scoped('/signup?intent=community')}>Own a local business? List it free</a><a href={scoped('/business/promotions')}>Post a local deal</a></div>}
   </section>;
 }
+
