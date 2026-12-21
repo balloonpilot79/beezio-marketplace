@@ -7,9 +7,9 @@ import ImageUploader from '../components/ImageUploader';
 type Partner={id:string;name:string;city:string;state:string;status:string;code?:string;website:string;contact_email?:string};
 type Member={business_id:string;claim_id:string;city:string;state:string;status:string;business?:{listing?:{name?:string}};partner?:{name?:string}};
 type Claim={id:string;business?:{listing?:{name?:string;city?:string;state?:string}}};
-type Redemption={business_id:string;placement:string;starts_at:string;ends_at:string};
+type Redemption={business_id:string;placement:string;promotion_id:string;starts_at:string;ends_at:string;benefit_month:string};
 type Queue={partners:Partner[];members:Member[]};
-type Account=Queue & {claims:Claim[];redemptions:Redemption[];isAdmin:boolean};
+type Account=Queue & {claims:Claim[];redemptions:Redemption[];benefitMonth:string;isAdmin:boolean};
 
 const panel='space-y-3 rounded-xl border border-slate-200 bg-white p-4';
 const field='block w-full rounded border border-slate-300 bg-white p-2';
@@ -53,7 +53,7 @@ export default function ChamberPartnershipPage(){
  }
  async function submit(op:string,body:object){
   if(busy)return;setBusy(true);setStatus('');setError('');
-  try{await request(op,body);setStatus(op==='redeem'?'Your welcome promotion was scheduled. No charge.':'Request saved.');
+  try{await request(op,body);setStatus(op==='redeem'?'Your monthly promotion was scheduled. No charge.':'Request saved.');
    setAccount(await request<Account>('mine'));
    if(showReview)await refreshReview();
   }catch(e){setError((e as Error).message);}finally{setBusy(false);}
@@ -64,9 +64,9 @@ export default function ChamberPartnershipPage(){
   <header className="rounded-xl bg-slate-900 p-6 text-white"><h1 className="text-3xl font-bold">Your community's online Main Street</h1>
   <p className="mt-3">Beezio helps chambers bring business back to Main Street. Members can reach neighbors and sell nationwide while keeping their own name, prices, website and existing payment systems. Beezio handles checkout only for purchases made on Beezio. Partner at no cost to your chamber.</p></header>
   <section className={panel}><h2 className="text-xl font-bold">Your chamber can sell, too</h2><p>Open a free branded storefront for eligible chamber merchandise and products. Keep your prices and fulfillment choices; existing Beezio checkout fees apply on completed sales. No need to switch payment providers or move membership dues.</p><Link className="underline font-semibold" to="/signup?intent=sell">Open your free storefront</Link><p>Existing buyer referrals and seller-approved affiliates can earn on qualifying completed sales. No earnings, sales or traffic are guaranteed.</p></section>
-  <section className={panel}><h2 className="text-xl font-bold">A welcome benefit for verified members</h2>
-  <ul className="list-disc pl-5"><li>Three days in Daily Deals and seven days as a Featured Business in your verified home town.</li><li>No subscription or automatic charge for these welcome placements.</li><li>Free basic business listing and storefront remain available without a chamber.</li></ul>
-  <p className="text-sm">This is a welcome offer, not a recurring monthly grant. Other-town promotions and optional paid advertising are separate.</p></section>
+  <section className={panel}><h2 className="text-xl font-bold">Monthly benefits for verified members</h2>
+  <ul className="list-disc pl-5"><li>Each month: three days in Daily Deals and seven days as a Featured Business in your verified home town.</li><li>No subscription or automatic charge for these member placements.</li><li>Free basic business listing and storefront remain available without a chamber.</li></ul>
+  <p className="text-sm">Redeem each benefit once per calendar month (Central time) while membership is verified. Unused benefits do not roll over. Placements may finish in the next month, and must end before you redeem the same benefit again. Other-town and optional paid advertising are separate.</p></section>
   {!user?<section className={panel}><h2 className="font-bold">Apply or join</h2><Link className={button} to={'/auth/login?next='+emailPath}>Sign in to continue</Link><p><Link className="underline" to="/signup">Create a free Beezio account</Link></p></section>:<>
    {error&&<p role="alert" className="rounded bg-red-50 p-3 text-red-800">{error}</p>}
    {status&&<p role="status" className="rounded bg-green-50 p-3">{status}</p>}
@@ -88,20 +88,20 @@ export default function ChamberPartnershipPage(){
     {account.claims.length?<><label className="block">Approved business<select name="claim" className={field} required><option value="">Choose business</option>{account.claims.map(c=><option key={c.id} value={c.id}>{c.business?.listing?.name||'Approved listing'} · {c.business?.listing?.city}, {c.business?.listing?.state}</option>)}</select></label>
      <label className="block">Chamber invitation code<input name="code" className={field} required maxLength={35}/></label><button className={button} disabled={busy}>Request member verification</button></>:<Link className="underline" to="/business/claims">View or start a business claim</Link>}
    </form>
-   {account.members.map(m=>{const used=account.redemptions.filter(r=>r.business_id===m.business_id);const available=['daily_deal','featured'].filter(p=>!used.some(r=>r.placement===p));
+   {account.members.map(m=>{const used=account.redemptions.filter(r=>r.business_id===m.business_id&&(r.benefit_month===account.benefitMonth||Date.parse(r.ends_at)>Date.now()));const available=['daily_deal','featured'].filter(p=>!used.some(r=>r.placement===p));
     return <section key={m.business_id} className={panel}><h3 className="font-bold">{m.city}, {m.state} · {m.status}</h3>
-     {used.map(r=><p key={r.placement}>{r.placement==='daily_deal'?'Daily Deal':'Featured Business'}: welcome benefit used; ends {new Date(r.ends_at).toLocaleString()}.</p>)}
-     {m.status==='verified'&&available.length>0&&<form className="space-y-3" onSubmit={e=>void submit('redeem',{...values(e),business:m.business_id,image:photos[m.business_id]||''})}>
-       <label className="block">Welcome placement<select name="placement" className={field}>{available.map(p=><option key={p} value={p}>{p==='daily_deal'?'Daily Deal · 3 days':'Featured Business · 7 days'}</option>)}</select></label>
+     {used.map(r=><p key={r.promotion_id}>{r.placement==='daily_deal'?'Daily Deal':'Featured Business'}: monthly benefit · {r.benefit_month.slice(0,7)}; ends {new Date(r.ends_at).toLocaleString()}.</p>)}
+     {m.status==='verified'&&available.length>0&&<form className="space-y-3" onSubmit={e=>void submit('redeem',{...values(e),business:m.business_id,benefitMonth:account.benefitMonth,image:photos[m.business_id]||''})}>
+       <label className="block">Monthly placement<select name="placement" className={field}>{available.map(p=><option key={p} value={p}>{p==='daily_deal'?'Daily Deal · 3 days':'Featured Business · 7 days'}</option>)}</select></label>
        <label className="block">Title<input name="title" className={field} required maxLength={150}/></label>
        <label className="block">Description<textarea name="description" className={field} required maxLength={1000}/></label>
        <ImageUploader label="Real business or offer photo" currentImageUrl={photos[m.business_id]||''} onImageUpload={url=>setPhotos(old=>({...old,[m.business_id]:url}))} folderPath={user.id+'/promotions'} aspectRatio="banner"/>
-       <p className="text-sm">Starts immediately in your approved home town. $0, no payment.</p><button className={button} disabled={busy||!photos[m.business_id]}>Publish welcome placement</button>
+       <p className="text-sm">Starts immediately in your approved home town. $0, no payment.</p><button className={button} disabled={busy||!photos[m.business_id]}>Publish monthly placement</button>
      </form>}</section>})}
    {account.isAdmin&&<section className={panel}><h2 className="text-xl font-bold">Chamber administration</h2><button className={button} disabled={busy} onClick={()=>{void refreshReview(0).catch(e=>setError(e.message));}}>Load review queue</button>
     {queue&&<><div className="flex gap-2"><button className={button} disabled={!offset||busy} onClick={()=>void refreshReview(Math.max(0,offset-50)).catch(e=>setError(e.message))}>Previous</button><button className={button} disabled={busy||(queue.partners.length<50&&queue.members.length<50)} onClick={()=>void refreshReview(offset+50).catch(e=>setError(e.message))}>Next</button></div>
      {queue.partners.map(p=><ReviewCard key={p.id} id={p.id} kind="partner" title={p.name} detail={p.city+', '+p.state+' · '+p.website+' · '+(p.contact_email||'')} status={p.status} actions={p.status==='pending'?['activate','reject']:p.status==='active'?['pause','rotate']:p.status==='paused'?['activate']:[]} busy={busy} submit={submit}/>)}
-     {queue.members.map(m=><ReviewCard key={m.business_id} id={m.business_id} kind="member" title={m.business?.listing?.name||'Business membership'} detail={m.city+', '+m.state+' · '+(m.partner?.name||'Chamber')} status={m.status} actions={m.status==='pending'?['verify','reject']:m.status==='verified'?['revoke']:[]} busy={busy} submit={submit}/>)}
+     {queue.members.map(m=><ReviewCard key={m.business_id} id={m.business_id} kind="member" title={m.business?.listing?.name||'Business membership'} detail={m.city+', '+m.state+' · '+(m.partner?.name||'Chamber')} status={m.status} actions={m.status==='pending'?['verify','reject']:m.status==='verified'?['revoke']:m.status==='revoked'||m.status==='rejected'?['verify']:[]} busy={busy} submit={submit}/>)}
     </>}</section>}
    </>}
   </>}

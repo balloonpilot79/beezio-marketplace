@@ -67,7 +67,7 @@ const fixture = `
 const asRole=(role:string,id='')=>db.exec(`reset role; set "test.uid"='${id}'; set role ${role};`);
 const one=async(sql:string,params:unknown[]=[]) => (await db.query(sql,params)).rows[0];
 async function redeem(placement='daily_deal') {
- return one('select public.chamber_redeem($1,$2,$3,$4,$5,$6) as id',[free,business,placement,'Genuine local deal','A real shop offer','https://example.test/owner-photo.jpg']);
+ return one("select public.chamber_redeem($1,$2,$3,$4,$5,$6,date_trunc('month',now() at time zone 'America/Chicago')::date) as id",[free,business,placement,'Genuine local deal','A real shop offer','https://example.test/owner-photo.jpg']);
 }
 beforeAll(async()=>{
  await db.exec(fixture);
@@ -108,10 +108,13 @@ it('verifies chamber and real business member, atomically redeems exact same-tow
  await expect(redeem()).rejects.toThrow(/no longer valid/);
  expect((await db.query('select * from public.chamber_redemptions')).rows).toEqual([]);
  await db.query('update directory_crm_businesses set store_id=gen_random_uuid() where id=$1',[business]);
+ // An expired prior-month reservation must not use this month's benefit.
+ await db.exec(`begin; insert into public.chamber_redemptions(promotion_id,business_id,owner_user_id,placement,city,state,zip,starts_at,ends_at) values ('40000000-0000-4000-8000-000000000002','${business}','${free}','daily_deal','Ottumwa','IA','52501',now()-interval '40 days',now()-interval '37 days'); insert into public.business_promotions(id,owner_user_id,placement,title,description,city,state,zip,image_url,starts_at,ends_at,directory_powerhouse_required) select promotion_id,owner_user_id,placement,'Prior month fixture','Expired','Ottumwa','IA','52501','https://example.test/old.jpg',starts_at,ends_at,true from public.chamber_redemptions where promotion_id='40000000-0000-4000-8000-000000000002'; commit;`);
  const first=await redeem();
  expect(await redeem()).toEqual(first);
+ await expect(one("select public.chamber_redeem($1,$2,'daily_deal','title','description','https://example.test/photo.jpg',(date_trunc('month',now() at time zone 'America/Chicago')-interval '1 month')::date)",[free,business])).rejects.toThrow(/benefit month changed/);
  await redeem('featured');
- const grants=await db.query("select placement,city,state,extract(epoch from (ends_at-starts_at))/3600 as hours from public.chamber_redemptions order by placement");
+ const grants=await db.query("select placement,city,state,extract(epoch from (ends_at-starts_at))/3600 as hours from public.chamber_redemptions where benefit_month=date_trunc('month',now() at time zone 'America/Chicago')::date order by placement");
  expect(grants.rows.map((g:any)=>[g.placement,g.city,g.state,Number(g.hours)])).toEqual([['daily_deal','Ottumwa','IA',72],['featured','Ottumwa','IA',168]]);
  await expect(db.query("update public.business_promotions set city='Denver' where id=$1",[(first as any).id])).rejects.toThrow(/scope and duration/);
  await asRole('authenticated',free);

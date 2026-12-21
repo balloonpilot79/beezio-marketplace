@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {chamberWelcomeWindow, normalizeChamberCode, type ChamberWelcomeRequest} from './chamberWelcomePolicy';
+import {chamberBenefitMonth, chamberWelcomeWindow, normalizeChamberCode, type ChamberWelcomeRequest} from './chamberWelcomePolicy';
 
 const baseline: ChamberWelcomeRequest = {
   partner: {id: 'chamber-1', status: 'active'},
@@ -8,7 +8,12 @@ const baseline: ChamberWelcomeRequest = {
   ownerUserId: 'seller-1', placement: 'daily_deal', targetTown: {city: 'oxford', state: 'nc'},
   startsAt: '2027-01-01T00:00:00.000Z', now: Date.parse('2026-12-21T00:00:00Z'),
 };
-describe('chamber welcome benefits', () => {
+describe('chamber monthly benefits', () => {
+  it('uses Central calendar month boundaries even across UTC rollover', () => {
+    expect(chamberBenefitMonth(new Date('2027-01-01T05:59:59Z'))).toBe('2026-12-01');
+    expect(chamberBenefitMonth(new Date('2027-01-01T06:00:00Z'))).toBe('2027-01-01');
+    expect(chamberBenefitMonth(new Date('2027-07-01T05:00:00Z'))).toBe('2027-07-01');
+  });
   it('keeps chamber codes distinct from shopper referral codes', () => {
     expect(normalizeChamberCode(' ch-abcdefgh ')).toBe('CH-ABCDEFGH');
     expect(normalizeChamberCode('BUYER1234')).toBeNull();

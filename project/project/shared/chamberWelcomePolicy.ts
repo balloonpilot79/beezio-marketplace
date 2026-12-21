@@ -6,6 +6,12 @@
  * The existing buyer/affiliate referral codes and PayPal ledger are unchanged.
  */
 export const CHAMBER_WELCOME_DAYS = Object.freeze({daily_deal: 3, featured: 7});
+// Each calendar month begins at midnight in Beezio’s Central time zone.
+export function chamberBenefitMonth(now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',year:'numeric',month:'2-digit'}).formatToParts(now);
+  const part = (type:string) => parts.find(p=>p.type===type)?.value;
+  return `${part('year')}-${part('month')}-01`;
+}
 export type ChamberPlacement = keyof typeof CHAMBER_WELCOME_DAYS;
 export type ChamberTown = {city: string; state: string};
 type Partner = {id: string; status: 'pending' | 'active' | 'paused'};
@@ -14,7 +20,7 @@ type Enrollment = {
   ownerUserId: string;
   status: 'pending' | 'verified' | 'revoked';
   homeTown: ChamberTown;
-  redeemed: Partial<Record<ChamberPlacement, boolean>>;
+  redeemed: Partial<Record<ChamberPlacement, boolean>>; // current month only
 };
 export type ChamberWelcomeRequest = {
   partner: Partner;
@@ -57,7 +63,7 @@ export function chamberWelcomeWindow(request: ChamberWelcomeRequest): {
   if (!sameTown(enrollment.homeTown, targetTown)) {
     throw new Error('Chamber welcome placement is available in the business home town only.');
   }
-  if (enrollment.redeemed[placement]) throw new Error('This chamber welcome benefit has already been used.');
+  if (enrollment.redeemed[placement]) throw new Error('This chamber monthly benefit has already been used.');
   const start = Date.parse(request.startsAt);
   const now = request.now ?? Date.now();
   if (!Number.isFinite(now) || !Number.isFinite(start) || start < now) {

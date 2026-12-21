@@ -37,7 +37,8 @@ create table public.chamber_redemptions (
  city text not null, state text not null, zip text not null,
  starts_at timestamptz not null, ends_at timestamptz not null,
  created_at timestamptz not null default now(),
- unique(business_id,placement),
+ benefit_month date not null generated always as (date_trunc('month',starts_at at time zone 'America/Chicago')::date) stored,
+ unique(business_id,placement,benefit_month),
  check(ends_at = starts_at + case placement when 'daily_deal' then interval '72 hours' else interval '168 hours' end)
 );
 -- A deferred FK lets the authorized transaction reserve a redemption first,
@@ -123,7 +124,7 @@ begin
  if not public.chamber_is_admin(p_reviewer) then raise exception 'Admin access required' using errcode='42501'; end if;
  if p_note is null or length(trim(p_note)) not between 12 and 1500 then raise exception 'Record how active dues-paying membership was independently verified'; end if;
  select * into strict m from public.chamber_memberships where business_id=p_business for update;
- if p_action='verify' and m.status='pending' and exists(select from public.chamber_partners where id=m.partner_id and status='active')
+ if p_action='verify' and m.status in ('pending','revoked','rejected') and exists(select from public.chamber_partners where id=m.partner_id and status='active')
    and exists(select from public.directory_business_claims where id=m.claim_id and claimant_id=m.owner_user_id and status='approved')
  then next_status:='verified';
  elsif p_action='reject' and m.status='pending' then next_status:='rejected';
@@ -267,11 +268,13 @@ end $$;
 create trigger chamber_redemption_update before update on public.business_promotions
  for each row execute function public.chamber_guard_redemption_update();
 
-create function public.chamber_redeem(p_owner uuid,p_business uuid,p_placement text,p_title text,p_description text,p_image text)
+create function public.chamber_redeem(p_owner uuid,p_business uuid,p_placement text,p_title text,p_description text,p_image text,p_benefit_month date)
 returns uuid language plpgsql set search_path='' as $$
 declare m public.chamber_memberships; existing uuid; rid uuid; start_time timestamptz:=now(); end_time timestamptz;
+ current_month date:=date_trunc('month',start_time at time zone 'America/Chicago')::date;
 begin
  if p_placement is null or p_placement not in ('daily_deal','featured') then raise exception 'Invalid placement'; end if;
+ if p_benefit_month is distinct from current_month then raise exception 'The benefit month changed; refresh and try again'; end if;
  if p_title is null or length(trim(p_title)) not between 1 and 150 or
     p_description is null or length(trim(p_description)) not between 1 and 1000 or
     p_image is null or length(p_image) not between 9 and 1000 or p_image !~ '^https://'
@@ -280,8 +283,10 @@ begin
  if not found or m.status<>'verified' then raise exception 'Verified chamber membership required'; end if;
  perform 1 from public.chamber_partners where id=m.partner_id and status='active' for share;
  if not found then raise exception 'Chamber partnership inactive'; end if;
- select promotion_id into existing from public.chamber_redemptions where business_id=p_business and placement=p_placement;
+ select promotion_id into existing from public.chamber_redemptions where business_id=p_business and placement=p_placement and benefit_month=current_month;
  if found then return existing; end if;
+ if exists(select 1 from public.chamber_redemptions where business_id=p_business and placement=p_placement and ends_at>start_time) then
+   raise exception 'Wait until your previous monthly placement ends'; end if;
  end_time:=start_time+case p_placement when 'daily_deal' then interval '72 hours' else interval '168 hours' end;
  insert into public.chamber_redemptions(business_id,owner_user_id,placement,city,state,zip,starts_at,ends_at)
  values(m.business_id,p_owner,p_placement,m.city,m.state,m.zip,start_time,end_time) returning promotion_id into rid;
@@ -295,11 +300,11 @@ end $$;
 
 revoke all on function public.chamber_is_admin(uuid),public.chamber_review_partner(uuid,uuid,text,text),
  public.chamber_request_membership(uuid,uuid,text),public.chamber_review_membership(uuid,uuid,text,text),
- public.chamber_redeem(uuid,uuid,text,text,text,text),
+ public.chamber_redeem(uuid,uuid,text,text,text,text,date),
  public.chamber_promotion_matches(uuid,uuid,text,text,text,text,timestamptz,timestamptz),
  public.chamber_guard_redemption_update() from public,anon,authenticated;
 grant execute on function public.chamber_is_admin(uuid),public.chamber_review_partner(uuid,uuid,text,text),
  public.chamber_request_membership(uuid,uuid,text),public.chamber_review_membership(uuid,uuid,text,text),
- public.chamber_redeem(uuid,uuid,text,text,text,text),
+ public.chamber_redeem(uuid,uuid,text,text,text,text,date),
  public.chamber_promotion_matches(uuid,uuid,text,text,text,text,timestamptz,timestamptz) to service_role;
 commit;
