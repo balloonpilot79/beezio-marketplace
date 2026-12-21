@@ -44,7 +44,10 @@ describe('national merchant coupons', () => {
     const root = render('/national-deals?coupon=crabby-holiday-voucher');
     const json = JSON.stringify(root.toJSON());
     expect(json).toContain('That offer is no longer listed.');
-    expect(json).toContain('No verified national offers are currently listed.');
+    expect(json).toContain('No dated restaurant offers are currently listed.');
+    expect(json).toContain('Fuel, shopping & entertainment');
+    expect(root.root.findAllByType('a').map(link => link.props.href)).toContain('https://www.gasbuddy.com/');
+    expect(root.root.findAllByType('img').some(image => image.props.src === '/deal-art/shared-savings-v1/fuel.webp')).toBe(true);
     expect(root.root.findAllByType('a').map(link => link.props.href)).toContain('/deals');
   });
 });

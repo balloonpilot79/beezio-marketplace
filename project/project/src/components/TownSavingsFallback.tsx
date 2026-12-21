@@ -45,7 +45,7 @@ function SavingsCard({entry}: {entry:SavingsEntry}) {
 export default function TownSavingsFallback({area, target, localCount=0, all=false, brands}: {area?:DirectoryLocation|null;target?:Element|null;localCount?:number;all?:boolean;brands?:string[]}) {
   const [count,setCount]=useState(localCount);
   const [now,setNow]=useState(Date.now);
-  useEffect(()=>{const timer=window.setInterval(()=>setNow(Date.now()),60_000);return ()=>window.clearInterval(timer)},[]);
+  useEffect(()=>{if(typeof window==='undefined') return; const timer=window.setInterval(()=>setNow(Date.now()),60_000);return ()=>window.clearInterval(timer)},[]);
   useEffect(()=>{
     if (!target) {setCount(localCount);return;}
     const update=()=>setCount(Number(target.getAttribute('data-local-count') || '0'));

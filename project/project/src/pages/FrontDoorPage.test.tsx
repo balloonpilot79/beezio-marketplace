@@ -58,7 +58,7 @@ const render = (location: string) => renderToStaticMarkup(
 describe('Beezio public entry', () => {
   it('links to the three separate doors, keeping the existing community page available', () => {
     const html = render('/');
-    expect(html).toContain('Shop local deals and products');
+    expect(html).toContain('Shop Marketplace');
     expect(html).toContain('List your business free');
     expect(html).toContain('Earn on Beezio');
     for (const path of ['marketplace', 'sell', 'earn']) expect(html).toContain('href="/' + path + '"');
@@ -102,12 +102,12 @@ describe('Beezio public entry', () => {
   it('retains local highlights in the site-index fallback', async () => {
     local.area = { city: 'Ottumwa', state: 'IA', zip: '52501' };
     const html = await renderWithHighlights("/#site-index");
-    for (const text of ['Shop local deals and products', 'Local Deals &amp; Specials', 'Christmas Tree Cake Blitz',
+    for (const text of ['Shop Marketplace', 'Local Deals &amp; Specials', 'Christmas Tree Cake Blitz',
       'Upcoming Events', 'Ottumwa WinterFest', 'Godfrey’s Ale House', 'Local businesses',
       "Christian&#x27;s Ice Cream", 'Business directory']) {
       expect(html).toContain(text);
     }
-    const shop = html.indexOf('Shop local deals and products');
+    const shop = html.indexOf('Shop Marketplace');
     const deals = html.indexOf('Local Deals &amp; Specials');
     const featured = html.indexOf('featured-business-heading');
     const events = html.indexOf('Upcoming Events');
@@ -178,7 +178,7 @@ it.each(['/', '/?ref=Beezio_1', '/?city=Ottumwa&state=IA', '/?changeLocation=1',
       <Route path="/directory/:state/:city" element={<p>Featured Town Offers</p>} />
     </Routes></StaticRouter>);
     const expected = location.startsWith('/directory/') ? 'Featured Town Offers'
-      : location.includes('city=') || location.includes('changeLocation=') ? 'Town home' : 'Shop local deals and products';
+      : location.includes('city=') || location.includes('changeLocation=') ? 'Town home' : 'Shop Marketplace';
     expect(html).toContain(expected);
   },
 );
