@@ -1,7 +1,9 @@
+import {NATIONAL_GIVEAWAY_PUBLIC_ACTIVE} from '../../shared/nationalGiveaway';
 import {localShareFacts as snippets,localShareUrl} from '../../shared/localShareCard';
 const key = 'beezio:giveaway-share-caption-next';
 export const giveawayShareCaptionCount = snippets.length;
 export function giveawayShareCaption(index: number, business: string) {
+  if(!NATIONAL_GIVEAWAY_PUBLIC_ACTIVE)return businessShareCaption(index,business);
   const normalized = Number.isSafeInteger(index) && index >= 0 ? index % snippets.length : 0;
   return `Discover ${business} on Beezio! ${snippets[normalized]}\nEnter free for a chance to win one nationwide $25 gift card. No purchase, sharing or following required. Free entry & official rules: https://beezio.co/giveaways\nTell your friends to enter, too!`;
 }
@@ -10,7 +12,7 @@ export function giveawayShareCaption(index: number, business: string) {
  * splice the separate item URL directly after the caption. */
 export function businessShareCaption(index: number, business: string) {
   const normalized = Number.isSafeInteger(index) && index >= 0 ? index % snippets.length : 0;
-  return `Discover ${business} on Beezio! ${snippets[normalized]}\nMore giveaways coming soon! Free entry & official rules: https://beezio.co/giveaways\nTell your friends to enter, too.`;
+  return `Discover ${business} on Beezio! ${snippets[normalized]}\nShop Local, Sell Everywhere.`;
 }
 
 function nextCaptionIndex(storage?: Pick<Storage,'getItem'|'setItem'>) {

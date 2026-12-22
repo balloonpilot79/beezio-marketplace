@@ -22,8 +22,9 @@ it('keeps the item link and the share control separate on public cards', () => {
     <HomeProductCard id="a-product" title="Local mug" href="/product/a-product" image={null}
       price="$10" seller="Local maker" available />
   </StaticRouter>);
-  expect(html).toContain('aria-label="Share &amp; enter to win $25: Christian’s Ice Cream"');
-  expect(html.match(/class="town-giveaway-button business-giveaway-share"/g)).toHaveLength(1);
+  expect(html).toContain('aria-label="Share Christian’s Ice Cream"');
+  expect(html).not.toContain("business-giveaway-share");
+  expect(html).not.toContain("enter to win $25");
   for (const title of ['Jingle Bell Bash', 'Used car', 'Local mug']) {
     expect(html).toContain('aria-label="Share ' + title + '"');
   }

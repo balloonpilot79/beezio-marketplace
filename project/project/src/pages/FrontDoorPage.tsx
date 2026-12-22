@@ -1,3 +1,4 @@
+import { NATIONAL_GIVEAWAY_PUBLIC_ACTIVE } from '../../shared/nationalGiveaway';
 import TownSavingsFallback from '../components/TownSavingsFallback';
 import '../components/orlandoEditorialHome.css';
 import TownHomeShelf from '../components/TownHomeShelf';
@@ -141,7 +142,7 @@ function TownFrontDoor() {
         <p>Find local deals, products, and services near you.</p>
         <div className="discovery-cta-row">
           <Link className="discovery-button discovery-gold" to={localFrontDoorScopePath('nationwide', area, search)}>Shop Marketplace</Link>
-          <Link className="discovery-button" to="/giveaways">Win giveaways</Link>
+          {NATIONAL_GIVEAWAY_PUBLIC_ACTIVE&&<Link className="discovery-button" to="/giveaways">Win giveaways</Link>}
           <Link className="discovery-button" to="/sell">List your business free</Link>
           <Link className="discovery-text-link" to="/earn">Earn on Beezio</Link>
         </div>

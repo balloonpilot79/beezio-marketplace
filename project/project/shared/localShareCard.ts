@@ -1,3 +1,4 @@
+import { NATIONAL_GIVEAWAY_PUBLIC_ACTIVE } from './nationalGiveaway.ts';
 import { escapeHtml, plainText, SEARCH_ORIGIN } from './searchMetadata.ts';
 import { sharedProductId } from './productShareMetadata.ts';
 
@@ -6,7 +7,7 @@ export const localShareFacts = [
  'Own a business? Claim your free Beezio business page.',
  'Find local deals and explore businesses before you head out.',
  'Want to sell online? Open a free Beezio storefront.',
- 'Join the Beezio giveaway spree! Own a business? Provide a gift card and we’ll promote your giveaway.',
+ 'Discover independently owned businesses and support your community.',
 ] as const;
 
 const slug='[a-z0-9]+(?:-[a-z0-9]+)*';
@@ -24,14 +25,14 @@ export function parseLocalShareVariant(value:unknown){
 export function localShareUrl(value:string,index:number){
  if(!supportedLocalShareUrl(value)||!Number.isInteger(index)||index<0||index>=localShareFacts.length)return value;
  const u=new URL(value,SEARCH_ORIGIN);
- u.searchParams.set('bzshare',String(index));u.searchParams.set('bzsv','4');u.hash='';
+ u.searchParams.set('bzshare',String(index));u.searchParams.set('bzsv','5');u.hash='';
  return u.href;
 }
 export function localShareImageUrl(value:string,index:number){
  const u=new URL(value,SEARCH_ORIGIN);
  const productId=sharedProductId(u.pathname);
  const path=productId?'/product/'+productId:u.pathname.replace(/\/$/,'');
- const params=new URLSearchParams({path,variant:String(index),v:'4'});
+ const params=new URLSearchParams({path,variant:String(index),v:'5'});
  for(const key of ['category','page']){const v=u.searchParams.get(key);if(v&&/^[a-z0-9-]{1,30}$/.test(v))params.set(key,v)}
  return SEARCH_ORIGIN+'/.netlify/functions/local-share-card?'+params;
 }
@@ -88,7 +89,7 @@ export function wrapCardText(value:string,max:number,lines:number){
 }
 export const SHARE_GIVEAWAY_END=Date.parse('2027-01-17T12:24:29.813262Z');
 export function shareGiveawayOpen(now=Date.now()){
- return now>=Date.parse('2026-12-18T12:24:29.813262Z')&&now<SHARE_GIVEAWAY_END;
+ return NATIONAL_GIVEAWAY_PUBLIC_ACTIVE&&now>=Date.parse('2026-12-18T12:24:29.813262Z')&&now<SHARE_GIVEAWAY_END;
 }
 export function cardTextSvg(title:string,description:string,variant:number,hasPhoto:boolean,credit:string='',listingLabel:string='',now=Date.now(),outline?:(v:string,x:number,y:number,size:number,weight:number,color:string,centered?:boolean,maxWidth?:number)=>string){
  const left=hasPhoto?650:65, width=hasPhoto?490:1060;
@@ -111,7 +112,7 @@ export function cardTextSvg(title:string,description:string,variant:number,hasPh
  wrapCardText(localShareFacts[variant],hasPhoto?31:70,4).map((t,i)=>line(t,left+19,402+i*31,24,700,'#12283e')).join('')+
  (credit&&hasPhoto?'<rect y="504" width="620" height="26" fill="#12283e"/>'+line(cleanCardText(credit,95),10,522,12,500,'#fff'):'')+
  '<rect x="0" y="530" width="1200" height="100" fill="#ffce40"/>'+
- centered(active?'Enter on Beezio for a chance to win a $25 gift card of your choice!':'Share a local post • More giveaways coming soon!',565,25,800,'#12283e')+
+ centered(active?'Enter on Beezio for a chance to win a $25 gift card of your choice!':'Shop Local, Sell Everywhere',565,25,800,'#12283e')+
  centered(active?'Ends Jan 17, 6:24 AM CT • Free entry & rules: beezio.co/giveaways • No posting required':'Explore local businesses, events and deals at beezio.co',599,19,600,'#12283e')+
  '</svg>';
 }

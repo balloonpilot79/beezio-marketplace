@@ -1,3 +1,4 @@
+import { NATIONAL_GIVEAWAY_PUBLIC_ACTIVE } from '../../shared/nationalGiveaway';
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import SiteIndex from "./SiteIndex";
@@ -61,7 +62,7 @@ const Footer: React.FC<{ resolveHref?: (path: string) => string; compact?: boole
   const siteIndexOpen = hash === "#site-index" && pathname !== "/site-index";
   if (compact) return <footer className="border-t border-amber-200 bg-white text-slate-600">
     <div className="mx-auto max-w-7xl px-4 py-3 text-xs sm:px-6">
-      {giveawayFooter}
+      {NATIONAL_GIVEAWAY_PUBLIC_ACTIVE&&giveawayFooter}
       <nav aria-label="Footer links" className="flex flex-wrap items-center gap-x-4">
         <Link className="py-3 font-semibold text-slate-900" to={resolveHref('/')}>Beezio</Link>
         <Link className="py-3" to={resolveHref('/earn')}>Earn on Beezio</Link>
@@ -118,7 +119,7 @@ const Footer: React.FC<{ resolveHref?: (path: string) => string; compact?: boole
           </nav>
         ))}
       </div>
-      {giveawayFooter}
+      {NATIONAL_GIVEAWAY_PUBLIC_ACTIVE&&giveawayFooter}
       <div className="mt-10 flex flex-col justify-between gap-4 border-t border-slate-200 pt-6 text-[11px] lg:flex-row">
         <p>© {new Date().getFullYear()} Beezio. All rights reserved.</p>
         <nav aria-label="Footer links" className="flex flex-wrap gap-x-4 gap-y-3">

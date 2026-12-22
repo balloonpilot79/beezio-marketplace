@@ -11,9 +11,9 @@ describe('local giveaway discovery entry links',()=>{
   expect(giveawayLink(null,'?ref=not%20valid',true)).toBe('/giveaways#giveaway-entry');
   expect(giveawayMarket({city:'Granville County',state:'NC',zip:''})).toBe('granville-county-nc');
  });
- it('keeps a clear free entry path, without saying a share is mandatory',()=>{
+ it('hides the withdrawn national campaign on town pages',()=>{
   const html=renderToStaticMarkup(<MemoryRouter><TownGiveawayBanner area={{city:'Ottumwa',state:'IA',zip:''}}/></MemoryRouter>);
-  expect(html).toContain('Share a local business');expect(html).toContain('#giveaway-free-entry-footer');expect(html).toContain('No purchase or sharing required');expect(html).not.toContain('Enter free without sharing');expect(html).not.toContain('Share to enter');
+  expect(html).toBe('');
  });
 });
 
@@ -42,4 +42,4 @@ describe('random local business picker',()=>{
  });
 });
 
-it('keeps the free entry and official rules visible in the actual site footer',()=>{ const html=renderToStaticMarkup(<MemoryRouter initialEntries={['/directory/ia/ottumwa?ref=ABC']}><Footer compact/></MemoryRouter>);expect(html).toContain('id="giveaway-free-entry-footer"');expect(html).toContain('Terms and Conditions');expect(html).toContain('Free entry and official rules');expect(html).toContain('market=ottumwa-ia&amp;ref=ABC#giveaway-entry'); });
+it('removes the national giveaway advertisement from the actual site footer',()=>{ const html=renderToStaticMarkup(<MemoryRouter initialEntries={['/directory/ia/ottumwa?ref=ABC']}><Footer compact/></MemoryRouter>);expect(html).not.toContain('giveaway-free-entry-footer');expect(html).not.toContain('Free entry and official rules');expect(html).toContain('Site Index'); });
