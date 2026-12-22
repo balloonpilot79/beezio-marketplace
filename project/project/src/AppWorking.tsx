@@ -37,6 +37,7 @@ const ClassifiedMarketplace = lazy(() => import('./pages/ClassifiedMarketplace')
 const ClassifiedDetail = lazy(() => import('./pages/ClassifiedMarketplace').then(module => ({ default: module.ClassifiedDetail })));
 const ManageClassifiedListings = lazy(() => import('./pages/ManageClassifiedListings'));
 const AdminClassifiedListings = lazy(() => import('./pages/AdminClassifiedListings'));
+const ChamberPartnershipPage = lazy(() => import('./pages/ChamberPartnershipPage'));
 const BusinessPromotions = lazy(() => import('./components/BusinessPromotions'));
 const AdminPromotionRates = lazy(() => import('./components/AdminPromotionRates'));
 const ManageMenu = lazy(() => import('./components/BusinessMenu'));
@@ -688,6 +689,7 @@ const AppWorking: React.FC = () => {
                     <Route path="/" element={<BeezioHomeEntry townHome={<HomePageBZO />} />} />
                     <Route path="/home" element={<HomePageBZO />} />
                     <Route path="/giveaways" element={<DiscoverGiveawayPage />} />
+                    <Route path="/chamber-partnerships" element={<ChamberPartnershipPage />} />
                     <Route path="/giveaways/local" element={<LocalBusinessGiveawayPage />} />
                     <Route path="/giveaways/local/:id" element={<LocalBusinessGiveawayPage />} />
                     <Route path="/admin/giveaways" element={<AdminRoute><AdminDiscoverGiveawayPage /></AdminRoute>} />

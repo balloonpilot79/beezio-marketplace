@@ -24,6 +24,7 @@ export type PublicActivity = {
   product_id?: string | null;
   placement?: 'daily_deal' | 'featured';
   directory_spotlight_eligible?: boolean;
+  chamber_home_town_only?: boolean;
   beezio_exclusive?: boolean;
 };
 

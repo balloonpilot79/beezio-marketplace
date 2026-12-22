@@ -25,7 +25,7 @@ export function useBusinessActivity(kind: Kind, state?: string, ownerId?: string
       const base = kind === 'events'
         ? supabase.from('business_events').select(eventFields).eq('status', 'published')
         : supabase.from(legacy ? 'business_promotions' : 'public_directory_promotions')
-          .select(legacy ? promotionFields : promotionFields + ',placement,directory_spotlight_eligible')
+          .select(legacy ? promotionFields : promotionFields + ',placement,directory_spotlight_eligible' + (import.meta.env.VITE_BEEZIO_CHAMBER_PARTNERSHIPS === 'true' ? ',chamber_home_town_only' : ''))
           .in('placement', kind === 'deals' ? ['daily_deal', 'featured'] : [kind])
           .eq('cancelled', false).lte('starts_at', now);
       const scoped = ownerId ? base.eq('owner_user_id', ownerId) : state ? base.eq('state', state) : base;
