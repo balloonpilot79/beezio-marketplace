@@ -410,7 +410,7 @@ const MarketplacePageDual: React.FC = () => {
         <div className="mx-auto max-w-7xl">
           <h1>Marketplace</h1>
           <p className="marketplace-intro mt-3 max-w-3xl text-sm leading-6 text-slate-600 sm:text-base">
-            Shop Local, Sell Everywhere. Nearby finds first, then more from farther away.
+            Shop Local. Sell Everywhere. Buy from nearby merchants first, then discover products from sellers across the country. Pickup or shipping depends on the product.
           </p>
           <nav className="marketplace-secondary-links mt-3 flex flex-wrap gap-4 text-sm font-semibold underline underline-offset-4">
             {moreShoppingLinks}

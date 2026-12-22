@@ -98,8 +98,8 @@ export default function FrontDoorPage() {
       ['Auto Dealership', user ? '/business/listings?kind=vehicle' : '/signup?intent=sell', 'Start a business account or manage your vehicle listings.'],
     ] as const;
     return <PublicLayout contentClassName="max-w-5xl">
-      <h1 className="text-4xl font-bold">List &amp; Sell Free</h1>
-      <p className="my-4 text-slate-700">Choose how you want to get started. A basic directory listing is free and needs no credit card.</p>
+      <h1 className="text-4xl font-bold">Beezio. It’s your store.</h1>
+      <p className="my-4 text-slate-700">Bring your business online with a free storefront or basic directory listing. Set your prices, choose pickup or shipping, and reach shoppers near home and beyond. Standard checkout fees apply to sales.</p>
       <nav className="mb-4 flex flex-wrap gap-4" aria-label="Quick starts">
         <a className="bz-text-link" href="#business-plans">Compare business plans</a>
         <Link className="bz-text-link" to="/earn">Earn with Beezio</Link>
@@ -138,8 +138,8 @@ function TownFrontDoor() {
     <DiscoveryHeader area={area} showSectionLinks={false} />
     <div className="hm-wrap town-home-body">
       <section className="discovery-hero discovery-home-hero town-home-secondary-panel" aria-labelledby="discovery-home-title">
-        <h1 id="discovery-home-title">Shop Local, Sell Everywhere.</h1>
-        <p>Find local deals, products, and services near you.</p>
+        <h1 id="discovery-home-title">Bringing Business Back to Main Street.</h1>
+        <p><strong>Shop Local. Sell Everywhere.</strong> Discover your town’s shops, restaurants, services and events. Buy from local merchants or explore products from across the country.</p>
         <div className="discovery-cta-row">
           <Link className="discovery-button discovery-gold" to={localFrontDoorScopePath('nationwide', area, search)}>Shop Marketplace</Link>
           {NATIONAL_GIVEAWAY_PUBLIC_ACTIVE&&<Link className="discovery-button" to="/giveaways">Win giveaways</Link>}

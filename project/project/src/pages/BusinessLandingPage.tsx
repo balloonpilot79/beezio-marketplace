@@ -15,9 +15,9 @@ import {
 const content = {
   seller: {
     label: "For sellers",
-    title: "Your products. Your website. More people selling for you.",
+    title: "Beezio. It’s your store.",
     description:
-      "Get a free custom website you design yourself. Sell directly to shoppers and let affiliates feature your products in their own stores and promotions. No monthly fees, listing fees, or seller fees.",
+      "Bring your Main Street business online with a free storefront featuring your own brand and products. Set your prices, sell locally or ship nationwide, and optionally offer eligible products to affiliates. No monthly storefront or listing fees; standard checkout fees apply to sales.",
     features: [
       [
         "Design your own website",

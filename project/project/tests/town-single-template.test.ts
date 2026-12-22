@@ -33,3 +33,12 @@ describe('one Daytona town standard',()=>{
   expect(route).toContain('if (isCountyPath(state,city))');expect(route).toContain('TownMapBusinesses');
  });
 });
+
+it('keeps the Main Street mission and both local and nationwide shopping routes in every town template',()=>{
+ const template=readFileSync('src/components/daytonaMarket.js','utf8');
+ expect(template).toContain('Bringing Business Back to Main Street.');
+ expect(template).toContain('Shop Local. Sell Everywhere.');
+ expect(template).toContain('Beezio. It’s your store.');
+ expect(template).toContain('live(PATHS.local)');
+ expect(template).toContain('live(PATHS.nationwide)');
+});

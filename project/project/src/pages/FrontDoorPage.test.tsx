@@ -59,6 +59,8 @@ describe('Beezio public entry', () => {
   it('links to the three separate doors, keeping the existing community page available', () => {
     const html = render('/');
     expect(html).toContain('Shop Marketplace');
+    expect(html).toContain('Bringing Business Back to Main Street.');
+    expect(html).toContain('Shop Local. Sell Everywhere.');
     expect(html).toContain('List your business free');
     expect(html).toContain('Earn on Beezio');
     for (const path of ['marketplace', 'sell', 'earn']) expect(html).toContain('href="/' + path + '"');
@@ -143,6 +145,7 @@ describe('Beezio public entry', () => {
   );
   it('routes new sellers to free directory onboarding and existing specialist workflows', () => {
     const html = render('/sell');
+    expect(html).toContain('Beezio. It’s your store.');
     expect(html).toContain('href="/signup?intent=community"');
     expect(html).toContain('href="/signup?intent=sell"');
     expect(html).toContain('href="#business-plans"');

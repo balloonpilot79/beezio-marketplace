@@ -150,8 +150,8 @@ export default function UnifiedStandardTownHome({
 
   return <div className="unified-town town-standard-dark town-sunlight" aria-label={`Local highlights in ${location.city}, ${location.state}`}>
     <header className="unified-town-mast">
-      <div className="town-standard-title"><p className="unified-town-kicker">Beezio · Shop Local</p><h1>Discover <span>{location.city} Local</span></h1>
-        <p>Upcoming events, local deals, and independent businesses near you.</p>
+      <div className="town-standard-title"><p className="unified-town-kicker">Beezio · Bringing Business Back to Main Street.</p><h1>Discover <span>{location.city} Local</span></h1>
+        <p><strong>Shop Local. Sell Everywhere.</strong> Buy from local shops, find restaurant specials and services, and discover what’s happening in {location.city}.</p>
       </div>
       <form className="unified-town-chooser" role="search" aria-label="Change town or ZIP" onSubmit={changeTown}>
         <label htmlFor={uid + '-town'}>Change town or ZIP</label>

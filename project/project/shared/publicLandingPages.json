@@ -1,8 +1,8 @@
 {
   "/": {
     "title": "Beezio Marketplace and Directory",
-    "heading": "Shop Local, Sell Everywhere.",
-    "description": "Find local deals and services, shop near home or nationwide, or open a free seller or affiliate store.",
+    "heading": "Bringing Business Back to Main Street.",
+    "description": "Shop Local. Sell Everywhere. Discover your town’s shops, restaurants, services and events. Buy from local merchants or explore products from across the country.",
     "links": [
       [
         "Shop Local & National",
@@ -28,8 +28,8 @@
   },
   "/sellers": {
     "title": "Open a Free Online Store for Sellers | Beezio",
-    "heading": "Your products. Your website. More people selling for you.",
-    "description": "Open a free Beezio store with no monthly or listing fees. Sell directly to shoppers and choose the products that affiliates can promote.",
+    "heading": "Beezio. It’s your store.",
+    "description": "Bring your Main Street business online with a free storefront. Set your prices, sell locally or ship nationwide, and optionally offer eligible products to affiliates. Standard checkout fees apply to sales.",
     "links": [
       [
         "Start Your Free Store",
@@ -111,7 +111,7 @@
   "/marketplace": {
     "title": "Shop the Beezio Marketplace | Beezio",
     "heading": "Shop the Beezio Marketplace",
-    "description": "Discover products from Beezio sellers. Browse the marketplace or explore individual stores and their collections.",
+    "description": "Shop Local. Sell Everywhere. Buy from nearby merchants first, then discover products from sellers across the country. Pickup or shipping depends on the product.",
     "links": [
       [
         "Browse Beezio stores",
