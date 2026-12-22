@@ -1,3 +1,4 @@
+import { NATIONAL_GIVEAWAY_PUBLIC_ACTIVE } from '../../shared/nationalGiveaway';
 import {businessGiveawayClaimOpen} from '../../shared/businessGiveawayClaim';
 import {lazy,Suspense,useEffect,useState,useRef} from 'react';
 import {useLocation} from 'react-router-dom';
@@ -50,6 +51,14 @@ export default function DiscoverGiveawayPage(){
  const townPath=town ? '/directory/'+town.state.toLowerCase()+'/'+town.city.toLowerCase().replace(/[^a-z0-9]+/g,'-') : '/home?changeLocation=1';
  const browsePath=town?townPath+'?view=directory#businesses':'/stores';
  const openEntry=()=>{setEntryVisible(true);requestAnimationFrame(()=>entryRef.current?.scrollIntoView({block:'start',behavior:'smooth'}));};
+ if(!NATIONAL_GIVEAWAY_PUBLIC_ACTIVE)return <main className="mx-auto max-w-3xl p-6 space-y-4">
+  <h1 className="text-2xl font-bold">Discover Beezio Local — giveaway closed</h1>
+  <p>The nationwide giveaway is no longer accepting entries. Previously recorded entries are preserved.</p>
+  <p>For questions about this giveaway, contact <a className="underline" href="mailto:support@beezio.co">support@beezio.co</a>.</p>
+  <section id="giveaway-entry"><h2 id="giveaway-rules" className="font-bold">Original official rules</h2>
+   {data?.campaign?.rules?<div className="whitespace-pre-wrap">{data.campaign.rules}</div>:<p role="status">{message||'Loading the original rules…'}</p>}
+  </section><a className="underline" href="/home">Return to Beezio</a>
+ </main>;
  return <div className="giveaway-discovery">
   <header className="giveaway-discovery-hero"><div className="giveaway-discovery-hero-inner">
    <span className="giveaway-discovery-mark"><Gift size={37} aria-hidden="true"/></span>

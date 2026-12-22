@@ -1,3 +1,4 @@
+import { NATIONAL_GIVEAWAY_PUBLIC_ACTIVE } from '../../shared/nationalGiveaway';
 import type { Handler } from '@netlify/functions';
 import { createClient } from '@supabase/supabase-js';
 import { createHmac } from 'node:crypto';
@@ -12,6 +13,7 @@ const unavailable=()=>json(503,{error:'Email verification is temporarily unavail
 export const handler:Handler=async event=>{
  try{
   if(event.httpMethod!=='POST')return json(405,{error:'Method not allowed'});
+  if(!NATIONAL_GIVEAWAY_PUBLIC_ACTIVE)return json(409,{error:'Giveaway entries are closed.'});
   // Preview deploys cannot create production users or send real verification mail.
   if(process.env.BEEZIO_GIVEAWAY_EMAIL_ENABLED!=='1'||new URL(event.rawUrl).origin!=='https://beezio.co'||event.headers.origin!=='https://beezio.co')return json(403,{error:'Email verification is available on the live Beezio site only.'});
   if(!event.body||event.body.length>5000)return json(400,{error:'Invalid request'});

@@ -1,3 +1,4 @@
+import { NATIONAL_GIVEAWAY_PUBLIC_ACTIVE } from '../../shared/nationalGiveaway';
 import {useLocalBusinessShare,type LocalBusinessShareTarget} from './LocalBusinessShare';
 import { Gift } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -64,6 +65,7 @@ export default function TownGiveawayBanner({area}: {area?:DirectoryLocation|null
    else setMessage('No local business could be prepared right now. You can browse businesses or enter free.');
   }catch{setMessage('Could not pick a business. Try again or enter free.')}finally{click.current=false;setBusy(false)}
  };
+ if(!NATIONAL_GIVEAWAY_PUBLIC_ACTIVE)return null;
  return <section className="town-giveaway-banner" aria-label="Beezio local giveaways">
     <span className="town-giveaway-icon"><Gift size={23} aria-hidden="true"/></span>
     <div><strong>Discover Beezio Local Giveaways</strong><p>Copy a local business link on Beezio or enter free without sharing for a chance to win a gift card. No purchase or sharing required. Posting elsewhere never earns a ticket. <a className="town-giveaway-rules-link" href="#giveaway-free-entry-footer" onClick={e=>{const footer=document.getElementById('giveaway-free-entry-footer');if(footer){e.preventDefault();footer.scrollIntoView({block:'center'});footer.querySelector('a')?.focus({preventScroll:true})}}}>Official rules</a>.</p></div>

@@ -1,4 +1,5 @@
 import { afterEach,beforeEach,expect,it,vi } from 'vitest';
+vi.mock('../shared/nationalGiveaway',()=>({NATIONAL_GIVEAWAY_PUBLIC_ACTIVE:true}));
 const m=vi.hoisted(()=>({create:vi.fn(),generate:vi.fn(),reserve:vi.fn(),campaign:vi.fn(),send:vi.fn(),fetch:vi.fn()}));
 vi.mock('@supabase/supabase-js',()=>({createClient:()=>({from:()=>({select:()=>({eq:()=>({single:m.campaign})})}),rpc:m.reserve,auth:{admin:{createUser:m.create,generateLink:m.generate}}})}));
 vi.mock('../netlify/functions/_sharedAuth',()=>({requireEnv:()=> 'test-secret'}));

@@ -1,3 +1,4 @@
+import { NATIONAL_GIVEAWAY_PUBLIC_ACTIVE } from '../../shared/nationalGiveaway';
 import React, { useState } from 'react';
 import {
   Share2, Facebook, Twitter, Linkedin, Mail,
@@ -188,7 +189,7 @@ export const SocialShareButton: React.FC<SocialShareButtonProps> = ({
   };
 
   const giveawayHint=giveawayShareHint('https://beezio.co/product/'+encodeURIComponent(product.id));
-  const giveawayLink=hasGiveawayHint(giveawayHint)?<a className="town-giveaway-button" href={giveawayEntryHref(giveawayHint)}>🎁 Enter giveaway on Beezio (optional)</a>:null;
+  const giveawayLink=NATIONAL_GIVEAWAY_PUBLIC_ACTIVE&&hasGiveawayHint(giveawayHint)?<a className="town-giveaway-button" href={giveawayEntryHref(giveawayHint)}>🎁 Enter giveaway on Beezio (optional)</a>:null;
   if (variant === 'floating') {
     return (
       <div className="fixed right-4 top-1/2 transform -translate-y-1/2 z-40">

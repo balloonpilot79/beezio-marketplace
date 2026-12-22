@@ -1,3 +1,4 @@
+import { NATIONAL_GIVEAWAY_PUBLIC_ACTIVE } from '../../shared/nationalGiveaway';
 import type { Handler } from '@netlify/functions';
 import { createClient } from '@supabase/supabase-js';
 import { createHash, randomBytes, randomInt } from 'node:crypto';
@@ -24,7 +25,7 @@ export const handler:Handler=async event=>{
  const db=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}});
  const campaign=await db.from('beezio_giveaway_campaign').select('id,state,starts_at,ends_at,rules,prize_cents,sponsor_identity,sponsor_contact_email,human_verified_at,email_verified_at').eq('id','discover-local').single();
  if(campaign.error)return json(503,{error:'Giveaway unavailable'});
- const c=campaign.data, open=configured()&&c.state==='scheduled'&&Date.now()>=Date.parse(c.starts_at)&&Date.now()<Date.parse(c.ends_at);
+ const c=campaign.data, open=NATIONAL_GIVEAWAY_PUBLIC_ACTIVE&&configured()&&c.state==='scheduled'&&Date.now()>=Date.parse(c.starts_at)&&Date.now()<Date.parse(c.ends_at);
  if(event.httpMethod==='GET'){
   const selectedInput=event.queryStringParameters||{};
   const selected=hasGiveawayEntryTarget(selectedInput)?await resolveGiveawayEntryTarget(selectedInput).catch(()=>null):null;

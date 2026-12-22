@@ -14,8 +14,8 @@ it('reserves giveaway routes against storefront routing without a store lookup',
  expect(fetcher).not.toHaveBeenCalled();expect(next).not.toHaveBeenCalled();
 });
 it('uses truthful giveaway landing metadata with no opening promise',()=>{
- const p=landingPages['/giveaways'];expect(p.title).toBe('Discover Beezio Local Giveaways | Beezio');
- expect(p.description).toContain('No purchase, social share or follow is required');
+ const p=landingPages['/giveaways'];expect(p.title).toBe('Discover Beezio Local — giveaway closed | Beezio');
+ expect(p.description).toContain('no longer accepting entries');
  expect(p.description).not.toMatch(/entries (are )?open|enter now/i);
  expect(p.localShare).toBe(true);expect(DEFAULT_PUBLIC_SHARE_IMAGE).toBe('https://beezio.co/share/beezio-local-wordmark-v1.jpg');
 });

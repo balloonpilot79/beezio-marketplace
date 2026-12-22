@@ -1,5 +1,6 @@
 import {act,create,type ReactTestRenderer} from 'react-test-renderer';
 import {describe,it,expect,vi,afterEach,beforeEach} from 'vitest';
+vi.mock('../shared/nationalGiveaway',()=>({NATIONAL_GIVEAWAY_PUBLIC_ACTIVE:true}));
 const m=vi.hoisted(()=>({session:vi.fn(),verifyOtp:vi.fn(),copy:vi.fn(),fetch:vi.fn(),render:vi.fn(),reset:vi.fn(),remove:vi.fn()}));
 vi.mock('../src/lib/supabase',()=>({supabase:{auth:{getSession:m.session,verifyOtp:m.verifyOtp}}}));
 vi.mock('../src/utils/clipboard',()=>({copyTextToClipboard:m.copy}));

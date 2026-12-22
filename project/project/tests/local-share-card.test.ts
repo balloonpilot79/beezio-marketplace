@@ -96,7 +96,7 @@ describe('crawler-safe rotating promotional card',()=>{
   expect(readLocalCardMeta(html,'og:title')).toContain('McK’s Tavern');
   expect(readLocalCardMeta(html,'beezio:listing-label')).toBe('Local business: McK’s Tavern');
   expect(readLocalCardMeta(html,'og:image')).toBe(localShareImageUrl(p,4));
-  expect(readLocalCardMeta(html,'og:description')).toContain('giveaway spree');
+  expect(readLocalCardMeta(html,'og:description')).toContain('independently owned businesses');
   const e='https://beezio.co/directory/fl/daytona-beach/events/nyes-main-street';
   const er=await townEdge(new Request(localShareUrl(e,3)),context);
   expect(readLocalCardMeta(await er!.text(),'og:image')).toBe(localShareImageUrl(e,3));
@@ -112,7 +112,7 @@ describe('crawler-safe rotating promotional card',()=>{
   const card=cardTextSvg('Jingle Bell Bash','Ottumwa',1,true,'','At: Christian’s Ice Cream');
   expect(card).toContain('Claim your free');expect(card).toContain('BEEZIO DIRECTORY &amp; MARKETPLACE');expect(card).toContain('At: Christian’s Ice Cream');
   const active=cardTextSvg('Event','Ottumwa',0,true,'','Local business',Date.parse('2026-12-18T20:15:00Z'));
-  expect(active).toContain('x="0" y="530" width="1200" height="100"');expect(active).toContain('win a $25 gift card of your choice');
+  expect(active).toContain('x="0" y="530" width="1200" height="100"');expect(active).not.toContain('win a $25 gift card of your choice');
   const ended=cardTextSvg('Event','Ottumwa',0,true,'','Local business',Date.parse('2027-01-17T12:25:00Z'));expect(ended).not.toContain('$25 gift card');
  });
  it('downloads only first-party canonical listing and approved public media, rejects arbitrary URL',async()=>{

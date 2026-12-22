@@ -1,3 +1,4 @@
+import { NATIONAL_GIVEAWAY_PUBLIC_ACTIVE } from '../../shared/nationalGiveaway';
 import {useEffect,useRef,useState} from 'react';
 import {trackVisitorAction} from '../lib/visitorConversionAnalytics';
 import {Gift,Share2} from 'lucide-react';
@@ -56,7 +57,7 @@ export function useLocalBusinessShare(onShare?:()=>void){
   <h2>{draft.target.title}</h2>{draft.target.photoCredit&&<small>{draft.target.photoCredit} {draft.target.photoCreditLinks?.map(link=><a key={link.href} href={link.href} target="_blank" rel="noreferrer">{link.label} </a>)}</small>}{draft.target.details&&<p>{draft.target.details}</p>}<p className="local-business-share-url">{draft.shareUrl}</p>
   {draft.giveaway&&<GiveawayEntryPanel hint={giveawayShareHint(draft.target.url,draft.target.market)} placement="business-share"/>}
   <p className="local-business-share-caption">{draft.caption}</p>
-  {!draft.giveaway&&<div className="share-giveaway-info"><button className="town-giveaway-button" type="button" onClick={()=>{if(!entry)trackVisitorAction('giveaway_entry_open',{item_kind:kind(draft.target)});setEntry(v=>!v)}} aria-expanded={entry}><Gift size={18} aria-hidden="true"/>{entry?'Hide giveaway entry':'Enter giveaway on Beezio'}</button>
+  {NATIONAL_GIVEAWAY_PUBLIC_ACTIVE&&!draft.giveaway&&<div className="share-giveaway-info"><button className="town-giveaway-button" type="button" onClick={()=>{if(!entry)trackVisitorAction('giveaway_entry_open',{item_kind:kind(draft.target)});setEntry(v=>!v)}} aria-expanded={entry}><Gift size={18} aria-hidden="true"/>{entry?'Hide giveaway entry':'Enter giveaway on Beezio'}</button>
    {!entry&&<p>Enter free on Beezio. No purchase, sharing, tagging or following required. Sharing outside Beezio does not award tickets.</p>}
    {entry&&<GiveawayEntryPanel hint={giveawayShareHint(draft.target.url,draft.target.market)}/>}
   </div>}
@@ -69,7 +70,7 @@ export function useLocalBusinessShare(onShare?:()=>void){
   </div>
   {status&&<p role="status">{status}</p>}
   {status==="Copy the text above manually."&&<textarea className="local-business-share-caption" aria-label="Text and link to copy" readOnly value={draft.shareUrl+"\n\n"+draft.caption} onFocus={e=>e.currentTarget.select()}/>}
-  <small><a href={entryLink(draft.target)}>Giveaway entry &amp; official rules on Beezio</a></small>
+  {NATIONAL_GIVEAWAY_PUBLIC_ACTIVE&&<small><a href={entryLink(draft.target)}>Giveaway entry &amp; official rules on Beezio</a></small>}
  </dialog>;
  return {open,panel,done,status};
 }
@@ -91,5 +92,5 @@ export default function LocalBusinessShare({target,label='Share this so people c
   return()=>{clearTimeout(timer);window.removeEventListener?.('focus',refresh)};
  },[target.url,target.market,target.event,target.deal]);
  const giveaway=businessGiveawayShareOpen(target,currentTime);
- return <div className="local-business-share"><button type="button" className={giveaway?"town-giveaway-button business-giveaway-share":"town-giveaway-button"} aria-label={giveaway?businessGiveawayShareLabel+': '+target.title:ariaLabel||(target.event||target.deal?'Share '+target.title:'Share this business: '+target.title)} onClick={()=>void flow.open(target,giveaway)}>{giveaway&&<Share2 size={17} aria-hidden="true"/>}<Gift size={18} aria-hidden="true"/>{giveaway?<span>{businessGiveawayShareLabel}</span>:label}</button>{!target.event&&!target.deal&&<BusinessEngagement key={target.url} url={target.url} title={target.title}/>}{flow.done&&<p role="status">{flow.status} <a href={entryLink(target)}>Giveaway entry &amp; rules</a></p>}{flow.panel}</div>;
+ return <div className="local-business-share"><button type="button" className={giveaway?"town-giveaway-button business-giveaway-share":"town-giveaway-button"} aria-label={giveaway?businessGiveawayShareLabel+': '+target.title:ariaLabel||(target.event||target.deal?'Share '+target.title:'Share this business: '+target.title)} onClick={()=>void flow.open(target,giveaway)}><Share2 size={17} aria-hidden="true"/>{giveaway&&<Gift size={18} aria-hidden="true"/>}{giveaway?<span>{businessGiveawayShareLabel}</span>:label}</button>{!target.event&&!target.deal&&<BusinessEngagement key={target.url} url={target.url} title={target.title}/>}{flow.done&&<p role="status">{flow.status} {NATIONAL_GIVEAWAY_PUBLIC_ACTIVE&&<a href={entryLink(target)}>Giveaway entry &amp; rules</a>}</p>}{flow.panel}</div>;
 }
