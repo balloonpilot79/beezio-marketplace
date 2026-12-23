@@ -1,9 +1,11 @@
-import { CalendarDays, CarFront, Home, MapPin, ShoppingBag, Store, Tag, Percent, Wrench, ArrowUpRight } from 'lucide-react';
+import { CalendarDays, CarFront, Home, MapPin, ShoppingBag, Store, Tag, Percent, Wrench, ArrowUpRight, Utensils, Key, BedDouble, Compass } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { withDirectoryLocation, type DirectoryLocation } from '../utils/directoryLocation';
 import './townHomeBody.css';
 
 const sections = [
+  { label: 'Shop Local', Icon: ShoppingBag, path: '/marketplace?area=local&town_shop=1', tone: 'market' },
+  { label: 'Restaurants', Icon: Utensils, path: '/stores?scope=local&directoryCategory=restaurants', tone: 'shops' },
   { label: 'Daily Deals', Icon: Tag, path: '/deals', tone: 'deals' },
   { label: 'Discounts', Icon: Percent, path: '/deals#national-coupons', tone: 'deals' },
   { label: 'Local Businesses', Icon: Store, path: '/stores?scope=local', tone: 'shops' },
@@ -11,7 +13,9 @@ const sections = [
   { label: 'Homes', Icon: Home, path: '/real-estate', tone: 'homes' },
   { label: 'Cars', Icon: CarFront, path: '/vehicles', tone: 'cars' },
   { label: 'Local Services', Icon: Wrench, path: '/stores?group=services&scope=local', tone: 'services' },
-  { label: 'Marketplace', Icon: ShoppingBag, path: '/marketplace?area=local&town_shop=1', tone: 'market' },
+  { label: 'Rentals', Icon: Key, path: '/real-estate?category=rentals', tone: 'homes' },
+  { label: 'Lodging', Icon: BedDouble, path: '/stores?directoryCategory=things-to-do&q=hotel&scope=local', tone: 'shops' },
+  { label: 'Things to Do', Icon: Compass, path: '/things-to-do', tone: 'events' },
 ];
 
 function carryTracking(path: string, search: string) {
@@ -36,7 +40,7 @@ export default function TownHomeShelf({ area, directoryPath, chooser = '/home?ch
     </div>
     <p className="town-home-shelf-swipe">Swipe for more categories →</p>
     <nav className="town-home-shelf-grid" aria-label="Town categories">
-      {sections.filter(section => !independentDealsPath || section.label !== 'Discounts').map(({ label, Icon, path, tone }) => <a key={label} href={local(independentDealsPath && label === 'Daily Deals' ? independentDealsPath : path)} data-tone={tone}>
+      {sections.filter(section => !independentDealsPath || section.label !== 'Discounts').map(({ label, Icon, path, tone }) => <a key={label} href={area && directoryPath && label === 'Local Businesses' ? carryTracking(directoryPath, search) : local(independentDealsPath && label === 'Daily Deals' ? independentDealsPath : path)} data-tone={tone}>
         <span className="town-category-icon" aria-hidden="true"><Icon size={25} strokeWidth={2.1} /></span><strong>{label}</strong>
       </a>)}
     </nav>
