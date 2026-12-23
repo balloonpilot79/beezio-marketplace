@@ -301,7 +301,6 @@
 .market.town-main-street .town-savings-visual-fallback{background:var(--ms-icon)!important;color:var(--ms-ink)!important}
 .market.town-main-street .town-savings-qr-code{background:white!important;color:#000!important}
 .market.town-main-street .town-home-footer-panels [data-town-publish-links] a{background:var(--ms-surface)!important;color:var(--ms-ink)!important;border-color:var(--ms-border)!important}
-.market.town-main-street .daytona-lodging .bz-stay{max-width:none}
 @media(max-width:720px){
  .market.town-main-street .daytona-first-deals [data-town-photo-grid]:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))!important}
  .market.town-main-street .daytona-first-deals [data-town-photo-grid]>article:only-child{grid-column:1/-1!important;max-width:24rem!important}
