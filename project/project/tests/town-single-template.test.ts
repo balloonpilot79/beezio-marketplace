@@ -42,3 +42,26 @@ it('keeps the Main Street mission and both local and nationwide shopping routes 
  expect(template).toContain('live(PATHS.local)');
  expect(template).toContain('live(PATHS.nationwide)');
 });
+
+
+it('provides distinct local and nationwide shopping paths and affordable merchant onboarding on the common town template',()=>{
+ const template=readFileSync('src/components/daytonaMarket.js','utf8');
+ const head=template.split('<header class="feed-mast">')[1].split('</header>')[0];
+ expect(head).toContain('href="${live(PATHS.local)}">Shop local');
+ expect(head).toContain('href="${live(PATHS.nationwide)}">Shop nationwide');
+ expect(head).toContain('List or claim your business');
+ expect(template).toContain('Find &amp; claim your business');
+ expect(template).toContain('Affiliates and promotional upgrades are optional.');
+ const shelf=readFileSync('src/components/TownHomeShelf.tsx','utf8');
+ for(const category of ['Shop Local','Restaurants','Daily Deals','Local Businesses','Events','Homes','Cars','Local Services','Rentals','Lodging','Things to Do']) expect(shelf).toContain("label: '"+category+"'");
+ const county=readFileSync('src/components/GranvilleCountyGuide.tsx','utf8');
+ expect(county).toContain("localFrontDoorScopePath('nationwide',area,search)");
+ expect(county).toContain('List your business free');
+ const inventory=readFileSync('src/components/TownNearbyInventory.tsx','utf8');
+ expect(inventory).toContain("scope !== 0 && ['shipping', 'both']");
+ expect(inventory).toContain('Shop local products');
+ expect(inventory).toContain('Products that ship to your area');
+ expect(inventory).toContain('row.profiles?.full_name');
+ expect(inventory).toContain("catalogStatus === 'error'");
+ expect(inventory).toContain("catalogStatus === 'ready'");
+});
