@@ -246,7 +246,68 @@
 /* Product prices must stay legible in the dark card, including legacy price spans. */
 .market.town-main-street :is([data-town-marketplace-section],.main-street-national) .orlando-pick p strong{color:var(--ms-ink)!important;font-size:inherit}
 .market.town-main-street .orlando-pick .main-street-fulfillment{color:var(--ms-green)!important}
-.market.town-main-street .main-street-local-photo{padding:10px;border:1px solid var(--ms-border);border-radius:10px;margin-bottom:14px}
-.market.town-main-street .main-street-local-photo summary{cursor:pointer;color:var(--ms-ink);font-weight:750}
-.market.town-main-street .main-street-local-photo .editorial-sun-photo{min-height:240px!important;margin-top:10px;border-radius:8px!important}
-.market.town-main-street .main-street-local-photo .editorial-sun-photo>a{display:block}
+
+/* Repair legacy carousel/grid conflicts without changing the approved design.
+   Use actual responsive columns, not implicit off-screen tracks or stretched
+   rows. Empty shelves must not take up any space. */
+.market.town-main-street [hidden],.market.town-main-street .daytona-first-deals [data-town-photo-grid][hidden],.market.town-main-street .daytona-first-deals[hidden]{display:none!important}
+.market.town-main-street .daytona-first-deals,
+.market.town-main-street .daytona-first-deals>.orlando-local-section{
+ display:block;height:auto!important;min-height:0!important;max-height:none!important
+}
+.market.town-main-street .daytona-first-deals [data-town-photo-grid]:not([hidden]),
+.market.town-main-street :is(.main-street-grid,.town-featured-row,.town-featured-expanded){
+ grid-auto-flow:row!important;grid-auto-columns:auto!important;grid-auto-rows:auto!important;
+ grid-template-rows:none!important;align-items:start!important;align-content:start!important;
+ height:auto!important;min-height:0!important;overflow:visible!important;scroll-snap-type:none!important
+}
+.market.town-main-street .daytona-first-deals [data-town-photo-grid]:not([hidden]){
+ grid-template-columns:repeat(3,minmax(0,1fr))!important;padding:0!important
+}
+.market.town-main-street .daytona-first-deals [data-town-photo-grid]>article{
+ display:flex!important;flex-direction:column!important;grid-column:auto!important;align-self:start!important;
+ width:100%!important;max-width:none!important;min-width:0!important;height:auto!important;min-height:0!important;
+ grid-template-areas:none!important;overflow:hidden
+}
+.market.town-main-street .daytona-first-deals .post-media{
+ width:100%!important;aspect-ratio:16/10!important;height:auto!important;min-height:0!important;
+ max-height:none!important;position:relative;align-self:auto!important;background:var(--ms-surface)!important
+}
+.market.town-main-street .daytona-first-deals .post-media img{
+ position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:cover
+}
+.market.town-main-street .daytona-first-deals :is(.post-copy,.post-by,.post-actions){
+ min-width:0;overflow-wrap:anywhere
+}
+.market.town-main-street .daytona-first-deals .post-actions{flex-wrap:wrap}
+.market.town-main-street .daytona-first-deals .post-actions>a{white-space:normal;max-width:100%}
+.market.town-main-street .daytona-first-deals .post-copy h3{font-size:clamp(1rem,2vw,1.25rem)}
+.market.town-main-street .daytona-first-deals .post-copy .post-price{color:var(--ms-green)!important}
+.market.town-main-street .editorial-sun-photo{align-self:stretch;position:relative;overflow:hidden}
+.market.town-main-street .editorial-sun-photo>small a{color:#fff!important;text-decoration:underline}
+.market.town-main-street .town-photo-links>a{background:var(--ms-surface)!important;border-color:var(--ms-border)!important}
+
+/* Finish applying the same contrast to remaining legacy savings and lodging
+   panels. Preserve QR codes' white quiet zone and gold action buttons. */
+.market.town-main-street :is(.town-savings,.town-savings-card,.bz-stay,.bz-visitor-spotlight,.bz-visitor-links>a,.town-home-footer-panels .promote .placement-menu,[data-town-publish-links]:not(:empty),[data-town-publish-links] a){
+ background:var(--ms-surface)!important;border-color:var(--ms-border)!important;color:var(--ms-ink)!important
+}
+.market.town-main-street :is(.town-savings-note,.town-savings-card-heading,.town-savings-card p,.town-savings-qr,.town-savings-qr small,.bz-stay-credit,.bz-visitor-spotlight small,.bz-visitor-direct){
+ color:var(--ms-muted)!important
+}
+.market.town-main-street :is(.town-savings,.bz-stay,.bz-visitor-spotlight,.bz-visitor-direct) a{color:var(--ms-ink)!important}
+.market.town-main-street :is(.town-savings-card>strong,.bz-stay-body>span){color:var(--ms-green)!important}
+.market.town-main-street .town-savings .town-savings-primary{background:var(--ms-gold)!important;color:var(--ms-navy)!important}
+.market.town-main-street .town-savings-visual-fallback{background:var(--ms-icon)!important;color:var(--ms-ink)!important}
+.market.town-main-street .town-savings-qr-code{background:white!important;color:#000!important}
+.market.town-main-street .town-home-footer-panels [data-town-publish-links] a{background:var(--ms-surface)!important;color:var(--ms-ink)!important;border-color:var(--ms-border)!important}
+@media(max-width:720px){
+ .market.town-main-street .daytona-first-deals [data-town-photo-grid]:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .market.town-main-street .daytona-first-deals [data-town-photo-grid]>article:only-child{grid-column:1/-1!important;max-width:24rem!important}
+ .market.town-main-street .daytona-first-deals .post-copy h3{font-size:1rem}
+ .market.town-main-street .daytona-first-deals .post-actions{padding:.5rem;gap:.4rem}
+ .market.town-main-street .daytona-first-deals .post-actions>a.button{width:100%;text-align:center;justify-content:center}
+}
+@media(max-width:340px){
+ .market.town-main-street .daytona-first-deals [data-town-photo-grid]:not([hidden]){grid-template-columns:minmax(0,1fr)!important}
+}

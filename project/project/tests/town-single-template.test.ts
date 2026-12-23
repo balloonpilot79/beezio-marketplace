@@ -108,3 +108,21 @@ it('locks the original dark Main Street visual standard for desktop and narrow s
  expect(inventory).toContain("setScopeChoice('nationwide')");
  expect(page).not.toContain('Discover local. Win local.');
 });
+
+it('restores approved town photos in the visible masthead, with a bounded labeled fallback',()=>{
+ const page=readFileSync('src/components/daytonaMarket.js','utf8');
+ expect(page).toContain('[photo,hero,sourcedTownHero,mainStreetIllustration].find');
+ expect(page).toContain('data-town-brand-hero data-town-hero>${heroMarkup(chooseTownHero())}');
+ expect(page).not.toContain('data-town-photo-details');
+ expect(page).toContain('failedTownHeroPhotos.add(src)');
+ expect(page).toContain("preferredTownHero=event.detail;handleHero(preferredTownHero)");
+});
+it('does not let a legacy horizontal carousel force deal rows off-screen or leave empty shelves visible',()=>{
+ const css=readFileSync('src/components/mainStreetApproved.css','utf8');
+ expect(css).toContain('grid-auto-flow:row!important;grid-auto-columns:auto!important;grid-auto-rows:auto!important');
+ expect(css).toContain('.daytona-first-deals [data-town-photo-grid][hidden]');
+ expect(css).toContain('grid-template-rows:none!important;align-items:start!important');
+ expect(css).toContain('aspect-ratio:16/10!important;height:auto!important;min-height:0!important');
+ expect(css).toContain('.town-savings,.town-savings-card,.bz-stay');
+ expect(css).toContain('.town-savings .town-savings-primary{background:var(--ms-gold)!important;color:var(--ms-navy)!important}');
+});

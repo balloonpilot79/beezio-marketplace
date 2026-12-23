@@ -246,7 +246,11 @@ export function mountDaytona(host, {preview=false,assetBase='./',now=Date.now(),
  const cityLink=live(PATHS.town);
  const heroMarkup=(photo)=>photo&&townCardPhoto(photo.url)?`<img src="${safe(photo.url)}" alt="${safe(photo.alt||city)}" width="1360" height="1020" fetchpriority="high"><a href="${cityLink}">Explore ${safe(city)} ↗</a><small>${safe(photo.caption||photo.alt||city)}${photo.source?` · <a href="${safe(photo.source)}">${safe(photo.credit||'Photo source')}</a> · <a href="${safe(photo.license)}">License</a>`:''}</small>`:`<div class="town-photo-links"><strong>Explore ${safe(city)}</strong><a href="${cityLink}">Browse local businesses ↗</a><a href="${live(townDealsPath)}">See daily deals ↗</a><a href="${live(planning({plan:'wedding'}))}">Plan an event ↗</a></div>`;
  const mainStreetIllustration={url:'/main-street/main-street.jpg',alt:'Illustrative Main Street with independent brick storefronts',caption:'Main Street illustration'};
- const townMosaic=`<div class="editorial-sun-photo" data-town-brand-hero>${heroMarkup(mainStreetIllustration)}</div>`;
+ // Keep the town's actual, approved photo in the masthead. An illustration is
+ // only the last resort when no local image is available or loads successfully.
+ const failedTownHeroPhotos=new Set();
+ const chooseTownHero=(photo)=>[photo,hero,sourcedTownHero,mainStreetIllustration].find(candidate=>candidate&&townCardPhoto(candidate.url)&&!failedTownHeroPhotos.has(candidate.url));
+ const townMosaic=`<div class="editorial-sun-photo" data-town-brand-hero data-town-hero>${heroMarkup(chooseTownHero())}</div>`;
  let displayDeals=[...liveDeals,...localDeals];
  const marketDoor=`<section class="market-door" id="main-street-products" tabindex="-1" aria-labelledby="market-door-heading"><div class="market-door-head"><div><h2 id="market-door-heading">Shop local in ${safe(city)}</h2><p>Products from your hometown’s own stores.</p></div><a class="text-link" href="${live(PATHS.local)}">See all products →</a></div>${unifiedTown?'<div data-town-marketplace-picks></div>':''}</section>`;
  const discoveryMenus=`<details class="feed-category-menu"><summary>Browse by business category</summary><div>
@@ -305,7 +309,6 @@ ${approvedStyles}</style>`}
 
  ${editorial?'<div data-editorial-inventory-anchor></div><div class="editorial-inventory" data-editorial-inventory>':''}
  ${unifiedTown?'<div data-town-savings data-local-count="0"></div>':''}
- <details class="main-street-local-photo" data-town-photo-details ${hero?'':'hidden'}><summary>See a local photo of ${safe(city)}</summary><div class="editorial-sun-photo" data-town-hero>${heroMarkup(hero)}</div></details>
  <section class="daytona-lodging" id="daytona-places-to-stay" aria-labelledby="daytona-lodging-heading" tabindex="-1">
  <div class="orlando-section-head"><h2 id="daytona-lodging-heading">Lodging</h2>
  <a class="text-link" href="${live('https://beezio.co/stores?directoryCategory=things-to-do&q=hotel&scope=local&'+area)}">Places to stay</a></div>
@@ -481,8 +484,6 @@ ${approvedStyles}</style>`}
    if(firstDeals){
     const daily=feedContent.querySelector('[data-town-section=deals]');
     if(daily){
-     const grid=daily.querySelector('[data-town-photo-grid]');
-     if(grid && grid.childElementCount>1) { grid.tabIndex=0; grid.setAttribute('aria-label','Scroll through '+city+' daily deals'); }
      firstDeals.append(daily);
      firstDeals.hidden=false;
     }
@@ -496,9 +497,13 @@ ${approvedStyles}</style>`}
  }
  renderFeed();
  const heroTarget=root.querySelector('[data-town-hero]');
- const handleHero=(photo)=>{if(!heroTarget)return;const usable=photo&&townCardPhoto(photo.url)?photo:hero;heroTarget.classList.toggle('town-photo-links-panel',!usable);heroTarget.innerHTML=heroMarkup(usable); const detail=root.querySelector('[data-town-photo-details]');if(detail)detail.hidden=!usable;};
- root.addEventListener('beezio:town-hero-photo',event=>handleHero(event.detail));
- heroTarget?.addEventListener('error',event=>{if(event.target instanceof HTMLImageElement){heroTarget.classList.add('town-photo-links-panel');heroTarget.innerHTML=heroMarkup(hero);}},true);
+ let preferredTownHero;
+ const handleHero=(photo)=>{if(!heroTarget)return;const usable=chooseTownHero(photo);heroTarget.classList.toggle('town-photo-links-panel',!usable);heroTarget.innerHTML=heroMarkup(usable);};
+ root.addEventListener('beezio:town-hero-photo',event=>{preferredTownHero=event.detail;handleHero(preferredTownHero);});
+ const handleHeroError=(image)=>{const src=image.getAttribute('src');if(src)failedTownHeroPhotos.add(src);handleHero(preferredTownHero);};
+ heroTarget?.addEventListener('error',event=>{if(event.target instanceof HTMLImageElement)handleHeroError(event.target);},true);
+ const initialHero=heroTarget?.querySelector('img');
+ if(initialHero&&initialHero.complete&&!initialHero.naturalWidth)handleHeroError(initialHero);
  const originalLiveDeals=liveDeals;
  root.addEventListener('beezio:published-town-deals',event=>{
   const next=Array.from(new Map([...originalLiveDeals,...event.detail].map(deal=>[deal.url,deal])).values());
