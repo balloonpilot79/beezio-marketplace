@@ -94,11 +94,12 @@ export default function BeezioHeader({
 
   return (
     <>
-      <header className="bz-header fixed inset-x-0 top-0 z-[70] border-b border-[#e8b900] bg-[#ffcb05] text-[#101820]">
+      <header className="bz-header bz-main-street-header fixed inset-x-0 top-0 z-[70] border-b border-[#3a4857] bg-[#102c48] text-white">
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <Link to={href(withDirectoryLocation("/", area))} aria-label="Beezio home">
             <BeezioMark
-              subtitle={isBusiness ? "Business Center" : "Sell. Share. Earn."}
+              subtitle={isBusiness ? "Business Center" : signedIn && /^\/account(?:\/|$)/.test(pathname) ? "Shopper Account" : "Shop Local. Sell Everywhere."}
+              inverse
             />
           </Link>
           {!isHomepage && <MarketplaceSearch className="bz-header-search" resolveHref={resolveHref} />}
@@ -113,7 +114,7 @@ export default function BeezioHeader({
                 aria-current={
                   pathname === link.href ? "page" : undefined
                 }
-                className={`text-sm hover:text-slate-900 ${pathname === link.href ? "font-semibold text-slate-950" : "text-slate-600"}`}
+                className={`text-sm hover:text-[#ffd02c] ${pathname === link.href ? "font-semibold text-[#ffd02c]" : "text-white"}`}
               >
                 {link.label}
               </Link>
@@ -123,7 +124,7 @@ export default function BeezioHeader({
             {hasBusinessAccess ? (
               <Link
                 to={href("/business/products/add")}
-                className="hidden items-center gap-1 rounded-lg bg-[#101820] px-3 py-2 text-xs font-semibold text-[#ffcb05] sm:inline-flex"
+                className="hidden items-center gap-1 rounded-lg bg-[#ffd02c] px-3 py-2 text-xs font-semibold text-[#102c48] sm:inline-flex"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 Add product
@@ -131,7 +132,7 @@ export default function BeezioHeader({
             ) : pathname !== "/" && (
               <Link
                 to={href(businessStartPath)}
-                className="hidden rounded-lg bg-black px-3 py-2 text-xs font-semibold text-white hover:bg-neutral-800 sm:inline-flex"
+                className="hidden rounded-lg bg-[#ffd02c] px-3 py-2 text-xs font-semibold text-[#102c48] hover:bg-amber-300 sm:inline-flex"
               >
                 Business page or store
               </Link>
@@ -140,7 +141,7 @@ export default function BeezioHeader({
             <Link
               to={href("/cart")}
               aria-label={`Cart${count ? `, ${count} items` : ""}`}
-              className="relative inline-flex items-center gap-1 rounded-lg p-2 text-slate-700 hover:bg-slate-50"
+              className="relative inline-flex items-center gap-1 rounded-lg p-2 text-white hover:bg-white/10"
             >
               <ShoppingCart className="h-5 w-5" aria-hidden="true" />
               {count > 0 && (
@@ -157,7 +158,7 @@ export default function BeezioHeader({
                   aria-label="Account menu"
                   aria-expanded={accountOpen}
                   aria-controls="beezio-account-menu"
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 p-2 text-slate-700"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#8296aa] p-2 text-white"
                 >
                   <User className="h-4 w-4" />
                   <ChevronDown className="h-3 w-3" />
@@ -166,7 +167,7 @@ export default function BeezioHeader({
                   <nav
                     id="beezio-account-menu"
                     aria-label="Your account"
-                    className="absolute right-0 mt-3 w-64 rounded-xl border border-slate-200 bg-white p-2 text-sm shadow-lg"
+                    className="absolute right-0 mt-3 w-64 rounded-xl border border-slate-200 bg-white p-2 text-sm text-slate-900 shadow-lg"
                   >
                     <p className="truncate border-b border-slate-100 px-3 py-3 font-semibold">
                       {accountName || "Your account"}
@@ -252,13 +253,13 @@ export default function BeezioHeader({
               <div className="hidden items-center gap-3 sm:flex">
                 <Link
                   to={href("/auth/login")}
-                  className="text-xs font-semibold text-slate-700 hover:text-slate-900"
+                  className="text-xs font-semibold text-white hover:text-[#ffd02c]"
                 >
                   Sign in
                 </Link>
                 <Link
                   to={href("/join")}
-                  className="text-xs font-semibold text-slate-700 hover:text-slate-900"
+                  className="text-xs font-semibold text-white hover:text-[#ffd02c]"
                 >
                   Sign up
                 </Link>
@@ -270,7 +271,7 @@ export default function BeezioHeader({
               aria-expanded={mobileOpen}
               aria-controls="beezio-mobile-menu"
               onClick={() => setMobileOpen(!mobileOpen)}
-              className="rounded-lg p-2 text-slate-700"
+              className="rounded-lg p-2 text-white hover:bg-white/10"
             >
               {mobileOpen ? (
                 <X className="h-5 w-5" />
@@ -283,7 +284,7 @@ export default function BeezioHeader({
       </header>
       <nav
         aria-label="Shop Beezio"
-        className="bz-shopping-nav fixed inset-x-0 top-14 z-[68]"
+        className="bz-shopping-nav bz-main-street-shopping-nav fixed inset-x-0 top-14 z-[68]"
       >
         <div className="flex h-full items-center gap-3 px-3 lg:hidden">
           {isHomepage

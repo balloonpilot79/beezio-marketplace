@@ -64,7 +64,7 @@ export const audiences = [
 ] as const;
 
 export function BeezioMark({
-  subtitle = "Sell. Share. Earn.",
+  subtitle = "Shop Local. Sell Everywhere.",
   inverse = false,
 }: {
   subtitle?: string;
@@ -72,13 +72,12 @@ export function BeezioMark({
 }) {
   return (
     <span className="inline-flex min-w-0 items-center gap-2.5">
-      <img src="/beezio-icon-192.png" alt="" width="36" height="36"
-        className="h-9 w-9 shrink-0 rounded-xl object-contain" />
+      <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#ffd02c] text-2xl font-black leading-none text-[#102c48]">⬡</span>
       <span className="leading-tight">
-        <span className={`block text-lg font-bold tracking-tight ${inverse ? 'text-white' : 'text-[#101820]'}`}>
-          beezio
+        <span className={`block text-lg font-bold tracking-tight ${inverse ? 'text-white' : 'text-[#102c48]'}`}>
+          beezio<span className="text-[#ffd02c]">.</span>
         </span>
-        <span className={`block text-[10px] font-medium tracking-wide ${inverse ? 'text-slate-300' : 'text-slate-600'}`}>
+        <span className={`bz-mark-subtitle block text-[10px] font-medium tracking-wide ${inverse ? 'text-slate-300' : 'text-slate-600'}`}>
           {subtitle}
         </span>
       </span>

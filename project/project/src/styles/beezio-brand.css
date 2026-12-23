@@ -172,3 +172,29 @@
     top: var(--bz-town-top);
   }
 }
+
+/* Main Street platform chrome, account entry, and workspace navigation.
+   Keep seller-defined storefront branding and operational data/form surfaces intact. */
+.bz-main-street-header a[aria-label="Beezio home"]>span>span:first-child { background:#ffd02c; color:#102c48; }
+.bz-main-street-header :is(a,button):focus-visible { outline:3px solid #ffd02c; outline-offset:3px; }
+.bz-main-street-shopping-nav { background:#1d2937; color:#f0f3f6; border-color:#3a4857; }
+.bz-main-street-shopping-nav .bz-shopping-link, .bz-main-street-shopping-nav > div > a { color:#f0f3f6; }
+.bz-main-street-shopping-nav .bz-shopping-link-accent, .bz-main-street-shopping-nav a[aria-current="page"], .bz-main-street-shopping-nav a:hover { color:#ffd02c; }
+.bz-main-street-shopping-nav .bz-market-search { color:#102c48; background:white; }
+.bz-main-street-footer :is(a,h2):not(.bz-button), .bz-main-street-footer .text-slate-900 { color:#f0f3f6; }
+.bz-main-street-footer a:hover { color:#ffd02c; }
+.bz-main-street-footer #giveaway-free-entry-footer a { color:#102c48; }
+.bz-main-street-footer a[aria-label="Beezio home"]>span>span:first-child { color:#102c48; }
+.bz-account-entry { background:#121c28; }
+.bz-account-entry > div > div:not(.bg-white) > a.bz-text-link { color:#ffd02c; }
+.bz-auth-banner h2 { color:white; }
+.bz-main-street-business-nav nav a[aria-current="page"] { background:#ffd02c; border-color:#ffd02c; color:#102c48; }
+.bz-main-street-business-nav summary { color:#f0f3f6; }
+.bz-main-street-business-nav summary:hover { color:#102c48; }
+@media(max-width:360px) { .bz-main-street-header .bz-mark-subtitle { display:none; } }
+.bz-main-street-header a[href="/following?tab=inbox"] { color:#f0f3f6; }
+.bz-main-street-header a[href="/following?tab=inbox"]:hover { background:rgb(255 255 255 / 12%); }
+.bz-main-street-shopper-header nav[aria-label="Shopper navigation"] :is(.text-slate-600,.text-slate-900) { color:#f0f3f6; }
+.bz-main-street-shopper-header nav[aria-label="Shopper navigation"] :is(a,button):hover { color:#ffd02c; }
+.bz-main-street-shopper-header nav[aria-label="Shopper navigation"] a[href="/business"] { background:#ffd02c; color:#102c48; }
+.bz-main-street-shopper-header nav[aria-label="Shopper navigation"] a[href="/business"]:hover { background:#ffda45; color:#102c48; }

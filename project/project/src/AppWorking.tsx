@@ -603,7 +603,7 @@ const AppWorking: React.FC = () => {
         )}
 
         {showPersistentDashboardSubNav && (
-          <div className="mt-[6.375rem] border-b border-slate-200 bg-[#faf9f5]">
+          <div className="bz-main-street-business-nav mt-[6.375rem] border-b border-[#3a4857] bg-[#1d2937]">
             <div className="mx-auto max-w-7xl px-3 py-3 sm:px-6 lg:px-8">
               <DashboardTaskNav label="Business navigation" primary={dashboardTasks.primary} more={dashboardTasks.more} />
             </div>

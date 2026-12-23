@@ -1241,7 +1241,7 @@ const EnhancedSellerDashboard: React.FC<EnhancedSellerDashboardProps> = ({
                       {mode === 'seller' ? (
                         <Link
                           to="/business/products/add"
-                          className="inline-flex items-center justify-center gap-2 rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
+                          className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#ffd02c] px-4 py-2 text-sm font-semibold text-[#102c48] hover:bg-amber-300"
                         >
                           <Plus className="h-4 w-4" />
                           Sell a Product
@@ -1799,7 +1799,7 @@ const AffiliatePromotionList = ({
         <p className="mt-1 text-sm text-gray-500">Choose products from the marketplace and click Add to Store.</p>
         <Link
           to="/marketplace"
-          className="mt-4 inline-flex items-center justify-center gap-2 rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
+          className="mt-4 inline-flex items-center justify-center gap-2 rounded-lg bg-[#ffd02c] px-4 py-2 text-sm font-semibold text-[#102c48] hover:bg-amber-300"
         >
           <ShoppingCart className="h-4 w-4" />
           Promote Products

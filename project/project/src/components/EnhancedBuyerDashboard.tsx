@@ -801,7 +801,7 @@ const EnhancedBuyerDashboard: React.FC<EnhancedBuyerDashboardProps> = ({
                     </button>
                     <button
                       onClick={() => navigate(`/product/${rec.id}`)}
-                      className="bg-orange-600 text-white px-4 py-2 rounded-lg hover:bg-orange-700 transition-colors"
+                      className="bg-[#ffd02c] text-[#102c48] px-4 py-2 rounded-lg hover:bg-amber-300 transition-colors"
                     >
                       View Product
                     </button>
@@ -1014,7 +1014,7 @@ const EnhancedBuyerDashboard: React.FC<EnhancedBuyerDashboardProps> = ({
                 <p className="text-lg font-bold text-orange-600 mb-4">${item.price}</p>
                 
                 <div className="flex space-x-2">
-                  <button className="flex-1 bg-orange-600 text-white px-4 py-2 rounded-lg hover:bg-orange-700 transition-colors text-sm">
+                  <button className="flex-1 bg-[#ffd02c] text-[#102c48] px-4 py-2 rounded-lg hover:bg-amber-300 transition-colors text-sm">
                     Add to Cart
                   </button>
                   <button className="px-3 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
@@ -1228,7 +1228,7 @@ const EnhancedBuyerDashboard: React.FC<EnhancedBuyerDashboardProps> = ({
                     </div>
 
                     <div className="flex space-x-2">
-                      <button className="flex-1 bg-orange-600 text-white py-2 rounded-lg hover:bg-orange-700 transition-colors">
+                      <button className="flex-1 bg-[#ffd02c] text-[#102c48] py-2 rounded-lg hover:bg-amber-300 transition-colors">
                         Buy Now
                       </button>
                       <button className="flex-1 bg-gray-100 text-gray-700 py-2 rounded-lg hover:bg-gray-200 transition-colors">

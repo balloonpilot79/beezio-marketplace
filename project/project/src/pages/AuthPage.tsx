@@ -27,8 +27,8 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
   // AuthModal owns post-login navigation, including the user's chosen space.
   // Do not race it with an effect when the auth context changes after submit.
   return (
-    <PublicLayout>
-      <h1 className={affiliateSignIn ? "mx-auto max-w-lg px-4 pt-4 text-xl font-bold text-slate-950" : "sr-only"}>
+    <PublicLayout className="bz-account-entry">
+      <h1 className={affiliateSignIn ? "mx-auto max-w-lg px-4 pt-4 text-xl font-bold text-white" : "sr-only"}>
         {affiliateSignIn ? "Affiliate sign in" : "Sign in to Beezio"}
       </h1>
       <AuthModal

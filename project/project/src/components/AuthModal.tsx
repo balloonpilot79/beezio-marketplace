@@ -464,7 +464,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, mode: initialMod
 
   const content = (
     <div
-      className={presentation === 'page' ? 'bz-public mx-auto min-h-0 w-full max-w-lg py-6' : 'bz-public fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm'}
+      className={presentation === 'page' ? 'bz-auth-page mx-auto min-h-0 w-full max-w-lg py-6' : 'bz-public fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm'}
       onMouseDown={(event) => {
         if (presentation === 'modal' && event.target === event.currentTarget) onClose();
       }}
@@ -476,20 +476,20 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, mode: initialMod
         className={`pointer-events-auto flex w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white ${presentation === 'modal' ? 'max-h-[90dvh] shadow-xl' : ''}`}
         onMouseDown={(event) => event.stopPropagation()}
       >
-        <div className="relative border-b border-slate-200 bg-[#faf9f5] p-6">
+        <div className="bz-auth-banner relative border-b border-[#ffd02c] bg-[#102c48] p-6 text-white">
           <div className="relative flex items-start justify-between gap-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.28em] text-amber-700">
+              <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#ffd02c]">
                 {isBuyerAudience ? 'Shopper Account' : 'Business Center'}
               </p>
-              <h2 className="mt-2 text-3xl font-semibold leading-tight tracking-tight text-slate-950">
+              <h2 className="mt-2 text-3xl font-semibold leading-tight tracking-tight text-white">
                 {mode === 'login'
                   ? 'Welcome back.'
                   : mode === 'register'
                   ? isBuyerAudience ? 'Your shopper account.' : 'Your free website starts here.'
                   : 'Reset password'}
               </h2>
-              <p className="mt-2 text-sm leading-6 text-slate-600">
+              <p className="mt-2 text-sm leading-6 text-slate-200">
                 {isBuyerAudience
                   ? 'Shop Beezio and every custom storefront. Your orders, receipts, and support stay together.'
                   : 'Your websites, products, promotions, referrals, and earnings—all in your Business Center.'}
@@ -510,7 +510,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, mode: initialMod
             <RecruitInviteNotice invite={buyerInvite} />
             {allowAudienceSwitch && mode === 'login' && <div>
               <div className="grid grid-cols-2 gap-2" aria-label="Choose your account space">
-                {(['business', 'buyer'] as const).map(value => <button key={value} type="button" disabled={loading} aria-pressed={audience === value} onClick={() => { consumePostAuthPath(); setIgnoreReturnTo(true); setAudience(value); setError(null); }} className={`rounded-lg border px-3 py-3 text-sm font-semibold ${audience === value ? 'border-[#101820] bg-[#101820] text-white' : 'border-slate-200 text-slate-600'}`}>{value === 'business' ? 'Business Center' : 'Shopping'}</button>)}
+                {(['business', 'buyer'] as const).map(value => <button key={value} type="button" disabled={loading} aria-pressed={audience === value} onClick={() => { consumePostAuthPath(); setIgnoreReturnTo(true); setAudience(value); setError(null); }} className={`rounded-lg border px-3 py-3 text-sm font-semibold ${audience === value ? 'border-[#102c48] bg-[#102c48] text-white' : 'border-slate-200 text-slate-600'}`}>{value === 'business' ? 'Business Center' : 'Shopping'}</button>)}
               </div><p className="mt-2 text-xs leading-5 text-slate-500">Same login. Choose where you want to go.</p>
             </div>}
             {error && (

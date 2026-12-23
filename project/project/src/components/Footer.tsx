@@ -60,7 +60,7 @@ const Footer: React.FC<{ resolveHref?: (path: string) => string; compact?: boole
     <Link className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2" to={resolveHref(entryUrl)}>Terms and Conditions</Link>
   </div>;
   const siteIndexOpen = hash === "#site-index" && pathname !== "/site-index";
-  if (compact) return <footer className="border-t border-amber-200 bg-white text-slate-600">
+  if (compact) return <footer className="bz-main-street-footer border-t border-[#3a4857] bg-[#102c48] text-slate-200">
     <div className="mx-auto max-w-7xl px-4 py-3 text-xs sm:px-6">
       {NATIONAL_GIVEAWAY_PUBLIC_ACTIVE&&giveawayFooter}
       <nav aria-label="Footer links" className="flex flex-wrap items-center gap-x-4">
@@ -82,15 +82,15 @@ const Footer: React.FC<{ resolveHref?: (path: string) => string; compact?: boole
     </div>
   </footer>;
   return (
-  <footer className="border-t-4 border-amber-300 bg-white pb-20 text-slate-600 xl:pb-0">
+  <footer className="bz-main-street-footer border-t-4 border-[#ffd02c] bg-[#102c48] pb-20 text-slate-200 xl:pb-0">
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-[1.35fr_1fr_1fr_1fr]">
         <div>
           <Link to={resolveHref("/")} aria-label="Beezio home">
-            <BeezioMark />
+            <BeezioMark inverse />
           </Link>
           <p className="mt-5 max-w-xs text-sm leading-6">
-            Shop products and discover independent businesses on Beezio Marketplace and Directory.
+            Bringing Business Back to Main Street. Shop local businesses and discover independent stores nationwide.
           </p>
           <a
             href="mailto:support@beezio.co"

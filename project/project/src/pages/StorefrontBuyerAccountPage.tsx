@@ -49,7 +49,7 @@ const StorefrontBuyerAccountPage: React.FC = () => {
             <Link
               to={`/account/login?next=${encodeURIComponent(returnPath)}`}
               onClick={() => setPostAuthPath(returnPath)}
-              className="rounded-xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-800"
+              className="rounded-xl bg-[#ffd02c] px-5 py-3 text-sm font-semibold text-[#102c48] hover:bg-amber-300"
             >
               Customer Login
             </Link>

@@ -408,11 +408,11 @@ const UnifiedDashboard: React.FC<UnifiedDashboardProps> = ({ initialSellerTab, i
         <div className="mx-auto max-w-7xl px-4 pt-2 sm:px-6 lg:px-8"><AccountInviterCard /></div>
         {businessOnly && (
           <section className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
-            <div className="rounded-2xl border border-slate-200 bg-[#faf9f5] p-5">
+            <div className="bz-main-street-business-banner rounded-2xl border border-[#3a4857] bg-[#102c48] p-5 text-white">
               <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                 <div>
-                  <h1 className="mt-1 text-2xl font-bold text-slate-900">My Business</h1>
-                  <p className="mt-1 max-w-2xl text-sm text-slate-600">
+                  <h1 className="mt-1 text-2xl font-bold text-white">My Business</h1>
+                  <p className="mt-1 max-w-2xl text-sm text-slate-200">
                     Choose what you want to do. For your own purchases, open Shopper Account.
                   </p>
                 </div>
@@ -422,16 +422,16 @@ const UnifiedDashboard: React.FC<UnifiedDashboardProps> = ({ initialSellerTab, i
                       key={role}
                       type="button"
                       onClick={() => navigate(role === 'affiliate' ? '/affiliate/dashboard' : businessBasePath + '?section=' + role)}
-                      className={businessSectionForShell === role ? 'rounded-lg bg-slate-900 px-3 py-2 text-sm font-semibold text-white' : 'rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50'}
+                      className={businessSectionForShell === role ? 'rounded-lg bg-[#ffd02c] px-3 py-2 text-sm font-semibold text-[#102c48]' : 'rounded-lg border border-[#8296aa] px-3 py-2 text-sm font-semibold text-white hover:bg-white/10'}
                     >
                       {role === 'seller' ? 'Seller' : role === 'affiliate' ? 'Affiliate' : 'Referral partner'}
                     </button>
                   ))}
-                  <Link to="/account" className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                  <Link to="/account" className="rounded-lg border border-[#8296aa] px-3 py-2 text-sm font-semibold text-white hover:bg-white/10">
                     Shopper Account
                   </Link>
-                  <Link to="/account?tab=ambassador" className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700">Refer &amp; Earn</Link>
-                  <Link to="/marketplace" className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                  <Link to="/account?tab=ambassador" className="rounded-lg border border-[#8296aa] px-3 py-2 text-sm font-semibold text-white">Refer &amp; Earn</Link>
+                  <Link to="/marketplace" className="rounded-lg border border-[#8296aa] px-3 py-2 text-sm font-semibold text-white hover:bg-white/10">
                     Shop public Marketplace
                   </Link>
                 </div>

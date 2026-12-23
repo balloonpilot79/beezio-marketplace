@@ -42,7 +42,7 @@ export default function JoinPage() {
   const area = readDirectoryLocation(params);
 
   return (
-    <PublicLayout>
+    <PublicLayout className="bz-public main-street-public">
       <div className="mx-auto max-w-4xl py-4 sm:py-10">
         <h1 className="text-center text-4xl font-semibold tracking-tight">
           How do you want to start on Beezio?

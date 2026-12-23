@@ -695,7 +695,7 @@ function BusinessSignupForm({ intent, recruit, area, claimPath, shareReturn }: {
           : "border-gray-200 bg-gray-50 text-gray-700";
 
   return (
-    <div className="bz-public min-h-screen flex items-center justify-center bg-[#faf9f5] py-6 px-4 sm:py-12 relative">
+    <div className="bz-public bz-account-entry min-h-screen flex items-center justify-center py-6 px-4 sm:py-12 relative">
       <Link
         to="/"
         className="absolute top-4 right-4 inline-flex items-center justify-center w-10 h-10 rounded-full border border-gray-200 text-gray-500 hover:text-gray-900 hover:border-amber-500 bg-white shadow-sm"
@@ -703,7 +703,7 @@ function BusinessSignupForm({ intent, recruit, area, claimPath, shareReturn }: {
       >
         <span className="text-xl leading-none">×</span>
       </Link>
-      <div className="bg-white rounded-2xl border border-slate-200 w-full max-w-2xl p-4 sm:p-6 md:p-8">
+      <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-[#ffd02c] w-full max-w-2xl p-4 sm:p-6 md:p-8">
         <p className="bz-eyebrow mb-3 text-center">
           {isCommunitySignup ? "Beezio business directory" : isLocalSignup ? "Beezio local seller signup" : isInfluencerSignup ? "Beezio referral program signup" : isAffiliateSignup ? "Beezio affiliate signup" : "Beezio seller signup"}
         </p>

@@ -1,5 +1,5 @@
 import React from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { LayoutDashboard, LogOut } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContextMultiRole";
 import type { StorefrontBranding } from "../../utils/storefrontScope";
@@ -8,7 +8,7 @@ import {
   getBusinessAccountRoles,
   getNormalizedAccountRoles,
 } from "../../utils/accountRoles";
-import { BeezioMark, StorefrontSignature } from "../brand/BeezioBrand";
+import { StorefrontSignature } from "../brand/BeezioBrand";
 import StorefrontShoppingLinks from "./StorefrontShoppingLinks";
 
 interface StorefrontBuyerShellProps {
@@ -22,6 +22,8 @@ const StorefrontBuyerShell: React.FC<StorefrontBuyerShellProps> = ({
 }) => {
   const { user, profile, userRoles, signOut } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const genericAuthEntry = branding.kind === "generic" && /^\/account\/(login|signup|register)\/?$/.test(pathname);
   const roles = getNormalizedAccountRoles(
     userRoles,
     profile?.primary_role,
@@ -34,40 +36,21 @@ const StorefrontBuyerShell: React.FC<StorefrontBuyerShellProps> = ({
         canAccessCJImport(user.email || profile?.email || "")),
   );
   return (
-    <div className="min-h-screen bg-[#faf9f5] text-slate-900">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4">
-          <Link
-            to={branding.homePath}
-            className="flex min-w-0 items-center gap-3 text-slate-900"
-          >
-            {branding.kind === "generic" ? (
-              <BeezioMark subtitle="Shopper Account" />
-            ) : (
-              <>
-                {branding.logoUrl && (
-                  <img
-                    src={branding.logoUrl}
-                    alt=""
-                    className="h-10 w-10 rounded-lg object-contain"
-                  />
-                )}
-                <span className="min-w-0">
-                  <span className="block text-[10px] uppercase tracking-widest text-slate-500">
-                    Shopper Account
-                  </span>
-                  <span className="block text-lg font-semibold">
-                    {branding.name}
-                  </span>
-                </span>
-              </>
-            )}
+    <div className={genericAuthEntry ? "bz-account-entry min-h-screen text-slate-900" : "min-h-screen bg-[#faf9f5] text-slate-900"}>
+      {!genericAuthEntry && <header className={branding.kind === "generic" ? "bz-main-street-shopper-header border-b border-[#3a4857] bg-[#1d2937] text-white" : "border-b border-slate-200 bg-white"}>
+        {branding.kind !== "generic" && <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4">
+          <Link to={branding.homePath} className="flex min-w-0 items-center gap-3 text-slate-900">
+            {branding.logoUrl && <img src={branding.logoUrl} alt="" className="h-10 w-10 rounded-lg object-contain" />}
+            <span className="min-w-0">
+              <span className="block text-[10px] uppercase tracking-widest text-slate-500">Shopper Account</span>
+              <span className="block text-lg font-semibold">{branding.name}</span>
+            </span>
           </Link>
           <StorefrontShoppingLinks />
-        </div>
+        </div>}
         <nav
           aria-label="Shopper navigation"
-          className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-4 pb-4 text-xs font-semibold"
+          className={`mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-4 text-xs font-semibold ${branding.kind === "generic" ? "py-3" : "pb-4"}`}
         >
           <Link
             to={branding.homePath}
@@ -112,11 +95,11 @@ const StorefrontBuyerShell: React.FC<StorefrontBuyerShellProps> = ({
             </>
           )}
         </nav>
-      </header>
+      </header>}
       <section aria-label="Shopper account" className="mx-auto min-h-[65vh] max-w-6xl px-4 py-8">
         {children}
       </section>
-      <StorefrontSignature />
+      {!genericAuthEntry && <StorefrontSignature />}
     </div>
   );
 };
