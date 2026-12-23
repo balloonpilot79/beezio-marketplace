@@ -230,3 +230,12 @@
 .main-street-public :is(button,a).bg-white{background:#1d2937;color:#f0f3f6;border-color:#3a4857}
 .main-street-public .bz-button-gold{background:#ffd02c;color:#102c48}
 .main-street-public .bz-button-outline{background:#1d2937;color:#f0f3f6;border-color:#3a4857}
+/* Explicit contrast for legacy marketplace controls on the now-dark canvas. */
+.discovery-header :is(.discovery-header-links,.discovery-header-actions) a:not(.discovery-cart-link){color:#f0f3f6!important}
+.discovery-page .marketplace-secondary-links a,.discovery-page .marketplace-phone-more-links a{color:#f0f3f6!important}
+.discovery-page .marketplace-scope-row{background:transparent!important}
+.discovery-page :is(.marketplace-result-count,.marketplace-mini-count,.discovery-market-catalog .text-slate-500,.discovery-market-catalog .text-slate-800){color:#b5c1cc!important}
+.discovery-page .discovery-market-catalog :is(button.bg-white,button.text-slate-700,button.text-slate-500){background:#1d2937!important;color:#f0f3f6!important;border-color:#3a4857!important}
+.discovery-page .discovery-market-catalog :is(button[aria-pressed=true],button.text-white){background:#ffd02c!important;color:#102c48!important;border-color:#ffd02c!important}
+.discovery-page #marketplace-mobile-filters{background:#1d2937!important;border-color:#3a4857!important}
+.discovery-page .marketplace-result-count a{color:#f0f3f6!important}
