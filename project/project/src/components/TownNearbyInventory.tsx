@@ -83,7 +83,7 @@ export default function TownNearbyInventory({ location, geo, marketplaceTarget, 
     { title: 'Shop local products', products: localProducts.slice(0, 5), path: marketplace },
     { title: 'Products that ship to your area', products: shippableProducts.slice(0, 5), path: nationwide },
   ] : [{ title: 'Marketplace picks', products: showInside ? rankedProducts.slice(0, 5) : townFirst(rankedProducts), path: marketplace }];
-  const nationalMount = marketplaceTarget?.getRootNode() instanceof ShadowRoot
+  const nationalMount = typeof ShadowRoot !== 'undefined' && marketplaceTarget?.getRootNode() instanceof ShadowRoot
     ? (marketplaceTarget.getRootNode() as ShadowRoot).querySelector('[data-town-national-products]') : null;
   const picks = only !== 'classifieds' && <>
     {localPhotosOnly && catalogStatus === 'ready' && !localProducts.length && <p className="town-main-street-note">No local products are listed here yet. <Link className="bz-text-link" to={marketplace}>Browse local inventory</Link>, <Link className="bz-text-link" to={withDirectoryLocation('/signup?intent=sell', location)}>open a free store</Link> or <Link className="bz-text-link" to={nationwide}>shop nationwide</Link>.</p>}

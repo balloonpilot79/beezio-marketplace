@@ -1,4 +1,3 @@
-import { NATIONAL_GIVEAWAY_PUBLIC_ACTIVE } from '../../shared/nationalGiveaway';
 import TownSavingsFallback from '../components/TownSavingsFallback';
 import '../components/orlandoEditorialHome.css';
 import TownHomeShelf from '../components/TownHomeShelf';
@@ -137,6 +136,7 @@ function TownFrontDoor() {
     <DiscoveryHeader area={area} showSectionLinks={false} />
     <div className="hm-wrap town-home-body">
       <section className="discovery-hero discovery-home-hero town-home-secondary-panel" aria-labelledby="discovery-home-title">
+        <p className="text-sm font-semibold">Bringing Business Back to Main Street.</p>
         <h1 id="discovery-home-title">Every Main Street. <span>One Marketplace.</span></h1>
         <p><strong>Shop Local. Sell Everywhere.</strong> Discover your town’s shops, restaurants, services and events. Buy from local merchants or explore products from across the country.</p>
         <div className="discovery-cta-row">
