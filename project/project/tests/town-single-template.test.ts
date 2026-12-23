@@ -1,3 +1,5 @@
+import { MAIN_STREET_HEADLINE, MAIN_STREET_TAGLINE } from '../shared/mainStreetBrand';
+import landingPages from '../shared/publicLandingPages.json';
 import { describe, expect, it } from 'vitest';
 import { townHomeModel } from '../src/components/daytonaMarket.js';
 import { readFileSync } from 'node:fs';
@@ -36,8 +38,11 @@ describe('one Daytona town standard',()=>{
 
 it('keeps the Main Street mission and both local and nationwide shopping routes in every town template',()=>{
  const template=readFileSync('src/components/daytonaMarket.js','utf8');
- expect(template).toContain('Bringing Business Back to Main Street.');
- expect(template).toContain('Shop Local. Sell Everywhere.');
+ expect(MAIN_STREET_HEADLINE).toBe('Beezio — Bringing Business Back to Main Street.');
+ expect(MAIN_STREET_TAGLINE).toBe('Shop Local. Sell Everywhere.');
+ expect(landingPages['/'].heading).toBe(MAIN_STREET_HEADLINE);
+ expect(landingPages['/'].description.startsWith(MAIN_STREET_TAGLINE)).toBe(true);
+ expect(template).toContain('<h1>${MAIN_STREET_HEADLINE}</h1><p class="main-street-tagline">${MAIN_STREET_TAGLINE}</p>');
  expect(template).toContain('Beezio. It’s your store.');
  expect(template).toContain('live(PATHS.local)');
  expect(template).toContain('live(PATHS.nationwide)');
@@ -70,7 +75,13 @@ it('provides distinct local and nationwide shopping paths and affordable merchan
   const page=readFileSync('src/components/daytonaMarket.js','utf8');
   const css=readFileSync('src/components/mainStreetApproved.css','utf8');
   expect(css).toContain('#102c48'); expect(css).toContain('#ffd02c'); expect(css).toContain('#121c28');
-  expect(page).toContain('Every Main Street.'); expect(page).toContain('One Marketplace.');
+  expect(page).toContain('<h1>${MAIN_STREET_HEADLINE}</h1>');
+  for (const path of ['src/components/GranvilleCountyGuide.tsx','src/pages/FrontDoorPage.tsx']) {
+    const source = readFileSync(path,'utf8');
+    expect(source).toContain('{MAIN_STREET_HEADLINE}</h1>');
+    expect(source).toContain('{MAIN_STREET_TAGLINE}</p>');
+    expect(source).not.toContain('Every Main Street.');
+  }
   const body=page.split('root.innerHTML=')[1];
   const order=['data-town-home-shelf','data-town-marketplace-section','data-town-local-storefronts','data-daytona-first-deals','data-town-featured-mount','data-town-local-restaurants','data-town-national-products'];
   for(let i=1;i<order.length;i++) expect(body.indexOf(order[i])).toBeGreaterThan(body.indexOf(order[i-1]));
