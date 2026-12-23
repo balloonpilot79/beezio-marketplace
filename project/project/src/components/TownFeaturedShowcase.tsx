@@ -32,13 +32,13 @@ export function TownFeaturedShowcase({ location, stores, showEmpty = false }: { 
   const first = (clock * 3) % cards.length;
   const rotated = [...cards.slice(first), ...cards.slice(0, first)];
   return <section className="town-featured-showcase" aria-label="Featured local businesses">
-    <header><h3>Featured Local Businesses</h3>{cards.length > 3 && <button type="button" aria-expanded={expanded}
+    <header><div><h3>Featured local businesses</h3><p>Meet the businesses and neighbors behind Main Street.</p></div>{cards.length > 3 && <button type="button" aria-expanded={expanded}
       onClick={() => setExpanded(value => !value)}>{expanded ? 'Show fewer' : 'See all featured businesses'}</button>}</header>
     <div className={expanded ? 'town-featured-expanded' : 'town-featured-row'}>
       {(expanded ? rotated : rotated.slice(0, 3)).map(({ id, store, path, photo }) => <article key={id}><Link to={path}>
-        <img src={photo} width="192" height="108" loading="lazy" decoding="async" alt=""
+        <span className="main-street-featured-badge">Featured</span><img src={photo} width="192" height="108" loading="lazy" decoding="async" alt=""
           onError={() => setBroken(previous => new Set(previous).add(photo))} />
-        <strong>{store.name}</strong><small>{store.directory?.category || location.city}</small>
+        <strong>{store.name}</strong><small>{store.directory?.category || 'Local business'}</small><small className="main-street-fulfillment">{location.city}, {location.state}</small><span className="main-street-featured-action">Visit business</span>
       </Link><ActivityShareButton path={store.storePath!} title={store.name} compact /></article>)}
     </div>
   </section>;

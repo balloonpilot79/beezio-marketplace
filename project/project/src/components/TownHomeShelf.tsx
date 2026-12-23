@@ -18,7 +18,7 @@ const sections = [
   { label: 'Things to Do', Icon: Compass, path: '/things-to-do', tone: 'events' },
   { label: 'Discounts', Icon: Percent, path: '/deals#national-coupons', tone: 'deals' },
 ];
-const mainStreetLabels: Record<string, string> = { 'Shop Local': 'Products', 'Local Businesses': 'Stores', 'Restaurants': 'Dining', 'Local Services': 'Services' };
+const mainStreetLabels: Record<string, string> = { 'Shop Local': 'Products', 'Local Businesses': 'Stores', 'Restaurants': 'Dining', 'Local Services': 'Services', 'Daily Deals': 'Daily deals', 'Lodging': 'Stays' };
 
 function carryTracking(path: string, search: string) {
   const url = new URL(path, 'https://beezio.co');
@@ -42,7 +42,7 @@ export default function TownHomeShelf({ area, directoryPath, chooser = '/home?ch
     </div>
     <p className="town-home-shelf-swipe">Swipe for more categories →</p>
     <nav className="town-home-shelf-grid" aria-label="Town categories">
-      {sections.filter(section => !independentDealsPath || section.label !== 'Discounts').map(({ label, Icon, path, tone, jump }) => <a key={label} href={area && directoryPath && label === 'Local Businesses' ? carryTracking(directoryPath, search) : local(independentDealsPath && label === 'Daily Deals' ? independentDealsPath : path)} data-tone={tone} data-section={mainStreetNav ? jump : undefined}>
+      {sections.filter(section => !independentDealsPath || section.label !== 'Discounts').map(({ label, Icon, path, tone, jump }) => <a key={label} href={area && directoryPath && label === 'Local Businesses' ? carryTracking(directoryPath, search) : local(independentDealsPath && label === 'Daily Deals' ? independentDealsPath : path)} data-tone={tone} data-section={mainStreetNav ? jump : undefined} aria-current={mainStreetNav && label === 'Shop Local' ? 'true' : undefined}>
         <span className="town-category-icon" aria-hidden="true"><Icon size={25} strokeWidth={2.1} /></span><strong>{mainStreetNav ? mainStreetLabels[label] || label : label}</strong>
       </a>)}
     </nav>

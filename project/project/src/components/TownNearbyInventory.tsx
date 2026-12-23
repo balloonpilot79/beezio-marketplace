@@ -43,6 +43,7 @@ const cardClass = 'min-w-0 overflow-hidden rounded-xl border border-slate-200 bg
 export default function TownNearbyInventory({ location, geo, marketplaceTarget, classifiedTarget, spotlightPhotos, compact = false, localPhotosOnly = false, only }: { location: DirectoryLocation; geo: MarketplaceGeo | null; marketplaceTarget?: Element | null; classifiedTarget?: Element | null; spotlightPhotos?: SpotlightCard[]; compact?: boolean; localPhotosOnly?: boolean; only?: 'products' | 'classifieds' }) {
   const { search } = useLocation();
   const [failedPhotos, setFailedPhotos] = useState<Set<string>>(() => new Set());
+  const [scopeChoice, setScopeChoice] = useState<'local' | 'nationwide'>('local');
   const [products, setProducts] = useState<any[]>([]);
   const [catalogStatus, setCatalogStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   useEffect(() => {
@@ -79,6 +80,16 @@ export default function TownNearbyInventory({ location, geo, marketplaceTarget, 
   const shippableProducts = rankedProducts.filter(({ row, scope }) => scope !== 0 && ['shipping', 'both'].includes(row.fulfillment?.kind) && !row.catalog_preview);
   const marketplace = localFrontDoorScopePath('local', location, search);
   const nationwide = localFrontDoorScopePath('nationwide', location, search);
+  useEffect(() => {
+    const section = marketplaceTarget?.closest('.market-door');
+    if (!localPhotosOnly || !section) return;
+    const title = section.querySelector('h2');
+    const subtitle = section.querySelector('.market-door-head p');
+    const link = section.querySelector<HTMLAnchorElement>('.market-door-head a');
+    if (title) title.textContent = scopeChoice === 'local' ? 'Shop local in ' + location.city : "Shop America's Main Streets";
+    if (subtitle) subtitle.textContent = scopeChoice === 'local' ? 'Products from your hometown’s own stores.' : 'Discover products that can ship to you.';
+    if (link) link.href = scopeChoice === 'local' ? marketplace : nationwide;
+  }, [scopeChoice, marketplaceTarget, localPhotosOnly, location.city, marketplace, nationwide]);
   const groups = localPhotosOnly ? [
     { title: 'Shop local products', products: localProducts.slice(0, 5), path: marketplace },
     { title: 'Products that ship to your area', products: shippableProducts.slice(0, 5), path: nationwide },
@@ -86,9 +97,11 @@ export default function TownNearbyInventory({ location, geo, marketplaceTarget, 
   const nationalMount = typeof ShadowRoot !== 'undefined' && marketplaceTarget?.getRootNode() instanceof ShadowRoot
     ? (marketplaceTarget.getRootNode() as ShadowRoot).querySelector('[data-town-national-products]') : null;
   const picks = only !== 'classifieds' && <>
-    {localPhotosOnly && catalogStatus === 'ready' && !localProducts.length && <p className="town-main-street-note">No local products are listed here yet. <Link className="bz-text-link" to={marketplace}>Browse local inventory</Link>, <Link className="bz-text-link" to={withDirectoryLocation('/signup?intent=sell', location)}>open a free store</Link> or <Link className="bz-text-link" to={nationwide}>shop nationwide</Link>.</p>}
+    {localPhotosOnly && <div className="main-street-scope" role="group" aria-label="Shopping scope"><button type="button" aria-pressed={scopeChoice === 'local'} onClick={() => setScopeChoice('local')}>Local</button><button type="button" aria-pressed={scopeChoice === 'nationwide'} onClick={() => setScopeChoice('nationwide')}>Nationwide</button></div>}
+    {localPhotosOnly && scopeChoice === 'nationwide' && catalogStatus === 'ready' && !shippableProducts.length && <p className="town-main-street-note">No other shippable products are currently listed. <Link className="bz-text-link" to={nationwide}>Browse the nationwide marketplace</Link>.</p>}
+    {localPhotosOnly && scopeChoice === 'local' && catalogStatus === 'ready' && !localProducts.length && <p className="town-main-street-note">No local products are listed here yet. <Link className="bz-text-link" to={marketplace}>Browse local inventory</Link>, <Link className="bz-text-link" to={withDirectoryLocation('/signup?intent=sell', location)}>open a free store</Link> or <Link className="bz-text-link" to={nationwide}>shop nationwide</Link>.</p>}
     {localPhotosOnly && catalogStatus === 'loading' && <p role="status" className="town-main-street-note">Loading local products…</p>}
-    {groups.filter(group => group.products.length > 0).map(({ title, products: nearbyProducts, path }) => { const rail = <section key={title} className={showInside ? "orlando-picks" : "hm-shop"} aria-label={title}>
+    {groups.filter(group => group.products.length > 0 && (!localPhotosOnly || scopeChoice === 'local' || group.path === nationwide)).map(({ title, products: nearbyProducts, path }) => { const rail = <section key={title} className={showInside ? "orlando-picks" : "hm-shop"} aria-label={title}>
       <div className="hm-section-heading"><h2>{title === 'Shop local products' && showInside ? 'From nearby sellers' : title}</h2><Link className="hm-all-link" to={path}>See more</Link></div>
       <div className={showInside ? "orlando-picks-row" : "grid gap-2 sm:grid-cols-2"} tabIndex={showInside ? 0 : undefined}>
         {nearbyProducts.map(({ row, origin, proximity, scope }) => {
@@ -102,9 +115,9 @@ export default function TownNearbyInventory({ location, geo, marketplaceTarget, 
             <img src={image} alt="" loading="lazy" decoding="async" width="108" height="68"
               onError={() => setFailedPhotos(previous => new Set(previous).add(row.id))} />
             <h3>{row.title}</h3>
+            <small className="main-street-seller">{[seller, origin?.city, origin?.state].filter(Boolean).join(' · ')}</small>
             <p><strong>{formatMoneyDisplay(getBuyerFacingProductPrice(row))}</strong></p>
-            {seller && <small className="block">{seller}</small>}
-            <small>{[proximity.label, delivery].filter(Boolean).join(' · ')}</small>
+            <small className="main-street-fulfillment">{delivery || proximity.label}</small>
             <span className="main-street-product-action">View product →</span>
           </Link>;
           return <article key={row.id} className={cardClass}>
@@ -118,7 +131,7 @@ export default function TownNearbyInventory({ location, geo, marketplaceTarget, 
           </article>;
         })}
       </div>
-    </section>; return title === 'Products that ship to your area' && nationalMount ? createPortal(rail, nationalMount, title) : rail; })}
+    </section>; return title === 'Products that ship to your area' && nationalMount && scopeChoice === 'local' ? createPortal(rail, nationalMount, title) : rail; })}
     {localPhotosOnly && catalogStatus === 'error' && <p role="status" className="town-main-street-note">The product preview couldn't load. <Link className="bz-text-link" to={marketplace}>Open the marketplace</Link>.</p>}
   </>;
   const classifiedPhotos = new Map(spotlightPhotos?.map(row => [row.id, row.image]));
@@ -151,7 +164,7 @@ export default function TownNearbyInventory({ location, geo, marketplaceTarget, 
       </section>;
     });
   return <>
-    {marketplaceTarget ? createPortal(picks, marketplaceTarget) : picks}
+    {marketplaceTarget ? createPortal(picks, marketplaceTarget) : compact && localPhotosOnly ? null : picks}
     {classifiedTarget ? createPortal(classified, classifiedTarget) : classified}
   </>;
 }

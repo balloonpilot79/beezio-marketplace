@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { CircleDollarSign, MapPin, Search, ShoppingCart, UserRound } from 'lucide-react';
+import { CircleDollarSign, MapPin, Search, UserRound } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 import { useCart } from '../contexts/CartContext';
@@ -20,7 +20,7 @@ export default function DiscoveryHeader({ area = null, showSearch = true, showAr
 
   return <header className="discovery-header">
     <nav className="discovery-header-inner" aria-label="Main navigation">
-      <Link className="discovery-wordmark" aria-label="Beezio home" to={home}><span aria-hidden="true">B</span>Beezio</Link>
+      <Link className="discovery-wordmark" aria-label="Beezio home" to={home}><span aria-hidden="true">⬡</span>beezio<b>.</b></Link>
       {showSectionLinks && <div className="discovery-header-links">
         <Link to={withDirectoryLocation('/marketplace', area)}>Shop</Link>
         <Link to="/sell">Sell</Link>
@@ -35,12 +35,12 @@ export default function DiscoveryHeader({ area = null, showSearch = true, showAr
           navigate(localFrontDoorScopePath(area?.city ? 'local' : 'nationwide', area, search, q));
         }}>
           <button type="submit" aria-label="Search"><Search size={18} aria-hidden="true" /></button>
-          <input type="search" name="q" aria-label="Search Beezio products" placeholder="Search products…" maxLength={100} />
+          <input type="search" name="q" aria-label="Search Beezio products" placeholder="Find products & local stores" maxLength={100} />
         </form>}
       <b className="discovery-header-actions">
         <Link className="px-1" to={home}>Home</Link>
         {!showSectionLinks && <Link className="discovery-earn-link" to="/earn" aria-label="Earn on Beezio"><CircleDollarSign size={15} aria-hidden="true" />Earn</Link>}
-        <Link aria-label={count ? `Cart, ${count} items` : 'Cart'} to="/cart"><ShoppingCart size={19} aria-hidden="true" />{count > 0 && <small>{count}</small>}</Link>
+        <Link className="discovery-cart-link" aria-label={count ? `Cart, ${count} items` : 'Cart'} to="/cart">Cart ({count})</Link>
         <Link aria-label={user ? 'My account' : 'Sign in'} to={user ? '/account' : signIn}><UserRound size={20} aria-hidden="true" /></Link>
       </b>
     </nav>

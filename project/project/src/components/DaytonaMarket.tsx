@@ -1,3 +1,4 @@
+import { useCart } from '../contexts/CartContext';
 import {trackTownActionClick} from '../lib/visitorConversionAnalytics';
 import TownDirectStays from './TownDirectStays';
 import TownSourcedListings, { sourcedListingPhoto, useSourcedTownCards } from './TownSourcedListings';
@@ -62,6 +63,8 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
   const [staysTarget, setStaysTarget] = useState<Element | null>(null);
   const [storefrontTarget, setStorefrontTarget] = useState<Element | null>(null);
   const [restaurantTarget, setRestaurantTarget] = useState<Element | null>(null);
+  const { items } = useCart();
+  const [cartTarget, setCartTarget] = useState<Element | null>(null);
   const [featuredTarget, setFeaturedTarget] = useState<Element | null>(null);
   useEffect(() => {
     const host = ref.current;
@@ -78,6 +81,7 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
     setSourcedTarget(root.querySelector('[data-town-sourced-listings]'));
     setStorefrontTarget(root.querySelector('[data-town-local-storefronts]'));
     setRestaurantTarget(root.querySelector('[data-town-local-restaurants]'));
+    setCartTarget(root.querySelector('[data-town-cart-count]'));
     setFeaturedTarget(root.querySelector('[data-town-featured-mount]'));
     setMarketplaceTarget?.(root.querySelector('[data-town-marketplace-picks]'));
     setClassifiedTarget?.(root.querySelector('[data-town-classified-picks]'));
@@ -141,6 +145,7 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
       <TownSourcedListings rows={sourcedCards} stays photosOnly directoryPath={directoryPath} />
     </>, staysTarget)}
     {sourcedTarget && createPortal(<TownSourcedListings rows={sourcedCards} photosOnly directoryPath={directoryPath} />, sourcedTarget)}
+    {cartTarget && createPortal(items.reduce((count,item)=>count+item.quantity,0),cartTarget)}
     {featuredTarget && createPortal(<TownFeaturedShowcase location={area} stores={stores} showEmpty />, featuredTarget)}
     {storefrontTarget && createPortal(<TownLocalBusinesses location={area} stores={stores} exclude={town === 'ottumwa' && state === 'IA' ? ['christiansicecream'] : []} limit={6} photosOnly />, storefrontTarget)}
     {restaurantTarget && createPortal(<TownLocalBusinesses location={area} stores={stores} category="restaurants" limit={4} photosOnly />, restaurantTarget)}

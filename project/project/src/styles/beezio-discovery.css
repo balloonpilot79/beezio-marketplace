@@ -152,3 +152,81 @@
 .discovery-front .discovery-home-hero .discovery-button:not(.discovery-gold){background:transparent;color:white;border-color:#9aafc2}
 
 .discovery-front .discovery-home-hero p.main-street-tagline{color:#ffd02c!important;font-weight:850;font-size:clamp(1.15rem,2.1vw,1.65rem);line-height:1.25}
+
+/* Permanent Main Street identity for the public shopping and discovery surfaces.
+   Merchant-customized storefronts retain their own brand, and checkout and
+   account forms retain their established contrast and behavior. */
+.discovery-page,.discovery-header{--discovery-ink:#f0f3f6;--discovery-cream:#1d2937;--discovery-gold:#ffd02c;--discovery-line:#3a4857;--discovery-muted:#b5c1cc;--discovery-navy:#102c48}
+.hm-page.discovery-page,.bz-public.discovery-page,.discovery-page{background:#121c28!important;color:#f0f3f6!important;font-family:Arial,Helvetica,sans-serif}
+.discovery-page :is(h1,h2,h3,h4),.discovery-page .hm-section-heading h2{color:#f0f3f6!important;font-family:inherit}
+.discovery-header{background:#102c48!important;color:white!important;border-color:#3a4857}
+.discovery-header .discovery-wordmark{font-size:clamp(1.4rem,2.6vw,2rem);letter-spacing:-.055em;color:white!important}
+.discovery-header .discovery-wordmark span{display:inline-grid;width:24px;height:27px;background:none;color:#ffd02c;font-size:1.55rem}
+.discovery-header .discovery-wordmark b{color:#ffd02c}
+.discovery-header .discovery-header-area{background:transparent!important;color:white!important;border:0}
+.discovery-header .discovery-header-area svg{color:#ffd02c}
+.discovery-header .discovery-header-search{background:white!important;color:#102c48!important}
+.discovery-header .discovery-header-search input{color:#102c48!important}
+.discovery-header .discovery-cart-link{background:#ffd02c;color:#102c48!important;border-radius:8px;padding:8px 12px;white-space:nowrap;margin:0 4px}
+.discovery-page .discovery-hero{background:#102c48;color:white;border:0}
+.discovery-page .discovery-hero p,.discovery-page .discovery-location-note{color:#b5c1cc!important}
+.discovery-page :is(.discovery-button,.bz-button-outline){background:#1d2937!important;color:#f0f3f6!important;border-color:#3a4857!important}
+.discovery-page :is(.discovery-gold,.bz-button-gold){background:#ffd02c!important;color:#102c48!important;border-color:#ffd02c!important}
+.discovery-page :is(.hm-store-card,.hm-activity-horizontal,.hm-product-card,.main-street-card,.discovery-special,.town-home-secondary-panel,.town-home-shelf,.town-home-board,.granville-community,.granville-summary-item,.unified-town-section,.granville-nav a){background:#1d2937!important;color:#f0f3f6!important;border-color:#3a4857!important;box-shadow:none}
+.discovery-page :is(.main-street-copy small,.granville-card-body li span,.granville-photo-label,.granville-hero figcaption,.granville-offer-photo figcaption){color:#b5c1cc!important}
+.discovery-page :is(.discovery-text-link,.bz-text-link,.hm-all-link,.granville-card-body li a,.granville-summary-item>a){color:#f0f3f6!important}
+.discovery-page :is(.discovery-market-catalog,.marketplace-scope-row,.marketplace-view-toggle){background:#1d2937!important;border-color:#3a4857!important;color:#f0f3f6!important}
+.discovery-page :is(.marketplace-scope-row,.discovery-market-catalog) :is(input,select){background:#fff!important;color:#102c48!important;color-scheme:light}
+.discovery-page .marketplace-catalog-grid :is(article,.bz-panel),.discovery-page .marketplace-page-card{background:#1d2937!important;color:#f0f3f6!important;border-color:#3a4857!important}
+.discovery-page :is(.town-home-shelf-grid>a,.granville-guide .unified-town-actions a){background:#1d2937!important;color:#f0f3f6!important;border-color:#3a4857!important}
+.discovery-page .town-home-shelf-grid .town-category-icon{background:#354555!important;color:#e5edf6!important;border-radius:9px}
+.discovery-page .town-home-shelf-grid>a[aria-current=true]{background:#374052!important;border-color:#ffd02c!important;box-shadow:inset 0 -2px #ffd02c}
+.discovery-page .town-home-shelf-grid>a[aria-current=true] .town-category-icon{background:#ffd02c!important;color:#102c48!important}
+.discovery-page .town-home-shelf-grid>a strong{color:#f0f3f6!important}
+.discovery-page .granville-hero{background:#102c48!important;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:0;padding:0;overflow:hidden}
+.discovery-page .granville-hero>div{padding:20px}
+.discovery-page .granville-hero figure{height:100%;display:flex;flex-direction:column}
+.discovery-page .granville-hero img{border-radius:0;max-height:none;min-height:0;height:100%;object-fit:cover}
+.discovery-page .granville-hero figcaption{padding:4px;background:#102c48}
+.discovery-page .granville-hero .unified-town-primary{background:#ffd02c!important;color:#102c48!important}
+.discovery-page .discovery-home-hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:0;padding:0!important;overflow:hidden}
+.discovery-home-hero .main-street-front-copy{padding:25px 28px}
+.discovery-home-hero .main-street-front-photo{position:relative;min-width:0;min-height:240px;margin:0}
+.discovery-home-hero .main-street-front-photo img{position:absolute;width:100%;height:100%;inset:0;object-fit:cover}
+.discovery-home-hero .main-street-front-photo figcaption{position:absolute;right:5px;bottom:5px;background:#102c48dd;color:white;font-size:10px;padding:3px 5px;border-radius:4px}
+.discovery-front .discovery-home-hero h1{font-size:clamp(27px,4.3vw,42px);line-height:1.08;letter-spacing:-.035em}
+@media(max-width:720px){
+ .discovery-header .discovery-cart-link{font-size:12px;padding:6px}
+ .discovery-header .discovery-header-area{font-size:12px}
+ .discovery-page .discovery-home-hero,.discovery-page .granville-hero{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
+ .discovery-home-hero .main-street-front-copy,.discovery-page .granville-hero>div{padding:15px 12px}
+ .discovery-home-hero .main-street-front-photo{min-height:0}
+ .discovery-front .discovery-home-hero h1,.discovery-page .granville-hero h1{font-size:clamp(21px,6vw,24px);line-height:1.08}
+ .discovery-front .discovery-home-hero p,.discovery-front .discovery-home-hero p.main-street-tagline,.discovery-page .granville-hero p{font-size:12px!important;line-height:1.35}
+ .discovery-front .discovery-cta-row{display:grid;gap:6px;margin-top:10px}
+ .discovery-front .discovery-cta-row a{font-size:12px;min-height:36px;padding:8px 6px}
+ .discovery-page .granville-hero .unified-town-actions{display:flex;flex-direction:column;gap:5px}
+ .discovery-page .granville-hero .unified-town-actions a{font-size:12px;min-height:36px}
+}
+/* The marketplace uses the same photographed cards, gold purchase controls and
+   muted metadata; explicitly preserve white product-image backdrops. */
+.discovery-page [data-discovery-product]>div:not(.relative){background:#1d2937!important;border-color:#3a4857!important;box-shadow:none!important}
+.discovery-page [data-discovery-product] :is(.text-gray-900,.text-slate-900){color:#f0f3f6!important}
+.discovery-page [data-discovery-product] :is(.text-gray-500,.text-gray-600,.text-slate-600,.text-slate-700){color:#b5c1cc!important}
+.discovery-page [data-discovery-product] button.bg-gradient-to-r{background:#ffd02c!important;color:#102c48!important}
+.discovery-page [data-discovery-product] button.bg-gray-900{background:#102c48!important;color:white!important;border:1px solid #3a4857}
+.discovery-page [data-discovery-product] a.bg-gray-50{background:#1d2937!important;color:#f0f3f6!important;border-color:#3a4857!important}
+.discovery-page :is(.discovery-market-hero,.town-home-body,.town-compact-wrap) :is(.text-slate-500,.text-slate-600,.text-gray-500,.text-gray-600){color:#b5c1cc}
+.discovery-page :is(.town-compact-wrap,.town-home-body) :is(article,section).bg-white{background:#1d2937!important;border-color:#3a4857!important}
+.discovery-page .town-home-shelf-grid{display:flex!important;overflow-x:auto;gap:8px;scroll-snap-type:x proximity}
+.discovery-page .town-home-shelf-grid>a{flex:1 0 76px;min-width:76px;min-height:73px;align-items:center;text-align:center;scroll-snap-align:start}
+.main-street-public{background:#121c28!important;color:#f0f3f6!important;font-family:Arial,Helvetica,sans-serif}
+.main-street-public :is(h1,h2,h3,h4){color:#f0f3f6;font-family:inherit}
+.main-street-public :is(.bz-panel,.main-street-card,article.bg-white,section.bg-white,div.bg-white:not([role=dialog])){background-color:#1d2937;border-color:#3a4857;color:#f0f3f6}
+.main-street-public :is(.text-slate-500,.text-slate-600,.text-gray-500,.text-gray-600,.bz-eyebrow){color:#b5c1cc}
+.main-street-public :is(.text-slate-900,.text-gray-900,.bz-text-link){color:#f0f3f6}
+.main-street-public :is(input,select,textarea){color:#102c48;background:white;color-scheme:light}
+.main-street-public label.bg-white{color:#102c48}
+.main-street-public :is(button,a).bg-white{background:#1d2937;color:#f0f3f6;border-color:#3a4857}
+.main-street-public .bz-button-gold{background:#ffd02c;color:#102c48}
+.main-street-public .bz-button-outline{background:#1d2937;color:#f0f3f6;border-color:#3a4857}

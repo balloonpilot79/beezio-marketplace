@@ -89,3 +89,22 @@ it('provides distinct local and nationwide shopping paths and affordable merchan
   const onboarding=readFileSync('src/pages/OnboardingPage.tsx','utf8');
   for(const path of ['/business/community','/store-builder','/business/products/add']) expect(onboarding).toContain(path);
  });
+
+it('locks the original dark Main Street visual standard for desktop and narrow screens',()=>{
+ const page=readFileSync('src/components/daytonaMarket.js','utf8');
+ const css=readFileSync('src/components/mainStreetApproved.css','utf8');
+ expect(css).toContain('--ms-canvas:#121c28;--ms-surface:#1d2937;--ms-ink:#f0f3f6;--ms-muted:#b5c1cc;--ms-border:#3a4857');
+ expect(css).toContain('grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)!important');
+ expect(css).toContain('grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)!important');
+ expect(page).toContain('main-street-topnav');
+ expect(page).toContain('Main Street illustration');
+ const sectionOrder=['data-town-marketplace-section','data-town-local-storefronts','data-daytona-first-deals','data-town-featured-mount','data-town-local-restaurants','main-street-explore','main-street-around-grid','main-street-national-row','main-street-merchant-card'];
+ const body=page.split('root.innerHTML=')[1];
+ let previous=-1;
+ for(const marker of sectionOrder){const next=body.indexOf(marker); expect(next).toBeGreaterThan(previous);previous=next;}
+ for(const file of ['main-street','town-3','town-4','town-5','town-6','town-7']) expect(readFileSync('public/main-street/'+file+'.jpg').length).toBeGreaterThan(10000);
+ const inventory=readFileSync('src/components/TownNearbyInventory.tsx','utf8');
+ expect(inventory).toContain("setScopeChoice('local')");
+ expect(inventory).toContain("setScopeChoice('nationwide')");
+ expect(page).not.toContain('Discover local. Win local.');
+});
