@@ -59,6 +59,11 @@ const SellerProductFormPage: React.FC<{ localListing?: boolean }> = ({ localList
           Back to products
         </button>
 
+        {!localListing && !restaurantPickup && !serviceOffer && !directDealOffer && <div className="mb-4 rounded-xl bg-[#102c48] p-4 text-white">
+          <h2 className="text-xl font-bold text-[#ffd02c]">Your products. Your town. Your store.</h2>
+          <p className="mt-2 text-sm">Add clear photos, a price, available stock, and pickup or shipping options. Published eligible products appear in the marketplace. Set your local business location so shoppers nearby can discover you.</p>
+          <div className="mt-3 flex flex-wrap gap-4 text-sm font-semibold"><Link className="text-[#ffd02c] underline" to="/business/community">Manage local business listing</Link><Link className="text-[#ffd02c] underline" to="/store-builder">Customize your store</Link></div>
+        </div>}
         {localListing && <div className="mb-4 rounded-xl border border-amber-300 bg-white p-4">
           <h1 className="text-xl font-bold">Sell an item locally</h1>
           <p className="mt-2 text-sm text-slate-700">Post a physical item for local pickup. Buyers pay through Beezio, and you arrange the pickup after payment.</p>

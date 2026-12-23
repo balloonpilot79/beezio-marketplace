@@ -7,10 +7,10 @@ import TownPublishLinks from './TownPublishLinks';
 
 const area = { city: 'Pigeon Forge', state: 'TN', zip: '' } as const;
 describe('Daytona navigation and recruitment polish', () => {
-  it('retains all seven category destinations with recognizable decorative icons', () => {
+  it('retains the approved local category destinations with recognizable decorative icons', () => {
     const html = renderToStaticMarkup(<MemoryRouter initialEntries={['/directory/tn/pigeon-forge?ref=ABC']}><TownHomeShelf area={area} independentDealsPath="/directory/tn/pigeon-forge/deals" directoryPath="/directory/tn/pigeon-forge?view=directory#businesses" /></MemoryRouter>);
-    expect(html.match(/class="town-category-icon"/g)).toHaveLength(7);
-    for (const label of ['Daily Deals','Local Businesses','Events','Homes','Cars','Local Services','Marketplace']) expect(html).toContain('>'+label+'</strong>');
+    expect(html.match(/class="town-category-icon"/g)).toHaveLength(12);
+    for (const label of ['Daily Deals','Local Businesses','Events','Homes','Cars','Local Services','Shop Local','Featured','Restaurants','Rentals','Lodging','Things to Do']) expect(html).toContain('>'+label+'</strong>');
     expect(html).toContain('/directory/tn/pigeon-forge/deals');
     expect(html).toContain('ref=ABC');
     expect(html).toContain('data-tone="services"');

@@ -1,0 +1,108 @@
+/* Approved Beezio Main Street visual system. Loaded last in the shared town shadow root. */
+.market.town-main-street,.granville-guide{
+  --ms-navy:#102c48;--ms-gold:#ffd02c;--ms-canvas:#f4f5f2;--ms-surface:#fff;--ms-ink:#183049;--ms-muted:#526477;--ms-border:#dce2e5;
+  --sun-width:1180px;--ink:var(--ms-ink);--gold:var(--ms-gold);--border:var(--ms-border);
+  background:var(--ms-canvas)!important;color:var(--ms-ink)!important;
+}
+@media(prefers-color-scheme:dark){
+ .market.town-main-street,.granville-guide{--ms-canvas:#121c28;--ms-surface:#1c2937;--ms-ink:#f0f3f6;--ms-muted:#b9c6d4;--ms-border:#3a4a5b}
+}
+.market.town-main-street *{box-sizing:border-box}
+.market.town-main-street :is(a,button,input):focus-visible{outline:3px solid #ffd02c;outline-offset:3px}
+.market.town-main-street>.bar{display:flex!important;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:.7rem;position:relative;background:var(--ms-navy)!important;color:white!important;border:0!important;padding:.7rem max(1rem,calc((100% - 1180px)/2))!important;max-width:none;width:100%}
+.market.town-main-street>.bar :is(.logo,.brand-label,.orlando-town-chooser label,.locality,.text-link),.main-street-header-links a{color:white!important}
+.market.town-main-street>.bar .logo{white-space:nowrap;font-size:1.45rem;gap:.35rem}
+.market.town-main-street>.bar .brand-label{display:none}
+.market.town-main-street>.bar .town-tools{margin:0;flex:0 1 auto}
+.market.town-main-street .orlando-town-chooser input{background:white!important;color:#102c48!important;max-width:10rem}
+.market.town-main-street .orlando-town-chooser button{background:var(--ms-gold)!important;color:var(--ms-navy)!important}
+.main-street-header-search{flex:1 1 14rem;min-width:0}
+.market.town-main-street .main-street-header-search .town-search{padding:0;margin:0;width:100%;background:none}
+.main-street-header-search .town-search label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.market.town-main-street .main-street-header-search .town-search>div{display:flex;border:0;background:white;border-radius:.5rem;padding:.18rem;gap:.2rem}
+.market.town-main-street .main-street-header-search input{flex:1;min-width:0;background:white!important;color:#102c48!important;border:none;padding:.6rem;font-size:.86rem}
+.market.town-main-street .main-street-header-search button{flex:none;background:var(--ms-gold)!important;color:var(--ms-navy)!important;border:0;border-radius:.38rem;font-weight:800;min-height:2.4rem;padding:.45rem .72rem}
+.main-street-header-links{display:flex;align-items:center;gap:.75rem;font-size:.82rem;font-weight:750;white-space:nowrap}
+.main-street-header-links a{display:flex;align-items:center;gap:.2rem;text-decoration:none}
+.main-street-header-links svg{width:17px;height:17px}
+.market.town-main-street>.feed-mast{max-width:1180px;width:calc(100% - 2rem);margin:1rem auto .6rem;background:var(--ms-navy)!important;border:0;border-radius:1rem;color:white!important;overflow:hidden}
+.market.town-main-street .town-standard-hero{width:100%;display:grid!important;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr)!important;gap:1.3rem!important;padding:clamp(.9rem,3vw,2rem)!important;align-items:stretch}
+.market.town-main-street .feed-welcome{padding:0;align-self:center}
+.market.town-main-street .feed-welcome .kicker{color:var(--ms-gold)!important;display:flex;align-items:center;gap:.3rem;text-transform:uppercase;font-weight:850;letter-spacing:.075em;font-size:.75rem}
+.market.town-main-street .feed-welcome .kicker svg{width:16px;height:16px}
+.market.town-main-street .town-standard-hero h1{font-size:clamp(2.1rem,4.5vw,3.8rem)!important;line-height:1.04!important;letter-spacing:-.045em;color:white!important;margin:.5rem 0 .65rem}
+.market.town-main-street .town-standard-hero h1 span{color:var(--ms-gold)!important;display:inline}
+.market.town-main-street .feed-welcome>p:not(.kicker){color:#e0ebf6!important;line-height:1.55;margin:.55rem 0 .9rem;font-size:1rem}
+.market.town-main-street .feed-top-actions a{border-radius:.5rem!important;min-height:2.75rem;display:inline-flex;align-items:center;font-weight:800;padding:.65rem 1rem!important}
+.market.town-main-street :is(.feed-top-actions a.primary,.button.primary,.main-street-product-action){background:var(--ms-gold)!important;border-color:var(--ms-gold)!important;color:var(--ms-navy)!important;box-shadow:none}
+.market.town-main-street .feed-top-actions .ghost{background:transparent!important;border:1px solid #9db1c4!important;color:white!important}
+.market.town-main-street .main-street-merchant a{color:var(--ms-gold)!important;font-size:.83rem;font-weight:750}
+.market.town-main-street .editorial-sun-photo{min-height:16rem;border-radius:.8rem}
+.market.town-main-street .town-photo-links-panel{background:#1c4161!important;color:white!important;display:grid;align-items:center;padding:1rem}
+.market.town-main-street .town-photo-links-panel a,.market.town-main-street .town-photo-links-panel strong{color:white!important}
+.main-street-promise{max-width:1180px;width:calc(100% - 2rem);margin:0 auto .85rem;display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .8rem;padding:.65rem .85rem;border-radius:.65rem;background:var(--ms-surface);border:1px solid var(--ms-border);color:var(--ms-ink);font-size:.82rem}
+.main-street-promise strong{font-weight:850}.main-street-promise span{color:var(--ms-muted)}.main-street-promise a{margin-left:auto;color:var(--ms-ink);font-weight:800}
+.market.town-main-street>:is([data-town-home-shelf],[data-town-marketplace-section],.main-street-shops,.main-street-featured,.main-street-dining,.daytona-first-deals){width:calc(100% - 2rem)!important;max-width:1180px!important;margin:0 auto 1.1rem!important;padding:0!important}
+.market.town-main-street .town-home-shelf{margin:0;background:transparent!important;border:0!important}
+.market.town-main-street .town-home-shelf-title,.granville-guide .town-home-shelf-title{display:none!important}
+.market.town-main-street .town-home-shelf-grid,.granville-guide .town-home-shelf-grid{display:flex!important;overflow-x:auto!important;gap:.5rem;padding:.2rem 0 .4rem!important;scroll-snap-type:x proximity;scrollbar-width:thin}
+.market.town-main-street .town-home-shelf-grid>a,.granville-guide .town-home-shelf-grid>a{flex:1 0 6.2rem;min-width:6.2rem;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:.3rem!important;padding:.65rem .4rem!important;min-height:4.45rem!important;border:1px solid var(--ms-border)!important;border-radius:.65rem!important;background:var(--ms-surface)!important;color:var(--ms-ink)!important;scroll-snap-align:start;text-align:center}
+.market.town-main-street .town-home-shelf-grid>a:first-child,.granville-guide .town-home-shelf-grid>a:first-child{background:var(--ms-gold)!important;border-color:var(--ms-gold)!important;color:var(--ms-navy)!important}
+.market.town-main-street .town-category-icon,.granville-guide .town-category-icon{background:transparent!important;color:inherit!important;border:0!important;box-shadow:none!important;display:grid;place-items:center;width:28px!important;height:28px!important}
+.market.town-main-street .town-category-icon svg{width:23px;height:23px;stroke:currentColor}
+.market.town-main-street .town-home-shelf-grid>a strong{font-size:.78rem!important;color:inherit!important}
+.market.town-main-street .market-door{background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important;color:var(--ms-ink)!important}
+.market.town-main-street :is(.market-door-head,.orlando-section-head,.hm-section-heading,.town-featured-showcase>header){display:flex!important;justify-content:space-between;align-items:center;gap:.65rem;color:var(--ms-ink)!important;background:transparent!important;border:0!important;padding:.3rem 0!important}
+.market.town-main-street :is(.market-door-head,.orlando-section-head,.hm-section-heading,.town-featured-showcase>header) :is(h2,h3){color:var(--ms-ink)!important;font-size:clamp(1.25rem,2.5vw,1.8rem)!important;letter-spacing:-.035em;line-height:1.2;margin:0;font-weight:850}
+.market.town-main-street .market-door-head p{color:var(--ms-muted)!important;margin:.2rem 0;font-size:.87rem}
+.market.town-main-street :is(.text-link,.hm-all-link,.bz-text-link,.main-street-list-link){color:var(--ms-ink)!important;font-weight:750}
+.main-street-scope{display:flex;gap:.45rem;margin:.45rem 0 .65rem}
+.main-street-scope a{padding:.5rem .95rem;border:1px solid var(--ms-border);border-radius:1.5rem;color:var(--ms-ink);background:var(--ms-surface);font-size:.85rem;font-weight:800;text-decoration:none}
+.main-street-scope a[aria-current]{background:var(--ms-navy);color:white;border-color:var(--ms-navy)}
+.market.town-main-street :is([data-town-marketplace-section],.main-street-national) .orlando-picks-row{display:flex!important;gap:.75rem!important;overflow-x:auto!important;scroll-snap-type:x proximity;padding:.2rem .05rem .5rem}
+.market.town-main-street :is([data-town-marketplace-section],.main-street-national) .orlando-pick{flex:0 0 calc((100% - 3rem)/5)!important;min-width:12rem;border:1px solid var(--ms-border)!important;background:var(--ms-surface)!important;color:var(--ms-ink)!important;padding:0!important;border-radius:.8rem!important;display:flex;flex-direction:column;overflow:hidden;scroll-snap-align:start;text-decoration:none;box-shadow:0 2px 6px #0000000a}
+.market.town-main-street :is([data-town-marketplace-section],.main-street-national) .orlando-pick img{width:100%!important;height:auto!important;aspect-ratio:1.25!important;object-fit:contain!important;background:white!important;border-radius:0!important}
+.market.town-main-street :is([data-town-marketplace-section],.main-street-national) .orlando-pick :is(h3,p,small){margin:.22rem .65rem!important;color:var(--ms-ink)!important}
+.market.town-main-street :is([data-town-marketplace-section],.main-street-national) .orlando-pick h3{font-size:.95rem!important}
+.market.town-main-street :is([data-town-marketplace-section],.main-street-national) .orlando-pick small{color:var(--ms-muted)!important;font-size:.75rem}
+.main-street-product-action{display:block;margin:auto .65rem .65rem;padding:.6rem;border-radius:.45rem;text-align:center;font-size:.82rem;font-weight:850}
+.market.town-main-street .main-street-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem}
+.market.town-main-street .main-street-card,.market.town-main-street .christians-spotlight-card{background:var(--ms-surface)!important;color:var(--ms-ink)!important;border:1px solid var(--ms-border)!important;border-radius:.75rem!important;overflow:hidden}
+.market.town-main-street .main-street-card :is(strong,small,.bz-text-link),.market.town-main-street .christians-spotlight-link{color:var(--ms-ink)!important}
+.market.town-main-street .main-street-card img{width:100%;height:auto;aspect-ratio:1.55;object-fit:cover}
+.market.town-main-street .main-street-list-link{display:inline-block;padding:.55rem 0}
+.market.town-main-street .main-street-featured:not(:has(.town-featured-showcase)){display:none!important}
+.market.town-main-street .town-main-street-note{background:var(--ms-surface)!important;color:var(--ms-muted)!important;border:1px solid var(--ms-border)!important;border-radius:.65rem;padding:.8rem}
+.market.town-main-street .feed-sticky{background:var(--ms-surface)!important;border-color:var(--ms-border)!important}
+.market.town-main-street .feed-tabs :is(a,button){color:var(--ms-ink)!important;background:transparent!important}
+.market.town-main-street .feed-tabs button[aria-pressed=true]{background:var(--ms-gold)!important;color:var(--ms-navy)!important}
+.market.town-main-street>.town-home-body{width:calc(100% - 2rem)!important;max-width:1180px!important;padding:0 0 2rem!important}
+.market.town-main-street .town-home-footer-panels .promote{background:var(--ms-navy)!important;color:white!important;border:0!important;border-radius:1rem}
+.market.town-main-street .promote :is(h2,p,.kicker){color:#fff!important}
+.market.town-main-street .promote .button.ghost,.market.town-main-street .promote .button.outline{background:transparent!important;color:white!important;border-color:#8da4ba!important}
+.main-street-steps{padding-left:1.4rem;font-size:.92rem;line-height:1.65}
+.market.town-main-street>footer{background:var(--ms-navy)!important;color:white!important}
+.market.town-main-street>footer :is(a,p,summary){color:white!important}
+.granville-guide .granville-hero{background:#102c48!important;color:white!important;border-radius:1rem}
+.granville-guide .granville-hero :is(p,h1){color:white!important}
+.granville-guide .granville-hero h1 span{color:#ffd02c}
+.granville-guide .granville-hero .unified-town-primary{background:#ffd02c!important;color:#102c48!important}
+@media(max-width:720px){
+ .market.town-main-street>.bar{gap:.45rem;padding:.55rem .75rem!important}
+ .main-street-header-search{flex:0 0 100%;order:4}
+ .main-street-header-links{margin-left:auto;font-size:.72rem;gap:.5rem}
+ .market.town-main-street>.bar .logo{font-size:1.2rem}
+ .market.town-main-street>.bar .town-tools{max-width:48%}
+ .market.town-main-street .orlando-town-chooser input{max-width:6rem}
+ .market.town-main-street>.feed-mast{width:calc(100% - 1.2rem);margin:.65rem auto}
+ .market.town-main-street .town-standard-hero{grid-template-columns:minmax(0,1fr)!important;gap:.75rem!important;padding:1rem!important}
+ .market.town-main-street .town-standard-hero h1{font-size:clamp(2rem,8.4vw,3rem)!important}
+ .market.town-main-street .editorial-sun-photo{min-height:clamp(7rem,28vw,11rem)!important}
+ .main-street-promise,.market.town-main-street>:is([data-town-home-shelf],[data-town-marketplace-section],.main-street-shops,.main-street-featured,.main-street-dining,.daytona-first-deals),.market.town-main-street>.town-home-body{width:calc(100% - 1.2rem)!important}
+ .main-street-promise a{margin-left:0}
+ .market.town-main-street :is([data-town-marketplace-section],.main-street-national) .orlando-pick{flex:0 0 46%!important;min-width:9rem}
+ .market.town-main-street .main-street-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .market.town-main-street .town-home-shelf-grid>a{flex:0 0 5.35rem;min-width:5.35rem;min-height:4.25rem!important}
+}
+
+.market.town-main-street .main-street-national:has([data-town-national-products]:empty){display:none}

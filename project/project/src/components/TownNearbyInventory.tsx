@@ -83,10 +83,13 @@ export default function TownNearbyInventory({ location, geo, marketplaceTarget, 
     { title: 'Shop local products', products: localProducts.slice(0, 5), path: marketplace },
     { title: 'Products that ship to your area', products: shippableProducts.slice(0, 5), path: nationwide },
   ] : [{ title: 'Marketplace picks', products: showInside ? rankedProducts.slice(0, 5) : townFirst(rankedProducts), path: marketplace }];
+  const nationalMount = marketplaceTarget?.getRootNode() instanceof ShadowRoot
+    ? (marketplaceTarget.getRootNode() as ShadowRoot).querySelector('[data-town-national-products]') : null;
   const picks = only !== 'classifieds' && <>
-    {localPhotosOnly && catalogStatus === 'ready' && !localProducts.length && <p className="town-main-street-note">No local products are featured right now. <Link className="bz-text-link" to={marketplace}>Browse local inventory</Link> or <Link className="bz-text-link" to={nationwide}>shop nationwide</Link>.</p>}
-    {groups.filter(group => group.products.length > 0).map(({ title, products: nearbyProducts, path }) => <section key={title} className={showInside ? "orlando-picks" : "hm-shop"} aria-label={title}>
-      <div className="hm-section-heading"><h2>{title}</h2><Link className="hm-all-link" to={path}>See more</Link></div>
+    {localPhotosOnly && catalogStatus === 'ready' && !localProducts.length && <p className="town-main-street-note">No local products are listed here yet. <Link className="bz-text-link" to={marketplace}>Browse local inventory</Link>, <Link className="bz-text-link" to={withDirectoryLocation('/signup?intent=sell', location)}>open a free store</Link> or <Link className="bz-text-link" to={nationwide}>shop nationwide</Link>.</p>}
+    {localPhotosOnly && catalogStatus === 'loading' && <p role="status" className="town-main-street-note">Loading local products…</p>}
+    {groups.filter(group => group.products.length > 0).map(({ title, products: nearbyProducts, path }) => { const rail = <section key={title} className={showInside ? "orlando-picks" : "hm-shop"} aria-label={title}>
+      <div className="hm-section-heading"><h2>{title === 'Shop local products' && showInside ? 'From nearby sellers' : title}</h2><Link className="hm-all-link" to={path}>See more</Link></div>
       <div className={showInside ? "orlando-picks-row" : "grid gap-2 sm:grid-cols-2"} tabIndex={showInside ? 0 : undefined}>
         {nearbyProducts.map(({ row, origin, proximity, scope }) => {
           const image = photoFor(row);
@@ -102,6 +105,7 @@ export default function TownNearbyInventory({ location, geo, marketplaceTarget, 
             <p><strong>{formatMoneyDisplay(getBuyerFacingProductPrice(row))}</strong></p>
             {seller && <small className="block">{seller}</small>}
             <small>{[proximity.label, delivery].filter(Boolean).join(' · ')}</small>
+            <span className="main-street-product-action">View product →</span>
           </Link>;
           return <article key={row.id} className={cardClass}>
             {image && <img className="mb-2 aspect-video w-full rounded-lg object-cover" src={image} alt="" loading="lazy" decoding="async" onError={() => setFailedPhotos(previous => new Set(previous).add(row.id))} />}
@@ -114,7 +118,7 @@ export default function TownNearbyInventory({ location, geo, marketplaceTarget, 
           </article>;
         })}
       </div>
-    </section>)}
+    </section>; return title === 'Products that ship to your area' && nationalMount ? createPortal(rail, nationalMount, title) : rail; })}
     {localPhotosOnly && catalogStatus === 'error' && <p role="status" className="town-main-street-note">The product preview couldn't load. <Link className="bz-text-link" to={marketplace}>Open the marketplace</Link>.</p>}
   </>;
   const classifiedPhotos = new Map(spotlightPhotos?.map(row => [row.id, row.image]));

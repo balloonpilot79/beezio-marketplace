@@ -8,15 +8,15 @@ import { townCardPhoto } from '../utils/townCardPhoto';
 import './giveawayDiscovery.css';
 import LocalBusinessShare from './LocalBusinessShare';
 
-export default function TownLocalBusinesses({ location, stores, exclude = [], limit = 4, pathFor, photosOnly = false }: {
+export default function TownLocalBusinesses({ location, stores, exclude = [], limit = 4, pathFor, photosOnly = false, category }: {
   location: DirectoryLocation; stores: PublicStore[]; exclude?: readonly string[]; limit?: number;
-  photosOnly?: boolean;
+  photosOnly?: boolean; category?: string;
   pathFor?: (path: string) => string;
 }) {
   const [failed, setFailed] = useState<Set<string>>(() => new Set());
   const photosFor = (store: PublicStore) => [store.cover, ...(store.gallery || []), store.image];
   const rows = townHomepageBusinesses(stores, location)
-    .filter(store => store.storePath && !exclude.includes(store.slug))
+    .filter(store => store.storePath && !exclude.includes(store.slug) && (!category || store.directory?.category === category))
     .map(store => ({store, photo: townCardPhoto(...photosFor(store).filter(src => src && !failed.has(src)))}))
     .filter(row => !photosOnly || Boolean(row.photo))
     .sort((a, b) => Number(Boolean(b.photo)) - Number(Boolean(a.photo)))

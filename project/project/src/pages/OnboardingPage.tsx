@@ -154,10 +154,15 @@ const OnboardingPage: React.FC = () => {
         </div>
 
         <section className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-5 sm:p-6" aria-labelledby="start-now-title">
-          <h2 id="start-now-title" className="text-xl font-semibold text-gray-900">What would you like to do first?</h2>
-          <p className="mt-2 text-sm text-gray-700">One account includes seller, affiliate, and influencer tools. Choose a starting point.</p>
+          <h2 id="start-now-title" className="text-xl font-semibold text-gray-900">{isSeller ? "Open your Beezio store" : "What would you like to do first?"}</h2>
+          <p className="mt-2 text-sm text-gray-700">{isSeller ? "Start free. Give your business a place on your town’s Main Street and sell locally or nationwide from the same account." : "One account includes seller, affiliate, and influencer tools. Choose a starting point."}</p>
+          {isSeller && <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            <Link to="/business/community" className="rounded-lg border border-slate-300 bg-[#102c48] p-4 text-white"><strong className="block text-[#ffd02c]">1. List your business</strong><span className="mt-2 block text-sm">Name, town, category, hours and photos. Publish your free directory page.</span></Link>
+            <Link to="/store-builder" className="rounded-lg border border-slate-300 bg-[#102c48] p-4 text-white"><strong className="block text-[#ffd02c]">2. Build your free store</strong><span className="mt-2 block text-sm">Add your logo, storefront photos and your own brand.</span></Link>
+            <Link to="/business/products/add" className="rounded-lg border border-slate-300 bg-[#102c48] p-4 text-white"><strong className="block text-[#ffd02c]">3. Add your first product</strong><span className="mt-2 block text-sm">Photos, price, stock, pickup or shipping. Publish when ready.</span></Link>
+          </div>}
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
-            <Link to="/business/products/add" className="rounded-lg border border-amber-200 bg-white p-4 text-gray-900 hover:border-amber-500"><strong className="block">Sell my products</strong><span className="mt-2 block text-sm">Add your first product and set your payout.</span></Link>
+            {!isSeller && <Link to="/business/products/add" className="rounded-lg border border-amber-200 bg-white p-4 text-gray-900 hover:border-amber-500"><strong className="block">Sell my products</strong><span className="mt-2 block text-sm">Add your first product and set your payout.</span></Link>}
             <Link to="/marketplace" className="rounded-lg border border-amber-200 bg-white p-4 text-gray-900 hover:border-amber-500"><strong className="block">Choose products to promote</strong><span className="mt-2 block text-sm">See earnings and add products to your free store.</span></Link>
             <Link to="/business?section=influencer" className="rounded-lg border border-amber-200 bg-white p-4 text-gray-900 hover:border-amber-500"><strong className="block">Refer sellers and affiliates</strong><span className="mt-2 block text-sm">Open your influencer tools and get your referral link.</span></Link>
           </div>

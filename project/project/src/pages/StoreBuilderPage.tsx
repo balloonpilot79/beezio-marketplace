@@ -56,7 +56,7 @@ const StoreBuilderPage: React.FC = () => {
             <Wand2 className="h-6 w-6 text-amber-600" /> Customize My Store
           </h1>
           <p className="mt-2 text-sm leading-6 text-slate-700">
-            One website for everything you sell. Customize the design here; manage your own and affiliate products from your product dashboards.
+            Your own free storefront on Beezio. Customize your name, logo and photos, publish your local business page, then add real products with pickup or shipping.
           </p>
           {canPublishDirectory && <p className="mt-2 text-sm text-slate-700">
             Help people in your town find your business. <Link className="bz-text-link" to="/business/community">Manage your free directory page</Link>
@@ -81,7 +81,7 @@ const StoreBuilderPage: React.FC = () => {
             {canPublishDirectory && <Link to="/business/menu" className="inline-flex min-h-12 items-center justify-center rounded-lg border border-amber-300 px-3 font-semibold">Manage digital menu</Link>}
             {canPublishDirectory && <Link to="/business/listings" className="inline-flex min-h-12 items-center justify-center rounded-lg border border-amber-300 px-3 font-semibold">Manage real estate and vehicles</Link>}
             {canPublishDirectory && <Link to="/business/events" className="inline-flex min-h-12 items-center justify-center rounded-lg border border-amber-300 px-3 font-semibold">Manage events</Link>}
-            {canPublishDirectory && <Link to="/business/products/add" className="inline-flex min-h-12 items-center justify-center rounded-lg border border-amber-300 px-3 font-semibold">Sell products and promote deals</Link>}
+            {canPublishDirectory && <Link to="/business/products/add" className="inline-flex min-h-12 items-center justify-center rounded-lg border border-amber-300 px-3 font-semibold">Add your first product</Link>}
             <Link to={previewHref} target="_blank" rel="noopener noreferrer"
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-slate-300 px-3 py-3 text-sm font-bold text-slate-800">
               <ExternalLink className="h-4 w-4" /> View My Store

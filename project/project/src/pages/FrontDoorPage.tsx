@@ -2,7 +2,6 @@ import { NATIONAL_GIVEAWAY_PUBLIC_ACTIVE } from '../../shared/nationalGiveaway';
 import TownSavingsFallback from '../components/TownSavingsFallback';
 import '../components/orlandoEditorialHome.css';
 import TownHomeShelf from '../components/TownHomeShelf';
-import TownGiveawayBanner from '../components/TownGiveawayBanner';
 import TownHomeProductRail from '../components/TownHomeProductRail';
 import { ArrowRight, Megaphone, Store } from 'lucide-react';
 import { lazy, Suspense, type ReactNode } from 'react';
@@ -138,19 +137,17 @@ function TownFrontDoor() {
     <DiscoveryHeader area={area} showSectionLinks={false} />
     <div className="hm-wrap town-home-body">
       <section className="discovery-hero discovery-home-hero town-home-secondary-panel" aria-labelledby="discovery-home-title">
-        <h1 id="discovery-home-title">Bringing Business Back to Main Street.</h1>
+        <h1 id="discovery-home-title">Every Main Street. <span>One Marketplace.</span></h1>
         <p><strong>Shop Local. Sell Everywhere.</strong> Discover your town’s shops, restaurants, services and events. Buy from local merchants or explore products from across the country.</p>
         <div className="discovery-cta-row">
           <Link className="discovery-button discovery-gold" to={localFrontDoorScopePath('nationwide', area, search)}>Shop Marketplace</Link>
-          {NATIONAL_GIVEAWAY_PUBLIC_ACTIVE&&<Link className="discovery-button" to="/giveaways">Win giveaways</Link>}
           <Link className="discovery-button" to="/sell">List your business free</Link>
           <Link className="discovery-text-link" to="/earn">Earn on Beezio</Link>
         </div>
       </section>
+      <TownHomeShelf area={area} chooser={local.town} />
       <TownHomeProductRail area={area} marketplacePath={localFrontDoorScopePath('nationwide', area, search)} />
       <TownSavingsFallback area={area}/>
-      <TownGiveawayBanner area={area} />
-      <TownHomeShelf area={area} chooser={local.town} />
       {approximate && area?.city && <p className="discovery-location-note">Showing results near {area.city}, {area.state}.</p>}
       {area?.city && <Suspense fallback={<p className="mt-4 text-sm" role="status">Loading local highlights…</p>}>
         <TownHomePreview key={`${area.state}:${area.city}`} location={area} />

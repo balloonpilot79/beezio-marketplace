@@ -8,7 +8,7 @@ import { isProductPlaceholder } from '../utils/imageHelpers';
 import { townCityKey } from '../utils/townHomepageMedia';
 import { publicActivityPhoto } from '../utils/localActivity';
 
-export function TownFeaturedShowcase({ location, stores }: { location: DirectoryLocation; stores: PublicStore[] }) {
+export function TownFeaturedShowcase({ location, stores, showEmpty = false }: { location: DirectoryLocation; stores: PublicStore[]; showEmpty?: boolean }) {
   const { rows } = useBusinessActivity('featured', location.state, undefined, true, location.city);
   const [clock, setClock] = useState(() => Math.floor(Date.now() / 3_600_000));
   const [expanded, setExpanded] = useState(false);
@@ -28,7 +28,7 @@ export function TownFeaturedShowcase({ location, stores }: { location: Directory
     seen.add(row.owner_user_id);
     return [{ id: row.id, store, path: withDirectoryLocation(store.storePath, location), photo }];
   });
-  if (!cards.length) return null;
+  if (!cards.length) return showEmpty ? <section className="town-featured-showcase" aria-label="Featured local businesses"><header><h3>Featured local businesses</h3></header><p className="town-main-street-note">No featured placements are published here yet. <Link className="bz-text-link" to={withDirectoryLocation('/business/promotions', location)}>Feature your business</Link>.</p></section> : null;
   const first = (clock * 3) % cards.length;
   const rotated = [...cards.slice(first), ...cards.slice(0, first)];
   return <section className="town-featured-showcase" aria-label="Featured local businesses">

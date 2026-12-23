@@ -65,3 +65,16 @@ it('provides distinct local and nationwide shopping paths and affordable merchan
  expect(inventory).toContain("catalogStatus === 'error'");
  expect(inventory).toContain("catalogStatus === 'ready'");
 });
+
+ it('uses the approved navy and gold template and puts local shopping before promotions',()=>{
+  const page=readFileSync('src/components/daytonaMarket.js','utf8');
+  const css=readFileSync('src/components/mainStreetApproved.css','utf8');
+  expect(css).toContain('#102c48'); expect(css).toContain('#ffd02c'); expect(css).toContain('#121c28');
+  expect(page).toContain('Every Main Street.'); expect(page).toContain('One Marketplace.');
+  const body=page.split('root.innerHTML=')[1];
+  const order=['data-town-home-shelf','data-town-marketplace-section','data-town-local-storefronts','data-daytona-first-deals','data-town-featured-mount','data-town-local-restaurants','data-town-national-products'];
+  for(let i=1;i<order.length;i++) expect(body.indexOf(order[i])).toBeGreaterThan(body.indexOf(order[i-1]));
+  expect(body).not.toContain('data-town-giveaway-banner');
+  const onboarding=readFileSync('src/pages/OnboardingPage.tsx','utf8');
+  for(const path of ['/business/community','/store-builder','/business/products/add']) expect(onboarding).toContain(path);
+ });

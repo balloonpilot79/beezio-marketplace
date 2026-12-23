@@ -60,6 +60,8 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
   const sourcedCards = useSourcedTownCards(area);
   const [sourcedTarget, setSourcedTarget] = useState<Element | null>(null);
   const [staysTarget, setStaysTarget] = useState<Element | null>(null);
+  const [storefrontTarget, setStorefrontTarget] = useState<Element | null>(null);
+  const [restaurantTarget, setRestaurantTarget] = useState<Element | null>(null);
   const [featuredTarget, setFeaturedTarget] = useState<Element | null>(null);
   useEffect(() => {
     const host = ref.current;
@@ -74,6 +76,8 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
     setSavingsTarget(root.querySelector('[data-town-savings]'));
     setStaysTarget(root.querySelector('[data-daytona-stays]'));
     setSourcedTarget(root.querySelector('[data-town-sourced-listings]'));
+    setStorefrontTarget(root.querySelector('[data-town-local-storefronts]'));
+    setRestaurantTarget(root.querySelector('[data-town-local-restaurants]'));
     setFeaturedTarget(root.querySelector('[data-town-featured-mount]'));
     setMarketplaceTarget?.(root.querySelector('[data-town-marketplace-picks]'));
     setClassifiedTarget?.(root.querySelector('[data-town-classified-picks]'));
@@ -130,14 +134,16 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
     {visitorTarget && createPortal(<TownVisitorGuide location={area} pathFor={path=>withDirectoryLocation(path,area)} now={Date.now()} />, visitorTarget)}
     {publishTarget && createPortal(<TownPublishLinks area={area} />, publishTarget)}
     {savingsTarget && createPortal(<TownSavingsFallback area={area} target={savingsTarget} brands={savingsBrands} />, savingsTarget)}
-    {browseTarget && createPortal(<TownHomeShelf area={area} independentDealsPath={'/directory/' + state.toLowerCase() + '/' + town + '/deals'} directoryPath={browsePath+'#businesses'} />, browseTarget)}
+    {browseTarget && createPortal(<TownHomeShelf mainStreetNav area={area} independentDealsPath={'/directory/' + state.toLowerCase() + '/' + town + '/deals'} directoryPath={browsePath+'#businesses'} />, browseTarget)}
     {todayTarget && spotlight && createPortal(<TownTodaySpotlight location={area} rows={spotlight} />, todayTarget)}
     {staysTarget && createPortal(<>
       <TownDirectStays location={area} embedded exclude={sourcedCards.filter(l => l.category === 'stays' && sourcedListingPhoto(l)).map(l => normalizeSourcedTitle(l.title))} />
       <TownSourcedListings rows={sourcedCards} stays photosOnly directoryPath={directoryPath} />
     </>, staysTarget)}
     {sourcedTarget && createPortal(<TownSourcedListings rows={sourcedCards} photosOnly directoryPath={directoryPath} />, sourcedTarget)}
-    {featuredTarget && createPortal(<><TownFeaturedShowcase location={area} stores={stores} /><TownLocalBusinesses location={area} stores={stores} exclude={town === 'ottumwa' && state === 'IA' ? ['christiansicecream'] : []} limit={Infinity} photosOnly /></>, featuredTarget)}
+    {featuredTarget && createPortal(<TownFeaturedShowcase location={area} stores={stores} showEmpty />, featuredTarget)}
+    {storefrontTarget && createPortal(<TownLocalBusinesses location={area} stores={stores} exclude={town === 'ottumwa' && state === 'IA' ? ['christiansicecream'] : []} limit={6} photosOnly />, storefrontTarget)}
+    {restaurantTarget && createPortal(<TownLocalBusinesses location={area} stores={stores} category="restaurants" limit={4} photosOnly />, restaurantTarget)}
     <h1>{name}, {state}</h1>
     <a href={browsePath}>Browse the local business directory</a>
   </div>;
