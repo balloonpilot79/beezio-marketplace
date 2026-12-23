@@ -1,3 +1,4 @@
+import { MAIN_STREET_HEADLINE, MAIN_STREET_TAGLINE } from '../../shared/mainStreetBrand';
 import TownSavingsFallback from '../components/TownSavingsFallback';
 import '../components/orlandoEditorialHome.css';
 import TownHomeShelf from '../components/TownHomeShelf';
@@ -136,9 +137,9 @@ function TownFrontDoor() {
     <DiscoveryHeader area={area} showSectionLinks={false} />
     <div className="hm-wrap town-home-body">
       <section className="discovery-hero discovery-home-hero town-home-secondary-panel" aria-labelledby="discovery-home-title">
-        <p className="text-sm font-semibold">Bringing Business Back to Main Street.</p>
-        <h1 id="discovery-home-title">Every Main Street. <span>One Marketplace.</span></h1>
-        <p><strong>Shop Local. Sell Everywhere.</strong> Discover your town’s shops, restaurants, services and events. Buy from local merchants or explore products from across the country.</p>
+        <h1 id="discovery-home-title">{MAIN_STREET_HEADLINE}</h1>
+        <p className="main-street-tagline">{MAIN_STREET_TAGLINE}</p>
+        <p>Discover your town’s shops, restaurants, services and events. Buy from local merchants or explore products from across the country.</p>
         <div className="discovery-cta-row">
           <Link className="discovery-button discovery-gold" to={localFrontDoorScopePath('nationwide', area, search)}>Shop Marketplace</Link>
           <Link className="discovery-button" to="/sell">List your business free</Link>
