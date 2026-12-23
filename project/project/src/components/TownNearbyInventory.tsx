@@ -3,7 +3,8 @@ import { townCardPhoto } from '../utils/townCardPhoto';
 import PhotoFirstTownEntry from './PhotoFirstTownEntry';
 import { createPortal } from 'react-dom';
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
+import { localFrontDoorScopePath } from '../utils/localFrontDoorRouting';
 import { listingPath, listingPrice, listingRoot, type ListingKind } from '../../shared/classifiedListings';
 import { isPublicMarketplaceProduct } from '../../shared/publicProductVisibility';
 import { DIGITAL_COMMERCE_ENABLED } from '../../shared/digitalCommerce';
@@ -40,15 +41,18 @@ const classSections: ReadonlyArray<[ListingKind, string]> = [['property', 'Homes
 const cardClass = 'min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white p-3';
 
 export default function TownNearbyInventory({ location, geo, marketplaceTarget, classifiedTarget, spotlightPhotos, compact = false, localPhotosOnly = false, only }: { location: DirectoryLocation; geo: MarketplaceGeo | null; marketplaceTarget?: Element | null; classifiedTarget?: Element | null; spotlightPhotos?: SpotlightCard[]; compact?: boolean; localPhotosOnly?: boolean; only?: 'products' | 'classifieds' }) {
+  const { search } = useLocation();
   const [failedPhotos, setFailedPhotos] = useState<Set<string>>(() => new Set());
   const [products, setProducts] = useState<any[]>([]);
+  const [catalogStatus, setCatalogStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   useEffect(() => {
     if (only === 'classifieds') return;
     let active = true;
     let retry: number | undefined;
     const load = (allowRetry: boolean) => {
-      void getShoppingCatalog().then(rows => { if (active) setProducts(rows); }).catch(() => {
+      void getShoppingCatalog().then(rows => { if (active) { setProducts(rows); setCatalogStatus('ready'); } }).catch(() => {
         if (active && allowRetry) retry = window.setTimeout(() => load(false), 1500);
+        else if (active) setCatalogStatus('error');
       });
     };
     load(true);
@@ -64,6 +68,7 @@ export default function TownNearbyInventory({ location, geo, marketplaceTarget, 
   const showInside = compact || Boolean(marketplaceTarget);
   const photoFor = (row: any) => townCardPhoto(resolveProductImageFromList(row.images));
   const photographed = filteredProducts.filter(row => {
+    if (localPhotosOnly && !['pickup', 'both', 'shipping'].includes(row.fulfillment?.kind)) return false;
     const photo = photoFor(row);
     const price = getBuyerFacingProductPrice(row);
     return photo && !failedPhotos.has(row.id) && !row.catalog_preview && Number.isFinite(price) && price > 0;
@@ -71,14 +76,23 @@ export default function TownNearbyInventory({ location, geo, marketplaceTarget, 
   const rankedProducts = rankTownRows(photographed, marketplaceOrigin, location, geo);
   const localProducts = rankedProducts.filter(x => x.scope === 0);
   // Keep local inventory first; when no local products are available, only show eligible shippable items.
-  const shippableProducts = rankedProducts.filter(({ row }) => ['shipping', 'both'].includes(row.fulfillment?.kind) && !row.catalog_preview);
-  const nearbyProducts = (localPhotosOnly ? (localProducts.length ? localProducts : shippableProducts).slice(0, 5) : showInside ? rankedProducts.slice(0, 5) : townFirst(rankedProducts));
-  const marketplace = withDirectoryLocation('/marketplace', location);
-  const picks = only !== 'classifieds' && nearbyProducts.length > 0 && <section className={showInside ? "orlando-picks" : "hm-shop"} aria-label="Marketplace products">
-      <div className="hm-section-heading"><h2>{localPhotosOnly ? (localProducts.length ? 'Shop local products' : 'Products that ship to your area') : 'Marketplace picks'}</h2>{!showInside && <Link className="hm-all-link" to={marketplace}>Shop Marketplace</Link>}</div>
+  const shippableProducts = rankedProducts.filter(({ row, scope }) => scope !== 0 && ['shipping', 'both'].includes(row.fulfillment?.kind) && !row.catalog_preview);
+  const marketplace = localFrontDoorScopePath('local', location, search);
+  const nationwide = localFrontDoorScopePath('nationwide', location, search);
+  const groups = localPhotosOnly ? [
+    { title: 'Shop local products', products: localProducts.slice(0, 5), path: marketplace },
+    { title: 'Products that ship to your area', products: shippableProducts.slice(0, 5), path: nationwide },
+  ] : [{ title: 'Marketplace picks', products: showInside ? rankedProducts.slice(0, 5) : townFirst(rankedProducts), path: marketplace }];
+  const picks = only !== 'classifieds' && <>
+    {localPhotosOnly && catalogStatus === 'ready' && !localProducts.length && <p className="town-main-street-note">No local products are featured right now. <Link className="bz-text-link" to={marketplace}>Browse local inventory</Link> or <Link className="bz-text-link" to={nationwide}>shop nationwide</Link>.</p>}
+    {groups.filter(group => group.products.length > 0).map(({ title, products: nearbyProducts, path }) => <section key={title} className={showInside ? "orlando-picks" : "hm-shop"} aria-label={title}>
+      <div className="hm-section-heading"><h2>{title}</h2><Link className="hm-all-link" to={path}>See more</Link></div>
       <div className={showInside ? "orlando-picks-row" : "grid gap-2 sm:grid-cols-2"} tabIndex={showInside ? 0 : undefined}>
-        {nearbyProducts.map(({ row, origin, proximity }) => {
+        {nearbyProducts.map(({ row, origin, proximity, scope }) => {
           const image = photoFor(row);
+          const seller = typeof row.profiles?.full_name === 'string' ? row.profiles.full_name.trim() : '';
+          const fulfillment = row.fulfillment?.kind;
+          const delivery = fulfillment === 'pickup' ? 'Local pickup' : fulfillment === 'both' && scope === 0 ? 'Pickup or shipping' : fulfillment === 'shipping' || fulfillment === 'both' ? 'Shipping available' : '';
           const productPath = withDirectoryLocation('/product/' + encodeURIComponent(row.id), location);
           const track = () => trackTownListingClick({ viewer: location, origin, kind: 'product', listingId: row.id });
           if (showInside && image) return <Link className="orlando-pick" to={productPath} key={row.id} onClick={track}>
@@ -86,11 +100,13 @@ export default function TownNearbyInventory({ location, geo, marketplaceTarget, 
               onError={() => setFailedPhotos(previous => new Set(previous).add(row.id))} />
             <h3>{row.title}</h3>
             <p><strong>{formatMoneyDisplay(getBuyerFacingProductPrice(row))}</strong></p>
-            <small>{proximity.label || 'Ships to your area'}</small>
+            {seller && <small className="block">{seller}</small>}
+            <small>{[proximity.label, delivery].filter(Boolean).join(' · ')}</small>
           </Link>;
           return <article key={row.id} className={cardClass}>
             {image && <img className="mb-2 aspect-video w-full rounded-lg object-cover" src={image} alt="" loading="lazy" decoding="async" onError={() => setFailedPhotos(previous => new Set(previous).add(row.id))} />}
-            <p className="text-sm">{proximity.label || 'Ships to your area'}</p>
+            <p className="text-sm">{[proximity.label, delivery].filter(Boolean).join(' · ')}</p>
+            {seller && <p className="text-sm font-medium">{seller}</p>}
             <h3 className="font-bold">{row.title}</h3>
             <p>{formatMoneyDisplay(getBuyerFacingProductPrice(row))}</p>
             <Link className="bz-text-link inline-flex min-h-11 items-center" to={withDirectoryLocation('/product/' + encodeURIComponent(row.id), location)}
@@ -98,7 +114,9 @@ export default function TownNearbyInventory({ location, geo, marketplaceTarget, 
           </article>;
         })}
       </div>
-    </section>;
+    </section>)}
+    {localPhotosOnly && catalogStatus === 'error' && <p role="status" className="town-main-street-note">The product preview couldn't load. <Link className="bz-text-link" to={marketplace}>Open the marketplace</Link>.</p>}
+  </>;
   const classifiedPhotos = new Map(spotlightPhotos?.map(row => [row.id, row.image]));
   const classified = only !== 'products' && classSections.map(([kind, title]) => {
       const rankedRows = rankTownRows(listings.filter(row => row.kind === kind &&
