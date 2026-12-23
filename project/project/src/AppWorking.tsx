@@ -30,6 +30,7 @@ const PaymentForm = lazy(() => import('./components/PaymentForm'));
 const ContactSupport = lazy(() => import('./pages/ContactSupport'));
 const UniversalInbox = lazy(() => import('./components/UniversalInbox'));
 const B2BLocalBusinessPage = lazy(() => import('./pages/B2BLocalBusinessPage'));
+const PricingPage = lazy(() => import('./pages/PricingPage'));
 const JoinBusinessBillingPage = lazy(() => import('./pages/JoinBusinessBillingPage'));
 const BusinessAffiliateEarningsPage = lazy(() => import('./pages/BusinessAffiliateEarningsPage'));
 const AdminBusinessBillingPage = lazy(() => import('./pages/AdminBusinessBillingPage'));
@@ -733,6 +734,8 @@ const AppWorking: React.FC = () => {
                     <Route path="/directory/:state/:city/events/:id" element={<TownReviewedEventsPage />} />
                     <Route path="/directory/:state/:city/:businessSlug" element={<DirectoryClaimPage />} />
                     <Route path="/local-business/:id" element={<B2BLocalBusinessPage />} />
+                    <Route path="/pricing" element={<PricingPage />} />
+                    <Route path="/plans" element={<Navigate to="/pricing" replace />} />
                     <Route path="/join-business" element={<JoinBusinessBillingPage />} />
                     <Route path="/business/claims" element={<DirectoryClaimsDashboard />} />
                     <Route path="/admin/directory-claims" element={<AdminRoute><AdminDirectoryClaims /></AdminRoute>} />

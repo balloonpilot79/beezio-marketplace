@@ -1,3 +1,5 @@
+import BusinessIndustryOptions from '../components/BusinessIndustryOptions';
+import { BeezioMark } from '../components/brand/BeezioBrand';
 import { MAIN_STREET_HEADLINE, MAIN_STREET_TAGLINE } from '../../shared/mainStreetBrand';
 import TownSavingsFallback from '../components/TownSavingsFallback';
 import '../components/orlandoEditorialHome.css';
@@ -35,12 +37,12 @@ export function BeezioHomeEntry({ townHome }: { townHome: ReactNode }) {
 
 export function EntryHeader({ townStyle = false }: { townStyle?: boolean } = {}) {
   const { user } = useAuth();
-  return <header className={townStyle ? "fd-town-header" : "border-b border-slate-200 bg-white"}>
+  return <header className={townStyle ? "fd-town-header" : "border-b border-[#3a4857] bg-[#102c48] text-white"}>
     <nav aria-label="Main navigation" className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-5 gap-y-1 px-4 py-2 sm:px-6">
-      <Link to="/" className="inline-flex min-h-11 items-center gap-2 font-bold"><img src="/bumblebee.svg" alt="" className="h-7 w-7" />Beezio</Link>
+      <Link to="/" className="inline-flex min-h-11 items-center gap-2 font-bold"><BeezioMark inverse={!townStyle} /></Link>
       <Link to="/marketplace" className="inline-flex min-h-11 items-center">Shop</Link>
       <Link to="/sell" className="inline-flex min-h-11 items-center">Sell</Link>
-      <Link to="/earn" className="inline-flex min-h-11 items-center rounded-lg bg-amber-100 px-3 font-bold">Earn on Beezio</Link>
+      <Link to="/earn" className="inline-flex min-h-11 items-center rounded-lg bg-[#ffd02c] px-3 font-bold text-[#102c48]">Earn on Beezio</Link>
       <Link to={user ? '/account' : '/auth/login'} className="inline-flex min-h-11 items-center font-semibold sm:ml-auto">{user ? 'Dashboard' : 'Sign In'}</Link>
     </nav>
   </header>;
@@ -79,10 +81,9 @@ export default function FrontDoorPage() {
       </div>
       <details className="bz-panel p-4 text-sm">
         <summary className="cursor-pointer py-2 font-semibold">Looking for referral links?</summary>
-        <p className="my-2 text-slate-700">Marketplace referrals, product commissions, and planned business promoter commissions are separate. The planned paid program is not open for public enrollment. Free signups, outside transactions, and free directory claims do not earn a payout.</p>
+        <p className="my-2 text-slate-700">Marketplace referrals and product commissions are separate. Free signups, outside transactions, and free directory claims do not earn a payout.</p>
         <div className="flex flex-wrap gap-x-5 gap-y-2">
           <Link className="bz-text-link" to="/referrals">How marketplace referrals work</Link>
-          <a className="bz-text-link" href="/promoters/">Promoter rates and business pricing</a>
           <Link className="bz-text-link" to={user ? '/business/invites' : '/signup?role=influencer'}>Get my referral link</Link>
         </div>
       </details>
@@ -90,12 +91,6 @@ export default function FrontDoorPage() {
     </PublicLayout>;
   }
   if (pathname === '/sell' || pathname === '/sell/') {
-    const picks = [
-      ['Local Business Directory', '/stores?scope=local', 'Find and claim your existing business for free.'],
-      ['Free seller store', '/sellers', 'Open a free store and list your own products. Choose whether affiliates can promote them.'],
-      ['Real Estate', user ? '/business/listings?kind=property' : '/signup?intent=sell', 'List local properties free with a verified real estate business account.'],
-      ['Auto Dealership', user ? '/business/listings?kind=vehicle' : '/signup?intent=sell', 'Start a business account or manage your vehicle listings.'],
-    ] as const;
     return <PublicLayout contentClassName="max-w-5xl">
       <h1 className="text-4xl font-bold">Beezio. It’s your store.</h1>
       <p className="my-4 text-slate-700">Bring your business online with a free storefront or basic directory listing. Set your prices, choose pickup or shipping, and reach shoppers near home and beyond. Standard checkout fees apply to sales.</p>
@@ -104,12 +99,13 @@ export default function FrontDoorPage() {
         <Link className="bz-text-link" to="/earn">Earn with Beezio</Link>
         <Link className="bz-text-link" to="/join-business">Join Beezio for businesses</Link>
       </nav>
-      <div className="grid gap-3 sm:grid-cols-2">{picks.map(([label, path, description]) => <Link key={label} to={path} className="bz-panel block p-5 hover:border-amber-500"><h2 className="text-xl font-bold">{label}</h2><p className="mt-2">{description}</p></Link>)}</div>
+      <BusinessIndustryOptions />
+      <div className="flex flex-wrap gap-4"><Link className="bz-text-link" to="/stores?scope=local">Find and claim an existing business</Link><Link className="bz-text-link" to="/sellers">Learn about free seller stores</Link><Link className="bz-text-link" to="/signup?intent=sell">Open a free storefront</Link></div>
       <Link className="mt-5 inline-block bz-text-link" to={user ? '/business/community' : '/signup?intent=community'}>My business isn’t listed yet</Link>
       <section id="business-plans" className="mt-8 scroll-mt-20 border-t pt-6" aria-labelledby="business-plans-heading">
         <h2 id="business-plans-heading" className="text-2xl font-bold">Business plans</h2>
-        <p className="my-3">A basic directory listing and a seller storefront are free. Paid business plans and advertising are not open for public purchase. Compare planned pricing for local services, retailers, real estate and dealerships.</p>
-        <a className="bz-button bz-button-outline" href="/promoters/#pricing">View planned business pricing</a>
+        <p className="my-3">A basic directory listing and a seller storefront are free. Optional advertising and paid plans are separate; check the current plan and availability before choosing to pay. Applicable charges are shown before checkout.</p>
+        <Link className="bz-button bz-button-outline" to="/pricing">View business pricing</Link>
         <Link className="mt-2 inline-block bz-text-link" to={user ? '/business/claims' : '/auth/login?audience=business&next=%2Fbusiness%2Fclaims'}>
           {user ? 'Manage my business plan' : 'Already have a business account? Sign in to manage your plan'}
         </Link>

@@ -13,7 +13,6 @@ export default function DirectoryClaimsDashboard() {
   const navigate = useNavigate();
   const [data, setData] = useState<Claims>();
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState('');
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!user?.id) return;
@@ -25,23 +24,6 @@ export default function DirectoryClaimsDashboard() {
   }, [user?.id, attempt]);
 
   if (!loading && !user) return <Navigate replace to={'/auth/login?' + new URLSearchParams({ next: location.pathname + location.search })} />;
-
-  async function checkout(claim: string, plan: 'growth' | 'dominance') {
-    setBusy(claim);
-    setError('');
-    try {
-      const result = await directoryClaimRequest<{ url: string }>('checkout', { body: { claim, plan, ref: new URLSearchParams(location.search).get('ref') || localStorage.getItem('bz_ref') } });
-      const approval = new URL(result.url);
-      if (!['https://www.paypal.com', 'https://www.sandbox.paypal.com'].includes(approval.origin) ||
-          approval.pathname !== '/webapps/billing/subscriptions' || approval.username || approval.password) {
-        throw new Error('PayPal checkout could not be opened.');
-      }
-      window.location.assign(approval.href);
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'PayPal checkout could not be opened.');
-      setBusy('');
-    }
-  }
 
   return <PublicLayout contentClassName="max-w-3xl">
     <h1 className="text-3xl font-bold">My business claims</h1>
@@ -63,14 +45,9 @@ export default function DirectoryClaimsDashboard() {
             navigate('/business/community');
           }}>Open merchant dashboard</button>
           {data.powerhouse && <Link to="/business/products/add" className="bz-button bz-button-outline">Manage your catalog</Link>}
-          {data.billingAvailable ? (data.membership.plan !== 'free' || data.membership.paypal_status === 'SUSPENDED' ? (
+          {data.membership.plan !== 'free' || data.membership.paypal_status === 'SUSPENDED' ? (
             <a className="bz-button bz-button-outline" href="https://www.paypal.com/myaccount/autopay/">Manage PayPal billing</a>
-          ) : (['growth', 'dominance'] as const).map(plan => (
-            <button type="button" key={plan} disabled={Boolean(busy)} className="bz-button bz-button-outline"
-              onClick={() => void checkout(claim.id, plan)}>
-              {busy === claim.id ? 'Opening PayPal…' : `Choose ${claimPlans[plan].name} · $${claimPlans[plan].price}/mo`}
-            </button>
-          ))) : <p className="w-full text-sm text-slate-600">Free is available. Paid upgrades will open when billing is enabled.</p>}
+          ) : <p className="w-full text-sm text-slate-600">Your basic listing is free. New paid upgrades are not open for purchase yet. <Link to="/pricing" className="bz-text-link">How pricing works</Link>.</p>}
         </div>}
       </section>)}
     </div>}

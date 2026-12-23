@@ -151,8 +151,8 @@ describe('Beezio public entry', () => {
     expect(html).toContain('href="#business-plans"');
     expect(html).not.toContain('$29/month');
     expect(html).not.toContain('$99/month');
-    expect(html).toContain('href="/promoters/#pricing"');
-    expect(html).toContain('not open for public purchase');
+    expect(html).toContain('href="/pricing"');
+    expect(html).toContain('check the current plan and availability');
     expect(html).toContain('href="/sellers"');
   });
   it('puts selling and product promotion first without promising referral rates', () => {

@@ -2,12 +2,13 @@ import { isMapListingId } from '../../shared/directoryClaim';
 import { isDirectoryCategory, isDirectoryMarket } from '../../shared/directoryPilot';
 import { SEARCH_ORIGIN } from '../../shared/searchMetadata';
 import { safePostAuthPath } from './storefrontScope';
+import { businessSetupContinuation, businessSetupSignupPath, getBusinessIndustry } from './businessSetup';
 
 const taggedKeys = new Set(['ref', 'affiliate', 'ambassador', 'uid', 'code', 'link', 'recruit', 'influencer', 'ic', 'promo']);
 import { AFFILIATE_WORKSPACE } from './businessNavigation';
 
 const privateAffiliatePath = /^\/affiliate\/(?:dashboard|products|sign-in)(?:[/?#]|$)/i;
-const disallowedShareDestination = /^\/(?:api|\.netlify|auth|admin|business|dashboard|account|checkout|cart|signup)(?:[/?#]|$)/i;
+const disallowedShareDestination = /^\/(?:api|\.netlify|auth|admin|business|dashboard|store-builder|account|checkout|cart|signup)(?:[/?#]|$)/i;
 
 export function publicShareIdentity(value: unknown): string {
   const id = typeof value === 'string' ? value.trim() : '';
@@ -88,11 +89,14 @@ export function directoryClaimContinuationPath(value: unknown): string | null {
 
 export function signupFromBusinessLogin(returnTo: unknown): string {
   const claim = directoryClaimContinuationPath(returnTo);
-  return claim ? '/signup?' + new URLSearchParams({ intent: 'community', next: claim }) : '/signup';
+  if (claim) return '/signup?' + new URLSearchParams({ intent: 'community', next: claim });
+  const setup = businessSetupContinuation(returnTo);
+  const industry = setup && getBusinessIndustry(new URL(setup, SEARCH_ORIGIN).searchParams.get('industry'));
+  return industry ? businessSetupSignupPath(industry.id) : '/signup';
 }
 
 export function signupContinuationPath(path: string) {
-  return path === AFFILIATE_WORKSPACE ? AFFILIATE_WORKSPACE : directoryClaimContinuationPath(path) || publicSharePath(path);
+  return path === AFFILIATE_WORKSPACE ? AFFILIATE_WORKSPACE : directoryClaimContinuationPath(path) || businessSetupContinuation(path) || publicSharePath(path);
 }
 
 const SIGNUP_SHARE_RETURN_KEY = 'beezio-signup-share-return:';

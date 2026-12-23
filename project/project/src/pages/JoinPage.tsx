@@ -51,6 +51,7 @@ export default function JoinPage() {
           Choose how you want to use Beezio. You can shop with your account even if you also sell or promote products.
         </p>
         <RecruitInviteNotice invite={invite} />
+        <p className="mt-4 text-center text-sm"><Link to={withAmbassadorCapture(withDirectoryLocation(withRecruitCode("/sell", recruit), area), ambassador) + "#business-types"} className="bz-text-link">Find setup tools by business type and compare pricing</Link></p>
         <div className="mt-10 grid gap-5 sm:grid-cols-2">
           {signupPaths.map(({ intent, title, description, icon: Icon }) => {
             const next = new URLSearchParams({ intent });

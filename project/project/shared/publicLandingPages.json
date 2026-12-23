@@ -67,8 +67,8 @@
         "/referrals"
       ],
       [
-        "Promoter rates and business pricing",
-        "/promoters/"
+        "Business pricing and optional promotions",
+        "/pricing"
       ]
     ]
   },
@@ -87,7 +87,7 @@
       ],
       [
         "Planned business promoter rates",
-        "/promoters/"
+        "/pricing"
       ]
     ],
     "ambassadorShare": true

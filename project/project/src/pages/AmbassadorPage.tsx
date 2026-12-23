@@ -122,7 +122,7 @@ export default function AmbassadorPage({ sideIncome = false }: { sideIncome?: bo
       <section className="mx-auto max-w-5xl px-5 py-14">
         <h2 className="text-3xl font-extrabold">Why join?</h2>
         <div className="mt-5 grid gap-3 md:grid-cols-2">{['Free Beezio account','No product inventory or shipping required for referral promotion','Share online on your own schedule','Help independent sellers and creators find customers'].map(x=><p key={x} className="flex gap-3 text-gray-700"><ShieldCheck className="shrink-0 text-green-700"/>{x}</p>)}</div>
-        <p className="mt-6 text-sm text-gray-700">This page covers marketplace referrals. See the separate <a href="/promoters/" className="font-semibold underline">planned business promoter program</a> for advertising and subscription rates.</p>
+        <p className="mt-6 text-sm text-gray-700">This page covers marketplace referrals. See <a href="/pricing" className="font-semibold underline">business pricing</a> for optional advertising and plans.</p>
         <p className="mt-7 rounded-xl bg-amber-50 p-5 text-sm text-gray-700">Important: Beezio is an independent, commission-based opportunity, not a salaried position. Signing people up alone does not guarantee payment. Earnings depend on qualifying product sales and program terms; no income is guaranteed. Review the applicable terms before participating.</p>
       </section>
       <section className="bg-[#ffcb05] px-5 py-14 text-center">

@@ -52,7 +52,8 @@ export default function JoinBusinessBillingPage() {
   const locks = useRef(false);
   const processedReturn = useRef('');
 
-  const choices = plansForBusiness(catalog?.plans || [], businessType);
+  // New paid enrollment awaits the owner’s approved price catalog. Existing entitlements remain intact.
+  const choices = plansForBusiness(catalog?.plans || [], businessType).filter(plan => plan.price_cents === 0);
   const selected = choices.find(plan => plan.plan_slug === planSlug) || choices[0];
   const paidPlan = catalog?.plans.find(plan => plan.plan_slug === entitlement?.plan_slug);
   const active = isVerifiedBusinessEnrollment(entitlement, paidPlan);
@@ -137,7 +138,7 @@ export default function JoinBusinessBillingPage() {
 
   function join(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!selected || !user?.id || !billingAvailable) return;
+    if (!selected || selected.price_cents !== 0 || !user?.id || !billingAvailable) return;
     const f = new FormData(event.currentTarget);
     const state = normalizeUsState(String(f.get('state') || ''));
     if (!state) { setError('Enter a valid US state.'); return; }
@@ -160,14 +161,14 @@ export default function JoinBusinessBillingPage() {
 
   const allowPaid = Boolean(registryReady && catalog?.settings.billing_enabled && catalog.settings.paid_subscriptions_enabled);
   const includedDaily = Boolean(currentPaid && entitlement?.free_daily_deals);
-  const products = catalog?.products.filter(product => product.currency === 'USD' && (product.product_slug === 'daily_deal_7d'
-    ? !currentPaid && catalog.settings.paid_daily_deals_enabled : catalog.settings.paid_boosts_enabled)) || [];
+  const products: BoostProduct[] = []; // No new optional paid purchases until approved prices are published.
   return <PublicLayout contentClassName="max-w-5xl space-y-6">
     <header><p className="font-semibold text-amber-800">Beezio for businesses</p><h1 className="text-3xl font-bold sm:text-5xl">Join your local marketplace</h1>
-      <p className="mt-3">Choose your type and plan. Start free or approve a monthly subscription through PayPal.</p></header>
+      <p className="mt-3">Start with a free account. New flat launch prices are approved; purchasing is not open yet. Existing subscriptions and included credits remain available.</p></header>
     {catalogError && <p role="alert">{catalogError}</p>}
     {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-900">{error}</p>}
     {notice && <p role="status" className="rounded-lg bg-amber-50 p-3">{notice}</p>}
+    <p><Link to="/sell#business-types" className="bz-text-link">Choose setup tools for your business type</Link> · <Link to="/pricing" className="bz-text-link">How pricing works</Link></p>
     <form className="space-y-4" onSubmit={join}>
       <label className="block max-w-sm font-semibold">Business type
         <select className={input} value={businessType} onChange={event => {

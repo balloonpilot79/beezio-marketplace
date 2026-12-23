@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import PublicLayout from '../components/layout/PublicLayout';
+import AdminPricingDrafts from '../components/AdminPricingDrafts';
 import { supabase } from '../lib/supabase';
 import { billingFlags, type BillingFlag, type BillingSettings } from '../utils/businessBillingClient';
 
@@ -56,6 +57,7 @@ export default function AdminBusinessBillingPage() {
     <Link to="/admin/platform" className="bz-text-link">Back to platform admin</Link>
     <header><h1 className="text-3xl font-bold">Business billing controls</h1>
       <p className="mt-2">These switches apply to Beezio’s business billing engine. A switch being on does not prove live PayPal plan IDs are configured.</p></header>
+    <AdminPricingDrafts />
     {error && <p role="alert">{error}</p>}
     <p role="status">{notice || (!settings && !error ? 'Loading billing settings…' : '')}</p>
     {settings && <ul className="space-y-3">{keys.map(key => <li className="bz-panel flex flex-wrap items-center justify-between gap-3 p-4" key={key}>

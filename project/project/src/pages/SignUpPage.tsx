@@ -1,3 +1,4 @@
+import { businessSetupContinuation } from '../utils/businessSetup';
 import {SIGNUP_DRAFT_KEY,safeSignupDraft} from '../utils/signupDraft';
 import {trackVisitorAction} from '../lib/visitorConversionAnalytics';
 import { directoryClaimRequest } from '../utils/directoryClaimsClient';
@@ -636,7 +637,7 @@ function BusinessSignupForm({ intent, recruit, area, claimPath, shareReturn }: {
                 }
                 className="inline-flex items-center justify-center px-5 py-3 rounded-lg bg-amber-500 text-black font-semibold hover:bg-amber-600 transition-colors"
               >
-                {shareReturn ? "Return to the page" : isCommunitySignup ? "Set up your business page" : shouldOnboard ? "Continue onboarding" : "Go to dashboard"}
+                {shareReturn ? (businessSetupContinuation(shareReturn) ? "Set up your business" : "Return to the page") : isCommunitySignup ? "Set up your business page" : shouldOnboard ? "Continue onboarding" : "Go to dashboard"}
               </button>
               {shouldOnboard ? (
                 <button
@@ -1173,6 +1174,6 @@ export default function SignUpPage({ defaultIntent }: { defaultIntent?: SignupIn
   const next = params.get("next") || "";
   const existingClaimPath = intent === "community" ? directoryClaimContinuationPath(next) : null;
   const claimPath = existingClaimPath || (intent === 'community' ? businessOnboardingReturn(next) : null);
-  const shareReturn = intent === "earn" ? publicSharePath(next) : null;
+  const shareReturn = intent === "earn" ? publicSharePath(next) : (intent === "sell" || intent === "community") ? businessSetupContinuation(next) : null;
   return intent ? <BusinessSignupForm key={JSON.stringify([intent, area, claimPath, shareReturn])} intent={intent} recruit={recruit} area={area} claimPath={claimPath} shareReturn={shareReturn} /> : <JoinPage />;
 }
