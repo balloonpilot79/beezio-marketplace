@@ -1,3 +1,4 @@
+import { useCart } from '../contexts/CartContext';
 import {trackTownActionClick} from '../lib/visitorConversionAnalytics';
 import TownDirectStays from './TownDirectStays';
 import TownSourcedListings, { sourcedListingPhoto, useSourcedTownCards } from './TownSourcedListings';
@@ -62,6 +63,8 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
   const [staysTarget, setStaysTarget] = useState<Element | null>(null);
   const [storefrontTarget, setStorefrontTarget] = useState<Element | null>(null);
   const [restaurantTarget, setRestaurantTarget] = useState<Element | null>(null);
+  const { items } = useCart();
+  const [cartTarget, setCartTarget] = useState<Element | null>(null);
   const [featuredTarget, setFeaturedTarget] = useState<Element | null>(null);
   useEffect(() => {
     const host = ref.current;
@@ -78,10 +81,14 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
     setSourcedTarget(root.querySelector('[data-town-sourced-listings]'));
     setStorefrontTarget(root.querySelector('[data-town-local-storefronts]'));
     setRestaurantTarget(root.querySelector('[data-town-local-restaurants]'));
+    setCartTarget(root.querySelector('[data-town-cart-count]'));
     setFeaturedTarget(root.querySelector('[data-town-featured-mount]'));
     setMarketplaceTarget?.(root.querySelector('[data-town-marketplace-picks]'));
     setClassifiedTarget?.(root.querySelector('[data-town-classified-picks]'));
   }, [town, area, deals, setMarketplaceTarget, setClassifiedTarget]);
+  useEffect(() => {
+    if (cartTarget) cartTarget.textContent = String(items.reduce((count,item)=>count+item.quantity,0));
+  }, [cartTarget, items]);
   useEffect(() => {
     const root=ref.current?.shadowRoot;
     if(!root) return;

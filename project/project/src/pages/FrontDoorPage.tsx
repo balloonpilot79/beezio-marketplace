@@ -137,16 +137,16 @@ function TownFrontDoor() {
     <DiscoveryHeader area={area} showSectionLinks={false} />
     <div className="hm-wrap town-home-body">
       <section className="discovery-hero discovery-home-hero town-home-secondary-panel" aria-labelledby="discovery-home-title">
-        <h1 id="discovery-home-title">{MAIN_STREET_HEADLINE}</h1>
+        <div className="main-street-front-copy"><h1 id="discovery-home-title">{MAIN_STREET_HEADLINE}</h1>
         <p className="main-street-tagline">{MAIN_STREET_TAGLINE}</p>
         <p>Discover your town’s shops, restaurants, services and events. Buy from local merchants or explore products from across the country.</p>
         <div className="discovery-cta-row">
           <Link className="discovery-button discovery-gold" to={localFrontDoorScopePath('nationwide', area, search)}>Shop Marketplace</Link>
           <Link className="discovery-button" to="/sell">List your business free</Link>
           <Link className="discovery-text-link" to="/earn">Earn on Beezio</Link>
-        </div>
+        </div></div><figure className="main-street-front-photo"><img src="/main-street/main-street.jpg" alt="Illustrative Main Street storefronts"/><figcaption>Main Street illustration</figcaption></figure>
       </section>
-      <TownHomeShelf area={area} chooser={local.town} />
+      <TownHomeShelf mainStreetNav area={area} chooser={local.town} />
       <TownHomeProductRail area={area} marketplacePath={localFrontDoorScopePath('nationwide', area, search)} />
       <TownSavingsFallback area={area}/>
       {approximate && area?.city && <p className="discovery-location-note">Showing results near {area.city}, {area.state}.</p>}
