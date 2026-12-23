@@ -98,7 +98,7 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
   useEffect(() => {
     const photo = townCardPhoto(media?.photo_url);
     if (photo) ref.current?.shadowRoot?.dispatchEvent(new CustomEvent('beezio:town-hero-photo', { detail: {url:photo,alt:media?.photo_alt||name,caption:media?.photo_alt||name} }));
-  }, [media, name, town]);
+  }, [media, name, town, area, deals]);
   useEffect(() => {
     const rows=publishedDeals.filter(row=>row.city?.trim().toLowerCase()===name.toLowerCase()&&row.state===state&&isActivityId(row.id)&&Date.parse(row.starts_at)<=Date.now()&&Date.parse(row.ends_at)>Date.now()&&townCardPhoto(publicActivityPhoto(row.image_url))).map(row=>({id:'beezio-'+row.id,merchant:stores.find(store=>store.businessOwnerId===row.owner_user_id)?.name||name+' local business',offer:row.title,kind:'On Beezio',theme:'gold',merchArt:'tag',sub:name+' · On Beezio',terms:row.description||'See the Beezio listing for terms and availability.',url:'https://beezio.co'+activityPath('deals',row.id),image:publicActivityPhoto(row.image_url),native:true}));
     ref.current?.shadowRoot?.dispatchEvent(new CustomEvent('beezio:published-town-deals',{detail:rows}));
