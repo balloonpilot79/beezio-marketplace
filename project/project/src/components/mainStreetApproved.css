@@ -242,3 +242,11 @@
  .main-street-around-grid small,.main-street-national-row small{font-size:12px}
  .market.town-main-street :is(.main-street-explore,.main-street-around,.main-street-national-links) p{font-size:12px}
 }
+
+/* Product prices must stay legible in the dark card, including legacy price spans. */
+.market.town-main-street :is([data-town-marketplace-section],.main-street-national) .orlando-pick p strong{color:var(--ms-ink)!important;font-size:inherit}
+.market.town-main-street .orlando-pick .main-street-fulfillment{color:var(--ms-green)!important}
+.market.town-main-street .main-street-local-photo{padding:10px;border:1px solid var(--ms-border);border-radius:10px;margin-bottom:14px}
+.market.town-main-street .main-street-local-photo summary{cursor:pointer;color:var(--ms-ink);font-weight:750}
+.market.town-main-street .main-street-local-photo .editorial-sun-photo{min-height:240px!important;margin-top:10px;border-radius:8px!important}
+.market.town-main-street .main-street-local-photo .editorial-sun-photo>a{display:block}

@@ -87,6 +87,9 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
     setClassifiedTarget?.(root.querySelector('[data-town-classified-picks]'));
   }, [town, area, deals, setMarketplaceTarget, setClassifiedTarget]);
   useEffect(() => {
+    if (cartTarget) cartTarget.textContent = String(items.reduce((count,item)=>count+item.quantity,0));
+  }, [cartTarget, items]);
+  useEffect(() => {
     const root=ref.current?.shadowRoot;
     if(!root) return;
     root.addEventListener('click',trackTownActionClick);
@@ -145,7 +148,6 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
       <TownSourcedListings rows={sourcedCards} stays photosOnly directoryPath={directoryPath} />
     </>, staysTarget)}
     {sourcedTarget && createPortal(<TownSourcedListings rows={sourcedCards} photosOnly directoryPath={directoryPath} />, sourcedTarget)}
-    {cartTarget && createPortal(items.reduce((count,item)=>count+item.quantity,0),cartTarget)}
     {featuredTarget && createPortal(<TownFeaturedShowcase location={area} stores={stores} showEmpty />, featuredTarget)}
     {storefrontTarget && createPortal(<TownLocalBusinesses location={area} stores={stores} exclude={town === 'ottumwa' && state === 'IA' ? ['christiansicecream'] : []} limit={6} photosOnly />, storefrontTarget)}
     {restaurantTarget && createPortal(<TownLocalBusinesses location={area} stores={stores} category="restaurants" limit={4} photosOnly />, restaurantTarget)}
