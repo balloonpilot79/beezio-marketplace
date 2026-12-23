@@ -136,3 +136,17 @@
 @media (max-width: 550px) {
   .town-main-links .town-nationwide-link { flex-basis: 100%; }
 }
+
+/* Shared approved Beezio public header and home palette. */
+.discovery-page,.discovery-header{--discovery-gold:#ffd02c;--discovery-cream:#f4f5f2}
+.discovery-header{background:#102c48;color:#fff;border-color:#102c48}
+.discovery-header .discovery-wordmark span,.discovery-header-actions small{color:#102c48}
+.discovery-header .discovery-header-area,.discovery-header .discovery-header-search{background:#fff;color:#102c48}
+.discovery-header .discovery-earn-link svg{color:#ffd02c}
+.discovery-header .discovery-earn-link:hover{background:#294968}
+.discovery-header a:focus-visible{outline-color:#ffd02c}
+.discovery-front .discovery-home-hero{background:#102c48!important;color:white!important;border-color:#102c48!important;border-radius:1rem}
+.discovery-front .discovery-home-hero h1,.discovery-front .discovery-home-hero p,.discovery-front .discovery-home-hero .discovery-text-link{color:white!important}
+.discovery-front .discovery-home-hero h1 span{color:#ffd02c}
+.discovery-front .discovery-home-hero .discovery-gold{background:#ffd02c!important;color:#102c48!important}
+.discovery-front .discovery-home-hero .discovery-button:not(.discovery-gold){background:transparent;color:white;border-color:#9aafc2}

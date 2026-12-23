@@ -85,7 +85,7 @@ export default function BusinessCommunityPage() {
       {composingDeal && <p className="text-sm text-slate-700">Share a special in a free business update. This is not a paid placement.{page && !page.directory ? ' Publish your free business page first.' : ''}</p> }
       <p className="text-slate-600">Publish your basic business profile for free. No credit card is required. Local customers can follow your updates.</p>
       <Link to="/business/claims" className="bz-text-link">My business claims and directory plan</Link>
-      <p className="text-sm text-slate-600">Ready to sell products? <Link className="bz-text-link" to="/store-builder">Set up your online store</Link> with the same account.</p>
+      <p className="text-sm text-slate-600">After publishing your free local listing, <Link className="bz-text-link" to="/store-builder">build your online store</Link> and <Link className="bz-text-link" to="/business/products/add">add products</Link> with the same account.</p>
       {error && <p role="alert" className="text-red-700">{error} <button className="underline" onClick={() => { setError(''); setRefresh(value => value + 1); }}>Reload page</button></p>}
       {status && <p role="status" className="font-semibold">{status}</p>}
       {!page && !error && <p role="status">Loading your business page…</p>}

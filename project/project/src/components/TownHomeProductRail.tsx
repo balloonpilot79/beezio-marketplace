@@ -13,6 +13,7 @@ type PreviewProduct = Parameters<typeof getBuyerFacingProductPrice>[0] & {
   id: string; title: string; images?: string[]; image?: string; fulfillment?: OfferFulfillment;
   distribution_scope?: unknown;
   business_location?: DirectoryLocation; local_seller_type?: string; is_digital?: boolean; catalog_preview?: boolean;
+  profiles?: { full_name?: string | null };
   stock_quantity?: number | null; total_inventory?: number | null; in_stock?: boolean; track_inventory?: boolean;
 };
 
@@ -137,6 +138,7 @@ export default function TownHomeProductRail({ area, marketplacePath }: { area: D
             <div className="space-y-0.5 p-2">
               <h3 className="line-clamp-2 text-sm font-semibold">{row.title}</h3>
               <p className="text-sm font-bold">{formatMoneyDisplay(price)}</p>
+              {row.profiles?.full_name && <p className="text-xs font-medium">{row.profiles.full_name}</p>}
               <p className="text-xs text-slate-600">{label}</p>
             </div>
           </Link>)}
