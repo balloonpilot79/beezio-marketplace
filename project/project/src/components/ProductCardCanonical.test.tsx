@@ -98,3 +98,14 @@ describe('marketplace card account views', () => {
     expect(markup).not.toContain('Add to affiliate store');
   });
 });
+
+
+describe('V4 buyer-facing catalog price', () => {
+  beforeEach(() => {account.role='buyer';vi.stubGlobal('window',{location:{origin:'https://beezio.co'}})});
+  afterEach(() => vi.unstubAllGlobals());
+  it.each([[5,5.84],[15,18.60]])('displays the complete item price from seller ask %s', (ask,displayed) => {
+    const markup=renderCard(false,{seller_ask:ask,seller_amount:ask,affiliate_enabled:false,calculated_customer_price:displayed,price:displayed,marketplace_pricing_version:'marketplace-item-v4'});
+    expect(markup).toContain('$'+displayed.toFixed(2));
+    expect(markup).toContain('Add to Cart');
+  });
+});

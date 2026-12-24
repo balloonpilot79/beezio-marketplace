@@ -1,3 +1,4 @@
+import { quoteMarketplaceV4Purchase } from '../../../shared/marketplaceOrderV4';
 import { computeFixedTierPricing } from '../../../shared/customerPrice';
 import { describe, expect, it } from 'vitest';
 import { finalizePayPalOrderPayment } from './paypal-order-finalization';
@@ -411,5 +412,32 @@ describe('a founding purchase through the PayPal finalizer', () => {
     await finalizePayPalOrderPayment({supabaseAdmin:db,orderId:'order',providerOrderId:'paypal',
       providerCaptureId:'verified-capture',paidAt,paypalFeeAmount:2});
     expect(db.rpcCalls.filter(call=>call.fn==='resolve_founding_purchase_attribution')).toHaveLength(0);
+  });
+});
+
+describe('V4 founding attribution through the existing finalizer', () => {
+  it.each([[500,false],[1500,true]])('pays the correct participants for %i with positive-fee attribution %s', async (ask, enabled) => {
+    const quote=quoteMarketplaceV4Purchase({items:[{askCents:ask,quantity:1}],shippingCents:0,taxCents:0});
+    const order={id:'order',buyer_id:'buyer',seller_id:'seller',currency:'USD',
+      marketplace_pricing_version:'marketplace-order-v4',marketplace_v4_fee_cents:quote.platformFeeCents,
+      marketplace_order_processing_cents:quote.processingAllowanceCents,founding_auto_attribution_v1:enabled,
+      marketplace_seller_referrer_id:'seller-agent',marketplace_buyer_referrer_id:'buyer-agent',
+      payment_provider:'PAYPAL',provider_order_id:'paypal',status:'created',payment_status:'unpaid',
+      subtotal_listing:quote.totalCents/100,total_charged:quote.totalCents/100, shipping_amount:0,tax_amount:0};
+    const item={id:'line',order_id:'order',product_id:'catalog-item',quantity:1,
+      seller_ask_amount:ask/100,computed_listing_price:ask/100,affiliate_payout_amount:0,shipping_reserve_amount:0,
+      platform_fee_amount:0,paypal_processing_allowance:0,product_title_snapshot:'Physical product'};
+    const db=createSupabaseMock({orders:[order],order_items:[item],founding_attribution_fixture:[{order:'order',referrer:'buyer-agent'}]});
+    const params={supabaseAdmin:db,orderId:'order',providerOrderId:'paypal',providerCaptureId:'capture',
+      paidAt:'2026-12-24T10:00:00Z',paypalFeeAmount:quote.processingAllowanceCents/100,
+      completedCaptureEvidence:{amount:quote.totalCents/100,currency:'USD'}};
+    await finalizePayPalOrderPayment(params);
+    expect(db.rpcCalls.some(call=>call.fn==='resolve_founding_purchase_attribution')).toBe(enabled);
+    expect(db.store.order_money_ledger.filter(row=>row.payee_type==='influencer').map(row=>[row.payee_id,row.net_amount]))
+      .toEqual(enabled?[['buyer-agent',1],['seller-agent',0.5]]:[]);
+    expect(db.store.order_money_ledger.find(row=>row.payee_type==='seller')?.net_amount).toBe(ask/100);
+    const count=db.store.order_money_ledger.length;
+    await finalizePayPalOrderPayment(params);
+    expect(db.store.order_money_ledger).toHaveLength(count);
   });
 });

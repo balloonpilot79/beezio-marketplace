@@ -1,3 +1,4 @@
+import { MARKETPLACE_ORDER_PRICING_V4, MARKETPLACE_ITEM_PRICING_V4, marketplaceV4AdvertisedUnitCents, marketplaceV4ExpectedPlatformFeeCents, marketplaceV4MerchandiseSubtotalCents, quoteMarketplaceV4Purchase } from '../../shared/marketplaceOrderV4';
 import { readMarketplaceFeeForNewOrder } from './_lib/marketplaceFeePromotion';
 import { MARKETPLACE_ORDER_PRICING_V3, quoteMarketplacePurchase, marketplaceV3AdvertisedUnitCents } from '../../shared/marketplaceOrderV3';
 import { MARKETPLACE_ITEM_PRICING_V2, marketplaceAdvertisedItemPriceV2, marketplaceItemFeeCents } from '../../shared/marketplaceSaleV2';
@@ -902,17 +903,27 @@ export const handler: Handler = async (event) => {
     }
 
     const checkoutProducts = Array.from(productMap.values());
-    const itemPricingV2 = checkoutProducts.some(product => product.marketplace_pricing_version === MARKETPLACE_ITEM_PRICING_V2);
-    // The new fee applies only to eligible marketplace purchases after explicit activation.
-    const orderPricingV3 = itemPricingV2 && process.env.BEEZIO_MARKETPLACE_ORDER_PRICING_V3 === 'true';
-    const pricingVersion = orderPricingV3 ? MARKETPLACE_ORDER_PRICING_V3 : MARKETPLACE_ITEM_PRICING_V2;
-    const foundingAutoAttribution = orderPricingV3 && process.env.BEEZIO_FOUNDING_PURCHASE_ATTRIBUTION_V1 === 'true';
+    if (checkoutProducts.some(product => product.marketplace_pricing_version != null &&
+      ![MARKETPLACE_ITEM_PRICING_V2, MARKETPLACE_ITEM_PRICING_V4].includes(product.marketplace_pricing_version))) {
+      return json(409, {error: 'This catalog pricing version is not supported. No payment was created.'});
+    }
+    const orderPricingV4 = checkoutProducts.some(product => product.marketplace_pricing_version === MARKETPLACE_ITEM_PRICING_V4);
+    const expectedItemVersion = orderPricingV4 ? MARKETPLACE_ITEM_PRICING_V4 : MARKETPLACE_ITEM_PRICING_V2;
+    const itemPricingV2 = orderPricingV4 || checkoutProducts.some(product => product.marketplace_pricing_version === MARKETPLACE_ITEM_PRICING_V2);
+    // Explicit V4 product marker cannot fall back to older terms. The gate is off by default.
+    if (orderPricingV4 && process.env.BEEZIO_MARKETPLACE_ORDER_PRICING_V4 !== 'true') {
+      return json(503, {error: 'Checkout is temporarily paused for this pricing policy. No payment was created.'});
+    }
+    const orderPricingV3 = !orderPricingV4 && itemPricingV2 && process.env.BEEZIO_MARKETPLACE_ORDER_PRICING_V3 === 'true';
+    const orderPricingVersioned = orderPricingV3 || orderPricingV4;
+    const pricingVersion = orderPricingV4 ? MARKETPLACE_ORDER_PRICING_V4 : orderPricingV3 ? MARKETPLACE_ORDER_PRICING_V3 : MARKETPLACE_ITEM_PRICING_V2;
+    const foundingAutoAttributionEnabled = process.env.BEEZIO_FOUNDING_PURCHASE_ATTRIBUTION_V1 === 'true';
     if (itemPricingV2) {
       if (process.env.BEEZIO_MARKETPLACE_ITEM_PRICING_V2 !== 'true') {
         return json(503, { error: 'Checkout is temporarily paused for this item. No payment was created.' });
       }
       if (currency !== 'USD' || lineItems.some(line => Boolean(line.variant_id)) ||
-          checkoutProducts.some(product => product.marketplace_pricing_version !== MARKETPLACE_ITEM_PRICING_V2 ||
+          checkoutProducts.some(product => product.marketplace_pricing_version !== expectedItemVersion ||
             product.is_digital || product.has_variants || product.service_details || product.restaurant_special ||
             isTestItemTitle(product.title) || isDollarCheckoutTest(product.id) || isCJProduct(product)) ||
           sellerRetailFeeWaiver) {
@@ -1283,7 +1294,9 @@ export const handler: Handler = async (event) => {
           processingAllowanceBasisPoints: Math.round(paypalPct * 10_000),
           processingAllowanceFixedCents: Math.round(paypalFixed * 100),
         });
-        const advertisedUnitCents = orderPricingV3
+        const advertisedUnitCents = orderPricingV4
+          ? marketplaceV4AdvertisedUnitCents(Math.round(ask * 100))
+          : orderPricingV3
           ? marketplaceV3AdvertisedUnitCents(
               Math.round(ask * 100), Math.round(paypalPct * 10_000), Math.round(paypalFixed * 100),
             )
@@ -1296,7 +1309,7 @@ export const handler: Handler = async (event) => {
           return json(409, { error: 'The published price or delivery option changed. Review the listing before paying.' });
         }
       }
-      const unitPricing = orderPricingV3 ? {
+      const unitPricing = orderPricingVersioned ? {
         finalAdvertisedPrice: round2(ask + shippingReserveUnit),
         platformFee: 0,
         influencerAllocation: 0,
@@ -1689,8 +1702,14 @@ export const handler: Handler = async (event) => {
       try { orderFee = await readMarketplaceFeeForNewOrder(supabaseAdmin); }
       catch { return json(503,{error:'Marketplace pricing is unavailable. No payment was created.'}); }
     }
-    const taxAmount = round2((subtotalListing + shippingAmount + (orderFee?.cents ?? 0) / 100) * taxResolution.rate);
-    const orderQuote = orderPricingV3 ? quoteMarketplacePurchase({
+    const v4Lines = computedItems.map(item => ({ askCents: Math.round(item.ask * 100), quantity: item.quantity }));
+    const v4FeeCents = orderPricingV4 ? marketplaceV4ExpectedPlatformFeeCents(marketplaceV4MerchandiseSubtotalCents(v4Lines)) : null;
+    const taxAmount = round2((subtotalListing + shippingAmount + (v4FeeCents ?? orderFee?.cents ?? 0) / 100) * taxResolution.rate);
+    const orderQuote = orderPricingV4 ? quoteMarketplaceV4Purchase({
+      items: v4Lines,
+      shippingCents: Math.round(shippingAmount * 100),
+      taxCents: Math.round(taxAmount * 100),
+    }) : orderPricingV3 ? quoteMarketplacePurchase({
       items: computedItems.map(item => ({ askCents: Math.round(item.ask * 100), quantity: item.quantity })),
       processingBasisPoints: Math.round(paypalPct * 10_000),
       processingFixedCents: Math.round(paypalFixed * 100),
@@ -1986,7 +2005,9 @@ export const handler: Handler = async (event) => {
         marketplace_pricing_version: pricingVersion,
         ...(orderQuote ? { marketplace_order_processing_cents: orderQuote.processingAllowanceCents } : {}),
         ...(orderFee?.snapshot ? { marketplace_order_platform_fee_cents: orderFee.cents } : {}),
-        ...(foundingAutoAttribution ? { founding_auto_attribution_v1: true } : {}),
+        ...(orderPricingV4 ? { marketplace_v4_fee_cents: orderQuote!.platformFeeCents } : {}),
+        ...(foundingAutoAttributionEnabled && (orderPricingV3 || (orderPricingV4 && orderQuote!.platformFeeCents > 0))
+          ? { founding_auto_attribution_v1: true } : {}),
         marketplace_seller_referrer_id: marketplaceSellerReferrerId,
         marketplace_buyer_referrer_id: marketplaceBuyerReferrerId,
       } : {}),

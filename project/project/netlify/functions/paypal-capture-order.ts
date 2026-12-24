@@ -1,3 +1,4 @@
+import { isMarketplaceOrderPricingV4 } from '../../shared/marketplaceOrderV4';
 import { isMarketplaceOrderPricingV3 } from '../../shared/marketplaceOrderV3';
 import { MARKETPLACE_ITEM_PRICING_V2, matchesMarketplacePayment } from '../../shared/marketplaceSaleV2';
 import { orderEmailNotification, resolveSaleNotificationEmail } from './_lib/order-email-notification';
@@ -205,7 +206,7 @@ export const handler: Handler = async (event) => {
     if (orderError) return json(500, { error: orderError.message, code: 'ORDER_LOOKUP_FAILED' });
     const orderId = (orderRow as any)?.id ? String((orderRow as any).id) : null;
     if (!orderId) return json(404, { error: 'Order not found for that provider_order_id' });
-    const itemPricingV2 = (orderRow.marketplace_pricing_version === MARKETPLACE_ITEM_PRICING_V2 || isMarketplaceOrderPricingV3(orderRow.marketplace_pricing_version));
+    const itemPricingV2 = (orderRow.marketplace_pricing_version === MARKETPLACE_ITEM_PRICING_V2 || (isMarketplaceOrderPricingV3(orderRow.marketplace_pricing_version) || isMarketplaceOrderPricingV4(orderRow.marketplace_pricing_version)));
     const expectedV2 = itemPricingV2 ? { total: Number(orderRow.total_charged), currency: String(orderRow.currency || 'USD') } : undefined;
 
 

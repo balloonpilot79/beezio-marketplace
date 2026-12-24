@@ -24,9 +24,14 @@ const SellerTerms: React.FC = () => (
         <li>Sellers enter an item price, any optional affiliate commission, and shipping where applicable. Review the pricing terms shown for the listing and the order’s payout details.</li>
         <li>Beezio calculates the displayed buyer price. Orders already placed use the pricing terms saved for that order.</li>
         {import.meta.env.VITE_MARKETPLACE_ITEM_PRICING_V2 === 'true' && <>
-          <li>For listings using updated marketplace pricing: {MARKETPLACE_ITEM_PRICING_COPY.fee} {MARKETPLACE_ITEM_PRICING_COPY.buyer}</li>
+          <li>For listings using earlier item-priced marketplace terms: {MARKETPLACE_ITEM_PRICING_COPY.fee} {MARKETPLACE_ITEM_PRICING_COPY.buyer}</li>
           <li>{MARKETPLACE_ITEM_PRICING_COPY.affiliate}</li>
           <li>{MARKETPLACE_ITEM_PRICING_COPY.referral}</li>
+        </>}
+        {import.meta.env.VITE_MARKETPLACE_ORDER_PRICING_V4 === 'true' && <>
+          <li>Opted-in checkout-priced listings use one Beezio fee per seller checkout on its merchandise subtotal: none up to $5, $2.25 up to $15, $2.50 up to $25, $3 up to $50, $4 up to $100, and 4% above $100.</li>
+          <li>The displayed buyer price includes an allowance for payment processing. Seller-set shipping and applicable taxes are reviewed before payment. Seller ask is preserved on direct sales.</li>
+          <li>Eligible positive-fee purchases may earn the existing $1 buyer-referrer and 50¢ seller-referrer rewards, funded by Beezio. Zero-fee checkout-priced purchases do not earn platform-funded rewards. Prior order terms are unchanged.</li>
         </>}
       </ul>
     </section>

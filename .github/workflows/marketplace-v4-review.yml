@@ -1,0 +1,35 @@
+name: Marketplace V4 regression review
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'project/project/shared/marketplaceOrderV4*'
+      - 'project/project/server/payments/paypalPayoutLedger*'
+      - 'project/project/netlify/functions/paypal-*'
+      - 'project/project/netlify/functions/_lib/paypal-order-finalization*'
+      - 'project/project/src/components/ProductForm.tsx'
+      - 'project/project/supabase/migrations/*marketplace*'
+      - 'project/project/tests/marketplace-v4-sql.test.ts'
+      - 'project/project/tests/marketplace-v4-founding-sql.test.ts'
+      - 'project/project/tests/marketplace-v4-checkout.test.ts'
+      - 'project/project/src/components/ProductCardCanonical.test.tsx'
+      - '.github/workflows/marketplace-v4-review.yml'
+permissions:
+  contents: read
+jobs:
+  regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: project/project
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: project/project/package-lock.json
+      - run: npm ci
+      - name: Sliding fees, historical ledger and immutable schema
+        run: npm test -- --maxWorkers=2 shared/marketplaceOrderV4.test.ts shared/marketplaceOrderV3.test.ts shared/marketplaceSaleV2.test.ts server/payments/paypalPayoutLedger.test.ts tests/marketplace-v4-sql.test.ts tests/marketplace-v4-founding-sql.test.ts tests/marketplace-v4-checkout.test.ts netlify/functions/_lib/paypal-order-finalization.test.ts src/components/ProductCardCanonical.test.tsx

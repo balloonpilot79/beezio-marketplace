@@ -1,3 +1,4 @@
+import { isMarketplaceOrderPricingV4 } from '../../shared/marketplaceOrderV4';
 import { isMarketplaceOrderPricingV3 } from '../../shared/marketplaceOrderV3';
 import { MARKETPLACE_ITEM_PRICING_V2, matchesMarketplacePayment } from '../../shared/marketplaceSaleV2';
 import { queueOwnerAlert,dispatchOwnerAlerts } from './_lib/owner-alerts';
@@ -90,7 +91,7 @@ export const handler: Handler = async (event) => {
         if (orderLookup.error) throw new Error(orderLookup.error.message);
         const orderRow = orderLookup.data as any;
         const beezioOrderId = (orderRow as any)?.id ? String((orderRow as any).id) : null;
-        if (beezioOrderId && (orderRow.marketplace_pricing_version === MARKETPLACE_ITEM_PRICING_V2 || isMarketplaceOrderPricingV3(orderRow.marketplace_pricing_version))) {
+        if (beezioOrderId && (orderRow.marketplace_pricing_version === MARKETPLACE_ITEM_PRICING_V2 || (isMarketplaceOrderPricingV3(orderRow.marketplace_pricing_version) || isMarketplaceOrderPricingV4(orderRow.marketplace_pricing_version)))) {
           // A partial PayPal refund may arrive as CAPTURE.REFUNDED. Do not
           // reverse the entire sale unless the signed event proves the total.
           const refundedMoney = resource?.seller_payable_breakdown?.total_refunded_amount || resource?.amount;
