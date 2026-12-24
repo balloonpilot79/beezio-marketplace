@@ -911,13 +911,13 @@ export const handler: Handler = async (event) => {
     const expectedItemVersion = orderPricingV4 ? MARKETPLACE_ITEM_PRICING_V4 : MARKETPLACE_ITEM_PRICING_V2;
     const itemPricingV2 = orderPricingV4 || checkoutProducts.some(product => product.marketplace_pricing_version === MARKETPLACE_ITEM_PRICING_V2);
     // Explicit V4 product marker cannot fall back to older terms. The gate is off by default.
-    if (orderPricingV4 && (process.env.BEEZIO_MARKETPLACE_ORDER_PRICING_V4 !== 'true' || process.env.BEEZIO_FOUNDING_PURCHASE_ATTRIBUTION_V1 === 'true')) {
+    if (orderPricingV4 && process.env.BEEZIO_MARKETPLACE_ORDER_PRICING_V4 !== 'true') {
       return json(503, {error: 'Checkout is temporarily paused for this pricing policy. No payment was created.'});
     }
     const orderPricingV3 = !orderPricingV4 && itemPricingV2 && process.env.BEEZIO_MARKETPLACE_ORDER_PRICING_V3 === 'true';
     const orderPricingVersioned = orderPricingV3 || orderPricingV4;
     const pricingVersion = orderPricingV4 ? MARKETPLACE_ORDER_PRICING_V4 : orderPricingV3 ? MARKETPLACE_ORDER_PRICING_V3 : MARKETPLACE_ITEM_PRICING_V2;
-    const foundingAutoAttribution = orderPricingV3 && process.env.BEEZIO_FOUNDING_PURCHASE_ATTRIBUTION_V1 === 'true';
+    const foundingAutoAttributionEnabled = process.env.BEEZIO_FOUNDING_PURCHASE_ATTRIBUTION_V1 === 'true';
     if (itemPricingV2) {
       if (process.env.BEEZIO_MARKETPLACE_ITEM_PRICING_V2 !== 'true') {
         return json(503, { error: 'Checkout is temporarily paused for this item. No payment was created.' });
@@ -2006,7 +2006,8 @@ export const handler: Handler = async (event) => {
         ...(orderQuote ? { marketplace_order_processing_cents: orderQuote.processingAllowanceCents } : {}),
         ...(orderFee?.snapshot ? { marketplace_order_platform_fee_cents: orderFee.cents } : {}),
         ...(orderPricingV4 ? { marketplace_v4_fee_cents: orderQuote!.platformFeeCents } : {}),
-        ...(foundingAutoAttribution ? { founding_auto_attribution_v1: true } : {}),
+        ...(foundingAutoAttributionEnabled && (orderPricingV3 || (orderPricingV4 && orderQuote!.platformFeeCents > 0))
+          ? { founding_auto_attribution_v1: true } : {}),
         marketplace_seller_referrer_id: marketplaceSellerReferrerId,
         marketplace_buyer_referrer_id: marketplaceBuyerReferrerId,
       } : {}),

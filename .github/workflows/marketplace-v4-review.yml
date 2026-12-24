@@ -6,10 +6,11 @@ on:
       - 'project/project/shared/marketplaceOrderV4*'
       - 'project/project/server/payments/paypalPayoutLedger*'
       - 'project/project/netlify/functions/paypal-*'
-      - 'project/project/netlify/functions/_lib/paypal-order-finalization.ts'
+      - 'project/project/netlify/functions/_lib/paypal-order-finalization*'
       - 'project/project/src/components/ProductForm.tsx'
       - 'project/project/supabase/migrations/*marketplace*'
       - 'project/project/tests/marketplace-v4-sql.test.ts'
+      - 'project/project/tests/marketplace-v4-founding-sql.test.ts'
       - 'project/project/tests/marketplace-v4-checkout.test.ts'
       - 'project/project/src/components/ProductCardCanonical.test.tsx'
       - '.github/workflows/marketplace-v4-review.yml'
@@ -31,4 +32,4 @@ jobs:
           cache-dependency-path: project/project/package-lock.json
       - run: npm ci
       - name: Sliding fees, historical ledger and immutable schema
-        run: npm test -- --maxWorkers=2 shared/marketplaceOrderV4.test.ts shared/marketplaceOrderV3.test.ts shared/marketplaceSaleV2.test.ts server/payments/paypalPayoutLedger.test.ts tests/marketplace-v4-sql.test.ts tests/marketplace-v4-checkout.test.ts src/components/ProductCardCanonical.test.tsx
+        run: npm test -- --maxWorkers=2 shared/marketplaceOrderV4.test.ts shared/marketplaceOrderV3.test.ts shared/marketplaceSaleV2.test.ts server/payments/paypalPayoutLedger.test.ts tests/marketplace-v4-sql.test.ts tests/marketplace-v4-founding-sql.test.ts tests/marketplace-v4-checkout.test.ts netlify/functions/_lib/paypal-order-finalization.test.ts src/components/ProductCardCanonical.test.tsx

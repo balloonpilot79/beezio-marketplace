@@ -770,7 +770,8 @@ export async function finalizePayPalOrderPayment(params: {
       buyerReferrerId = legacy;
     }
   }
-  const foundingAutoAttribution = isMarketplaceOrderPricingV3(orderRow.marketplace_pricing_version) &&
+  const foundingAutoAttribution = (isMarketplaceOrderPricingV3(orderRow.marketplace_pricing_version) ||
+    (orderV4 && Number(orderRow.marketplace_v4_fee_cents) > 0)) &&
     orderRow.founding_auto_attribution_v1 === true;
   if (foundingAutoAttribution) {
     const { data, error } = await supabaseAdmin.rpc('resolve_founding_purchase_attribution', {

@@ -124,14 +124,24 @@ describe('actual V4 catalog-to-review-to-mock-PayPal checkout', () => {
     expect(await checkout({...request,cart:{...request.cart,reviewed_order_total:1}})).toMatchObject({status:409,code:'REVIEW_MARKETPLACE_TOTAL'});
     expect(fixture.writes).toEqual([]);expect(fixture.createOrder).not.toHaveBeenCalled();
   });
-  it('rejects a disabled policy or incompatible founding referral mode', async () => {
+  it('rejects a disabled policy', async () => {
     const product=catalog(500);fixture.products=[product];
     vi.stubEnv('BEEZIO_MARKETPLACE_ORDER_PRICING_V4','false');
     expect(await checkout(body(product))).toMatchObject({status:503});
-    vi.stubEnv('BEEZIO_MARKETPLACE_ORDER_PRICING_V4','true');
-    vi.stubEnv('BEEZIO_FOUNDING_PURCHASE_ATTRIBUTION_V1','true');
-    expect(await checkout(body(product))).toMatchObject({status:503});
     expect(fixture.writes).toEqual([]);expect(fixture.createOrder).not.toHaveBeenCalled();
+  });
+  it.each([[500,false],[1500,true]])('freezes founding attribution only for positive fee V4 (%i)', async (ask, enabled) => {
+    vi.stubEnv('BEEZIO_FOUNDING_PURCHASE_ATTRIBUTION_V1','true');
+    const product=catalog(ask);fixture.products=[product];
+    const request=body(product);
+    const preview=await checkout(request);
+    expect(preview).toMatchObject({status:409,code:'REVIEW_MARKETPLACE_TOTAL'});
+    const paid=await checkout({...request,cart:{...request.cart,reviewed_order_total:preview.quote.total,
+      shipping_amount:preview.quote.shipping,tax_amount:preview.quote.tax}});
+    expect(paid).toMatchObject({status:200,pricing_version:'marketplace-order-v4'});
+    const order=fixture.writes.find(w=>w.table==='orders' && w.payload.marketplace_v4_fee_cents!==undefined)?.payload;
+    expect(Boolean(order.founding_auto_attribution_v1)).toBe(enabled);
+    expect(fixture.createOrder).toHaveBeenCalledTimes(1);
   });
   it('recalculates one fee for quantity and seller-defined shipping plus tax', async () => {
     vi.stubEnv('DISABLE_TAX_COLLECTION','false');
