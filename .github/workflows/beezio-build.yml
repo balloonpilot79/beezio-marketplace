@@ -36,6 +36,10 @@ jobs:
         working-directory: project/project
         run: npm test -- --maxWorkers=2 tests/giveaway-email.test.ts tests/giveaway-site-entry-ui.test.tsx tests/giveaway-site-entry.test.ts server/giveawayEmailFirst.test.ts server/signupAddress.test.ts
 
+      - name: Business pricing, monthly listing tiers, and payment amount safety tests
+        working-directory: project/project
+        run: npm test -- --maxWorkers=2 tests/business-setup-pricing-drafts.test.ts tests/business-pricing-draft-sql.test.ts tests/business-onboarding-preview.test.tsx tests/netlify/approved-launch-paypal.test.ts
+
       - name: Vite production build
         working-directory: project/project
         run: npm run build
