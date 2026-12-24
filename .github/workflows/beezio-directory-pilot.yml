@@ -139,7 +139,9 @@ jobs:
           if-no-files-found: error
 
   rollout:
-    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_dispatch' || inputs.market == 'rollout')
+    # Keep the scheduled Site Index and its existing-town refresh/backfill running.
+    # New municipality publication requires an intentional manual rollout.
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.market == 'rollout'
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:
