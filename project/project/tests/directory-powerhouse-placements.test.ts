@@ -8,6 +8,7 @@ const legacy = '20000000-0000-4000-8000-000000000001';
 const quote = '20000000-0000-4000-8000-000000000002';
 const recurring = '30000000-0000-4000-8000-000000000001';
 const renewal = '40000000-0000-4000-8000-000000000001';
+const admin='10000000-0000-4000-8000-000000000003', biz='60000000-0000-4000-8000-000000000001';
 const db = new PGlite();
 const fixture = `
   create role anon;
@@ -17,6 +18,16 @@ const fixture = `
   create function auth.uid() returns uuid language sql stable
     as $$ select nullif(current_setting('test.uid', true),'')::uuid $$;
   grant usage on schema auth to anon,authenticated,service_role;
+  create table auth.users(id uuid primary key,email_confirmed_at timestamptz);
+  insert into auth.users values ('${paid}',now()),('${free}',now()),('${admin}',now());
+  create function public.is_beezio_admin() returns boolean language sql as $$select auth.uid()='${admin}'::uuid$$;
+  create table public.profiles(id uuid primary key,user_id uuid);
+  insert into public.profiles values ('${free}','${free}');
+  create table public.directory_crm_businesses(id uuid primary key,owner_profile_id uuid);
+  insert into public.directory_crm_businesses values ('${biz}','${free}');
+  create table public.directory_business_claims(business_id uuid,claimant_id uuid,status text);
+  insert into public.directory_business_claims values ('${biz}','${free}','approved');
+  create table public.b2b_businesses(owner_user_id uuid);
   create table paid_users (id uuid primary key);
   insert into paid_users values ('${paid}');
   create function public.has_directory_powerhouse(owner_user_id uuid) returns boolean
@@ -26,7 +37,7 @@ const fixture = `
   revoke all on function public.has_directory_powerhouse(uuid) from public;
   grant execute on function public.has_directory_powerhouse(uuid) to service_role;
   create table user_roles(user_id uuid,role text,is_active boolean);
-  insert into user_roles values ('${paid}','seller',true), ('${free}','seller',true);
+  insert into user_roles values ('${paid}','seller',true), ('${free}','seller',true), ('${admin}','admin',true);
   create table business_promotion_rates (placement text primary key, fees_waived boolean);
   insert into business_promotion_rates values ('daily_deal',true), ('featured',false);
   create table business_ad_checkouts (id uuid primary key, owner_user_id uuid, placement text,
@@ -63,6 +74,9 @@ const ownerInsert = (id: string, title: string, placement = 'featured') => db.ex
 beforeAll(async () => {
   await db.exec(fixture);
   await db.exec(readFileSync('supabase/migrations/20261205195830_directory_powerhouse_placements.sql', 'utf8'));
+  await db.exec(readFileSync('supabase/migrations/20261206000700_route_business_deals_to_new_billing.sql', 'utf8'));
+  await db.exec(readFileSync('supabase/migrations/20261224024500_intro_business_grants_prototype.sql', 'utf8'));
+  await db.exec(readFileSync('supabase/migrations/20261224030000_intro_grant_publication.sql', 'utf8'));
 });
 afterAll(async () => db.close());
 
@@ -118,4 +132,37 @@ it('blocks new standalone Featured charges while allowing already-initiated sett
       from recurring_ad_payments p where p.id='${renewal}';
   `);
   await expect(db.exec(`insert into recurring_ads values(gen_random_uuid(), '${free}', 'new-provider-id','Ottumwa','IA','52501')`)).rejects.toThrow(/not available/);
+});
+
+it('publishes only exact confirmed grants, never creates charges and removes expired or revoked grants',async()=>{
+  await become('authenticated',free);
+  await db.query('select intro_business_opt_in($1)',[biz]);
+  await become('authenticated',admin);
+  await db.query('select intro_business_approve($1)',[biz]);
+  await db.exec('reset role');
+  await db.query('insert into public.b2b_businesses values($1)',[free]);
+  await db.query("select intro_request_grant_at($1,$2,'daily_deal','2027-01-05T06:00Z','2027-01-01T06:00Z')",[biz,free]);
+  await db.query("select intro_request_grant_at($1,$2,'featured_business','2027-01-05T06:00Z','2027-01-01T06:00Z')",[biz,free]);
+  const grants=(await db.query("select id,placement from intro_business_grants order by placement")).rows as {id:string;placement:string}[];
+  const publish=(id:string)=>db.query("select intro_publish_grant_at($1,'Local offer','Terms','Ottumwa','IA','52501','2027-01-02T06:00Z') as id",[id]);
+  await expect(publish(grants[0].id)).rejects.toThrow(/Confirmed future/);
+  for(const grant of grants) await db.query("select intro_confirm_grant_at($1,'2027-01-01',$2,$3,'2027-01-02T06:00Z',true)",[biz,grant.placement,admin]);
+  await become('authenticated',free);
+  await expect(publish(grants[0].id)).rejects.toThrow();
+  await expect(db.query("insert into business_promotions(owner_user_id,title,placement,intro_grant_id) values($1,'Bypass','featured',$2)",[free,grants[1].id])).rejects.toThrow();
+  await expect(ownerInsert(free,'B2B bypass','daily_deal')).rejects.toThrow(/Business plan dashboard/);
+  await db.exec('reset role'); await db.query("select set_config('test.uid',$1,false)",[admin]);
+  for(const grant of grants){
+    const row=(await publish(grant.id)).rows[0] as {id:string};
+    const readAt=(date:string)=>db.query("select intro_can_read_promotion_at($1,$2) as visible",[row.id,date]);
+    expect((await readAt('2027-01-05T05:59Z')).rows).toEqual([{visible:false}]);
+    expect((await readAt('2027-01-05T06:00Z')).rows).toEqual([{visible:true}]);
+    expect((await readAt(grant.placement==='daily_deal'?'2027-01-06T06:00Z':'2027-01-12T06:00Z')).rows).toEqual([{visible:false}]);
+    await expect(publish(grant.id)).rejects.toThrow();
+    await expect(db.query("update business_promotions set ends_at=ends_at+interval '1 day' where id=$1",[row.id])).rejects.toThrow(/immutable/);
+    await expect(db.query('delete from business_promotions where id=$1',[row.id])).rejects.toThrow(/Cancel/);
+  }
+  expect((await db.query("select ad_checkout_id from business_promotions where intro_grant_id is not null")).rows).toEqual([{ad_checkout_id:null},{ad_checkout_id:null}]);
+  await db.exec("update directory_business_claims set status='rejected'");
+  expect((await db.query("select intro_can_read_promotion_at(id,'2027-01-05T06:00Z') as visible from business_promotions where intro_grant_id is not null")).rows).toEqual([{visible:false},{visible:false}]);
 });

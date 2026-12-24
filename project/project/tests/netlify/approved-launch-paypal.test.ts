@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { launchPromotionRates, launchListingRate } from '../../src/utils/approvedLaunchRates';
+import { launchPromotionRates } from '../../src/utils/approvedLaunchRates';
 import { listingSlotQuote } from '../../src/utils/pricingDrafts';
 import { openBusinessCheckout, boundOrderUnit, type B2BCheckout, type PayPalConfig } from '../../netlify/functions/_lib/business-billing-paypal';
 const checkoutId = '321ccfff-7f23-4a90-8fef-4c977e50a111';
@@ -31,9 +31,11 @@ describe('Approved flat rates through the existing PayPal adapter (mocked provid
    expect(wrong).toHaveBeenCalledTimes(1);
    await expect(openBusinessCheckout(q,{...config,plans:{}},good)).rejects.toThrow('not available in PayPal yet');
  });
- it('uses zero charges for the first five slots, and $14 total for twelve active slots',()=>{
-   expect(listingSlotQuote(5,launchListingRate.additionalSlotCents).amountCents).toBe(0);
-   expect(listingSlotQuote(12,launchListingRate.additionalSlotCents).amountCents).toBe(1400);
-   expect(listingSlotQuote(11,launchListingRate.additionalSlotCents).amountCents).toBe(1200);
+ it('quotes free, 25-slot and unlimited flat monthly tiers without per-slot charges',()=>{
+   expect(listingSlotQuote(5).amountCents).toBe(0);
+   expect(listingSlotQuote(6).amountCents).toBe(1500);
+   expect(listingSlotQuote(25).amountCents).toBe(1500);
+   expect(listingSlotQuote(26).amountCents).toBe(2999);
+   expect(listingSlotQuote(100).amountCents).toBe(2999);
  });
 });

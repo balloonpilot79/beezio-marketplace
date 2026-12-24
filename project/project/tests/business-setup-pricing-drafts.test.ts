@@ -28,24 +28,29 @@ describe('Main Street business setup and draft prices', () => {
   });
 });
 
-it('reuses the five free active slots and only charges for extra occupied space', () => {
+it('reuses the five free active slots and bills one monthly tier', () => {
   const active = {moderation:'approved', availability:'available', expires_at:'2099-01-01'};
   const inventory = Array.from({length:6},()=>({...active}));
   expect(activeListingSlots(inventory)).toBe(6);
-  expect(listingSlotQuote(6,125)).toMatchObject({freeUsed:5, paid:1, amountCents:125});
+  expect(listingSlotQuote(6)).toMatchObject({freeUsed:5, paid:1, tier:'up_to_25', amountCents:1500});
   inventory[0].availability='sold';
-  expect(listingSlotQuote(activeListingSlots(inventory),125)).toMatchObject({paid:0,amountCents:0});
+  expect(listingSlotQuote(activeListingSlots(inventory))).toMatchObject({paid:0,tier:'free',amountCents:0});
   inventory[1].expires_at='2000-01-01';
-  expect(listingSlotQuote(activeListingSlots(inventory),125)).toMatchObject({freeAvailable:1,paid:0});
+  expect(listingSlotQuote(activeListingSlots(inventory))).toMatchObject({freeAvailable:1,paid:0});
   expect(listingSlotQuote(7,null)).toMatchObject({paid:2,amountCents:null});
   expect(listingSlotQuote(7,0)).toMatchObject({paid:2,amountCents:0});
+  expect(listingSlotQuote(26,1500,null)).toMatchObject({tier:'unlimited',amountCents:null});
+  expect(listingSlotQuote(26,1500,0)).toMatchObject({tier:'unlimited',amountCents:0});
 });
 
-it('preserves Jason’s approved nationwide rates and bills extra occupied slots together', () => {
+it('preserves promotion rates and sets fixed monthly listing tiers with free reuse', () => {
   expect(launchPromotionRates.map(r=>r.cents)).toEqual([500,2000,1500,3900,4900]);
   expect(launchPromotionRates.map(r=>r.days)).toEqual([1,7,7,30,30]);
-  expect(launchListingRate).toEqual({freeActiveSlots:5,additionalSlotCents:200,billingPeriod:'month'});
-  expect(listingSlotQuote(5,launchListingRate.additionalSlotCents).amountCents).toBe(0);
-  expect(listingSlotQuote(12,launchListingRate.additionalSlotCents).amountCents).toBe(1400);
-  expect(listingSlotQuote(55,launchListingRate.additionalSlotCents).amountCents).toBe(10000);
+  expect(launchListingRate).toEqual({freeActiveSlots:5,maxStandardActiveSlots:25,standardMonthlyCents:1500,unlimitedMonthlyCents:2999,billingPeriod:'month'});
+  for (const count of [0,1,5]) expect(listingSlotQuote(count).amountCents).toBe(0);
+  for (const count of [6,12,25]) expect(listingSlotQuote(count).amountCents).toBe(1500);
+  for (const count of [26,55,10000]) expect(listingSlotQuote(count).amountCents).toBe(2999);
+  for (const count of [-1,1.2,NaN,Infinity]) expect(()=>listingSlotQuote(count)).toThrow();
+  expect(()=>listingSlotQuote(6,-1,2999)).toThrow();
+  expect(()=>listingSlotQuote(26,1500,2.99)).toThrow();
 });

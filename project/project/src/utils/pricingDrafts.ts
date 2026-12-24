@@ -1,4 +1,5 @@
 import { normalizeUsState } from './locationMatching';
+import { launchListingRate } from './approvedLaunchRates';
 
 export const pricingOfferOptions = [
   ['daily_deal', 'Daily Deal (1 day)'], ['daily_deal_week', 'Daily Deal (7 days)'],
@@ -8,9 +9,15 @@ export const pricingOfferOptions = [
   ['category_sponsor', 'Service: Category Sponsor'], ['pro_retailer', 'Retail: Pro'],
   ['enterprise_retailer', 'Retail: Enterprise'], ['re_agent', 'Real estate: Agent'],
   ['re_brokerage', 'Real estate: Brokerage'], ['auto_independent', 'Auto: Independent dealer'],
-  ['auto_franchise', 'Auto: Franchise dealer'], ['property_visibility', 'Real estate: listings after first five'],
-  ['rental_visibility', 'Rentals & Airbnb: listings after first five'],
-  ['vehicle_visibility', 'Dealership: listings after first five'], ['private_home_visibility', 'Private home: listings after first five'],
+  ['auto_franchise', 'Auto: Franchise dealer'],
+  ['property_visibility_25', 'Real estate: up to 25 active listings/month'],
+  ['property_visibility_unlimited', 'Real estate: unlimited active listings/month'],
+  ['rental_visibility_25', 'Rentals & Airbnb: up to 25 active listings/month'],
+  ['rental_visibility_unlimited', 'Rentals & Airbnb: unlimited active listings/month'],
+  ['vehicle_visibility_25', 'Vehicles: up to 25 active listings/month'],
+  ['vehicle_visibility_unlimited', 'Vehicles: unlimited active listings/month'],
+  ['private_home_visibility_25', 'Private homes: up to 25 active listings/month'],
+  ['private_home_visibility_unlimited', 'Private homes: unlimited active listings/month'],
 ] as const;
 
 export function draftPriceCents(value: string): number | null {
@@ -43,11 +50,20 @@ export function activeListingSlots(listings: readonly ListingSlot[], now = Date.
   return listings.filter(l => l.moderation === 'approved' && ['available','pending'].includes(l.availability) &&
     l.expires_at !== null && Date.parse(l.expires_at) > now).length;
 }
-export function listingSlotQuote(active: number, perSlotCents: number | null) {
+export function listingSlotQuote(
+  active: number,
+  standardCents: number | null = launchListingRate.standardMonthlyCents,
+  unlimitedCents: number | null = launchListingRate.unlimitedMonthlyCents,
+) {
   if (!Number.isSafeInteger(active) || active < 0) throw new Error('Active listing count must be a nonnegative whole number.');
-  if (perSlotCents !== null && (!Number.isSafeInteger(perSlotCents) || perSlotCents < 0)) throw new Error('Invalid per-slot rate.');
-  const paid = Math.max(0, active - 5);
-  return { active, freeUsed: Math.min(5, active), freeAvailable: Math.max(0, 5 - active), paid, amountCents: paid === 0 ? 0 : perSlotCents === null ? null : paid * perSlotCents };
+  for (const rate of [standardCents, unlimitedCents]) {
+    if (rate !== null && (!Number.isSafeInteger(rate) || rate < 0)) throw new Error('Invalid monthly plan rate.');
+  }
+  const { freeActiveSlots, maxStandardActiveSlots } = launchListingRate;
+  const tier = active <= freeActiveSlots ? 'free' : active <= maxStandardActiveSlots ? 'up_to_25' : 'unlimited';
+  return { active, tier, freeUsed: Math.min(freeActiveSlots, active), freeAvailable: Math.max(0, freeActiveSlots - active),
+    paid: Math.max(0, active - freeActiveSlots),
+    amountCents: tier === 'free' ? 0 : tier === 'up_to_25' ? standardCents : unlimitedCents };
 }
 
 export function draftMarketTier(tier: string) {
