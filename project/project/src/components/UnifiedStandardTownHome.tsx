@@ -1,4 +1,5 @@
 import { townDirectDeals } from '../../shared/townDirectDeals';
+import { CalendarDays } from 'lucide-react';
 import { townReviewedEvents } from '../../shared/townReviewedEvents';
 import { contentSlug } from '../../shared/townContentPaths';
 import { DealCardVisual } from './LocalDealVisual';
@@ -35,6 +36,7 @@ import { isProductPlaceholder } from '../utils/imageHelpers';
 import { publicActivityPhoto } from '../utils/localActivity';
 import { isUpcomingBusinessEvent } from '../utils/upcomingBusinessEvents';
 import '../styles/beezio-home.css';
+import '../styles/business-events.css';
 import './unifiedStandardTownHome.css';
 import './townShowcase.css';
 import './orlandoEditorialHome.css';
@@ -120,6 +122,15 @@ export default function UnifiedStandardTownHome({
       eventPhotos.add(photo);
       return true;
     });
+
+  const titleKey = (title: string) => title.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const nativeEventTitles = new Set(upcoming.map(row => titleKey(row.title)));
+  const reviewedEventCards = (reviewedEvents?.events ?? []).filter(row => {
+    const key = titleKey(row.title);
+    if (nativeEventTitles.has(key)) return false;
+    nativeEventTitles.add(key);
+    return true;
+  }).slice(0, 4);
 
   function openTown(place: DirectoryLocation) {
     browseShoppingArea(place);
@@ -225,9 +236,19 @@ export default function UnifiedStandardTownHome({
       <section className="unified-town-section unified-town-events" aria-labelledby={uid + '-events'}>
         <div className="hm-section-heading"><h2 id={uid + '-events'}>Upcoming Events</h2>
           <Link className="hm-all-link" to={reviewedEvents?.events.length ? inheritReferral(reviewedEvents.path, search) : scoped('/events')}>See more events</Link></div>
-        {upcoming.length ? <div className="unified-town-grid">{upcoming.map(row =>
-          <BusinessActivityCards key={row.id} rows={[row]} stores={stores} location={location} home horizontal events photosOnly />)}</div>
-          : !eventsLoading && <p>Browse the full local events list for dates and details.</p>}
+        {upcoming.length || reviewedEventCards.length ? <div className="unified-town-grid">{upcoming.map(row =>
+          <BusinessActivityCards key={row.id} rows={[row]} stores={stores} location={location} home horizontal events photosOnly />)}
+          {reviewedEventCards.map(row => <article className="bz-panel overflow-hidden" key={'reviewed:' + row.id}>
+            <Link className="block" to={inheritReferral(row.path, search)}>
+              <div className="bz-event-date-art"><CalendarDays size={25} aria-hidden="true" /><div><small className="block">Beezio calendar graphic</small><strong>{row.when}</strong></div></div>
+              <div className="space-y-1 p-3"><h3 className="font-bold">{row.title}</h3><p className="text-sm">{row.place}</p>
+                <p className="text-sm">{row.description}</p><p className="text-sm font-semibold underline">Event details</p></div>
+            </Link>
+            <div className="flex flex-wrap items-center gap-3 px-3 pb-3 text-sm">
+              <a className="bz-text-link inline-flex min-h-11 items-center" href={row.url} target="_blank" rel="noreferrer">Official event source</a>
+              <ActivityShareButton compact path={row.path} title={row.title} event={{id:row.id,city:location.city,state:location.state,details:row.place+" · "+row.when}} />
+            </div>
+          </article>)}</div> : !eventsLoading && <p>Browse the full local events list for dates and details.</p>}
       </section>
       {spotlight && <div className="town-home-featured"><TownTodaySpotlight location={location} rows={spotlight} /></div>}
 
