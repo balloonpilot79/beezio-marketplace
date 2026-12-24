@@ -118,9 +118,9 @@ begin
   return result;
 end $$;
 create function public.intro_publish_grant(gid uuid,p_title text,p_description text,p_city text,p_state text,p_zip text)
-returns uuid language sql security definer set search_path='' as $
+returns uuid language sql security definer set search_path='' as $$
  select public.intro_publish_grant_at(gid,p_title,p_description,p_city,p_state,p_zip,now())
-$;
+$$;
 revoke all on function public.intro_publish_grant_at(uuid,text,text,text,text,text,timestamptz), public.intro_matches_promotion(public.business_promotions),public.guard_intro_promotion(),
  public.intro_can_read_promotion_at(uuid,timestamptz),public.intro_can_read_promotion(uuid),public.intro_publish_grant(uuid,text,text,text,text,text)
  from public,anon,authenticated,service_role;
