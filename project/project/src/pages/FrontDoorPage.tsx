@@ -1,3 +1,4 @@
+import ChamberInvitation from '../components/ChamberInvitation';
 import BusinessIndustryOptions from '../components/BusinessIndustryOptions';
 import { BeezioMark } from '../components/brand/BeezioBrand';
 import { MAIN_STREET_HEADLINE, MAIN_STREET_TAGLINE } from '../../shared/mainStreetBrand';
@@ -59,7 +60,7 @@ export default function FrontDoorPage() {
       <section className="rounded-3xl border border-amber-200 bg-[#faf6ee] p-5 sm:p-8">
         <p className="bz-eyebrow">Shop local. Sell everywhere.</p>
         <h1 className="mt-2 text-3xl font-bold sm:text-5xl">Earn on Beezio</h1>
-        <p className="mt-3 max-w-2xl text-base text-slate-700 sm:text-lg">Sell what you make or help someone else make a sale. You can start with one product.</p>
+        <p className="mt-3 max-w-2xl text-base text-slate-700 sm:text-lg">Start with something you make, a local business, or an offer for your community.</p>
       </section>
       <div className="my-5 grid gap-4 sm:grid-cols-2">
         <section className="bz-panel flex flex-col items-start gap-3 p-5">
@@ -72,21 +73,16 @@ export default function FrontDoorPage() {
         </section>
         <section className="bz-panel flex flex-col items-start gap-3 p-5">
           <span className="rounded-xl bg-amber-100 p-2 text-slate-950"><Megaphone aria-hidden="true" size={23} /></span>
-          <h2 className="text-xl font-bold">Promote products from other sellers</h2>
-          <p className="grow text-slate-700">Choose seller-approved products and share your tracked link. Earn a seller-set commission on qualifying sales, not clicks. The seller fulfills the order.</p>
-          <Link className="bz-button bz-button-gold" to={canPromote ? '/affiliate/products' : '/signup?role=affiliate'}>
-            {canPromote ? 'Find affiliate offers' : 'Start promoting'} <ArrowRight aria-hidden="true" size={16} />
-          </Link>
+          <h2 className="text-xl font-bold">Bring your business online</h2>
+          <p className="grow text-slate-700">Claim a free business page, share local specials and explore optional advertising. A product to sell online is not required.</p>
+          <Link className="bz-button bz-button-gold" to="/sell">Explore business tools <ArrowRight aria-hidden="true" size={16} /></Link>
         </section>
       </div>
-      <details className="bz-panel p-4 text-sm">
-        <summary className="cursor-pointer py-2 font-semibold">Looking for referral links?</summary>
-        <p className="my-2 text-slate-700">Marketplace referrals and product commissions are separate. Free signups, outside transactions, and free directory claims do not earn a payout.</p>
-        <div className="flex flex-wrap gap-x-5 gap-y-2">
-          <Link className="bz-text-link" to="/referrals">How marketplace referrals work</Link>
-          <Link className="bz-text-link" to={user ? '/business/invites' : '/signup?role=influencer'}>Get my referral link</Link>
-        </div>
-      </details>
+      <ChamberInvitation />
+      {user && <details className="bz-panel mt-5 p-4 text-sm">
+        <summary className="cursor-pointer py-2 font-semibold">Existing account and referral tools</summary>
+        <div className="flex flex-wrap gap-4"><Link className="bz-text-link" to="/business/invites">My referral tools</Link><Link className="bz-text-link" to="/legal/influencer-terms">Program terms</Link></div>
+      </details>}
       {canPromote && <Link className="bz-text-link mt-4 inline-block" to="/affiliate/dashboard">Affiliate tools and earnings</Link>}
     </PublicLayout>;
   }
@@ -96,7 +92,7 @@ export default function FrontDoorPage() {
       <p className="my-4 text-slate-700">Bring your business online with a free storefront or basic directory listing. Set your prices, choose pickup or shipping, and reach shoppers near home and beyond. Standard checkout fees apply to sales.</p>
       <nav className="mb-4 flex flex-wrap gap-4" aria-label="Quick starts">
         <a className="bz-text-link" href="#business-plans">Compare business plans</a>
-        <Link className="bz-text-link" to="/earn">Earn with Beezio</Link>
+        <Link className="bz-text-link" to="/about#chambers">Chamber partnerships</Link>
         <Link className="bz-text-link" to="/join-business">Join Beezio for businesses</Link>
       </nav>
       <BusinessIndustryOptions />
@@ -110,6 +106,7 @@ export default function FrontDoorPage() {
           {user ? 'Manage my business plan' : 'Already have a business account? Sign in to manage your plan'}
         </Link>
       </section>
+      <div className="mt-6"><ChamberInvitation /></div>
     </PublicLayout>;
   }
   return <TownFrontDoor />;
@@ -149,6 +146,7 @@ function TownFrontDoor() {
       {area?.city && <Suspense fallback={<p className="mt-4 text-sm" role="status">Loading local highlights…</p>}>
         <TownHomePreview key={`${area.state}:${area.city}`} location={area} />
       </Suspense>}
+      <ChamberInvitation />
       <TownLinks area={area} />
       <Link className="discovery-text-link" to={local.town}>{area?.city ? `Explore ${area.city}` : 'Choose your town'}</Link>
     </div>

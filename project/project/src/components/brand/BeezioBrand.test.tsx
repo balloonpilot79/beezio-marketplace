@@ -73,8 +73,17 @@ describe("Beezio public message and account boundaries", () => {
     "keeps %s messaging consistent",
     (audience) => {
       const html = render(<BusinessLandingPage audience={audience} />);
-      websiteBenefits.forEach((benefit) => expect(html).toContain(benefit));
-      expect(html).toContain("Shop the marketplace");
+      expect(html).toContain("Shop Local. Sell Everywhere.");
+      if (audience === "affiliate" || audience === "influencer") {
+        expect(html).toContain("Existing account and program information");
+        expect(html).toContain("Sign in");
+        expect(html).toContain("/legal/influencer-terms");
+        expect(html).not.toContain("Start your affiliate storefront");
+      } else {
+        expect(html).toContain("Shop the marketplace");
+        expect(html).toContain("support@beezio.co");
+        expect(html).toContain("Advertise locally");
+      }
     },
   );
   it("explains directory and store signup and preserves referral credit for shoppers too", () => {

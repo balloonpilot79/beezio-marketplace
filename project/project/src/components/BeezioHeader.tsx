@@ -31,10 +31,9 @@ type HeaderProps = {
 };
 
 const publicLinks = [
-  { label: "Sellers", href: "/sellers" },
-  { label: "Affiliates", href: "/affiliates" },
+  { label: "List your business free", href: "/sell" },
   { label: "Earn on Beezio", href: "/earn" },
-  { label: "Referral program", href: "/referrals" },
+  { label: "Advertise locally", href: "/pricing" },
   { label: "Directory", href: "/stores" },
   { label: "Direct Deals", href: "/deals" },
   { label: "Shop marketplace", href: "/marketplace" },

@@ -14,8 +14,10 @@ it('renders seven industry choices and owner-approved prices without opening che
   const admin = renderToStaticMarkup(<StaticRouter location="/admin/billing"><AdminPricingDrafts /></StaticRouter>);
   expect(seller.match(/Get started free/g)?.length).toBe(7);
   expect(pricing).toContain('five active listing slots');
-  for (const price of ["$5","$20","$15","$39","$49","$2"]) expect(pricing).toContain(price);
+  for (const price of ["$5","$20","$15","$39","$49","$29.99"]) expect(pricing).toContain(price);
   expect(pricing).toContain("purchases are not open yet");
+  expect(pricing).toContain("6–25 active listings");
+  expect(pricing).not.toContain("Each additional occupied slot");
   expect(pricing).not.toContain("Pay now");
   expect(admin).toContain('Market size');
   expect(admin).toContain('0 = waived');

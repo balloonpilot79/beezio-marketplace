@@ -1,98 +1,23 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 import PublicLayout from '../components/layout/PublicLayout';
-import { getPartnerLabel, getPartnerProgramLabel } from '../utils/processorSafeCopy';
+import ChamberInvitation from '../components/ChamberInvitation';
+import { MAIN_STREET_HEADLINE, MAIN_STREET_TAGLINE } from '../../shared/mainStreetBrand';
 
-const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
-  <section className="bg-white border border-black/10 rounded-3xl p-6 sm:p-8 space-y-4 shadow-sm">
-    <h2 className="text-2xl font-semibold text-[#101820]">{title}</h2>
-    <div className="text-gray-700 leading-relaxed space-y-3">{children}</div>
-  </section>
-);
-
-const AboutPage: React.FC = () => {
-  return (
-    <PublicLayout>
-      <div className="space-y-10">
-        <div className="space-y-5 text-center max-w-4xl mx-auto">
-          <p className="text-sm font-semibold uppercase tracking-[0.3em] text-[#7a5b00]">
-            About Beezio
-          </p>
-          <h1 className="text-4xl font-bold text-[#101820]">A modern marketplace for physical goods</h1>
-          <p className="text-lg text-gray-600">
-            Beezio brings sellers, customers, and affiliates and Ambassadors together in a single, retail-first shopping experience.
-          </p>
-          <div className="flex flex-wrap justify-center gap-3">
-            <Link
-              to="/marketplace"
-              className="inline-flex items-center px-6 py-3 rounded-full bg-[#ffcb05] text-black font-semibold hover:bg-[#e0b000]"
-            >
-              Browse the marketplace
-            </Link>
-            <Link
-              to="/how-it-works"
-              className="inline-flex items-center px-6 py-3 rounded-full border border-black text-black font-semibold hover:bg-black hover:text-[#ffcb05]"
-            >
-              How it works
-            </Link>
-          </div>
-        </div>
-
-        <div className="space-y-6">
-          <Section title="What Beezio does">
-            <p>
-              Beezio is an online retail platform where sellers list physical products, customers buy through a secure checkout,
-              and orders are fulfilled with tracking and support.
-            </p>
-            <p>
-              Beezio is a marketplace platform that facilitates transactions between buyers and independent sellers. Affiliates are
-              independent contractors who market products using Beezio tools.
-            </p>
-          </Section>
-
-          <Section title="Who Beezio is for">
-            <div className="space-y-4">
-              <div>
-                <h3 className="text-lg font-semibold text-[#101820]">Buyers</h3>
-                <ul className="list-disc pl-5 space-y-1">
-                  <li>Shop trusted products from independent sellers and brands.</li>
-                  <li>See clear pricing and shipping details before checkout.</li>
-                </ul>
-              </div>
-              <div>
-                <h3 className="text-lg font-semibold text-[#101820]">Sellers</h3>
-                <ul className="list-disc pl-5 space-y-1">
-                  <li>Independent sellers launch storefronts, upload products, and manage fulfillment.</li>
-                  <li>Reach customers through marketplace discovery and partner promotions.</li>
-                </ul>
-              </div>
-              <div id="partners">
-                <h3 className="text-lg font-semibold text-[#101820]">{getPartnerLabel()}</h3>
-                <ul className="list-disc pl-5 space-y-1">
-                  <li>Business accounts can use the {getPartnerProgramLabel()} to promote eligible products.</li>
-                  <li>Share curated product links and storefronts using Beezio tools.</li>
-                </ul>
-              </div>
-            </div>
-          </Section>
-
-          <Section title="Pricing transparency">
-            <p>
-              Buyers see the product price before checkout. Shipping and applicable taxes are shown separately in the final
-              checkout total. Review the product’s shipping cost and delivery estimate before purchasing.
-            </p>
-          </Section>
-
-          <Section title="Payments and checkout">
-            <p>
-              Purchases are completed through Beezio checkout, which provides order confirmations, receipts, and support contact
-              information in one place.
-            </p>
-          </Section>
-        </div>
-      </div>
-    </PublicLayout>
-  );
-};
-
-export default AboutPage;
+export default function AboutPage() {
+  return <PublicLayout contentClassName="max-w-5xl space-y-6">
+    <header className="rounded-2xl bg-[#102c48] p-6 text-white sm:p-9">
+      <p className="text-sm font-bold uppercase tracking-widest text-amber-300">About Beezio</p>
+      <h1 className="mt-3 text-3xl font-bold sm:text-5xl">{MAIN_STREET_HEADLINE}</h1>
+      <p className="mt-3 text-xl font-semibold text-amber-300">{MAIN_STREET_TAGLINE}</p>
+      <p className="mt-4 text-lg text-slate-100">We're building a connected network where independent businesses are discovered in their own communities and can reach shoppers across America.</p>
+    </header>
+    <div className="grid gap-4 sm:grid-cols-2">
+      <section className="bz-panel p-5"><h2 className="text-xl font-bold">Your town at your fingertips</h2><p className="mt-3">Discover local shops, restaurant menus, current deals, events and services. Shop local products or explore the nationwide marketplace.</p><Link className="bz-button bz-button-gold mt-4" to="/site-index">Explore your town</Link></section>
+      <section className="bz-panel p-5"><h2 className="text-xl font-bold">Your business. Your store.</h2><p className="mt-3">Claim or create a free basic business page, share local offers, and open your own storefront. Set prices and pickup or shipping options. Products that can ship may reach shoppers nationwide.</p><Link className="bz-button bz-button-gold mt-4" to="/sell">List your business free</Link></section>
+      <section className="bz-panel p-5"><h2 className="text-xl font-bold">Local advertising</h2><p className="mt-3">Businesses can promote a daily deal, a restaurant special or their business itself. A product for sale is not required. Optional paid placements are separate from your free basic page.</p><Link className="bz-text-link mt-4 inline-block" to="/pricing">View pricing and availability</Link></section>
+      <section className="bz-panel p-5"><h2 className="text-xl font-bold">One national marketplace</h2><p className="mt-3">Shop from independent merchants by name and see the product price, fulfillment option and applicable taxes before paying. The merchant manages their products and fulfillment.</p><Link className="bz-text-link mt-4 inline-block" to="/marketplace">Shop the marketplace</Link></section>
+    </div>
+    <section className="bz-panel p-5"><h2 className="text-xl font-bold">Coming to your town soon</h2><p className="mt-2">We're growing town by town. If local products and deals are still being added in your area, explore the directory and shop nationwide in the meantime.</p></section>
+    <ChamberInvitation />
+  </PublicLayout>;
+}

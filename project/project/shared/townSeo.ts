@@ -86,12 +86,14 @@ export function townSearchData(slug: string, value: unknown, nearbyIndex?: unkno
   const fallbackName = slug.slice(0, -3).split('-').map(word => word[0].toUpperCase() + word.slice(1)).join(' ');
   const data = validTownSeoPreview(slug, value) ? value : null;
   const name = data ? data.name.trim() : fallbackName;
-  const distinct = data ? renderedTownRows(data.rows) : [];
+  const rankCategory = (label: string) => label === 'Retail' || label === 'Restaurants' ? 0 : label === 'Things to Do' ? 1 : label === 'Services' || label === 'Lodging' ? 2 : 3;
+  const distinct = data ? renderedTownRows(data.rows).sort((a,b) => rankCategory(a[1]) - rankCategory(b[1])) : [];
   const nearby = nearbyTownLinks(slug, data?.point, nearbyIndex);
   const nearbyHtml = nearby.length ? '<nav aria-label="Nearby town directories"><h2>Shop nearby</h2><ul>' +
     nearby.map(({ path, name }) => `<li><a href="${escapeHtml(path)}">${escapeHtml(name)}, ${state}</a></li>`).join('') +
     '</ul></nav>' : '';
-  const businesses = Array.from(new Set(Array.from(distinct, ([business]) => business)))
+  const featured = distinct.filter(([,category]) => rankCategory(category) < 3);
+  const businesses = Array.from(new Set(Array.from(featured, ([business]) => business)))
     .filter(business => business.length <= 45).slice(0, 3);
   const description = [businesses, businesses.slice(0, 2)].filter(names => names.length >= 2)
     .map(names => `Explore ${name}, ${state} on Beezio, including ${new Intl.ListFormat('en-US').format(names)}.`)
@@ -112,6 +114,6 @@ export function townSearchData(slug: string, value: unknown, nearbyIndex?: unkno
         '@type': 'ListItem', position: i + 1, name: label,
       })) },
     } } : {}),
-    content: `<h1>Local businesses in ${place}</h1>${entries ? `<ul>${entries}</ul><p>Map listings © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</p>` : '<p>Browse the Beezio business directory.</p>'}${nearbyHtml}<nav aria-label="Beezio local and shared savings"><a href="/national-deals">Browse national and regional savings</a> · <a href="/signup?intent=community&amp;city=${encodeURIComponent(name)}&amp;state=${state}">List your local business free</a></nav><p><a href="/site-index?state=${state}">Browse more town directories in ${state}</a></p>`,
+    content: `<h1>Local businesses in ${place}</h1>${entries ? `<ul>${entries}</ul><p>Map listings © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</p>` : '<p>Coming to your town soon. Explore the Beezio marketplace while local listings are added.</p>'}${nearbyHtml}<nav aria-label="Beezio local and shared savings"><a href="/national-deals">Browse national and regional savings</a> · <a href="/signup?intent=community&amp;city=${encodeURIComponent(name)}&amp;state=${state}">List your local business free</a></nav><p><a href="/site-index?state=${state}">Browse more town directories in ${state}</a></p>`,
   };
 }

@@ -12,13 +12,13 @@ import {
 import { Link } from "react-router-dom";
 
 export const websiteBenefits = [
-  "Free custom websites for sellers and affiliates",
+  "Free basic websites for local businesses and sellers",
   "Your design, your branding, your product collection",
   "Free to open a basic store. No monthly or listing fee for the basic store.",
 ];
 
 export const pricingExplanation =
-  "Beezio is free to join. Sellers set what they receive and choose which products affiliates can promote. Shoppers see the product price, any shipping charge, and applicable tax before payment.";
+  "Basic directory profiles and storefronts are free. Optional paid advertising is separate. Shoppers see product price, shipping and applicable tax before payment.";
 
 export const audiences = [
   {
@@ -27,29 +27,29 @@ export const audiences = [
     label: "For sellers",
     title: "Your products. More reach.",
     description:
-      "Design your free website, list your products, and let affiliates promote them through their own stores and links.",
+      "Create your free website, list your products, and reach local and nationwide shoppers.",
     action: "Explore selling",
     href: "/sellers",
   },
   {
     id: "affiliate",
     icon: Globe,
-    label: "For affiliates",
-    title: "Your recommendations drive growth.",
+    label: "For local businesses",
+    title: "Get discovered in your town.",
     description:
-      "Affiliates are at the heart of Beezio: helping shoppers discover products and sellers reach new customers. Build your free store, share your picks, and earn commissions on qualifying sales you generate.",
-    action: "Explore affiliate earning",
-    href: "/affiliates",
+      "Claim a free business page, share local specials and explore optional advertising.",
+    action: "Explore local advertising",
+    href: "/pricing",
   },
   {
     id: "influencer",
     icon: Users,
-    label: "For referral partners",
-    title: "Refer once. Earn as they sell.",
+    label: "For community partners",
+    title: "Bring your Main Street online.",
     description:
-      "When a seller or affiliate signs up with your referral code or link, you can keep earning from their qualifying sales while their account and referral remain eligible.",
-    action: "Explore referral earnings",
-    href: "/referrals",
+      "Chambers of Commerce and merchant networks can contact Beezio about local partnerships and free launch promotion.",
+    action: "Explore Chamber partnerships",
+    href: "/about#chambers",
   },
   {
     id: "shopper",
@@ -152,13 +152,13 @@ export function WebsiteInvitation() {
   return (
     <section className="bz-panel grid gap-7 bg-[#faf9f5] p-6 sm:p-10 lg:grid-cols-[1fr_auto] lg:items-center">
       <div>
-        <p className="bz-eyebrow">Made for sellers and affiliates</p>
+        <p className="bz-eyebrow">Made for Main Street businesses</p>
         <h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">
           Your website. Your way. Free.
         </h2>
         <p className="mt-3 max-w-2xl text-slate-600">
           Choose a template, make it your own, and build a store around your
-          products or your recommendations.
+          products and your business.
         </p>
       </div>
       <Link to="/signup" className="bz-button bz-button-gold">
