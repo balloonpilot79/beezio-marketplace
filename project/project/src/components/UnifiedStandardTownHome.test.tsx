@@ -74,6 +74,24 @@ describe('standard town entry', () => {
     expect(inventory).not.toContain('Places to stay');
     expect(inventory).not.toContain('q=hotel');
   });
+  it('shows verified source-linked events in the Main Street shelf using a labeled calendar graphic', () => {
+    vi.setSystemTime(new Date('2026-12-24T00:00:00Z'));
+    const page = render();
+    const shelf = page.split('>Upcoming Events<')[1].split('>Shop Local Storefronts<')[0];
+    expect(shelf).toContain('Downtown Pella Chocolate Walk');
+    expect(shelf).toContain('Beezio calendar graphic');
+    expect(shelf).toContain('https://visitpella.com/events/chocolate_walk/2027-01-30');
+    expect(shelf).toContain('/directory/ia/pella/events/downtown-chocolate-walk-2027?ref=demo123');
+    expect(shelf).not.toContain('Gatlinburg Winter Magic');
+    expect(shelf).not.toContain('<img');
+    expect(shelf).not.toContain('Browse the full local events list for dates and details.');
+  });
+  it('keeps reviewed picks specific to the city and expires the event automatically', () => {
+    vi.setSystemTime(new Date('2026-12-24T00:00:00Z'));
+    expect(render(false, { city: 'Unlisted Town', state: 'IA', zip: '50000' })).not.toContain('Downtown Pella Chocolate Walk');
+    vi.setSystemTime(new Date('2027-02-01T00:00:00Z'));
+    expect(render()).not.toContain('Downtown Pella Chocolate Walk');
+  });
   it('uses the existing native deal slot rather than incorrectly showing empty local deals', () => {
     const page = render(true);
     expect(page).toContain('Approved local deal');
