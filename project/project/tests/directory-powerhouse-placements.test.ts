@@ -20,7 +20,7 @@ const fixture = `
   grant usage on schema auth to anon,authenticated,service_role;
   create table auth.users(id uuid primary key,email_confirmed_at timestamptz);
   insert into auth.users values ('${paid}',now()),('${free}',now()),('${admin}',now());
-  create function public.is_beezio_admin() returns boolean language sql as $select auth.uid()='${admin}'::uuid$;
+  create function public.is_beezio_admin() returns boolean language sql as $$select auth.uid()='${admin}'::uuid$$;
   create table public.profiles(id uuid primary key,user_id uuid);
   insert into public.profiles values ('${free}','${free}');
   create table public.directory_crm_businesses(id uuid primary key,owner_profile_id uuid);
