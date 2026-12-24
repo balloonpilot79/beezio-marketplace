@@ -151,7 +151,7 @@ it('publishes only exact confirmed grants, never creates charges and removes exp
   await expect(publish(grants[0].id)).rejects.toThrow();
   await expect(db.query("insert into business_promotions(owner_user_id,title,placement,intro_grant_id) values($1,'Bypass','featured',$2)",[free,grants[1].id])).rejects.toThrow();
   await expect(ownerInsert(free,'B2B bypass','daily_deal')).rejects.toThrow(/Business plan dashboard/);
-  await db.exec("reset role; set \"test.uid\"='${admin}'");
+  await db.exec('reset role'); await db.query("select set_config('test.uid',$1,false)",[admin]);
   for(const grant of grants){
     const row=(await publish(grant.id)).rows[0] as {id:string};
     const readAt=(date:string)=>db.query("select intro_can_read_promotion_at($1,$2) as visible",[row.id,date]);
