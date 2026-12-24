@@ -8,8 +8,17 @@ export const launchPromotionRates = [
   { key: 'featured_business_month', name: 'Featured Business', termLabel: '30 days', cents: 3900, days: 30, note: 'Featured business placement for 30 days.' },
   { key: 'monthly_business_plan', name: 'Monthly business package', termLabel: '30 days', cents: 4900, days: 30, note: '30 days Featured Business plus 4 single-day Daily Deal placements.' },
 ] as const;
-export const launchListingRate = { freeActiveSlots: 5, additionalSlotCents: 200, billingPeriod: 'month' } as const;
-export const launchListingKeys = ['property_visibility','rental_visibility','vehicle_visibility','private_home_visibility'] as const;
+// Revised listing-space membership tiers: no one-time per-listing transaction.
+export const launchListingRate = { freeActiveSlots: 5, maxStandardActiveSlots: 25, standardMonthlyCents: 1500, unlimitedMonthlyCents: 2999, billingPeriod: 'month' } as const;
+export const legacyListingKeys = ['property_visibility','rental_visibility','vehicle_visibility','private_home_visibility'] as const;
+export const launchListingStandardKeys = ['property_visibility_25','rental_visibility_25','vehicle_visibility_25','private_home_visibility_25'] as const;
+export const launchListingUnlimitedKeys = ['property_visibility_unlimited','rental_visibility_unlimited','vehicle_visibility_unlimited','private_home_visibility_unlimited'] as const;
+export const launchListingKeys = [...launchListingStandardKeys, ...launchListingUnlimitedKeys] as const;
+export function launchListingRateCents(key: string): number | undefined {
+  if (launchListingStandardKeys.some(k => k === key)) return launchListingRate.standardMonthlyCents;
+  if (launchListingUnlimitedKeys.some(k => k === key)) return launchListingRate.unlimitedMonthlyCents;
+  return undefined;
+}
 export function formatLaunchDollars(cents: number) {
   return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(cents / 100);
 }
