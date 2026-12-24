@@ -8,7 +8,7 @@ const guides = [
   { title: 'Returns and refunds', detail: 'Learn about the 14-day return window and how to request help.', href: '/returns' },
   { title: 'Payouts', detail: 'Review the 14-day hold, $5 minimum, PayPal setup, and payout schedule.', href: '/legal/payout-policy' },
   { title: 'Store setup', detail: 'Get help with branding, product collections, layouts, and custom domains.', href: '/faq/storefronts' },
-  { title: 'Frequently asked questions', detail: 'Find answers about accounts, selling, affiliates, and using Beezio.', href: '/faq' },
+  { title: 'Frequently asked questions', detail: 'Find answers about accounts, local business pages, advertising and shopping.', href: '/faq' },
 ];
 
 export default function HelpCenterPage() {

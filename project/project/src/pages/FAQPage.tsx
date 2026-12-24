@@ -10,12 +10,12 @@ const faqSections = [
       {
         question: 'What is Beezio?',
         answer:
-          'Beezio is a marketplace where sellers list products and buyers shop. Business accounts can promote eligible listings as affiliates and refer people through the Beezio Referral Program.'
+          'Beezio connects local shops, restaurants, deals and events with shoppers, and gives independent businesses a storefront where they can sell locally or nationwide.'
       },
       {
         question: 'How do I create an account?',
         answer:
-          'Create a shopper account for purchases, or a free business account for selling, affiliate promotion, and Beezio referrals. Shopper accounts also have referral tools. A business account also lets you shop with the same login and includes one shared store.'
+          'Create a shopper account for purchases, or a free business account for your business page, storefront and local promotions. A business account also lets you shop with the same login.'
       },
       {
         question: 'Is Beezio secure?',
@@ -50,7 +50,7 @@ const faqSections = [
       {
         question: 'What fees do I pay?',
         answer:
-          'Beezio charges sellers no listing fees, monthly fees, or seller fees.'
+          'Basic business profiles and storefronts are free. Optional advertising and paid listing plans are separate; see the current pricing and applicable order terms.'
       },
       {
         question: 'Does tax or shipping come out of my payout?',
@@ -60,7 +60,7 @@ const faqSections = [
     ]
   },
   {
-    title: 'For Affiliates',
+    title: 'Existing product promotion accounts',
     faqs: [
       {
         question: `What is the ${getPartnerProgramLabel()}?`,
@@ -75,12 +75,12 @@ const faqSections = [
       {
         question: `Is the ${getPartnerProgramLabel()} active?`,
         answer:
-          'Yes. A business account includes affiliate tools. Sellers choose which products affiliates can promote, and commissions apply to qualifying sales.'
+          'Existing account tools and applicable terms remain available. Check the account and current program eligibility for any qualifying sale.'
       }
     ]
   },
   {
-    title: 'For referral partners',
+    title: 'Existing referral tools',
     faqs: [
       {
         question: 'What does a Beezio referral partner do?',
@@ -123,9 +123,9 @@ const faqSections = [
           'Earnings have a 14-day hold from completed order payment. After the hold, eligible balances of at least $5 are processed on the 15th and last calendar day of each month through PayPal. Early payout cannot bypass the hold. Disputes pause only the affected order’s funds; other eligible earnings release normally.'
       },
       {
-        question: 'Do sellers or affiliates pay monthly fees?',
+        question: 'Is there a monthly fee for a basic business page or storefront?',
         answer:
-          'Beezio is free to join and has no monthly fees for sellers, affiliates, or referral partners.'
+          'Beezio is free to join. Basic business pages and storefronts have no monthly fee. Optional paid promotion and additional listing capacity are separate.'
       },
       {
         question: 'Are there any signup fees?',
@@ -164,7 +164,7 @@ const FAQPage: React.FC = () => {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h1 className="text-3xl sm:text-4xl md:text-6xl font-bold mb-4 sm:mb-6">Frequently Asked Questions</h1>
           <p className="text-base sm:text-xl md:text-2xl opacity-90">
-            Answers about selling, affiliate commissions, Beezio referrals, and shopping
+            Answers about local shopping, business pages, stores, advertising and payments
           </p>
         </div>
       </section>
@@ -174,8 +174,8 @@ const FAQPage: React.FC = () => {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <nav aria-label="Programs" className="mb-6 flex flex-wrap gap-4 text-sm font-semibold text-blue-800">
             <Link className="underline" to="/sellers">Sellers</Link>
-            <Link className="underline" to="/affiliates">Affiliates</Link>
-            <Link className="underline" to="/referrals">Beezio Referral Program</Link>
+            <Link className="underline" to="/pricing">Business pricing</Link>
+            <Link className="underline" to="/site-index">Find your town</Link>
           </nav>
           <div className="mb-10 rounded-3xl border border-amber-200 bg-amber-50 p-6 sm:p-8">
             <h2 className="text-2xl font-black text-slate-950">Want your storefront to look as polished as MareBelle or RedTail?</h2>

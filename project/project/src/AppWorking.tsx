@@ -139,7 +139,6 @@ const TownReviewedEventsPage = lazy(() => import('./pages/TownReviewedEventsPage
 const StoresPage = lazy(() => import('./pages/StoresPage'));
 const ThingsToDoPage = lazy(() => import('./pages/ThingsToDoPage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
-const AmbassadorPage = lazy(() => import('./pages/AmbassadorPage'));
 const AuthPage = lazy(() => import('./pages/AuthPage'));
 const AuthConfirmPage = lazy(() => import('./pages/AuthConfirmPage'));
 const StorefrontAuthPage = lazy(() => import('./pages/StorefrontAuthPage'));
@@ -258,19 +257,19 @@ const InsuranceComingSoon = () => (
       <div className="rounded-full border border-amber-200 bg-amber-50 px-4 py-2 text-xs font-semibold uppercase tracking-[0.24em] text-amber-800">
         Coming Soon
       </div>
-      <h1 className="mt-6 text-4xl font-black tracking-tight text-slate-900">Insurance affiliate marketing is coming soon</h1>
+      <h1 className="mt-6 text-4xl font-black tracking-tight text-slate-900">This service is not available yet</h1>
       <p className="mt-4 max-w-2xl text-lg text-slate-600">
-        Beezio is launching with product selling, partner storefronts, influencer earnings, PayPal checkout, sales tax collection, and manual fulfillment first.
+        Beezio is focusing on local business discovery, merchant storefronts and local advertising.
       </p>
       <p className="mt-3 max-w-2xl text-base text-slate-500">
-        Insurance affiliate marketing is coming soon, plus a lot more ways to earn.
+        This service is not available yet, plus a lot more ways to earn.
       </p>
       <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
         <Link to="/marketplace" className="rounded-lg bg-slate-900 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-800">
           Browse marketplace
         </Link>
-        <Link to="/affiliates" className="rounded-lg border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-white">
-          Become an affiliate
+        <Link to="/sell" className="rounded-lg border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-white">
+          List your business free
         </Link>
       </div>
     </div>
@@ -717,7 +716,7 @@ const AppWorking: React.FC = () => {
                     <Route path="/site-index" element={<SiteIndexPage />} />
                     <Route path="/things-to-do" element={<ThingsToDoPage />} />
                     <Route path="/directory" element={<Navigate to="/stores" replace />} />
-                    <Route path="/referrals" element={<AmbassadorPage />} />
+                    <Route path="/referrals" element={<BusinessLandingPage audience="influencer" />} />
                     <Route path="/sell" element={<FrontDoorPage />} />
                     <Route path="/earn" element={<FrontDoorPage />} />
                     <Route path="/affiliates/dashboard" element={<Navigate to="/affiliate/dashboard" replace />} />
@@ -745,7 +744,7 @@ const AppWorking: React.FC = () => {
                     <Route path="/business-updates/:id" element={<BusinessAnnouncementPage />} />
                     <Route path="/about" element={<AboutPage />} />
                     <Route path="/ambassadors" element={<LegacyReferralRedirect />} />
-                    <Route path="/earn-by-referring" element={<AmbassadorPage sideIncome />} />
+                    <Route path="/earn-by-referring" element={<BusinessLandingPage audience="influencer" />} />
                     <Route path="/search" element={<LegacySearchRedirect />} />
                     <Route path="/product/:productId" element={<ProductDetailPage />} />
                     <Route path="/:storeSlug/product/:productId" element={<ProductDetailPage />} />

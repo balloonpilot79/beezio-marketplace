@@ -56,7 +56,9 @@ it('provides distinct local and nationwide shopping paths and affordable merchan
  expect(head).toContain('href="${live(PATHS.nationwide)}">Shop nationwide');
  expect(head).toContain('List or claim your business');
  expect(template).toContain('Find &amp; claim your business');
- expect(template).toContain('Affiliates and promotional upgrades are optional.');
+ expect(template).toContain('Optional local promotional upgrades are separate.');
+ expect(template).toContain('support@beezio.co');
+ expect(template).not.toContain('Optional promotions and affiliates.');
  const shelf=readFileSync('src/components/TownHomeShelf.tsx','utf8');
  for(const category of ['Shop Local','Restaurants','Daily Deals','Local Businesses','Events','Homes','Cars','Local Services','Rentals','Lodging','Things to Do']) expect(shelf).toContain("label: '"+category+"'");
  const county=readFileSync('src/components/GranvilleCountyGuide.tsx','utf8');

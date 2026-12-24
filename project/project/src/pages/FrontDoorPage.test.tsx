@@ -155,17 +155,17 @@ describe('Beezio public entry', () => {
     expect(html).toContain('check the current plan and availability');
     expect(html).toContain('href="/sellers"');
   });
-  it('puts selling and product promotion first without promising referral rates', () => {
+  it('puts selling and local advertising first without marketing old referral programs', () => {
     const html = render('/earn');
     expect(html).toContain('Sell something of your own');
-    expect(html).toContain('Promote products from other sellers');
+    expect(html).toContain('Bring your business online');
     expect(html).toContain('href="/signup?intent=sell"');
-    expect(html).toContain('qualifying sales, not clicks');
-    expect(html).toContain('Looking for referral links?');
+    expect(html).toContain('optional advertising');
+    expect(html).toContain('support@beezio.co');
     expect(html).not.toContain('href="/affiliate/products"');
     expect(html).not.toContain('Earn 50%');
-    expect(html).toContain('href="/signup?role=influencer"');
-    expect(html).toContain('href="/signup?role=affiliate"');
+    expect(html).not.toContain('href="/signup?role=influencer"');
+    expect(html).not.toContain('href="/signup?role=affiliate"');
     expect(html).not.toContain('every sale');
   });
   it('keeps public entry paths out of storefront lookup on direct requests', () => {

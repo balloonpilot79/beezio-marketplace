@@ -1,8 +1,8 @@
 {
   "/": {
-    "title": "Beezio Marketplace and Directory",
+    "title": "Beezio | Bringing Business Back to Main Street",
     "heading": "Beezio — Bringing Business Back to Main Street.",
-    "description": "Shop Local. Sell Everywhere. Discover your town’s shops, restaurants, services and events. Buy from local merchants or explore products from across the country.",
+    "description": "Shop Local. Sell Everywhere. Discover local shops, daily deals, restaurants and events. Buy from local merchants or shop the nationwide marketplace.",
     "links": [
       [
         "Shop Local & National",
@@ -17,31 +17,31 @@
         "/national-deals"
       ],
       [
-        "List & Sell Free",
+        "List your business free",
         "/sell"
       ],
       [
-        "Earn with Beezio",
-        "/earn"
+        "Chamber partnerships",
+        "/about#chambers"
       ]
     ]
   },
   "/sellers": {
     "title": "Open a Free Online Store for Sellers | Beezio",
     "heading": "Beezio. It’s your store.",
-    "description": "Bring your Main Street business online with a free storefront. Set your prices, sell locally or ship nationwide, and optionally offer eligible products to affiliates. Standard checkout fees apply to sales.",
+    "description": "Bring your Main Street business online with a free storefront or basic business page. Share local offers, set prices and sell locally or ship nationwide. Applicable checkout fees apply to sales.",
     "links": [
       [
-        "Start Your Free Store",
-        "/signup?intent=sell"
+        "List your business free",
+        "/sell"
       ],
       [
-        "Start a Free Business Page",
+        "Free business page",
         "/signup?intent=community"
       ],
       [
-        "See MareBelle",
-        "/store/marebelle"
+        "Open a free store",
+        "/signup?intent=sell"
       ],
       [
         "Storefront setup guide",
@@ -50,63 +50,73 @@
     ]
   },
   "/affiliates": {
-    "title": "Build a Free Affiliate Storefront | Beezio",
-    "heading": "Build a free affiliate storefront.",
-    "description": "Choose eligible Beezio products and earn commissions when your recommendations lead to qualifying sales. The seller fulfills the orders.",
+    "title": "Existing Account & Program Information | Beezio",
+    "heading": "Existing account and program information",
+    "description": "Beezio connects Main Street businesses and local shoppers. Existing account tools and applicable program terms remain available.",
     "links": [
       [
-        "Start your affiliate storefront",
-        "/signup?intent=earn"
+        "Sign in",
+        "/auth/login?audience=business&next=%2Fbusiness"
       ],
       [
-        "Browse the marketplace",
-        "/marketplace"
+        "Product promotion terms",
+        "/legal/partner-terms"
       ],
       [
-        "Beezio Referral Program",
-        "/referrals"
+        "Referral program terms",
+        "/legal/influencer-terms"
       ],
       [
-        "Business pricing and optional promotions",
-        "/pricing"
+        "List your business free",
+        "/sell"
       ]
     ]
   },
   "/referrals": {
-    "title": "Beezio Referral Program | Beezio",
-    "heading": "Help grow Beezio. Earn from qualifying sales.",
-    "description": "Join the Beezio Referral Program. Introduce shoppers, sellers, and affiliates using your personal referral link and earn from qualifying sales.",
+    "title": "Existing Account & Program Information | Beezio",
+    "heading": "Existing account and program information",
+    "description": "Beezio connects Main Street businesses and local shoppers. Existing account tools and applicable program terms remain available.",
     "links": [
       [
-        "Join Beezio",
-        "/signup?role=influencer"
+        "Sign in",
+        "/auth/login?audience=business&next=%2Fbusiness"
       ],
       [
-        "Read referral program terms",
+        "Product promotion terms",
+        "/legal/partner-terms"
+      ],
+      [
+        "Referral program terms",
         "/legal/influencer-terms"
       ],
       [
-        "Planned business promoter rates",
-        "/pricing"
+        "List your business free",
+        "/sell"
       ]
-    ],
-    "ambassadorShare": true
+    ]
   },
   "/earn-by-referring": {
-    "title": "Earn Extra Income by Referring | Beezio",
-    "heading": "Looking to earn extra side income? When they sell, you can earn too.",
-    "description": "Introduce sellers and affiliates to Beezio and earn referral commissions on qualifying sales. Free to join. Earnings depend on eligible sales.",
+    "title": "Existing Account & Program Information | Beezio",
+    "heading": "Existing account and program information",
+    "description": "Beezio connects Main Street businesses and local shoppers. Existing account tools and applicable program terms remain available.",
     "links": [
       [
-        "Join Beezio",
-        "/signup?role=influencer"
+        "Sign in",
+        "/auth/login?audience=business&next=%2Fbusiness"
       ],
       [
-        "See the Referral Program",
-        "/referrals"
+        "Product promotion terms",
+        "/legal/partner-terms"
+      ],
+      [
+        "Referral program terms",
+        "/legal/influencer-terms"
+      ],
+      [
+        "List your business free",
+        "/sell"
       ]
-    ],
-    "ambassadorShare": true
+    ]
   },
   "/marketplace": {
     "title": "Shop the Beezio Marketplace | Beezio",
@@ -137,28 +147,28 @@
         "/stores"
       ],
       [
-        "Contact Beezio about sponsoring a giveaway",
-        "mailto:support@beezio.co?subject=Local%20business%20giveaway"
+        "Contact Beezio",
+        "/contact"
       ]
     ],
     "localShare": true
   },
   "/faq": {
-    "title": "Selling, Shopping and Referrals FAQ | Beezio",
+    "title": "Local Shopping, Business Pages and Payments FAQ | Beezio",
     "heading": "Frequently Asked Questions",
-    "description": "Find answers about shopping, opening a free store, affiliate commissions, Beezio referral rewards, and payout timing.",
+    "description": "Answers about local shopping, business pages, stores, advertising and payments.",
     "links": [
       [
-        "For sellers",
-        "/sellers"
+        "List your business free",
+        "/sell"
       ],
       [
-        "For affiliates",
-        "/affiliates"
+        "Business pricing",
+        "/pricing"
       ],
       [
-        "Beezio Referral Program",
-        "/referrals"
+        "Find your town",
+        "/site-index"
       ],
       [
         "Storefront setup guide",
@@ -189,5 +199,120 @@
       ]
     ],
     "localShare": true
+  },
+  "/about": {
+    "title": "About Beezio | Bringing Business Back to Main Street",
+    "heading": "Beezio — Bringing Business Back to Main Street.",
+    "description": "Shop Local. Sell Everywhere. Discover local shops, daily deals, restaurants and events. Buy from local merchants or shop the nationwide marketplace.",
+    "links": [
+      [
+        "List your business free",
+        "/sell"
+      ],
+      [
+        "Shop marketplace",
+        "/marketplace"
+      ],
+      [
+        "Chamber partnerships",
+        "/about#chambers"
+      ],
+      [
+        "Business pricing",
+        "/pricing"
+      ]
+    ]
+  },
+  "/how-it-works": {
+    "title": "How Beezio Works | Shop Local. Sell Everywhere.",
+    "heading": "Every Main Street. One Marketplace.",
+    "description": "Shop Local. Sell Everywhere. Discover local shops, daily deals, restaurants and events. Buy from local merchants or shop the nationwide marketplace.",
+    "links": [
+      [
+        "List your business free",
+        "/sell"
+      ],
+      [
+        "Shop marketplace",
+        "/marketplace"
+      ],
+      [
+        "Chamber partnerships",
+        "/about#chambers"
+      ],
+      [
+        "Business pricing",
+        "/pricing"
+      ]
+    ]
+  },
+  "/sell": {
+    "title": "List Your Local Business Free | Beezio",
+    "heading": "Beezio. It’s your store.",
+    "description": "Claim or create a free business page or storefront. Share local offers, advertise and sell products locally or nationwide.",
+    "links": [
+      [
+        "List your business free",
+        "/sell"
+      ],
+      [
+        "Shop marketplace",
+        "/marketplace"
+      ],
+      [
+        "Chamber partnerships",
+        "/about#chambers"
+      ],
+      [
+        "Business pricing",
+        "/pricing"
+      ]
+    ]
+  },
+  "/earn": {
+    "title": "Sell and Promote Your Local Business | Beezio",
+    "heading": "Earn on Beezio",
+    "description": "Start with something you make, a local business, or an offer for your community.",
+    "links": [
+      [
+        "List your business free",
+        "/sell"
+      ],
+      [
+        "Shop marketplace",
+        "/marketplace"
+      ],
+      [
+        "Chamber partnerships",
+        "/about#chambers"
+      ],
+      [
+        "Business pricing",
+        "/pricing"
+      ]
+    ]
+  },
+  "/pricing": {
+    "title": "Local Business Pricing and Availability | Beezio",
+    "heading": "Your business. Your store.",
+    "description": "Free basic business pages and storefronts. Optional promotions are separate. View the planned launch rate card and current availability.",
+    "links": [
+      [
+        "List your business free",
+        "/sell"
+      ],
+      [
+        "Shop marketplace",
+        "/marketplace"
+      ],
+      [
+        "Chamber partnerships",
+        "/about#chambers"
+      ],
+      [
+        "Business pricing",
+        "/pricing"
+      ]
+    ]
   }
 }

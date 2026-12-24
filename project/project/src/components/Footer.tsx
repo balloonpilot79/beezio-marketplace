@@ -19,12 +19,12 @@ const groups = [
     ],
   },
   {
-    title: "Build & earn",
+    title: "For local businesses",
     links: [
       ["Earn on Beezio", "/earn"],
-      ["Free seller pages", "/sellers"],
-      ["Affiliate storefronts", "/affiliates"],
-      ["Referral program", "/referrals"],
+      ["List your business free", "/sell"],
+      ["Advertise locally", "/pricing"],
+      ["Chamber partnerships", "/about#chambers"],
       ["How it works", "/how-it-works"],
       ["Business Center", "/business"],
     ],

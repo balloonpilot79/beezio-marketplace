@@ -715,12 +715,12 @@ function BusinessSignupForm({ intent, recruit, area, claimPath, shareReturn }: {
           {isCommunitySignup
             ? "Create a free business page where locals can find your hours, updates, and events. People can follow your business and share your page."
             : isLocalSignup
-            ? "List your own items for local pickup and use the same account to promote eligible products as an affiliate. You can set up a store later."
+            ? "List your own items for local pickup. You can set up a store later."
             : isInfluencerSignup
             ? "Create your free account, open Referral Tools in your Business Center, and share your personal referral link with sellers and affiliates. Earn when they make qualifying product sales. No products or store required to start. Your account also includes seller and affiliate tools."
             : isAffiliateSignup
               ? "Choose products already on Beezio, add them to your free store, and earn on qualifying sales. Sellers fulfill the orders. You can also list your own products anytime."
-              : "List your products, customize your storefront, and choose which listings affiliates can promote. You can also publish a free local directory page with this account."}
+              : "List your products, customize your storefront, and sell locally or nationwide. You can also publish a free local directory page with this account."}
         </p>
         {verifiedClaimReturn && <p className="mb-4 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm" role="status">
           {claimListing ? <>Continue your free claim for <strong>{claimListing.name}</strong> · {[claimListing.city, claimListing.state].filter(Boolean).join(', ')}.</> : 'Your free business claim will continue after you verify your email.'}

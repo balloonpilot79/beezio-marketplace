@@ -16,7 +16,7 @@ const signupPaths = [
   {
     intent: "sell",
     title: "Business Owner",
-    description: "Customize a storefront, list your products, and sell locally or ship nationwide. Choose which products affiliates can promote.",
+    description: "Customize a storefront, list your products, and sell locally or ship nationwide.",
     icon: Store,
   },
   {
@@ -48,12 +48,12 @@ export default function JoinPage() {
           How do you want to start on Beezio?
         </h1>
         <p className="mx-auto mt-4 max-w-xl text-center leading-7 text-slate-600">
-          Choose how you want to use Beezio. You can shop with your account even if you also sell or promote products.
+          Choose your Main Street business or shopper account. Business owners can also shop with the same login.
         </p>
         <RecruitInviteNotice invite={invite} />
         <p className="mt-4 text-center text-sm"><Link to={withAmbassadorCapture(withDirectoryLocation(withRecruitCode("/sell", recruit), area), ambassador) + "#business-types"} className="bz-text-link">Find setup tools by business type and compare pricing</Link></p>
         <div className="mt-10 grid gap-5 sm:grid-cols-2">
-          {signupPaths.map(({ intent, title, description, icon: Icon }) => {
+          {signupPaths.filter(option => option.intent !== "earn" || Boolean(recruit || ambassador)).map(({ intent, title, description, icon: Icon }) => {
             const next = new URLSearchParams({ intent });
             if (recruit?.trim()) next.set("recruit", recruit.trim());
             return (
@@ -85,7 +85,7 @@ export default function JoinPage() {
             <p>
               Already have an account?{" "}
               <Link to="/auth/login?audience=business&next=%2Fbusiness" className="bz-text-link">Business owner sign in</Link>
-              <span aria-hidden="true"> · </span><Link to="/affiliate/sign-in" className="bz-text-link">Affiliate sign in</Link>
+
               <span aria-hidden="true"> · </span><Link to="/account/login" className="bz-text-link">Shopper sign in</Link>
             </p>
           )}
