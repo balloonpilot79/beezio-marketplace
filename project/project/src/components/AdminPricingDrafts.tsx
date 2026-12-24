@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
+import IntroductoryPromotionPreview from './IntroductoryPromotionPreview';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 import { launchPromotionRates, launchListingKeys, legacyListingKeys, launchListingRate, launchListingRateCents, launchListingUnlimitedKeys } from '../utils/approvedLaunchRates';
 import { draftPriceCents, draftScope, draftMarket, draftMarketTier, listingSlotQuote, pricingOfferOptions } from '../utils/pricingDrafts';
@@ -77,6 +78,7 @@ export default function AdminPricingDrafts() {
   }
   return <section className="bz-panel space-y-4 p-5">
     <header><p className="text-xs font-bold uppercase text-amber-800">Private planning only</p><h2 className="text-2xl font-bold">Pricing &amp; sample offer drafts</h2><p className="mt-2 text-sm">Set future rates higher or lower, leave a price undecided, or propose a $0 waiver. The approved launch rate is flat nationwide for each option. Future market-specific proposals and individual fee waivers are optional exceptions, not active prices. Individual offers require a business account ID and expiration. Saving a draft never activates a charge or changes an existing subscription.</p></header>
+    <IntroductoryPromotionPreview privateReview />
     <form className="grid gap-3 sm:grid-cols-2" onSubmit={save}>
       <label>Offer or plan<select className={input} value={offer} onChange={e=>selectOffer(e.target.value)}>{pricingOfferOptions.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
       <label>Proposed price (USD)<input className={input} inputMode="decimal" value={price} onChange={e=>setPrice(e.target.value)} placeholder="0 = waived" /></label>

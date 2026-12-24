@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import PublicLayout from '../components/layout/PublicLayout';
 import { launchPromotionRates, launchListingRate, formatLaunchDollars } from '../utils/approvedLaunchRates';
+import IntroductoryPromotionPreview from '../components/IntroductoryPromotionPreview';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 
 export default function PricingPage() {
@@ -17,6 +18,7 @@ export default function PricingPage() {
       <section className="bz-panel p-5"><p className="font-bold text-amber-800">Optional</p><h2 className="mt-2 text-xl font-bold">Local promotion &amp; business plans</h2><p className="mt-2">Choose a time-limited placement or a monthly package. The nationwide launch rate card is below. Individual sample offers may have a fee waived. Payment is not open for these new offers yet.</p></section>
       <section className="bz-panel p-5"><p className="font-bold text-amber-800">Industry-specific options</p><h2 className="mt-2 text-xl font-bold">Property, vehicles &amp; rentals</h2><p className="mt-2">Real estate, private home, rental and dealership listing terms are separate from optional business plans. The approved launch allowance is five active listing slots, reusable when a listing comes down. Choose a monthly listing-space tier at the same rate nationwide; there is no checkout charge each time you add or replace a listing. Existing listing terms remain in effect until the new schedule is available.</p></section>
     </div>
+    <IntroductoryPromotionPreview />
     <section className="bz-panel space-y-4 p-5">
       <header><p className="text-xs font-bold uppercase tracking-wider text-amber-800">Nationwide launch rate card</p><h2 className="mt-1 text-2xl font-bold">One price in every town</h2><p className="text-sm text-slate-600">PayPal processing included in the listed prices. Applicable taxes, if any, are disclosed before payment.</p></header>
       <ul className="divide-y divide-slate-200">{launchPromotionRates.map(rate => <li key={rate.key} className="flex flex-wrap items-center justify-between gap-3 py-4">
