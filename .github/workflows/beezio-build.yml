@@ -38,7 +38,7 @@ jobs:
 
       - name: Business pricing, monthly listing tiers, and payment amount safety tests
         working-directory: project/project
-        run: npm test -- --maxWorkers=2 tests/business-setup-pricing-drafts.test.ts tests/business-pricing-draft-sql.test.ts tests/business-onboarding-preview.test.tsx tests/netlify/approved-launch-paypal.test.ts tests/introductory-promotion.test.ts
+        run: npm test -- --maxWorkers=2 tests/business-setup-pricing-drafts.test.ts tests/business-pricing-draft-sql.test.ts tests/business-onboarding-preview.test.tsx tests/netlify/approved-launch-paypal.test.ts tests/introductory-promotion.test.ts tests/introductory-grant-sql.test.ts
 
       - name: Vite production build
         working-directory: project/project
