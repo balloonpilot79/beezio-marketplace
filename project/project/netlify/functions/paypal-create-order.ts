@@ -911,7 +911,7 @@ export const handler: Handler = async (event) => {
     const expectedItemVersion = orderPricingV4 ? MARKETPLACE_ITEM_PRICING_V4 : MARKETPLACE_ITEM_PRICING_V2;
     const itemPricingV2 = orderPricingV4 || checkoutProducts.some(product => product.marketplace_pricing_version === MARKETPLACE_ITEM_PRICING_V2);
     // Explicit V4 product marker cannot fall back to older terms. The gate is off by default.
-    if (orderPricingV4 && process.env.BEEZIO_MARKETPLACE_ORDER_PRICING_V4 !== 'true') {
+    if (orderPricingV4 && (process.env.BEEZIO_MARKETPLACE_ORDER_PRICING_V4 !== 'true' || process.env.BEEZIO_FOUNDING_PURCHASE_ATTRIBUTION_V1 === 'true')) {
       return json(503, {error: 'Checkout is temporarily paused for this pricing policy. No payment was created.'});
     }
     const orderPricingV3 = !orderPricingV4 && itemPricingV2 && process.env.BEEZIO_MARKETPLACE_ORDER_PRICING_V3 === 'true';

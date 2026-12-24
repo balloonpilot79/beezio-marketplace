@@ -28,8 +28,8 @@ if (itemPricingBrowser !== itemPricingCheckout) {
 appendFileSync(process.env.GITHUB_ENV, 'VITE_MARKETPLACE_ITEM_PRICING_V2=' + itemPricingBrowser + '\n');
 const orderPricingV4Browser = productionValue('VITE_MARKETPLACE_ORDER_PRICING_V4') === 'true';
 const orderPricingV4Checkout = productionValue('BEEZIO_MARKETPLACE_ORDER_PRICING_V4') === 'true';
-if (orderPricingV4Browser !== orderPricingV4Checkout || (orderPricingV4Browser && !itemPricingBrowser)) {
- throw new Error('Marketplace V4 must be enabled for browser and checkout together and requires item pricing.');
+if (orderPricingV4Browser !== orderPricingV4Checkout || (orderPricingV4Browser && (!itemPricingBrowser || productionValue('BEEZIO_FOUNDING_PURCHASE_ATTRIBUTION_V1') === 'true'))) {
+ throw new Error('Marketplace V4 must be enabled for browser and checkout together and requires item pricing with a compatible founding referral configuration.');
 }
 appendFileSync(process.env.GITHUB_ENV, 'VITE_MARKETPLACE_ORDER_PRICING_V4=' + orderPricingV4Browser + '\n');
 const directoryMarkets = variables.find(v => v.key === 'VITE_DIRECTORY_PILOT_MARKETS');

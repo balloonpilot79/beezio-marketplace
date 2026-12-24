@@ -33,3 +33,5 @@ Current main has active catalog records on both legacy/default and item-v2 prici
 The listing tier/pricing draft branch is separate. No production migration, merge, billing activation, real payment, payout change, or data rewrite is performed here.
 
 The runtime prototype implements the above versioned path, keeping both feature flags off by default. The founding automatic-referral SQL mode and optional admin fee waivers are not yet enabled for V4; review that compatibility and the deployed schema before activation. Do not apply this migration or enable the flags until full build, seller/editor/cart and provider sandbox capture/settlement testing passes. The current standalone tests do not prove a runtime or provider transaction.
+
+Independent Node execution of the actual V4 ledger prototype passed ten assertions for zero/positive fee, seller payout, referral allocation and rejection of altered fee/processing/total. Draft PR CI includes V2/V3/V4 calculation and ledger tests and a PGlite schema transition test. Founding automatic-attribution enabled simultaneously with V4 now fails closed, preserving existing referrals until compatibility is implemented.
