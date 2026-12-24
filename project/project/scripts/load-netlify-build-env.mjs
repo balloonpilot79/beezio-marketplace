@@ -26,6 +26,12 @@ if (itemPricingBrowser !== itemPricingCheckout) {
  throw new Error('Marketplace item pricing must be enabled or disabled for the browser and checkout together.');
 }
 appendFileSync(process.env.GITHUB_ENV, 'VITE_MARKETPLACE_ITEM_PRICING_V2=' + itemPricingBrowser + '\n');
+const orderPricingV4Browser = productionValue('VITE_MARKETPLACE_ORDER_PRICING_V4') === 'true';
+const orderPricingV4Checkout = productionValue('BEEZIO_MARKETPLACE_ORDER_PRICING_V4') === 'true';
+if (orderPricingV4Browser !== orderPricingV4Checkout || (orderPricingV4Browser && !itemPricingBrowser)) {
+ throw new Error('Marketplace V4 must be enabled for browser and checkout together and requires item pricing.');
+}
+appendFileSync(process.env.GITHUB_ENV, 'VITE_MARKETPLACE_ORDER_PRICING_V4=' + orderPricingV4Browser + '\n');
 const directoryMarkets = variables.find(v => v.key === 'VITE_DIRECTORY_PILOT_MARKETS');
 const marketList = (directoryMarkets?.values.find(v => v.context === 'production') ||
  directoryMarkets?.values.find(v => v.context === 'all'))?.value;

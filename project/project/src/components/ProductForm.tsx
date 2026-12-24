@@ -1,3 +1,4 @@
+import { MARKETPLACE_ITEM_PRICING_V4, marketplaceV4AdvertisedUnitCents, marketplaceV4PlatformFeeCents, quoteMarketplaceV4Purchase } from '../../shared/marketplaceOrderV4';
 import { MARKETPLACE_ITEM_PRICING_COPY, MARKETPLACE_ITEM_PRICING_V2, marketplaceAdvertisedItemPriceV2, marketplaceItemFeeCents } from '../../shared/marketplaceSaleV2';
 import { MARKETPLACE_PROCESSING_RATE, MARKETPLACE_PROCESSING_FIXED_USD } from '../../shared/customerPrice';
 import { DIGITAL_COMMERCE_ENABLED, DIGITAL_COMMERCE_PAUSED, isDigitalCommercePaused } from '../../shared/digitalCommerce';
@@ -357,12 +358,16 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
   const showcaseOnly = offersListingChoice && listingMode === 'showcase';
   const [savedItemPricingV2, setSavedItemPricingV2] = useState(false);
   const [itemPricingConsent, setItemPricingConsent] = useState(false);
+  const [savedOrderPricingV4, setSavedOrderPricingV4] = useState(false);
+  const [orderPricingV4Consent, setOrderPricingV4Consent] = useState(false);
   const [savedHasVariants, setSavedHasVariants] = useState(false);
   const supportsItemPricingV2 = !isService && !isRestaurantSpecial && !formData.is_digital &&
     !formData.is_subscription && !isTestItemTitle(formData.title) && !adminUrlImport &&
     !variantConfig.enabled && !savedHasVariants && (pickupMode === 'shipping' || pickupMode === 'pickup');
   const canSelectItemPricingV2 = import.meta.env.VITE_MARKETPLACE_ITEM_PRICING_V2 === 'true' && supportsItemPricingV2;
-  const useItemPricingV2 = savedItemPricingV2 || (canSelectItemPricingV2 && itemPricingConsent);
+  const canSelectOrderPricingV4 = import.meta.env.VITE_MARKETPLACE_ORDER_PRICING_V4 === 'true' && canSelectItemPricingV2;
+  const useOrderPricingV4 = savedOrderPricingV4 || (canSelectOrderPricingV4 && orderPricingV4Consent);
+  const useItemPricingV2 = useOrderPricingV4 || savedItemPricingV2 || (canSelectItemPricingV2 && itemPricingConsent);
 
   const serviceAmountCents = Math.round((pricingSeed.supplierCost + pricingSeed.sellerMarkup) * 100);
   const serviceCommissionCents = formData.affiliate_enabled ? Math.round(pricingSeed.affiliateAmount * 100) : 0;
@@ -387,7 +392,20 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
       testItem: isTestItemTitle(formData.title),
     });
 
-    if (useItemPricingV2) {
+    if (useOrderPricingV4) {
+      const askCents = Math.round(sellerPayout * 100);
+      const shippingCents = isLocalListing || pickupMode === 'pickup' ? 0 : Math.round(Math.max(0, Number(formData.shipping_price) || 0) * 100);
+      const platformFeeCents = marketplaceV4PlatformFeeCents(askCents);
+      const advertisedQuote = quoteMarketplaceV4Purchase({items:[{askCents,quantity:1}],shippingCents:0,taxCents:0});
+      const estimatedTaxCents = Math.round((askCents + platformFeeCents + shippingCents) * TAX_RATE);
+      const estimatedQuote = quoteMarketplaceV4Purchase({items:[{askCents,quantity:1}],shippingCents,taxCents:estimatedTaxCents});
+      setPricingBreakdown({
+        ...nextBreakdown, listingPrice:(advertisedQuote.totalCents + shippingCents)/100, shippingIncludedAmount:shippingCents/100,
+        taxAmount:estimatedTaxCents/100, estimatedCheckoutTotal:estimatedQuote.totalCents/100,
+        sellerPayableAmount:(askCents+shippingCents)/100, platformFee:platformFeeCents/100,
+        processingFee:advertisedQuote.processingAllowanceCents/100, referralAmount:0,influencerPerSlot:0,
+      });
+    } else if (useItemPricingV2) {
       const askCents = Math.round(sellerPayout * 100);
       const quote = marketplaceAdvertisedItemPriceV2({
         itemPriceCents: askCents,
@@ -407,7 +425,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
     } else {
       setPricingBreakdown(nextBreakdown);
     }
-  }, [formData.affiliate_enabled, formData.shipping_included_in_price, formData.shipping_price, formData.title, pricingSeed, isRestaurantSpecial, isService, isLocalListing, serviceQuote?.sellerCents, useItemPricingV2, pickupMode]);
+  }, [formData.affiliate_enabled, formData.shipping_included_in_price, formData.shipping_price, formData.title, pricingSeed, isRestaurantSpecial, isService, isLocalListing, serviceQuote?.sellerCents, useItemPricingV2, useOrderPricingV4, pickupMode]);
 
   // Use hard navigation from success CTAs to avoid rare router state stalls after save.
   const goTo = (path: string) => {
@@ -602,6 +620,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
           setDirectMarketplace(data.direct_marketplace_listing === true);
           setListingMode(isShowcaseOnlyProduct(data) ? 'showcase' : data.status === 'store_only' ? 'legacy' : 'sell');
           setSavedItemPricingV2(data.marketplace_pricing_version === MARKETPLACE_ITEM_PRICING_V2);
+          setSavedOrderPricingV4(data.marketplace_pricing_version === MARKETPLACE_ITEM_PRICING_V4);
           setSavedHasVariants(data.has_variants === true);
           setDistributionScope(readProductDistributionScope(data.distribution_scope));
           setDirectDeal(Array.isArray(data.tags) && data.tags.includes(DIRECT_DEAL_TAG));
@@ -1354,6 +1373,11 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
       abortSubmit('Use eligible product and delivery settings, and set the affiliate commission no higher than your item price.');
       return;
     }
+    if (useOrderPricingV4 && (!canSelectOrderPricingV4 || showcaseOnly ||
+      Math.round(savedPricing.listingPrice*100) !== marketplaceV4AdvertisedUnitCents(Math.round(savedPricing.sellerAmount*100)) + Math.round(savedPricing.shippingIncludedAmount*100))) {
+      abortSubmit('Review the new checkout pricing and eligible shipping options before saving.');
+      return;
+    }
     const affiliateEnabled = !showcaseOnly && formData.affiliate_enabled !== false && savedPricing.affiliateAmount > 0;
     const listDirect = !showcaseOnly && !affiliateEnabled && (isLocalListing || (offersListingChoice ? listingMode === 'sell' : directMarketplace));
     const effectivePickupMode = isRestaurantSpecial || isLocalListing ? 'pickup' : formData.is_digital || isService || showcaseOnly ? 'shipping' : pickupMode;
@@ -1399,7 +1423,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
       return;
     }
     const vendorDetails = {
-      ...(useItemPricingV2 ? { marketplace_pricing_version: MARKETPLACE_ITEM_PRICING_V2 } : {}),
+      ...(useItemPricingV2 ? { marketplace_pricing_version: useOrderPricingV4 ? MARKETPLACE_ITEM_PRICING_V4 : MARKETPLACE_ITEM_PRICING_V2 } : {}),
       ...(selectedDistribution ? { distribution_scope: selectedDistribution } : {}),
       ...(isLocalListing ? { local_listing_city: localCity.trim(), local_listing_standalone: localStandalone } : {}),
       ...(serviceDetails ? { service_details: serviceDetails, track_inventory: false, in_stock: true } : {}),
@@ -2615,11 +2639,18 @@ const ProductForm: React.FC<ProductFormProps> = ({ onSuccess, onCancel, editMode
               <p className="mb-4 text-sm leading-6 text-gray-600">
                 {useItemPricingV2 ? MARKETPLACE_ITEM_PRICING_COPY.affiliate : isService ? 'Set the price and optional affiliate commission for this service tier.' : (formData.is_digital || isRestaurantSpecial || isLocalListing) ? 'Enter your seller ask and the affiliate payout. There is no shipping charge. Review the seller proceeds and the calculated customer price before saving.' : 'Enter your seller ask, the affiliate payout, and the shipping cost. Review the seller proceeds and the calculated customer price before saving.'}
               </p>
-              {canSelectItemPricingV2 && (
+              {canSelectItemPricingV2 && !useOrderPricingV4 && (
                 <label className="mb-4 flex items-start gap-3 rounded-lg border border-gray-200 p-3 text-sm">
                   <input type="checkbox" checked={useItemPricingV2} disabled={savedItemPricingV2}
                     onChange={event => setItemPricingConsent(event.target.checked)} />
                   <span>Use updated per-item marketplace pricing. {MARKETPLACE_ITEM_PRICING_COPY.fee} {MARKETPLACE_ITEM_PRICING_COPY.affiliate}</span>
+                </label>
+              )}
+              {canSelectOrderPricingV4 && (
+                <label className="mb-4 flex items-start gap-3 rounded-lg border border-gray-200 p-3 text-sm">
+                  <input type="checkbox" checked={useOrderPricingV4} disabled={savedOrderPricingV4}
+                    onChange={event => setOrderPricingV4Consent(event.target.checked)} />
+                  <span>Review updated once-per-checkout pricing. First $5 of checkout subtotal is not exempt on larger orders; a checkout totaling $5 or less has no Beezio fee. Payment processing still applies. Review your displayed buyer price before saving.</span>
                 </label>
               )}
               {!isService && !formData.is_digital && !isRestaurantSpecial && (

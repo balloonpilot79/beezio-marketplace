@@ -3,6 +3,8 @@
  * The payment server must select the policy and persist the exact fee and totals.
  * All monetary values are integer USD cents.
  */
+export const MARKETPLACE_ITEM_PRICING_V4 = 'marketplace-item-v4' as const;
+export const isMarketplaceOrderPricingV4 = (version: unknown) => version === MARKETPLACE_ORDER_PRICING_V4;
 export const MARKETPLACE_ORDER_PRICING_V4 = 'marketplace-order-v4' as const;
 export const MARKETPLACE_V4_PROCESSING_BASIS_POINTS = 399;
 export const MARKETPLACE_V4_PROCESSING_FIXED_CENTS = 60;

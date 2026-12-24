@@ -65,10 +65,16 @@ const HowItWorksPage: React.FC = () => {
           </ul>
           {import.meta.env.VITE_MARKETPLACE_ITEM_PRICING_V2 === 'true' && (
             <div className="mt-4 space-y-2 text-sm text-gray-700">
-              <p>On listings using updated marketplace pricing: {MARKETPLACE_ITEM_PRICING_COPY.fee}</p>
+              <p>On listings using earlier item-priced marketplace terms: {MARKETPLACE_ITEM_PRICING_COPY.fee}</p>
               <p>{MARKETPLACE_ITEM_PRICING_COPY.buyer}</p>
               <p>{MARKETPLACE_ITEM_PRICING_COPY.affiliate}</p>
               <p>{MARKETPLACE_ITEM_PRICING_COPY.referral}</p>
+            </div>
+          )}
+          {import.meta.env.VITE_MARKETPLACE_ORDER_PRICING_V4 === 'true' && (
+            <div className="mt-4 space-y-2 text-sm text-gray-700">
+              <p>On opted-in checkout-priced listings, Beezio applies one fee per seller checkout on the merchandise subtotal: $0 up to $5, $2.25 up to $15, $2.50 up to $25, $3 up to $50, $4 up to $100, and 4% above $100.</p>
+              <p>Payment processing is included in the displayed buyer pricing, with seller-set shipping and applicable taxes before payment. The checkout total is reviewed before payment; no platform-funded referral rewards accrue on zero-fee checkout-priced orders.</p>
             </div>
           )}
         </section>

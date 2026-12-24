@@ -1,6 +1,6 @@
 # Sliding marketplace checkout — review-only candidate, Dec. 23, 2026
 
-This branch adds a pure V4 quote/validation/reward preview and its tests. It does not modify the seller editor, displayed live prices, checkout, payment providers, payout ledgers, SQL schema or environment. Not ready to activate or deploy. Existing orders/carts and V2/V3 semantics stay unchanged.
+This branch contains the tested standalone V4 calculation and a disabled runtime integration prototype. Paired flags plus an explicit per-product marker gate V4. It includes a proposed migration, not an applied migration. No existing catalog entries, environment, provider, live prices or payout timing have changed. Full integration/build and provider sandbox tests are required before approval to activate. Existing orders/carts and V2/V3 semantics stay unchanged.
 
 ## Owner-approved schedule
 One fee per seller checkout/order on merchandise asking subtotal (before shipping and tax):
@@ -20,7 +20,7 @@ Receiving allowance does not constitute a new payout fee. Existing actual payout
 ## Verified behavior
 Standalone Node 24 TypeScript-stripped execution passed 63 final-policy checks: inclusive boundaries, exact cent rounding, no fee <=$5, one fee for summed quantities, seller payout, shipping/tax gross-up, fee snapshot, zero-fee and positive-fee referrals, stale published/client prices, mismatch requiring review, no mixed seller order, invalid amounts. Five additional checks run against the unchanged V3 helper preserve the fixed $3 and zero-waiver behavior. Vitest suite is added; the full repo test/build and a sandbox provider capture have not been run.
 
-## Why isolated, and required safe activation sequence
+## Runtime prototype and required safe activation sequence
 Current main has active catalog records on both legacy/default and item-v2 pricing. The current server (`netlify/functions/paypal-create-order.ts`) chooses V3 globally only for item-v2 records, asserts the buyer's price and stored calculated price equal its own single-unit quote, computes seller-defined shipping and existing tax, demands reviewed server total before provider order creation, and stores order terms. `src/components/ProductForm.tsx` currently previews and persists item-v2 per-item pricing, while `shared/productPricing.ts` has legacy recalculation and stored item-v2 branches. A blind global switch to V4 would break those assertions or show conflicting prices. Do not enable it.
 
 1. Add an explicit opt-in catalog policy for V4 (distinct product marker or equivalent seller-approved product-level gate; existing records unchanged by default) and paired client/server flags, off by default. Define a new immutable order version/fee snapshot including actual subtotal, selected fee, processing amount and trusted waiver state. Because the existing product/order SQL constraints and guard triggers allow only older versions, use a fresh reviewed migration; do not rewrite a shipped migration. Verify actual deployed promotion columns and safeguards before designing migration. No bulk reprice.
@@ -31,3 +31,5 @@ Current main has active catalog records on both legacy/default and item-v2 prici
 6. Run full unit/integration/sandbox end-to-end tests, including state transitions old orders/cart stale price re-review, quote request mismatch, exact PayPal amount and ledger/capture verification (no real charge), selected product consent, net margin with real costs, product seller/editor/storefront mobile cross-check. Obtain owner approval for integrated preview and separately authorize coordinated rollout. Never merge or deploy this calculation-only branch as a chargeable feature.
 
 The listing tier/pricing draft branch is separate. No production migration, merge, billing activation, real payment, payout change, or data rewrite is performed here.
+
+The runtime prototype implements the above versioned path, keeping both feature flags off by default. The founding automatic-referral SQL mode and optional admin fee waivers are not yet enabled for V4; review that compatibility and the deployed schema before activation. Do not apply this migration or enable the flags until full build, seller/editor/cart and provider sandbox capture/settlement testing passes. The current standalone tests do not prove a runtime or provider transaction.
