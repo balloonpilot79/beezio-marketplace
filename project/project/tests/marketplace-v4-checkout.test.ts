@@ -5,6 +5,7 @@ import { getBuyerFacingProductPrice } from '../src/utils/buyerPrice';
 import { refreshCartPublishedPrices } from '../src/utils/cartPublishedPrices';
 
 const fixture = vi.hoisted(() => ({
+  compatible: true as boolean | null,
   products: [] as any[], writes: [] as {table:string, payload:any}[],
   createOrder: vi.fn(async () => ({providerOrderId:'MOCK-PAYPAL-ORDER'})),
 }));
@@ -25,7 +26,7 @@ vi.mock('../netlify/functions/_lib/supabase', () => ({
       };
       return query;
     },
-    rpc: async () => ({data:null,error:null}),
+    rpc: async (name:string) => ({data:name === 'marketplace_v4_referral_scope_ready' ? fixture.compatible : null,error:null}),
   }),
 }));
 vi.mock('../netlify/functions/_lib/paypal', () => ({
@@ -74,6 +75,7 @@ describe('actual V4 catalog-to-review-to-mock-PayPal checkout', () => {
     fixture.products=[];fixture.writes=[];fixture.createOrder.mockClear();
     vi.stubEnv('BEEZIO_MARKETPLACE_ITEM_PRICING_V2','true');
     vi.stubEnv('BEEZIO_MARKETPLACE_ORDER_PRICING_V4','true');
+    fixture.compatible=true;
     vi.stubEnv('BEEZIO_FOUNDING_PURCHASE_ATTRIBUTION_V1','false');
     vi.stubEnv('PAYPAL_SANDBOX_CLIENT_ID','synthetic-not-a-credential');
     vi.stubEnv('PAYPAL_SANDBOX_CLIENT_SECRET','synthetic-not-a-credential');
@@ -130,8 +132,13 @@ describe('actual V4 catalog-to-review-to-mock-PayPal checkout', () => {
     expect(await checkout(body(product))).toMatchObject({status:503});
     vi.stubEnv('BEEZIO_MARKETPLACE_ORDER_PRICING_V4','true');
     vi.stubEnv('BEEZIO_FOUNDING_PURCHASE_ATTRIBUTION_V1','true');
+    fixture.compatible=false;
+    expect(await checkout(body(product))).toMatchObject({status:503});
+    fixture.compatible=null;
     expect(await checkout(body(product))).toMatchObject({status:503});
     expect(fixture.writes).toEqual([]);expect(fixture.createOrder).not.toHaveBeenCalled();
+    fixture.compatible=true;
+    expect(await checkout(body(product))).toMatchObject({status:409,code:'REVIEW_MARKETPLACE_TOTAL'});
   });
   it('recalculates one fee for quantity and seller-defined shipping plus tax', async () => {
     vi.stubEnv('DISABLE_TAX_COLLECTION','false');

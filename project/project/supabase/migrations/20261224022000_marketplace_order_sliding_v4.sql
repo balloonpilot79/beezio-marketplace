@@ -24,6 +24,25 @@ alter table public.orders
       else marketplace_v4_fee_cents is null end
   );
 
+-- The existing founding-referral program remains intact for V3. V4 may
+-- coexist only while that program has no open enrollment or enrolled rights.
+-- The settings row is locked for the current transaction to serialize against
+-- an enrollment-opening administrative change. This returns only a boolean.
+create function public.marketplace_v4_referral_scope_ready()
+returns boolean language plpgsql security definer set search_path = '' as $$
+declare
+  can_enroll boolean;
+begin
+  select s.enrollment_open into can_enroll
+    from beezio_founding_private.settings s where s.singleton for share;
+  if not found or can_enroll then return false; end if;
+  return not exists (select 1 from beezio_founding_private.enrollments)
+     and not exists (select 1 from beezio_founding_private.purchase_attribution);
+end
+$$;
+revoke all on function public.marketplace_v4_referral_scope_ready() from public, anon, authenticated, service_role;
+grant execute on function public.marketplace_v4_referral_scope_ready() to service_role;
+
 -- Separate trigger preserves the deployed guard for other historical terms.
 create function public.guard_marketplace_v4_fee_snapshot()
 returns trigger language plpgsql set search_path = '' as $$
@@ -32,6 +51,9 @@ begin
     if new.marketplace_v4_fee_cents is not null and
        current_user not in ('postgres', 'service_role', 'supabase_admin') then
       raise exception 'Only the payment server may set V4 fee terms';
+    end if;
+    if new.marketplace_pricing_version = 'marketplace-order-v4' and not public.marketplace_v4_referral_scope_ready() then
+      raise exception 'V4 founding referral compatibility not verified';
     end if;
   elsif new.marketplace_v4_fee_cents is distinct from old.marketplace_v4_fee_cents then
     raise exception 'V4 fee terms are immutable';
