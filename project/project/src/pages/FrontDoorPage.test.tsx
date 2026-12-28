@@ -170,6 +170,14 @@ describe('Beezio public entry', () => {
     expect(html).not.toContain('href="/signup?role=affiliate"');
     expect(html).not.toContain('every sale');
   });
+  it('only describes new tier rewards when the new checkout policy is enabled', () => {
+    vi.stubEnv('VITE_MARKETPLACE_ORDER_PRICING_V4','false');
+    expect(render('/earn')).not.toContain('a $1.50 Beezio fee funds');
+    vi.stubEnv('VITE_MARKETPLACE_ORDER_PRICING_V4','true');
+    expect(render('/earn')).toContain('a $1.50 Beezio fee funds');
+    expect(render('/earn')).toContain('Zero-fee orders earn no platform-funded referral reward');
+    vi.unstubAllEnvs();
+  });
   it('keeps public entry paths out of storefront lookup on direct requests', () => {
     for (const path of ['sell', 'earn', 'directory', 'pricing', 'plans', 'promoters']) expect(SEARCH_APP_ROUTES.has(path)).toBe(true);
   });

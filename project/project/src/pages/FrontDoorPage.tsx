@@ -1,3 +1,4 @@
+import { MARKETPLACE_V4_REFERRAL_COPY } from '../../shared/marketplaceOrderV4';
 import ChamberInvitation from '../components/ChamberInvitation';
 import BusinessIndustryOptions from '../components/BusinessIndustryOptions';
 import { BeezioMark } from '../components/brand/BeezioBrand';
@@ -84,6 +85,7 @@ export default function FrontDoorPage() {
         <h2 className="mt-2 text-2xl font-bold">Help your local community discover Main Street</h2>
         <p className="mt-3 max-w-3xl text-slate-700">Already run a Facebook group, local community page, or neighborhood network? Share local businesses, real offers and products using your existing free Beezio account. Invite shoppers and local businesses through your tracked link. No separate store, required posts, paid membership, or group access is needed.</p>
         <p className="mt-3 text-sm text-slate-600">Use your referral dashboard to see qualifying activity and payout history. Existing program terms apply; eligibility and rewards depend on qualifying sales, not signups. Earnings are not guaranteed. Disclose compensation and respect group rules. New advertising commissions are not part of this offer.</p>
+        {import.meta.env.VITE_MARKETPLACE_ORDER_PRICING_V4 === 'true' && <p className="mt-3 text-sm text-slate-600">{MARKETPLACE_V4_REFERRAL_COPY} The new rates apply only to orders using the new checkout terms.</p>}
         <div className="mt-4 flex flex-wrap gap-3">
           <Link className="bz-button bz-button-gold" to={user ? COMMUNITY_PARTNER_ACCOUNT_PATH : COMMUNITY_PARTNER_SIGNUP_PATH}>{user ? 'Open community partner tools' : 'Create free account'}</Link>
           {!user && <Link className="bz-button bz-button-outline" to={COMMUNITY_PARTNER_LOGIN_PATH}>Already have an account?</Link>}

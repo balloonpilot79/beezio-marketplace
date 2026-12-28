@@ -1,3 +1,4 @@
+import { MARKETPLACE_ITEM_PRICING_V4 } from './marketplaceOrderV4';
 import { MARKETPLACE_ITEM_PRICING_V2 } from './marketplaceSaleV2';
 import { getProductShipping } from './productShipping';
 import { DOLLAR_CHECKOUT_TEST, isDollarCheckoutTest } from './dollarCheckoutTest';
@@ -157,7 +158,7 @@ export function applyCanonicalProductPricing<T extends ProductPricingLike>(produ
   );
 
   const affiliate = resolveStoredAffiliateCommission(product);
-  const canonicalPrice = product.marketplace_pricing_version === MARKETPLACE_ITEM_PRICING_V2
+  const canonicalPrice = [MARKETPLACE_ITEM_PRICING_V2, MARKETPLACE_ITEM_PRICING_V4].some(version => product.marketplace_pricing_version === version)
     ? round2(Number(product.calculated_customer_price ?? product.price ?? 0))
     : sellerAsk > 0
     ? computeCustomerListingPrice({

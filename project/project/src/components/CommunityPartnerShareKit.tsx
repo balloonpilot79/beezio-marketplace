@@ -1,3 +1,4 @@
+import { MARKETPLACE_V4_REFERRAL_COPY } from '../../shared/marketplaceOrderV4';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
@@ -54,6 +55,7 @@ export default function CommunityPartnerShareKit() {
       </div>}
     </>}
     {area && <p className="mt-4 text-sm"><Link to={communityPartnerTownPath(area)} className="bz-text-link">Preview local shops and offers in {area.city}, {area.state}</Link>. Use the existing individual town, product, or deal share cards; include your tracked invite and disclosure in the caption. Do not share expired or unverified offers.</p>}
+    {import.meta.env.VITE_MARKETPLACE_ORDER_PRICING_V4 === 'true' && <p className="mt-4 text-sm leading-6 text-slate-700">{MARKETPLACE_V4_REFERRAL_COPY}</p>}
     <p className="mt-4 text-xs leading-5 text-slate-600">Only qualifying transactions can earn rewards under existing program terms. No payment for joining, clicks, or signups; no guaranteed earnings. No new advertising referral terms are included. Share only where permitted.</p>
   </section>;
 }

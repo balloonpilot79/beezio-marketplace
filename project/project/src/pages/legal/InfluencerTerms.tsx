@@ -1,3 +1,4 @@
+import { MARKETPLACE_V4_REFERRAL_COPY } from '../../../shared/marketplaceOrderV4';
 import React from 'react';
 import LegalPageLayout from './LegalPageLayout';
 
@@ -28,6 +29,7 @@ const InfluencerTerms: React.FC = () => (
       <ul className="list-disc list-inside space-y-2">
         <li>Beezio does not guarantee that a referral participant will earn money or that a referred seller or affiliate will make sales.</li>
         <li>Any referral bonus is determined by the program rules applicable to the qualifying transaction when it is recorded.</li>
+        {import.meta.env.VITE_MARKETPLACE_ORDER_PRICING_V4 === 'true' && <li>{MARKETPLACE_V4_REFERRAL_COPY}</li>}
         <li>Beezio may update referral-bonus amounts, eligibility rules, or related programs prospectively, with notice when required by law.</li>
         <li>Changes do not rewrite amounts already recorded for completed, eligible transactions unless a refund, chargeback, fraud finding, or other valid adjustment applies.</li>
       </ul>
