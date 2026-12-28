@@ -1,3 +1,4 @@
+import { MARKETPLACE_V4_FEE_COPY, MARKETPLACE_V4_REFERRAL_COPY } from '../../../shared/marketplaceOrderV4';
 import { MARKETPLACE_ITEM_PRICING_COPY } from '../../../shared/marketplaceSaleV2';
 import React from 'react';
 import LegalPageLayout from './LegalPageLayout';
@@ -24,9 +25,14 @@ const SellerTerms: React.FC = () => (
         <li>Sellers enter an item price, any optional affiliate commission, and shipping where applicable. Review the pricing terms shown for the listing and the order’s payout details.</li>
         <li>Beezio calculates the displayed buyer price. Orders already placed use the pricing terms saved for that order.</li>
         {import.meta.env.VITE_MARKETPLACE_ITEM_PRICING_V2 === 'true' && <>
-          <li>For listings using updated marketplace pricing: {MARKETPLACE_ITEM_PRICING_COPY.fee} {MARKETPLACE_ITEM_PRICING_COPY.buyer}</li>
+          <li>For listings using earlier item-priced marketplace terms: {MARKETPLACE_ITEM_PRICING_COPY.fee} {MARKETPLACE_ITEM_PRICING_COPY.buyer}</li>
           <li>{MARKETPLACE_ITEM_PRICING_COPY.affiliate}</li>
           <li>{MARKETPLACE_ITEM_PRICING_COPY.referral}</li>
+        </>}
+        {import.meta.env.VITE_MARKETPLACE_ORDER_PRICING_V4 === 'true' && <>
+          <li>Opted-in checkout-priced listings: {MARKETPLACE_V4_FEE_COPY}</li>
+          <li>The displayed buyer price includes an allowance for payment processing. Seller-set shipping and applicable taxes are reviewed before payment. Seller ask is preserved on direct sales.</li>
+          <li>{MARKETPLACE_V4_REFERRAL_COPY}</li>
         </>}
       </ul>
     </section>

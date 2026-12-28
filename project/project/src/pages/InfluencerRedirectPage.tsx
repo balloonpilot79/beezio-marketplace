@@ -1,8 +1,8 @@
 import { Navigate, useParams, useSearchParams } from 'react-router-dom';
-import { getRecruitSignupPath } from '../utils/referralSharing';
+import { communityPartnerRedirect } from '../utils/communityPartner';
 
 export default function InfluencerRedirectPage() {
   const { code } = useParams<{ code: string }>();
   const [params] = useSearchParams();
-  return <Navigate to={getRecruitSignupPath(code, params.get('intent'))} replace />;
+  return <Navigate to={communityPartnerRedirect(code, params)} replace />;
 }

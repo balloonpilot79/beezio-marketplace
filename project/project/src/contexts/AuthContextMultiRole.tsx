@@ -1,3 +1,4 @@
+import { communityPartnerContinuationPath } from '../utils/communityPartner';
 import { directoryClaimContinuationPath } from '../utils/shareAndEarnLinks';
 import { removeFollowingPushDevice } from '../lib/businessFollows';
 import { parseSignupAddress } from '../utils/signupAddress';
@@ -834,6 +835,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const payoutConfirmed = Boolean(userData?.paypalConfirmed || userData?.payoutConfirmed);
       const referrerProfileId = String(userData?.referrerProfileId || '').trim();
       const bundleBusinessRoles = Boolean(userData?.bundleBusinessRoles);
+      const communityPartnerReturn = initialRole === 'buyer' ? communityPartnerContinuationPath(userData?.communityPartnerReturn) : null;
       const independentContractorAcknowledged = Boolean(userData?.independentContractorAcknowledged);
       const taxDeliveryAcknowledged = Boolean(userData?.taxDeliveryAcknowledged);
 
@@ -848,6 +850,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               storeName,
               storeSlug,
               localSeller: Boolean(userData?.localSeller),
+              communityPartnerReturn,
               communityBusiness: userData?.communityBusiness === true,
               phone: userData.phone || '',
               paypalEmail: payoutEmail,
@@ -879,6 +882,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             store_slug: storeSlug,
             local_seller_signup: Boolean(userData?.localSeller),
             community_business_signup: userData?.communityBusiness === true,
+            ...(communityPartnerReturn ? { community_partner_return: communityPartnerReturn } : {}),
             directory_claim_return: userData?.communityBusiness === true ? directoryClaimContinuationPath(userData?.directoryClaimReturn) : undefined,
             phone: userData.phone || null,
             street_address: address.streetAddress,

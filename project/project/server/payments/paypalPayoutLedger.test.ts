@@ -292,3 +292,38 @@ describe('candidate order-fee snapshots', () => {
     expect(() => buildPayPalLedgerPlan({ ...order, items: [{ ...order.items[0], platform_fee_amount: 3 }] })).toThrow('unit snapshot');
   });
 });
+
+describe('V4 three-tier checkout snapshots', () => {
+  const order = { ...makeInput(), pricingVersion: 'marketplace-order-v4' as const,
+    partnerId: null, sellerInfluencerId: 'seller-referrer', partnerInfluencerId: null,
+    buyerReferrerId: 'buyer-referrer', subtotalListing: 5.84, shippingAmount: 0, taxAmount: 0,
+    orderV4FeeCents: 0, orderProcessingAllowanceCents: 84, paypalFeeAmount: 0.84,
+    items: [{ id: 'item-v4', quantity: 1, seller_ask_amount: 5, partner_rate: 0,
+      affiliate_payout_amount: 0, computed_listing_price: 5, platform_fee_amount: 0,
+      paypal_processing_allowance: 0, product_title: 'Local product' }] };
+  it('preserves seller ask and waives only platform-funded referrals on zero-fee purchases', () => {
+    const plan = buildPayPalLedgerPlan(order);
+    expect(plan.aggregate).toMatchObject({ sellerEarnings: 5, beezioFeeGross: 0, influencerEarnings: 0 });
+    expect(() => buildPayPalLedgerPlan({ ...order, orderV4FeeCents: 2 })).toThrow();
+    expect(() => buildPayPalLedgerPlan({ ...order, orderProcessingAllowanceCents: 85 })).toThrow();
+    expect(() => buildPayPalLedgerPlan({ ...order, subtotalListing: 5.85 })).toThrow();
+  });
+  it('preserves qualifying positive-fee referrals and rejects an omitted fee snapshot', () => {
+    const paid = { ...order, subtotalListing: 17.82, orderV4FeeCents: 150, orderProcessingAllowanceCents: 132,
+      paypalFeeAmount: 1.32, items: [{ ...order.items[0], seller_ask_amount: 15, computed_listing_price: 15 }] };
+    const plan = buildPayPalLedgerPlan(paid);
+    expect(plan.aggregate).toMatchObject({ sellerEarnings: 15, beezioFeeGross: 1.5, influencerEarnings: .75 });
+    const sameAdmin = buildPayPalLedgerPlan({ ...paid, buyerReferrerId: 'same-admin', sellerInfluencerId: 'same-admin' });
+    const rewards = sameAdmin.moneyEntries.filter(row => ['buyer_referral','seller_referral'].includes(String(row.metadata.source)));
+    expect(rewards).toMatchObject([
+      { sourceKey: 'order-1:order:buyer_referral:same-admin', netAmount: .5, status: 'held' },
+      { sourceKey: 'order-1:order:seller_referral:same-admin', netAmount: .25, status: 'held' },
+    ]);
+    expect(new Set(rewards.map(row => row.sourceKey)).size).toBe(2);
+    expect(buildPayPalLedgerPlan({ ...paid, buyerReferrerId: 'same-admin', sellerInfluencerId: 'same-admin' }).moneyEntries).toEqual(sameAdmin.moneyEntries);
+    expect(() => buildPayPalLedgerPlan({ ...paid, orderV4FeeCents: undefined })).toThrow();
+    const upper = { ...order, subtotalListing: 29.79, orderV4FeeCents: 300, orderProcessingAllowanceCents: 179,
+      paypalFeeAmount: 1.79, items: [{ ...order.items[0], seller_ask_amount: 25, computed_listing_price: 25 }] };
+    expect(buildPayPalLedgerPlan(upper).aggregate).toMatchObject({ sellerEarnings: 25, beezioFeeGross: 3, influencerEarnings: 1.5 });
+  });
+});

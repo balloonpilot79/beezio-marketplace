@@ -1,3 +1,4 @@
+import { MARKETPLACE_V4_FEE_COPY, MARKETPLACE_V4_REFERRAL_COPY } from '../../shared/marketplaceOrderV4';
 import { MARKETPLACE_ITEM_PRICING_COPY } from '../../shared/marketplaceSaleV2';
 import React from 'react';
 import { Link } from 'react-router-dom';
@@ -65,10 +66,17 @@ const HowItWorksPage: React.FC = () => {
           </ul>
           {import.meta.env.VITE_MARKETPLACE_ITEM_PRICING_V2 === 'true' && (
             <div className="mt-4 space-y-2 text-sm text-gray-700">
-              <p>On listings using updated marketplace pricing: {MARKETPLACE_ITEM_PRICING_COPY.fee}</p>
+              <p>On listings using earlier item-priced marketplace terms: {MARKETPLACE_ITEM_PRICING_COPY.fee}</p>
               <p>{MARKETPLACE_ITEM_PRICING_COPY.buyer}</p>
               <p>{MARKETPLACE_ITEM_PRICING_COPY.affiliate}</p>
               <p>{MARKETPLACE_ITEM_PRICING_COPY.referral}</p>
+            </div>
+          )}
+          {import.meta.env.VITE_MARKETPLACE_ORDER_PRICING_V4 === 'true' && (
+            <div className="mt-4 space-y-2 text-sm text-gray-700">
+              <p>On opted-in checkout-priced listings: {MARKETPLACE_V4_FEE_COPY}</p>
+              <p>Payment processing is included in the displayed buyer pricing, with seller-set shipping and applicable taxes before payment. The checkout total is reviewed before payment; no platform-funded referral rewards accrue on zero-fee checkout-priced orders.</p>
+              <p>{MARKETPLACE_V4_REFERRAL_COPY}</p>
             </div>
           )}
         </section>
