@@ -1,4 +1,5 @@
 import InfluencerDashboard from './InfluencerDashboard';
+import CommunityPartnerShareKit from './CommunityPartnerShareKit';
 import AccountPayoutDashboard from './AccountPayoutDashboard';
 
 export default function BuyerAmbassadorPanel() {
@@ -15,6 +16,7 @@ export default function BuyerAmbassadorPanel() {
         </ul>
         <p className="mt-4 text-sm text-slate-700">Shopping and referrals stay in this account. No store or business setup is required. Rewards depend on qualifying transactions, not signups or your own purchases.</p>
       </div>
+      <CommunityPartnerShareKit />
       <InfluencerDashboard buyerView />
       <AccountPayoutDashboard ambassadorOnly />
     </section>

@@ -161,6 +161,8 @@ describe('Beezio public entry', () => {
     expect(html).toContain('Bring your business online');
     expect(html).toContain('href="/signup?intent=sell"');
     expect(html).toContain('optional advertising');
+    expect(html).toContain('Beezio Main Street Community Partners');
+    expect(html).toContain('/account/signup?next=%2Faccount%3Ftab%3Dambassador');
     expect(html).toContain('support@beezio.co');
     expect(html).not.toContain('href="/affiliate/products"');
     expect(html).not.toContain('Earn 50%');

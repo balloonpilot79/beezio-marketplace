@@ -6,6 +6,7 @@ import TownSavingsFallback from '../components/TownSavingsFallback';
 import '../components/orlandoEditorialHome.css';
 import TownHomeShelf from '../components/TownHomeShelf';
 import TownHomeProductRail from '../components/TownHomeProductRail';
+import { COMMUNITY_PARTNER_ACCOUNT_PATH, COMMUNITY_PARTNER_LOGIN_PATH, COMMUNITY_PARTNER_SIGNUP_PATH } from '../utils/communityPartner';
 import { ArrowRight, Megaphone, Store } from 'lucide-react';
 import { lazy, Suspense, type ReactNode } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
@@ -78,6 +79,17 @@ export default function FrontDoorPage() {
           <Link className="bz-button bz-button-gold" to="/sell">Explore business tools <ArrowRight aria-hidden="true" size={16} /></Link>
         </section>
       </div>
+      <section id="community-partners" className="bz-panel my-5 scroll-mt-24 p-5 sm:p-7">
+        <p className="bz-eyebrow">Beezio Main Street Community Partners</p>
+        <h2 className="mt-2 text-2xl font-bold">Help your local community discover Main Street</h2>
+        <p className="mt-3 max-w-3xl text-slate-700">Already run a Facebook group, local community page, or neighborhood network? Share local businesses, real offers and products using your existing free Beezio account. Invite shoppers and local businesses through your tracked link. No separate store, required posts, paid membership, or group access is needed.</p>
+        <p className="mt-3 text-sm text-slate-600">Use your referral dashboard to see qualifying activity and payout history. Existing program terms apply; eligibility and rewards depend on qualifying sales, not signups. Earnings are not guaranteed. Disclose compensation and respect group rules. New advertising commissions are not part of this offer.</p>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Link className="bz-button bz-button-gold" to={user ? COMMUNITY_PARTNER_ACCOUNT_PATH : COMMUNITY_PARTNER_SIGNUP_PATH}>{user ? 'Open community partner tools' : 'Create free account'}</Link>
+          {!user && <Link className="bz-button bz-button-outline" to={COMMUNITY_PARTNER_LOGIN_PATH}>Already have an account?</Link>}
+          <Link className="bz-text-link" to="/legal/influencer-terms">Existing referral terms</Link>
+        </div>
+      </section>
       <ChamberInvitation />
       {user && <details className="bz-panel mt-5 p-4 text-sm">
         <summary className="cursor-pointer py-2 font-semibold">Existing account and referral tools</summary>
