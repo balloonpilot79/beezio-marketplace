@@ -189,3 +189,18 @@ it('returns a confirmed new business owner to the sourced claim, without submitt
   await act(async () => { await vi.advanceTimersByTimeAsync(1400); });
   expect(mocks.navigate).toHaveBeenCalledWith(target, { replace: true });
 });
+
+it.each([
+  ['/account?tab=ambassador', true, '/account?tab=ambassador'],
+  ['/account?tab=ambassador', false, '/account/login?next=%2Faccount%3Ftab%3Dambassador'],
+  ['/home?community=1&city=Pella&state=IA', true, '/home?community=1&city=Pella&state=IA'],
+])('restores the community partner return from verified buyer metadata on another device', async (community_partner_return, signedIn, destination) => {
+  const user = { id: 'test', email: 'test@example.test', email_confirmed_at: '2026-12-27', user_metadata: { role: 'buyer', community_partner_return } };
+  mocks.verify.mockResolvedValue({ data: { user }, error: null });
+  mocks.session.mockResolvedValue({ data: { session: signedIn ? { user } : null } });
+  vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ createdProfile: false, role: 'buyer' })));
+  await act(async () => { view = create(<Page />); });
+  await act(async () => view.root.findAllByType('button').find(x => x.children.includes('Confirm my email'))!.props.onClick());
+  await act(async () => { await vi.advanceTimersByTimeAsync(1400); });
+  expect(mocks.navigate).toHaveBeenCalledWith(destination, { replace: true });
+});

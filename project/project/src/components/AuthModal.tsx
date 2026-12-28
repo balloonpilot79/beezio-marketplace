@@ -1,3 +1,4 @@
+import { communityPartnerContinuationPath } from '../utils/communityPartner';
 import SignupAddressFields from "./SignupAddressFields";
 import RecruitInviteNotice, { requireRecruitInviter, useRecruitInvite } from './RecruitInviteNotice';
 import React, { useEffect, useState } from 'react';
@@ -366,6 +367,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, mode: initialMod
           ...formData,
           role: signupRole,
           buyerReferrerProfileId,
+          communityPartnerReturn: isBuyerAudience ? communityPartnerContinuationPath(returnTo) : null,
           bundleBusinessRoles: isBusinessAudience,
           storeName: isNonBuyer ? resolvedStoreName : '',
           storeSlug: isNonBuyer ? storeSlug : '',
@@ -384,6 +386,8 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, mode: initialMod
               flow: 'signup',
               email_sent: '1',
             });
+            const partnerReturn = isBuyerAudience ? communityPartnerContinuationPath(returnTo) : null;
+            if (partnerReturn) verifyParams.set('share_next', partnerReturn);
             navigate(`/auth/verify?${verifyParams.toString()}`);
             setLoading(false);
             return;

@@ -1,3 +1,4 @@
+import { communityPartnerContinuationPath } from '../utils/communityPartner';
 import { clearSignupShareReturn, directoryClaimContinuationPath, pendingSignupShareReturn, signupContinuationPath } from '../utils/shareAndEarnLinks';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -28,6 +29,8 @@ const resolveDashboardTarget = (payload: any, shareReturn?: string | null) =>
 
 const resolveSignInTarget = (payload: any, shareReturn?: string | null) => {
   const claim = directoryClaimContinuationPath(shareReturn) || pendingClaimPath();
+  const community = !isBusinessSignupPayload(payload) ? communityPartnerContinuationPath(shareReturn) : null;
+  if (!claim && community) return '/account/login?' + new URLSearchParams({ next: community });
   if (claim || shareReturn) return '/auth/login?' + new URLSearchParams({ audience: 'business', next: (claim || shareReturn)! });
   return payload?.communityBusiness
     ? '/auth/login?next=%2Fbusiness%2Fcommunity'
@@ -74,7 +77,7 @@ const AuthConfirmPage: React.FC = () => {
   }, []);
 
   const pendingUserId = String(storedPayload?.userId || '').trim();
-  const shareReturn = authParams.get('flow') === 'signup' ? signupContinuationPath(authParams.get('share_next') || '') : null;
+  const shareReturn = authParams.get('flow') === 'signup' ? communityPartnerContinuationPath(authParams.get('share_next')) || signupContinuationPath(authParams.get('share_next') || '') : null;
 
   const completePendingSignup = async (signal: AbortSignal) => {
     if (!pendingUserId || !storedPayload?.email) {
@@ -114,7 +117,7 @@ const AuthConfirmPage: React.FC = () => {
     const current = await supabase.auth.getSession().catch(() => null);
     const sessionUser = current?.data.session?.user;
     const signedIn = sessionUser?.id === payload.userId && sessionUser.email?.trim().toLowerCase() === payload.email;
-    const next = pendingSignupShareReturn(payload.userId) || shareReturn;
+    const next = pendingSignupShareReturn(payload.userId) || (payload.role === 'buyer' ? communityPartnerContinuationPath(storedPayload?.communityPartnerReturn) : null) || shareReturn;
     const signup = { ...payload, role: bootstrapData?.role || payload.role };
     const path = signedIn ? resolveDashboardTarget(signup, next) : resolveSignInTarget(signup, next);
     if (signal.aborted) return;
@@ -231,7 +234,8 @@ const AuthConfirmPage: React.FC = () => {
       const signedIn = confirmedSession?.user.id === confirmedUser.id;
       // Verified auth metadata is a navigation hint, never proof of ownership.
       const claimReturn = metadata.community_business_signup === true ? directoryClaimContinuationPath(metadata.directory_claim_return) : null;
-      const next = claimReturn || pendingSignupShareReturn(confirmedUser.id) || shareReturn;
+      const partnerReturn = signup.role === 'buyer' ? communityPartnerContinuationPath(metadata.community_partner_return) : null;
+      const next = claimReturn || partnerReturn || pendingSignupShareReturn(confirmedUser.id) || shareReturn;
       const path = signedIn ? resolveDashboardTarget(signup, next) : resolveSignInTarget(signup, next);
       if (!active) return;
       if (next) clearSignupShareReturn(confirmedUser.id);
