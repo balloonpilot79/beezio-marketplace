@@ -417,3 +417,32 @@
 }
 
 .hm-featured-merchant-name{display:flex;gap:9px;align-items:center;min-width:0}.hm-featured-merchant-name .hm-featured-merchant-logo{display:block!important;width:42px!important;height:42px!important;aspect-ratio:1!important;object-fit:contain!important;border-radius:50%;flex:none}.hm-featured-merchant-name h3{overflow-wrap:anywhere}
+
+
+/* Deal photography and required credits occupy distinct rows, in the town
+   shadow-root renderer as well as its cloned share-dialog preview. */
+.market.town-main-street .deal-flyer-main,.market.town-main-street .daytona-first-deals .deal-flyer-main{
+ grid-template-columns:minmax(0,1fr)!important;align-items:stretch;gap:10px
+}
+.market.town-main-street .deal-flyer .post-media,.market.town-main-street .daytona-first-deals .deal-flyer .post-media{
+ order:-1;position:static!important;aspect-ratio:auto!important;height:auto!important;min-height:0!important;max-height:none!important;
+ width:100%!important;align-self:stretch!important;background:#fff!important
+}
+.market.town-main-street .deal-flyer .post-photo-offer{display:block;width:100%}
+.market.town-main-street .deal-flyer .post-media img,.market.town-main-street .daytona-first-deals .deal-flyer .post-media img{
+ position:static!important;inset:auto!important;width:100%!important;height:auto!important;max-height:none!important;aspect-ratio:3/2;
+ object-fit:contain!important;background:#f7f7f4!important;border-radius:8px
+}
+.market.town-main-street .deal-flyer .post-media figcaption{
+ position:static!important;inset:auto!important;display:block;max-width:100%!important;
+ background:#fff!important;color:#475569!important;font-size:11px!important;font-weight:400;line-height:1.25;
+ margin:0;padding:4px 5px;border-radius:0;overflow-wrap:anywhere
+}
+.market.town-main-street .deal-flyer .post-media figcaption a{color:inherit!important;text-decoration:underline}
+.share-poster [data-share-photo] figure.post-media{position:static;height:auto;aspect-ratio:auto;max-height:none}
+.share-poster [data-share-photo] figure.post-media img{position:static;inset:auto;height:auto;object-fit:contain}
+.share-poster [data-share-photo] figure.post-media figcaption{
+ position:static;inset:auto;max-width:100%;font-size:11px;line-height:1.25;font-weight:400;
+ background:#fff;color:#475569;padding:4px 6px;overflow-wrap:anywhere
+}
+.share-poster [data-share-photo] figure.post-media figcaption a{color:inherit;text-decoration:underline}
