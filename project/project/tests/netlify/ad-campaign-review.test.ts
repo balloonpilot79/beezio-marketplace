@@ -89,6 +89,8 @@ describe('one-time ad proposal review', () => {
     expect(() => reviewOneTimeCampaign({...scope,businessId:other},confirm,now)).toThrow();
     expect(() => reviewOneTimeCampaign({...scope,ownerUserId:other},confirm,now)).toThrow();
     expect(() => reviewOneTimeCampaign({...scope,membership:true},confirm,now)).toThrow();
+    expect(() => reviewOneTimeCampaign({...scope,dailyDealWaived:false},confirm,now)).toThrow();
+    expect(() => reviewOneTimeCampaign({...scope,featuredWaived:false},confirm,now)).toThrow();
   });
 });
 async function call(body: object = input, header='Bearer synthetic') {
