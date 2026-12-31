@@ -20,7 +20,7 @@ import type { PublicStore } from '../hooks/usePublicStores';
 import PublicLayout from '../components/layout/PublicLayout';
 import ActivityShareButton from '../components/ActivityShareButton';
 import TownMapBusinesses from '../components/TownMapBusinesses';
-import { readTownDirectorySnapshot } from '../utils/openStreetMapDirectory';
+import { readTownDirectorySnapshot, readLegacyTownHighlights, type MapBusiness } from '../utils/openStreetMapDirectory';
 import { readTownPowerhouseSpotlight, spotlightKinds, townDirectoryIdentity } from '../utils/townPowerhouseSpotlight';
 import { listingPrice } from '../../shared/classifiedListings';
 import { townSeoTitle } from '../../shared/townSeo';
@@ -43,7 +43,9 @@ export default function TownDirectoryPage({ homeTown, homeLocation, giveawayEmbe
   const [now, setNow] = useState(Date.now);
   const nearbyGeo = useTownNearbyGeo(Boolean(town) && !showDirectory);
   const [search, setSearch] = useState('');
-  const [category, setCategory] = useState<DirectoryCategory | undefined>();
+  const categoryParam = params.get('category') || '';
+  const [category, setCategory] = useState<DirectoryCategory | undefined>(() => isDirectoryCategory(categoryParam) ? categoryParam : undefined);
+  useEffect(() => { setCategory(isDirectoryCategory(categoryParam) ? categoryParam : undefined); }, [categoryParam, market]);
   const [current, setCurrent] = useState<{ market: string; data?: TownSnapshot; failed?: boolean }>();
   useEffect(() => {
     if (!market || isCountyPath(town?.state,city) || !import.meta.env.VITE_SUPABASE_URL) return;
@@ -63,6 +65,15 @@ export default function TownDirectoryPage({ homeTown, homeLocation, giveawayEmbe
   const validTown = snapshot?.market.state === town?.state;
   const townName = validTown && snapshot?.market.name?.trim() ? snapshot.market.name.trim() : (market === 'deland-fl' ? 'DeLand' : homeLocation?.city || town?.city || '');
   const stateCode = town?.state;
+  const [legacyHighlights, setLegacyHighlights] = useState<{ snapshot: TownSnapshot; rows: MapBusiness[] }>();
+  useEffect(() => {
+    if (showDirectory || !validTown || !snapshot || snapshot.highlights !== undefined || !stateCode || !townName) return;
+    const controller = new AbortController();
+    void readLegacyTownHighlights(snapshot.pages, townName, stateCode, controller.signal)
+      .then(rows => { if (!controller.signal.aborted) setLegacyHighlights({ snapshot, rows }); });
+    return () => controller.abort();
+  }, [showDirectory, validTown, snapshot, townName, stateCode]);
+  const highlights = validTown ? snapshot?.highlights ?? (legacyHighlights?.snapshot === snapshot ? legacyHighlights?.rows : undefined) : undefined;
   useTownDiscoveryView(town && !showDirectory && !giveawayEmbed ? { city: townName, state: town.state } : null);
   useEffect(() => {
     if (giveawayEmbed || !townName || !stateCode) return;
@@ -81,7 +92,7 @@ export default function TownDirectoryPage({ homeTown, homeLocation, giveawayEmbe
   const data = readTownPowerhouseSpotlight(validTown ? snapshot?.spotlight : undefined, market, now);
   if (!showDirectory) {
     const dealKeys = data.rows.deals.map(card => card.id + ':' + (card.ends ?? 0) + ':' + card.title + ':' + (card.image ?? '')).join('|');
-    return <><DaytonaMarket key={market + '|' + townName + '|' + dealKeys} town={city!} location={location} deals={data.rows.deals} spotlight={data.rows} savingsBrands={validTown ? snapshot?.savingsBrands : undefined} giveawayEmbed={giveawayEmbed} setMarketplaceTarget={setMarketplaceTarget} setClassifiedTarget={setClassifiedTarget} />
+    return <><DaytonaMarket key={market + '|' + townName + '|' + dealKeys} town={city!} location={location} deals={data.rows.deals} spotlight={data.rows} directoryHighlights={highlights} claimedStorePaths={data.claims} savingsBrands={validTown ? snapshot?.savingsBrands : undefined} giveawayEmbed={giveawayEmbed} setMarketplaceTarget={setMarketplaceTarget} setClassifiedTarget={setClassifiedTarget} />
       {<div className="hm-wrap town-compact-wrap">
         <TownNearbyInventory location={location} geo={nearbyGeo} marketplaceTarget={marketplaceTarget} classifiedTarget={classifiedTarget} compact localPhotosOnly spotlightPhotos={[...data.rows.properties, ...data.rows.vehicles]} />
       </div>}</>;
