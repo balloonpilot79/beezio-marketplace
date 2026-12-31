@@ -71,7 +71,7 @@ export const handler: Handler = async event => {
         error:'This advertising payment was adjusted. Check your promotions; do not start another checkout.' });
       return json(200,{paid:true});
     }
-    if (checkout?.paypal_capture_id) return receiptResponse();
+    if (checkout?.paypal_capture_id) return await receiptResponse();
     if ((checkout?.placement || body.placement) === 'featured' &&
       (body.action !== 'capture' || !checkout?.capture_started_at)) {
       return json(403, { error: 'Featured placement is included with active Growth or Dominance and cannot be purchased separately.' });
@@ -85,7 +85,7 @@ export const handler: Handler = async event => {
       if (!adProviderId(checkout?.paypal_order_id)) return json(404, { error: 'Advertising checkout was not found.' });
       const path = '/v2/checkout/orders/' + encodeURIComponent(checkout.paypal_order_id);
       const order = await adPayPal<PayPalOrder>(env,path);
-      if (await recordAdOrder(db, checkout, order, merchant)) return receiptResponse();
+      if (await recordAdOrder(db, checkout, order, merchant)) return await receiptResponse();
       // An approved order must match its immutable quote and contain no
       // existing capture/refund/authorization before any provider capture.
       assertAdOrderCapturable(checkout,order,merchant);
@@ -97,7 +97,7 @@ export const handler: Handler = async event => {
       const reserved = await lookup();
       if (reserved.error) throw reserved.error;
       const authorizedCheckout = reserved.data as AdCheckout|null;
-      if (authorizedCheckout?.paypal_capture_id) return receiptResponse();
+      if (authorizedCheckout?.paypal_capture_id) return await receiptResponse();
       if (!authorizedCheckout?.capture_started_at || authorizedCheckout.paypal_env !== env ||
           authorizedCheckout.paypal_order_id !== checkout.paypal_order_id ||
           authorizedCheckout.total_cents !== checkout.total_cents || authorizedCheckout.owner_user_id !== user.id) {
@@ -109,7 +109,7 @@ export const handler: Handler = async event => {
       if (!await recordAdOrder(db, authorizedCheckout, captured, merchant)) {
         return json(202, { paid: false, message: 'PayPal is processing the payment. Check again before starting another checkout.' });
       }
-      return receiptResponse();
+      return await receiptResponse();
     }
 
     const { profileId } = await requireSellerOrAdmin(event);
