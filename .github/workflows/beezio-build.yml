@@ -66,7 +66,7 @@ jobs:
 
       - name: Verify advertiser inquiry schema, effective grants and owner isolation
         working-directory: project/project
-        run: npm test -- --maxWorkers=2 server/advertisingInquiriesMigration.test.ts shared/advertisingInquiry.test.ts src/pages/AdvertisingInquiryPage.test.tsx src/utils/advertisingInquiryEstimate.test.ts tests/netlify/business-advertising-inquiries.test.ts
+        run: npm test -- --maxWorkers=2 server/advertisingInquiriesMigration.test.ts shared/advertisingInquiry.test.ts src/pages/AdvertisingInquiryPage.test.tsx src/utils/advertisingInquiryEstimate.test.ts tests/netlify/business-advertising-inquiries.test.ts src/pages/AdvertiserSignupContinuation.test.tsx src/pages/AdvertiserAuthConfirm.test.tsx src/pages/AdvertiserInquiryJourney.test.tsx src/pages/AuthConfirmPage.test.tsx src/utils/freeHostingSignup.test.ts
 
       - name: Verify integrated free-release routing and disabled paid surface
         working-directory: project/project
