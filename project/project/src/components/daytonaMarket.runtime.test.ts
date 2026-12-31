@@ -16,7 +16,7 @@ function makeNode(): LookupNode {
     querySelectorAll: () => [], querySelector: (_selector:string) => null,
   };
 }
-function mountTown(city:string, slug:string, state:string, now:number, campaignMarkers=false) {
+function mountTown(city:string, slug:string, state:string, now:number, campaignMarkers=false, reviewOrigin?:string) {
   vi.stubGlobal('location', { search: '?ref=regression123', hash: '' });
   vi.stubGlobal('navigator', {});
   const feed = makeNode(), heading = makeNode(), savings = makeNode(), search = makeNode();
@@ -34,7 +34,7 @@ function mountTown(city:string, slug:string, state:string, now:number, campaignM
     ...root, querySelector: (selector:string) => elements[selector] || null, getElementById: () => null,
   };
   mountDaytona({ shadowRoot: shadow } as unknown as HTMLElement, {
-    town: slug, identity: { city, state, zip: '' }, now, assetBase: '/daytona-market/', campaignMarkers,
+    town: slug, identity: { city, state, zip: '' }, now, assetBase: '/daytona-market/', campaignMarkers, reviewOrigin,
   });
   return { html: shadow.innerHTML + feed.innerHTML, feed: feed.innerHTML, attractions: attractions.innerHTML, localCount: savings.dataset.localCount,
     publishDeals: (rows:unknown[]) => {
@@ -83,6 +83,18 @@ describe('town page with active offers', () => {
     const page = mountTown('Ottumwa','ottumwa','IA',now);
     expect(page.html).toContain('/directory/ia/ottumwa?view=directory&amp;category=retail&amp;ref=regression123#businesses');
     expect(page.html).toContain('/directory/ia/ottumwa?view=directory&amp;category=restaurants&amp;ref=regression123#businesses');
+  });
+  it('keeps review navigation on the exact preview host, without rewriting merchant or canonical share URLs', () => {
+    const actual=townDirectDeals('IA','ottumwa',now)?.deals.find(row=>couponPlacement(row.kind)==='daily'&&row.kind!==nationalOfferKind&&row.photo?.url)!;
+    const base='https://review.beezio-coupon-review.pages.dev';
+    const page=mountTown('Ottumwa','ottumwa','IA',now,false,base);
+    expect(page.html).toContain('href="'+base+'/signup?intent=sell');
+    expect(page.feed).toContain('href="'+base+actual.sharePath+'?ref=regression123">Terms &amp; details');
+    expect(page.feed).toContain(actual.url.replaceAll('&','&amp;'));
+    expect(page.feed).toContain('data-share="https://beezio.co'+actual.sharePath+'"');
+    const invalid=mountTown('Ottumwa','ottumwa','IA',now,false,'https://review.beezio-coupon-review.pages.dev.evil.test');
+    expect(invalid.html).toContain('href="https://beezio.co/signup?intent=sell');
+    expect(invalid.html).not.toContain('pages.dev.evil.test');
   });
   it('mounts a different Iowa town without leaking Ottumwa deal links or Christian’s listing', () => {
     const page = mountTown('Pella','pella','IA',now);
