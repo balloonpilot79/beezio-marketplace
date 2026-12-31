@@ -9,6 +9,7 @@ on:
       - '.github/workflows/beezio-cloudflare-weekly-release.yml'
       - '.github/workflows/beezio-cloudflare-promote.yml'
       - 'project/project/shared/refreshedReleaseInvariants.test.ts'
+      - 'scripts/local-offers/validate_refresh_transition.py'
   workflow_dispatch:
     inputs:
       preview:
@@ -126,6 +127,8 @@ jobs:
           test ! -f previous/couponChainPresence.json || prior=previous/couponChainPresence.json
           offset=$(( $(date -u +%s) / 86400 ))
           python scripts/local-offers/coupon_chain_presence.py --sitemap refresh/sitemap.xml --output publish-state/couponChainPresence.json --max-bytes 15000000 --offset "$offset" --previous "$prior"
+      - name: Verify exact evidence transition and preserve all reviewed switches
+        run: python scripts/local-offers/validate_refresh_transition.py --baseline refresh/baseline --candidate publish-state --scouted refresh/scouted.json --reviewed scripts/local-offers/reviewed-offers.json --known-menus refresh/known-menus.json --subway refresh/subway.json --sitemap refresh/sitemap.xml --zip-coordinates project/project/public/data/us-zcta-2024.csv --market-zips project/project/public/data/us-promotion-market-zips.tsv
       - name: Install locked production dependencies
         run: npm ci
         working-directory: project/project
