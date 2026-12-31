@@ -16,7 +16,7 @@ function makeNode(): LookupNode {
     querySelectorAll: () => [], querySelector: (_selector:string) => null,
   };
 }
-function mountTown(city:string, slug:string, state:string, now:number) {
+function mountTown(city:string, slug:string, state:string, now:number, campaignMarkers=false) {
   vi.stubGlobal('location', { search: '?ref=regression123', hash: '' });
   vi.stubGlobal('navigator', {});
   const feed = makeNode(), heading = makeNode(), savings = makeNode(), search = makeNode();
@@ -34,9 +34,14 @@ function mountTown(city:string, slug:string, state:string, now:number) {
     ...root, querySelector: (selector:string) => elements[selector] || null, getElementById: () => null,
   };
   mountDaytona({ shadowRoot: shadow } as unknown as HTMLElement, {
-    town: slug, identity: { city, state, zip: '' }, now, assetBase: '/daytona-market/',
+    town: slug, identity: { city, state, zip: '' }, now, assetBase: '/daytona-market/', campaignMarkers,
   });
-  return { html: shadow.innerHTML + feed.innerHTML, feed: feed.innerHTML, attractions: attractions.innerHTML, localCount: savings.dataset.localCount };
+  return { html: shadow.innerHTML + feed.innerHTML, feed: feed.innerHTML, attractions: attractions.innerHTML, localCount: savings.dataset.localCount,
+    publishDeals: (rows:unknown[]) => {
+      const handler=shadow.addEventListener.mock.calls.find(([name])=>name==='beezio:published-town-deals')?.[1];
+      handler({detail:rows}); return feed.innerHTML;
+    },
+  };
 }
 
 describe('town page with active offers', () => {
@@ -73,5 +78,35 @@ describe('town page with active offers', () => {
     expect(page.feed).toContain('/directory/ia/pella/deals');
     expect(page.feed).not.toContain('/directory/ia/ottumwa/deals');
     expect(page.html).not.toContain('/store/christiansicecream');
+  });
+});
+
+describe('native campaign marker in the actual shopper shadow renderer',()=>{
+  const now=Date.parse('2026-12-31T15:15:00Z');
+  const id='00000000-0000-4000-8000-000000000101';
+  const fixture={
+    id:'beezio-'+id,merchant:'Isolated test business',offer:'Isolated test deal',kind:'On Beezio',
+    theme:'gold',sub:'Ottumwa · On Beezio',terms:'Synthetic fixture',url:'https://beezio.co/deals/'+id,
+    image:'/deal-art/verified-local/blank-park-animal.webp',
+    endsAt:'2026-12-31T23:59:00Z',native:true,measurementPromotionId:id,
+  };
+  afterEach(()=>vi.unstubAllGlobals());
+  it('marks only the trusted active native campaign and its two destination anchors; never the share button or other deals',()=>{
+    const page=mountTown('Ottumwa','ottumwa','IA',now,true);
+    expect(page.feed).not.toContain('data-campaign-id');
+    const backup={...fixture,id:'beezio-00000000-0000-4000-8000-000000000102',url:'https://beezio.co/deals/00000000-0000-4000-8000-000000000102',measurementPromotionId:undefined};
+    const html=page.publishDeals([fixture,backup]);
+    const cards=[...html.matchAll(/<article[^>]*>[\s\S]*?<\/article>/g)].map(match=>match[0]);
+    const measured=cards.filter(card=>card.includes('data-campaign-id='));
+    expect(measured).toHaveLength(1);
+    expect(measured[0]).toContain('data-campaign-id="'+id+'"');
+    expect(measured[0].match(/<a[^>]+data-campaign-action/g)).toHaveLength(2);
+    expect(measured[0].match(/<button[^>]+data-campaign-action/g)).toBeNull();
+    expect(cards.some(card=>card.includes(backup.id)&&!card.includes('data-campaign-id'))).toBe(true);
+  });
+  it('default-off shopper never exposes measurement markers even for native deal',()=>{
+    const page=mountTown('Ottumwa','ottumwa','IA',now);
+    expect(page.publishDeals([fixture])).not.toContain('data-campaign-id');
+    expect(page.publishDeals([fixture])).not.toContain('data-campaign-action');
   });
 });

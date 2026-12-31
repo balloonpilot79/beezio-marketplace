@@ -7,7 +7,8 @@ import { loadRetailFeeWaiverSellerIds, retailSellerKey } from './_lib/retailFeeW
 import { parseRestaurantWindow } from '../../shared/restaurantWindow';
 import { parseServiceAddress, parseServiceDetails, servicePricing, serviceUuid } from '../../shared/serviceBookings';
 import { DIGITAL_POLICY_VERSION } from '../../shared/digitalPolicy';
-import { extractAuthHeader } from './_lib/auth';
+import { getAuthedUser } from './_lib/auth';
+import { resolveVerifiedCheckoutBuyerProfileId } from './_lib/paypal-checkout-buyer';
 import { loadAmbassadorProfile } from './_lib/ambassador-eligibility';
 import { getCartPickupLocation } from '../../shared/vendorPickup';
 import { allocateCombinedShipping, applyShippingAllocations, getCombinedShippingPolicy, shippingChannelKey } from '../../shared/combinedShipping';
@@ -26,6 +27,7 @@ import { getPaymentProvider } from './_lib/providers';
 import { requireAdmin } from './_lib/auth';
 import { getCJFreightQuote, getCJInventory, getCJVariantByVid } from './_lib/cj-api';
 import { resolveRecruiterInfluencerId } from './_lib/influencer-referrals';
+import { resolveNewMarketplaceReferrers } from './_lib/new-marketplace-referrers';
 import { validateCjOrderVariant } from './_lib/order-guards';
 import { createBeezioOrderNumber } from '../../shared/orderNumber';
 import {
@@ -692,6 +694,28 @@ export const handler: Handler = async (event) => {
     assertPost(event.httpMethod);
     if (!isPayPalEnabled()) return json(503, { error: 'Payments are temporarily unavailable.', code: 'PAYMENTS_PAUSED' });
 
+    // Every marketplace purchase uses a verified shopper, including legacy
+    // physical items. Reject missing/mismatched body IDs before any draft,
+    // inventory reservation, provider operation, or privileged override path.
+    const authHeader = String(event.headers?.authorization || event.headers?.Authorization || '').trim();
+    if (!/^Bearer\s+\S+$/i.test(authHeader)) return json(401, { error: 'Sign in before starting checkout.' });
+    let verifiedCaller: NonNullable<Awaited<ReturnType<typeof getAuthedUser>>['user']>;
+    try {
+      const auth = await getAuthedUser(authHeader);
+      if (auth.error || !auth.user?.id) return json(401, { error: 'Sign in again before starting checkout.' });
+      verifiedCaller = auth.user;
+    } catch {
+      return json(401, { error: 'Sign in again before starting checkout.' });
+    }
+    const body = parseJson<CreateOrderBody>(event.body);
+    const requestedBuyerId = body?.context?.buyer_id;
+    if (typeof requestedBuyerId !== 'string' || !requestedBuyerId.trim()) {
+      return json(400, { error: 'Specify your signed-in buyer account before starting checkout.' });
+    }
+    const supabaseAdmin = createSupabaseAdmin();
+    const buyerId = await resolveVerifiedCheckoutBuyerProfileId(supabaseAdmin, verifiedCaller.id, requestedBuyerId);
+    if (!buyerId) return json(403, { error: 'Buyer account does not match your session or is not ready for checkout.' });
+
     // Explicit config check (avoids generic 500s when env vars are missing).
     const paypalEnv = await getPayPalEnv();
     const clientId = paypalEnv === 'live'
@@ -703,8 +727,6 @@ export const handler: Handler = async (event) => {
     if (!clientId || !clientSecret) {
       return json(503, { error: 'PayPal is not configured.', code: 'PAYPAL_NOT_CONFIGURED' });
     }
-
-    const body = parseJson<CreateOrderBody>(event.body);
 
     // Fee policy lock: client-side fee overrides are forbidden for non-admin callers.
     // If override-like fields are present, require admin auth and reject otherwise.
@@ -737,7 +759,6 @@ export const handler: Handler = async (event) => {
 
     const lineItems = Array.isArray(body?.cart?.line_items) ? body.cart.line_items : [];
     const requestedSellerId = String(body?.context?.seller_id || '').trim();
-    const requestedBuyerId = body?.context?.buyer_id ? String(body.context.buyer_id).trim() : null;
     const requestedPartnerId = body?.context?.affiliate_id ? String(body.context.affiliate_id).trim() : null;
     const explicitReferrerId = body?.context?.referrer_id ? String(body.context.referrer_id).trim() : null;
     const storefrontId = body?.context?.storefront_id
@@ -787,8 +808,6 @@ export const handler: Handler = async (event) => {
       disabled: taxCollectionDisabled,
     });
 
-    const supabaseAdmin = createSupabaseAdmin();
-    let buyerId = await resolveProfileId(supabaseAdmin, requestedBuyerId);
     const storefrontContext = await resolveStorefrontContext(supabaseAdmin, storefrontId, orderSource);
     const resolvedStorefrontId = storefrontContext.storefrontId;
     const resolvedStorefrontProfileId = storefrontContext.storefrontProfileId;
@@ -867,15 +886,8 @@ export const handler: Handler = async (event) => {
     const digitalOnly = productTokens.every(token => tokenToProduct.get(token)?.is_digital === true);
     let digitalBuyerUserId: string | null = null;
     if (hasDigitalProduct) {
-      const header = extractAuthHeader(event as any);
-      if (!header) return json(401, { error: 'Sign in to buy digital downloads.' });
-      const {data: auth, error: authError} = await supabaseAdmin.auth.getUser(header.replace(/^Bearer /, ''));
-      if (authError || !auth.user?.email_confirmed_at) return json(403, { error: 'Use a verified account to buy digital downloads.' });
-      const {data: profile, error: profileError} = await supabaseAdmin.from('profiles').select('id').eq('user_id', auth.user.id).maybeSingle();
-      if (profileError || !profile?.id) return json(403, {error: 'Complete your buyer account setup.'});
-      if (buyerId && buyerId !== profile.id) return json(403, {error: 'Buyer account does not match your session.'});
-      buyerId = profile.id;
-      digitalBuyerUserId = auth.user.id;
+      if (!verifiedCaller.email_confirmed_at) return json(403, { error: 'Use a verified account to buy digital downloads.' });
+      digitalBuyerUserId = verifiedCaller.id;
       if (body.digital_policy_version !== DIGITAL_POLICY_VERSION) return json(400, {error: 'Accept the digital download policy before paying.', code:'DIGITAL_POLICY_REQUIRED'});
       if (body.fulfillment_method === 'pickup') return json(400, {error: 'Digital downloads cannot use local pickup.'});
       for (const product of productMap.values()) {
@@ -906,7 +918,8 @@ export const handler: Handler = async (event) => {
     // The new fee applies only to eligible marketplace purchases after explicit activation.
     const orderPricingV3 = itemPricingV2 && process.env.BEEZIO_MARKETPLACE_ORDER_PRICING_V3 === 'true';
     const pricingVersion = orderPricingV3 ? MARKETPLACE_ORDER_PRICING_V3 : MARKETPLACE_ITEM_PRICING_V2;
-    const foundingAutoAttribution = orderPricingV3 && process.env.BEEZIO_FOUNDING_PURCHASE_ATTRIBUTION_V1 === 'true';
+    // New V3 orders never opt into automatic founding attribution. Existing
+    // historically frozen order flags remain untouched by this create path.
     if (itemPricingV2) {
       if (process.env.BEEZIO_MARKETPLACE_ITEM_PRICING_V2 !== 'true') {
         return json(503, { error: 'Checkout is temporarily paused for this item. No payment was created.' });
@@ -918,16 +931,8 @@ export const handler: Handler = async (event) => {
           sellerRetailFeeWaiver) {
         return json(409, { error: 'Check out these items separately. This order mixes pricing or fulfillment types.' });
       }
-      const header = extractAuthHeader(event as any);
-      if (header) {
-        const { data, error } = await supabaseAdmin.auth.getUser(header.replace(/^Bearer /i, ''));
-        if (error || !data.user) return json(401, { error: 'Sign in again before checking out.' });
-        const verified = await resolveProfileId(supabaseAdmin, data.user.id);
-        if (buyerId && buyerId !== verified) return json(403, { error: 'Buyer account does not match your session.' });
-        buyerId = verified;
-      } else {
-        buyerId = null;
-      }
+      // Buyer identity is the canonical verified profile resolved before any
+      // order work above. Never fall back to an anonymous V2 purchase.
     }
     const restaurantSpecial = checkoutProducts.some(product => product.restaurant_special === true);
     const hasRestaurantWindow = restaurantSpecial && checkoutProducts.some(product => product.restaurant_window != null);
@@ -939,25 +944,16 @@ export const handler: Handler = async (event) => {
       if (hasRestaurantWindow && checkoutProducts.some(product => !parseRestaurantWindow(product.restaurant_window))) {
         return json(409, { error: 'Order specials from the same redemption window together.' });
       }
-      const header = extractAuthHeader(event as any);
-      if (!header) return json(401, { error: 'Sign in to buy a restaurant special.' });
-      const { data: auth, error: authError } = await supabaseAdmin.auth.getUser(header.replace(/^Bearer /, ''));
-      if (authError || !auth.user?.email_confirmed_at) {
+      if (!verifiedCaller.email_confirmed_at) {
         return json(403, { error: 'Use a verified account to buy a restaurant special.' });
       }
-      const { data: profile, error: profileError } = await supabaseAdmin.from('profiles')
-        .select('id').eq('user_id', auth.user.id).maybeSingle();
-      if (profileError || !profile?.id || (buyerId && buyerId !== profile.id)) {
-        return json(403, { error: 'Buyer account does not match your session.' });
-      }
-      buyerId = profile.id;
       const { data: approved, error: approvalError } = await supabaseAdmin.rpc('restaurant_offers_approved', {
         p_product_ids: checkoutProducts.map(product => product.id),
       });
       if (approvalError || approved !== true) {
         return json(409, { error: 'A restaurant special is awaiting review or is no longer available.' });
       }
-      restaurantBuyerUserId = auth.user.id;
+      restaurantBuyerUserId = verifiedCaller.id;
     }
     const serviceProduct = checkoutProducts.find(product => product.service_details != null);
     const serviceDetails = parseServiceDetails(serviceProduct?.service_details);
@@ -972,14 +968,8 @@ export const handler: Handler = async (event) => {
         return json(400, { error: 'Book one service at a time and choose an appointment and address in the provider’s service area.' });
       }
       if (process.env.BEEZIO_SERVICE_BOOKINGS !== 'true') return json(503, { error: 'Service booking is currently unavailable.' });
-      const auth = extractAuthHeader(event as any);
-      if (!auth) return json(401, { error: 'Sign in to book this service.' });
-      const { data, error: authError } = await supabaseAdmin.auth.getUser(auth.replace(/^Bearer /, ''));
-      if (authError || !data.user?.email_confirmed_at) return json(403, { error: 'Verify your email before booking.' });
-      const verifiedBuyerId = await resolveProfileId(supabaseAdmin, data.user.id);
-      if (!verifiedBuyerId || (buyerId && buyerId !== verifiedBuyerId)) return json(403, { error: 'Buyer account does not match your session.' });
-      buyerId = verifiedBuyerId;
-      serviceBuyerUserId = data.user.id;
+      if (!verifiedCaller.email_confirmed_at) return json(403, { error: 'Verify your email before booking.' });
+      serviceBuyerUserId = verifiedCaller.id;
     }
     const localPickup = Boolean(serviceProduct) || restaurantSpecial || body?.fulfillment_method === 'pickup';
     const pickupEnabled = process.env.BEEZIO_LOCAL_PICKUP === 'true';
@@ -1051,12 +1041,20 @@ export const handler: Handler = async (event) => {
     const inferredPartnerInfluencerId = partnerRecruiterInfluencerId || null;
     const inferredSellerInfluencerId = sellerRecruiterInfluencerId || null;
     const rawInfluencerId = explicitReferrerProfileId || null;
-    const influencerId = sameProfileId(rawInfluencerId, buyerId) ? null : rawInfluencerId;
+    const influencerId = orderPricingV3 || sameProfileId(rawInfluencerId, buyerId) ? null : rawInfluencerId;
     const hasInfluencerSlot = Boolean(influencerId || inferredPartnerInfluencerId || inferredSellerInfluencerId);
     const marketplaceTermsAt = new Date().toISOString();
     let marketplaceBuyerReferrerId: string | null = null;
     let marketplaceSellerReferrerId: string | null = null;
-    if (itemPricingV2 && !sameProfileId(buyerId, sellerId)) {
+    if (orderPricingV3) {
+      try {
+        const frozen = await resolveNewMarketplaceReferrers(supabaseAdmin, { buyerId, sellerId, asOf: marketplaceTermsAt });
+        marketplaceBuyerReferrerId = frozen.buyerReferrerId;
+        marketplaceSellerReferrerId = frozen.sellerReferrerId;
+      } catch {
+        return json(503, { error: 'Referral attribution could not be verified. No payment was created.' });
+      }
+    } else if (itemPricingV2 && !sameProfileId(buyerId, sellerId)) {
       marketplaceSellerReferrerId = sameProfileId(sellerRecruiterInfluencerId, sellerId) ? null : sellerRecruiterInfluencerId;
       if (buyerId) {
         const { data, error } = await supabaseAdmin.from('influencer_referrals')
@@ -1986,7 +1984,7 @@ export const handler: Handler = async (event) => {
         marketplace_pricing_version: pricingVersion,
         ...(orderQuote ? { marketplace_order_processing_cents: orderQuote.processingAllowanceCents } : {}),
         ...(orderFee?.snapshot ? { marketplace_order_platform_fee_cents: orderFee.cents } : {}),
-        ...(foundingAutoAttribution ? { founding_auto_attribution_v1: true } : {}),
+        ...(orderPricingV3 ? { explicit_referral_snapshot_v1: true } : {}),
         marketplace_seller_referrer_id: marketplaceSellerReferrerId,
         marketplace_buyer_referrer_id: marketplaceBuyerReferrerId,
       } : {}),

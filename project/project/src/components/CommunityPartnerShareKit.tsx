@@ -6,6 +6,7 @@ import { getInfluencerPublicCode } from '../utils/promoLinks';
 import { copyTextToClipboard } from '../utils/clipboard';
 import { buildCommunityPartnerInvite, communityPartnerArea, communityPartnerCaption, communityPartnerTownPath } from '../utils/communityPartner';
 import { buildReferralInviteMessage } from '../utils/referralSharing';
+import { paymentsAvailable } from '../utils/freeHostingSignup';
 
 export default function CommunityPartnerShareKit() {
   const { user, profile } = useAuth();
@@ -18,7 +19,7 @@ export default function CommunityPartnerShareKit() {
   const area = communityPartnerArea(city, state);
   const hasTownInput = Boolean(city.trim() || state.trim());
   const url = (!hasTownInput || area) ? buildCommunityPartnerInvite(code, area) : '';
-  const caption = communityPartnerCaption(area);
+  const caption = communityPartnerCaption(area) + (!paymentsAvailable ? ' Marketplace checkout is currently paused.' : '');
   const copy = async (value: string) => {
     const ok = await copyTextToClipboard(value);
     setCopyStatus(ok ? 'Copied!' : 'Copy did not work. Select and copy the text below.');
