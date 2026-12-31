@@ -92,6 +92,7 @@ export async function readTownDirectorySnapshot(base: string, market: DirectoryM
     categories?: Partial<Record<DirectoryCategory, { pages?: string[] }>>;
     powerhouse_spotlight?: unknown;
     savings_brands?: unknown;
+    homepage_highlights?: unknown;
   } | null;
   if (manifest?.schema_version !== 1 || manifest.market?.slug !== market ||
       typeof manifest.version !== 'string' || !/^[a-f0-9]{24}$/.test(manifest.version)) {
@@ -106,7 +107,8 @@ export async function readTownDirectorySnapshot(base: string, market: DirectoryM
     });
   });
   const savingsBrands = Array.isArray(manifest.savings_brands) ? manifest.savings_brands.filter(isSavingsBrand) : undefined;
-  return { pages, market: manifest.market, spotlight: manifest.powerhouse_spotlight, savingsBrands };
+  const highlights = decodeTownHighlights(manifest.homepage_highlights, market, manifest.version, manifest.market.name || '', manifest.market.state || '');
+  return { pages, market: manifest.market, spotlight: manifest.powerhouse_spotlight, savingsBrands, highlights };
 }
 
 export async function readMapPages(base: string, market: DirectoryMarket, signal: AbortSignal) {
@@ -130,4 +132,64 @@ export function listingWebsite(value?: string | null) {
 
 export function listingPhone(value?: string | null) {
   return value && /^[+0-9(). xX-]{7,40}$/.test(value) ? normalizePhone(value) || undefined : undefined;
+}
+
+const highlightCategories = ['retail', 'restaurants'] as const;
+const highlightCandidates = 12;
+const highlightCache = new Map<string, MapBusiness[]>();
+const townKey = (value: unknown) => typeof value === 'string' ? value.trim().replace(/\s+/g, ' ').toLowerCase() : '';
+
+export function validateTownHighlights(rows: readonly unknown[], city: string, state: string): MapBusiness[] {
+  const accepted: MapBusiness[] = [];
+  for (const category of highlightCategories) {
+    const seen = new Set<string>();
+    for (const item of rows) {
+      const row = item as MapBusiness | null;
+      if (!row || row.category !== category || row.page !== 1 || typeof row.id !== 'string' ||
+          !/^(?:node|way|relation)-\d{1,20}$/.test(row.id) || seen.has(row.id) ||
+          typeof row.name !== 'string' || !row.name.trim() || row.name.length > 200 ||
+          !townKey(city) || townKey(row.address?.city) !== townKey(city) ||
+          row.address?.region !== state) continue;
+      const line1 = typeof row.address?.line1 === 'string' ? row.address.line1.slice(0, 180) : null;
+      const phone = typeof row.phone === 'string' ? row.phone : null;
+      seen.add(row.id);
+      accepted.push({ id: row.id, name: row.name.trim(), address: { city, region: state, line1 },
+        phone, category, page: 1 });
+      if (seen.size === highlightCandidates) break;
+    }
+  }
+  return accepted;
+}
+
+export function decodeTownHighlights(value: unknown, market: string, version: string, city: string, state: string) {
+  const payload = value as { schema?: number; market?: string; version?: string; rows?: unknown[] } | null;
+  if (payload?.schema !== 1 || payload.market !== market || payload.version !== version ||
+      !Array.isArray(payload.rows) || payload.rows.length > highlightCandidates * highlightCategories.length) return;
+  const rows = validateTownHighlights(payload.rows, city, state);
+  if (rows.length !== payload.rows.length) return;
+  return rows;
+}
+
+// Older manifests lack embedded highlights. Fetch only the first existing immutable
+// JSON page for each relevant category, no RPC/DB and no extra manifest fetch.
+export async function readLegacyTownHighlights(pages: readonly MapPage[], city: string, state: string, signal: AbortSignal) {
+  const selected = highlightCategories.flatMap(category => {
+    const page = pages.find(page => page.category === category && page.page === 1);
+    return page ? [page] : [];
+  });
+  const results = await Promise.allSettled(selected.map(async page => {
+    const cached = highlightCache.get(page.url);
+    if (cached) return cached;
+    const rows = validateTownHighlights(await readMapBusinesses(page, signal), city, state);
+    if (!signal.aborted) {
+      if (highlightCache.size >= 64) highlightCache.delete(highlightCache.keys().next().value!);
+      highlightCache.set(page.url, rows);
+    }
+    return rows;
+  }));
+  return validateTownHighlights(results.flatMap(result => result.status === 'fulfilled' ? result.value : []), city, state);
+}
+
+export function townListingPath(directoryPath: string, business: MapBusiness) {
+  return directoryPath + '/' + business.id + '?' + new URLSearchParams({category:business.category,page:String(business.page)});
 }
