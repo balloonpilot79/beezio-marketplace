@@ -60,7 +60,7 @@ const CheckoutPage: React.FC = () => {
   }, [productKey, servicesEnabled, pickupEnabled]);
   const options = pickupOptions?.key === productKey ? pickupOptions : null;
   const service = options?.service === true;
-  const localPickup = Boolean(service || (options?.location && (pickupRequested || options.required)));
+  const localPickup = Boolean(service || options?.restaurant || (options?.location && (pickupRequested || options.required)));
   const validServiceCart = items.length === 1 && items[0].quantity === 1;
   const confirmedService = service && serviceBooking?.key === productKey ? serviceBooking : null;
 
@@ -88,6 +88,7 @@ const CheckoutPage: React.FC = () => {
   const shipping = localPickup ? 0 : getShippingTotal();
   const tax = Math.round(((subtotal + shipping) * (options?.snowRemoval ? 0 : TAX_RATE) + Number.EPSILON) * 100) / 100;
   const total = subtotal + shipping + tax;
+  const currency = String(items[0]?.currency || 'USD').toUpperCase();
   const hasDigitalItems = items.some((item) => item.isDigital);
 
   if (!isCartHydrated || authLoading) {
@@ -114,7 +115,7 @@ const CheckoutPage: React.FC = () => {
       <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
         <div className="rounded-3xl border border-amber-200 bg-white p-8 shadow-sm">
           <p className="text-sm font-semibold uppercase tracking-[0.24em] text-amber-700">Beezio checkout</p>
-          <h1 className="mt-3 text-3xl font-bold text-slate-900">Continue to payment</h1>
+          <h1 className="mt-3 text-3xl font-bold text-slate-900">Review your order</h1>
           <p className="mt-4 text-base leading-7 text-slate-600">
             {hasDigitalItems
               ? 'Sign in or create a free shopper account so your digital downloads are available after payment.'
@@ -123,7 +124,7 @@ const CheckoutPage: React.FC = () => {
           </p>
           <div className="mt-5 flex items-center justify-between gap-3 border-y border-slate-200 py-3 text-sm text-slate-700">
             <span>{items.reduce((count, item) => count + item.quantity, 0)} in cart</span>
-            <span className="font-semibold">Merchandise subtotal {formatMoneyDisplay(subtotal)}</span>
+            <span className="font-semibold">Listed item subtotal {formatMoneyDisplay(subtotal, currency)}</span>
           </div>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link
@@ -163,7 +164,7 @@ const CheckoutPage: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="space-y-4">
+        <div className="order-2 space-y-4 xl:order-1">
           <div className="rounded-xl border border-green-200 bg-green-50 p-3">
             <div className="flex items-start gap-3">
               <Lock className="h-4 w-4 text-green-600" />
@@ -186,7 +187,7 @@ const CheckoutPage: React.FC = () => {
               <h2 className="text-lg font-semibold text-gray-900">{service ? 'Appointment and payment' : options?.restaurant ? 'Payment' : 'Shipping and payment'}</h2>
             </div>
             <p className="mb-4 max-w-3xl text-sm text-gray-600">
-              Confirm your contact and payment details below.
+              Confirm your contact and fulfillment details, review the amount and then choose a PayPal payment option.
             </p>
 
             {options?.restaurant && !options.mixed && options.location && (
@@ -212,7 +213,7 @@ const CheckoutPage: React.FC = () => {
               <p role="alert">Check out restaurant specials separately from other items.</p>
             ) : service && !validServiceCart ? (
               <p role="alert">Book one service at a time.</p>
-            ) : service && !confirmedService ? null : options?.required && !options.location ? (
+            ) : service && !confirmedService ? null : (options?.required || options?.restaurant) && !options.location ? (
               <p role="alert">Pickup-only items must be checked out with items from the same pickup location.</p>
             ) : <CheckoutForm
               localPickup={localPickup}
@@ -229,10 +230,10 @@ const CheckoutPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="space-y-6 xl:sticky xl:top-6 xl:self-start">
+        <div className="order-1 space-y-6 xl:order-2 xl:sticky xl:top-6 xl:self-start">
           <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
             <div className="mb-4 flex items-center justify-between gap-3">
-              <h2 className="text-xl font-semibold text-gray-900">Order summary</h2>
+              <h2 className="text-xl font-semibold text-gray-900">Cart estimate</h2>
               <span className="text-sm font-medium text-gray-500">{items.length} item{items.length === 1 ? '' : 's'}</span>
             </div>
 
@@ -255,10 +256,10 @@ const CheckoutPage: React.FC = () => {
 
                     <div className="text-right">
                       <p className="font-semibold text-gray-900">
-                        {formatMoneyDisplay(computeFinalUnitPrice(item) * item.quantity)}
+                        {formatMoneyDisplay(computeFinalUnitPrice(item) * item.quantity, item.currency || currency)}
                       </p>
                       {item.isDigital !== true && (
-                        <p className="text-xs text-gray-600">{service ? 'On-site service' : options?.restaurant ? 'Restaurant special' : localPickup ? 'Local pickup' : formatShippingDisplay(item.shippingCost || 0)}</p>
+                        <p className="text-xs text-gray-600">{service ? 'On-site service' : options?.restaurant ? 'Restaurant special' : localPickup ? 'Local pickup' : formatShippingDisplay(item.shippingCost || 0, item.currency || currency)}</p>
                       )}
                     </div>
                   </div>
@@ -268,25 +269,25 @@ const CheckoutPage: React.FC = () => {
 
             <div className="space-y-2 border-t border-gray-200 pt-4">
               <div className="flex justify-between text-gray-600">
-                <span>Subtotal</span>
-                <span>{formatMoneyDisplay(subtotal)}</span>
+                <span>Listed item prices</span>
+                <span>{formatMoneyDisplay(subtotal, currency)}</span>
               </div>
               <div className="flex justify-between text-gray-600">
-                <span>{service ? 'Travel and shipping' : 'Shipping'}</span>
-                <span>{formatShippingDisplay(shipping)}</span>
+                <span>{localPickup ? 'Shipping (not required)' : 'Estimated shipping'}</span>
+                <span>{formatMoneyDisplay(shipping, currency)}</span>
               </div>
               <div className="flex justify-between text-gray-600">
-                <span>Tax</span>
-                <span>{formatMoneyDisplay(tax)}</span>
+                <span>Estimated tax</span>
+                <span>{formatMoneyDisplay(tax, currency)}</span>
               </div>
 
               <div className="border-t border-gray-200 pt-2">
                 <div className="flex justify-between text-lg font-semibold text-gray-900">
-                  <span>Total</span>
-                  <span>{formatMoneyDisplay(total)}</span>
+                  <span>Estimated total</span>
+                  <span>{formatMoneyDisplay(total, currency)}</span>
                 </div>
                 <div className="mt-1 text-xs text-gray-500">
-                  {service ? 'Your final service total is shown before payment.' : 'Shipping and tax are shown separately before payment.'} {!localPickup && getCombinedShippingSavings(items) > 0 && `Seller combined shipping saves $${getCombinedShippingSavings(items).toFixed(2)} on delivery.`}
+                  {'Item prices may already include fees. Use the order review below for any updated server breakdown before payment.'} {!localPickup && getCombinedShippingSavings(items) > 0 && `Seller combined shipping saves $${getCombinedShippingSavings(items).toFixed(2)} on delivery.`}
                 </div>
               </div>
             </div>
