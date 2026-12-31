@@ -5,6 +5,10 @@ cd "$(dirname "$0")/.."
 : "${VITE_SUPABASE_ANON_KEY:?production publishable anonymous key required}"
 export VITE_FREE_HOSTING_SIGNUP=true VITE_PAYMENTS_ENABLED=false VITE_RELEASE_PREVIEW=false VITE_BEEZIO_SERVICE_BOOKINGS=false VITE_BEEZIO_LOCAL_PICKUP=false
 npm run build
+# Generate one static, item-specific social card for each current deal. No request-time image rendering.
+./node_modules/.bin/esbuild scripts/build-free-deal-share-cards.ts --bundle --platform=node --format=esm --packages=external --outfile=.tmp-deal-share-build.mjs
+node .tmp-deal-share-build.mjs
+rm .tmp-deal-share-build.mjs
 # The static homepage serves meaningful, crawler-readable text at zero Worker cost.
 cp dist/home-entry.html dist/index.html
 cat > dist/_redirects <<'ROUTES'
