@@ -76,11 +76,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          workflow=beezio-cloudflare-promote.yml
-          if ! gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow" --silent; then workflow=beezio-cloudflare-weekly-release.yml; fi
-          for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?branch=main&status=success&per_page=20" --jq '.workflow_runs[].id'); do
-            count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?name=beezio-verified-published-feed" --jq '[.artifacts[] | select(.expired == false and .name=="beezio-verified-published-feed")]|length')
-            if [[ "$count" == "1" ]]; then echo "run=$run" >> "$GITHUB_OUTPUT"; break; fi
+          for workflow in beezio-cloudflare-promote.yml beezio-cloudflare-weekly-release.yml; do
+            if ! gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow" --silent; then continue; fi
+            for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?branch=main&status=success&per_page=20" --jq '.workflow_runs[].id'); do
+              count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?name=beezio-verified-published-feed" --jq '[.artifacts[] | select(.expired == false and .name=="beezio-verified-published-feed")]|length')
+              if [[ "$count" == "1" ]]; then echo "run=$run" >> "$GITHUB_OUTPUT"; exit 0; fi
+            done
           done
       - uses: actions/download-artifact@v4
         if: steps.previous.outputs.run != ''
@@ -204,6 +205,10 @@ jobs:
         with:
           name: beezio-weekly-validated-release
           path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: beezio-weekly-candidate-feed
+          path: publish-state
       - name: Verify existing site and prepared artifact
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -241,7 +246,8 @@ jobs:
           else
             echo '::warning::Crawler smoke script not present in this exact commit.'
           fi
-          find dist -type f -print0 | sort -z | xargs -0 sha256sum > approved-dist.sha256
+          cmp -s publish-state/local-specials.json dist/data/local-specials.json
+          find dist publish-state -type f -print0 | sort -z | xargs -0 sha256sum > approved-dist.sha256
           jq -n --arg sha "$GITHUB_SHA" --arg run "$GITHUB_RUN_ID" --arg url "$url" '{sha:$sha,run:$run,url:$url}' > preview-receipt.json
           printf 'Review this immutable preview: %s\n\nRun: %s\n\nCommit: %s\n' "$url" "$GITHUB_RUN_ID" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
