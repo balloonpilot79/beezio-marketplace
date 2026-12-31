@@ -1,3 +1,4 @@
+import { readStorefrontFavorites, favoriteShareMetadata } from '../../shared/storefrontFavorites.ts';
 import {localShareVariant} from '../../shared/localShareCard.ts';
 import { DEFAULT_PUBLIC_SHARE_IMAGE, publicSocialImage, escapeHtml, injectSearchPage, plainText, SEARCH_ORIGIN, SEARCH_APP_ROUTES, storeSearchUrl } from '../../shared/searchMetadata.ts';
 
@@ -55,7 +56,7 @@ export default async (request: Request, context: { next: () => Promise<Response>
       // the full catalog takes longer than this request's time budget.
       const api = new URL('/api/public/store/get', url.origin);
       api.searchParams.set('store', store.slug);
-      const detail = await fetcher(api, { signal: AbortSignal.any([signal, AbortSignal.timeout(300)]) }).then(async reply => reply.ok ? await reply.json() : null).catch(() => null);
+      const detail = await fetcher(api, { signal: AbortSignal.any([signal, AbortSignal.timeout(url.searchParams.has('favorite') ? 2500 : 300)]) }).then(async reply => reply.ok ? await reply.json() : null).catch(() => null);
       const description = plainText(detail?.seller?.bio || store.description || `Explore ${store.name} on Beezio.`);
       const products = detail?.ok && Array.isArray(detail.products) ? detail.products.slice(0, 48) : [];
       const listings = products.length
@@ -63,7 +64,12 @@ export default async (request: Request, context: { next: () => Promise<Response>
             `<li><a href="/store/${encodeURIComponent(store.slug)}/product/${encodeURIComponent(product.id)}">${escapeHtml(product.title)}</a></li>`
           ).join('')}</ul>`
         : '';
-      page = {
+      const favoriteId = url.searchParams.get('favorite');
+      const favorite = favoriteId ? readStorefrontFavorites(detail?.seller?.layout_config).find(item => item.id === favoriteId) : undefined;
+      if (favoriteId && favorite) {
+        const meta = favoriteShareMetadata({ slug:store.slug, name:store.name, location: [store.directory?.city,store.directory?.state].filter(Boolean).join(', ') },favorite);
+        page = { ...meta, shareLabel: store.name, content: `<h1>${escapeHtml(favorite.name)} at ${escapeHtml(store.name)}</h1><img src="${escapeHtml(favorite.photo)}" alt="${escapeHtml(favorite.name)}" style="max-width:100%;max-height:400px"/><p>${escapeHtml(meta.description)}</p><p><a href="${escapeHtml(canonical)}">Visit the business</a></p>` };
+      } else page = {
         title: `${store.name} | Beezio`, shareLabel:`Local business: ${store.name}`, description: description.slice(0, 300), canonical,
         image: publicSocialImage(store.cover, ...(Array.isArray(store.gallery)?store.gallery:[]), store.image) || DEFAULT_PUBLIC_SHARE_IMAGE,
         content: `<section data-beezio-store-preview="${escapeHtml(store.slug)}"><h1>${escapeHtml(store.name)}</h1><p>${escapeHtml(description)}</p></section>${listings}`,
@@ -86,7 +92,7 @@ export default async (request: Request, context: { next: () => Promise<Response>
       status = 404;
       page = { title:'Store unavailable | Beezio', description:'This store is currently unavailable.',canonical:storeSearchUrl(slug),content:'<h1>Store unavailable</h1>',noindex:true };
     }
-    const html = injectSearchPage(await response.text(),{...page,social:store&&!directory?localShareVariant(page,url):undefined});
+    const html = injectSearchPage(await response.text(),{...page,social:store&&!directory&&!url.searchParams.has('favorite')?localShareVariant(page,url):undefined});
     const headers = new Headers(response.headers);
     for (const key of ['content-length','content-encoding','etag']) headers.delete(key);
     // Never cache referral-bearing HTML; links and the browser URL retain attribution.

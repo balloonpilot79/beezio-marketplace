@@ -1,3 +1,4 @@
+import { currentSavings } from '../../shared/savingsCatalog';
 import { mergeCampaigns } from '../../shared/corporateCampaigns';
 import { corporateCouponFeed } from '../../shared/corporateCouponPolicy';
 import { useEffect, useState } from 'react';
@@ -6,7 +7,7 @@ import { nationalTravelSpecials } from '../utils/townSpecials';
 import { DealCardVisual } from '../components/LocalDealVisual';
 import { reviewedDealPhoto } from '../utils/reviewedDealPhoto';
 import { Link, useSearchParams } from 'react-router-dom';
-import ActivityShareButton from '../components/ActivityShareButton';
+import DailyDealShareButton from '../components/DailyDealShareButton';
 import TownSavingsFallback, { OfficialOfferQR } from '../components/TownSavingsFallback';
 import { currentNationalCoupons } from '../components/daytonaMarket.js';
 import PublicLayout from '../components/layout/PublicLayout';
@@ -24,6 +25,8 @@ export default function NationalDealsPage() {
     const art = nationalCouponArt(offer.id);
     return art ? [{ ...offer, art }] : [];
   });
+  const selectedSavings=currentSavings(undefined,now,true).find(entry=>entry.id===coupon&&entry.kind!=='finder');
+  const selectedTravel=travel.find(entry=>entry.id===coupon);
   const sortedOffers = offers.sort((a, b) => Number(b.id === coupon) - Number(a.id === coupon));
   return <PublicLayout>
     <nav aria-label="Deal categories" className="mb-4 flex flex-wrap gap-4">
@@ -32,7 +35,9 @@ export default function NationalDealsPage() {
     </nav>
     <h1 id="national-coupons" className="text-3xl font-bold tracking-tight sm:text-5xl">National & Regional Savings</h1>
     <p className="mt-3 text-slate-600">Find official restaurant offers, fuel price sources, retail ads and things to do. Redeem offers with the merchant, not through Beezio. Check terms and participating locations. Photos are representative.</p>
-    {coupon && !offers.some(offer => offer.id === coupon) && (
+    {selectedSavings && <section className="bz-panel p-4 my-4" aria-label="Selected deal"><h2>{selectedSavings.title}</h2><p>{selectedSavings.merchant} · Confirm participation</p><p>{selectedSavings.terms}</p><a className="bz-button bz-button-gold" href={selectedSavings.url}>Get the deal</a><DailyDealShareButton path={'/national-deals?coupon='+selectedSavings.id} title={selectedSavings.title+' at '+selectedSavings.merchant}/></section>}
+    {selectedTravel && <section className="bz-panel p-4 my-4" aria-label="Selected destination deal"><h2>{selectedTravel.title}</h2><p>{selectedTravel.merchant} · {selectedTravel.destination.city}, {selectedTravel.destination.state}</p><p>{selectedTravel.description}</p><a className="bz-button bz-button-gold" href={selectedTravel.sourceUrl}>Get the deal</a><DailyDealShareButton path={'/national-deals?coupon='+selectedTravel.id} title={selectedTravel.title+' at '+selectedTravel.merchant}/></section>}
+    {coupon && !selectedTravel && !selectedSavings && !offers.some(offer => offer.id === coupon) && (
       <p role="status" className="mt-4">That offer is no longer listed. {offers.length > 0 && 'Here’s what’s available now.'}</p>
     )}
     {offers.length > 0 ? (
@@ -44,7 +49,7 @@ export default function NationalDealsPage() {
                 <h3>{offer.offer}</h3>
                 <p className="text-xs text-slate-600">Through {new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'America/New_York'}).format(Date.parse(offer.until)-1)} · check your restaurant</p>
                 <a className="bz-button bz-button-gold bz-flyer-redeem" href={offer.url}>Get the deal</a>
-                <details className="mt-2 text-sm"><summary>Terms &amp; details</summary><p>{offer.terms}</p><OfficialOfferQR url={offer.url} label={'Open '+offer.merchant+' official offer'}/><ActivityShareButton path={'/national-deals?coupon=' + encodeURIComponent(offer.id)} title={offer.offer + ' at ' + offer.merchant} /></details>
+                <details className="mt-2 text-sm"><summary>Terms &amp; details</summary><p>{offer.terms}</p><OfficialOfferQR url={offer.url} label={'Open '+offer.merchant+' official offer'}/><DailyDealShareButton path={'/national-deals?coupon=' + encodeURIComponent(offer.id)} title={offer.offer + ' at ' + offer.merchant} /></details>
               </div>
               {!brokenArt.has(offer.id) && <figure className="bz-deal-photo">
                 <img src={offer.art.url} alt={offer.art.alt} width="520" height="390" loading="lazy" onError={() => markArtBroken(offer.id)} />
@@ -62,7 +67,7 @@ export default function NationalDealsPage() {
         <div className="p-4"><p className="text-sm font-semibold text-slate-700">{deal.merchant} · {deal.destination.city}, {deal.destination.state}</p>
           <h3 className="text-lg font-bold">{deal.title}</h3><p className="text-sm font-medium">{deal.availabilityLabel}</p>
           <p className="my-2 text-sm text-slate-600">{deal.description}</p><a className="bz-text-link inline-flex min-h-11 items-center" href={deal.sourceUrl}>See official offer</a>
-          <ActivityShareButton compact path="/national-deals#travel-deals" title={deal.title}/></div>
+          <DailyDealShareButton path={'/national-deals?coupon='+encodeURIComponent(deal.id)} title={deal.title+' at '+deal.merchant}/></div>
       </article>)}</div>
     </section>}
     <aside className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white p-4" aria-label="Business promotion">

@@ -7,7 +7,7 @@ import { couponPlacement } from '../../shared/couponPlacement';
 import { townDirectDeals } from '../../shared/townDirectDeals';
 import PublicLayout from '../components/layout/PublicLayout';
 import { DealCardVisual } from '../components/LocalDealVisual';
-import ActivityShareButton from '../components/ActivityShareButton';
+import DailyDealShareButton from '../components/DailyDealShareButton';
 import { SpecialCard } from '../components/TownSpecials';
 import { readTownDirectorySnapshot } from '../utils/openStreetMapDirectory';
 import { couponMerchantKey, couponMerchantOptions } from '../utils/couponMerchants';
@@ -92,7 +92,7 @@ export default function TownDirectDealsPage() {
             <div className="flex flex-wrap items-center gap-3">
               <a onClick={()=>trackVisitorAction('local_offer_click',{action_kind:'official_offer',item_kind:'deal'})} className="bz-button bz-button-gold bz-flyer-redeem" href={deal.url} target="_blank" rel="noreferrer">Get the deal</a>
               {!id && <Link className="bz-text-link" to={deal.sharePath + carry}>Terms &amp; details</Link>}
-              {id && <ActivityShareButton compact path={deal.sharePath || page.path} title={deal.offer} />}
+              {deal.sharePath && <DailyDealShareButton path={deal.sharePath} title={deal.offer+' at '+deal.merchant} />}
             </div>
             {deal.affiliate && <p className="mt-2 text-xs text-slate-600">Beezio may earn a commission if you book through this link. <a className="bz-text-link" href={deal.affiliate.url} target="_blank" rel="sponsored noopener noreferrer">Compare booking options</a></p>}
           </div>

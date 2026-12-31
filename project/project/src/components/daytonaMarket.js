@@ -1,3 +1,5 @@
+import { currentNationalCoupons } from '../../shared/legacyNationalCoupons.js';
+export { currentNationalCoupons } from '../../shared/legacyNationalCoupons.js';
 import { paymentsAvailable } from '../utils/freeHostingSignup';
 import { isCorporateCouponMerchant } from '../../shared/corporateCouponPolicy';
 import { couponIllustration } from '../../shared/couponIllustration';
@@ -136,17 +138,7 @@ const townEventPhotos = {
  'nyes-main-street': {file:'events/main-street-pier',alt:'Main Street Pier, Daytona Beach',credit:'Gamweb · archival Main Street area photo (2007) · resized',source:'https://commons.wikimedia.org/wiki/File:DaytonaBeach-Pier.jpg',license:'https://creativecommons.org/publicdomain/mark/1.0/',licenseLabel:'Public domain'},
  'rolex-24': {file:'events/rolex-24-2023',alt:'Porsche 963 during the 2023 Rolex 24',credit:'350z33 · archival race photo (2023) · resized',source:'https://commons.wikimedia.org/wiki/File:Porsche963night.jpg',license:'https://creativecommons.org/licenses/by-sa/4.0/',licenseLabel:'CC BY-SA 4.0'},
 };
-const nationalOfferKind='Fast food';
-const nationalCoupons=[
- ['mcd-medium-fries','McDonald’s','Free medium fries with a $1+ purchase','Free fries','National offer · Participating locations · through Mar 31','Once a week in the app with Rewards opt-in; $1 minimum before tax. Not valid for McDelivery.','https://www.mcdonalds.com/us/en-us/deals.html','2027-04-01T04:00:00Z',nationalOfferKind],
- ['mcd-breakfast-sandwich','McDonald’s','$2 breakfast sandwich','$2 breakfast','National offer · Participating locations · through Mar 31','Once a week in the app with Rewards opt-in. Excludes tax and McDelivery; select eligible sandwiches in the app.','https://www.mcdonalds.com/us/en-us/deals.html','2027-04-01T04:00:00Z',nationalOfferKind],
- ['wendys-friday-fries','Wendy’s','Free fries with a $5 qualifying order','Free fries','National offer · Fridays at participating locations','Pick any size. Check the app for eligibility and restrictions before ordering.','https://www.wendys.com/offers-coupons','2026-12-25T05:00:00Z',nationalOfferKind],
- ['tacobell-happier-hour','Taco Bell','$1 medium fountain drink or regular Freeze','$1','National offer · Daily 2–5 p.m. at participating locations','Select drinks during Happier Hour. Check your local restaurant.','https://help.tacobell.com/s/faq/when-is-taco-bell-happier-hour','2026-12-25T05:00:00Z',nationalOfferKind],
- ['dunkin-six-meal','Dunkin’','$6 breakfast meal deal','$6','National offer · Through Dec. 31 at participating locations','Bacon, egg and cheese sandwich, hash browns and a medium hot or iced coffee. No substitutions or stacking.','https://news.dunkindonuts.com/news/dunkin-new-holiday-menu-and-play-doh-collection-december-2026','2027-01-01T05:00:00Z',nationalOfferKind],
- ['dominos-mix-match','Domino’s','$6.99 each when you order two or more','$6.99','National offer · Participating locations','Eligible Mix & Match items only. Confirm price and availability at your store.','https://www.dominos.com/deals','2026-12-25T05:00:00Z',nationalOfferKind]
-];
 const editorialEvent=([id,title,place,when,desc,url,until])=>({id,title,place,when,desc,url,until});
-export const currentNationalCoupons=(now=Date.now())=>nationalCoupons.map(editorialDeal).filter(d=>now<Date.parse(d.until)&&(d.id!=='mcd-breakfast-sandwich'||now>=Date.parse('2026-12-30T03:00:00Z')));
 const ottumwaIceCream={logo:'https://jzciypbdqkuwrepbfipx.supabase.co/storage/v1/object/public/product-images/98de4a11-f43d-4af9-9bf8-5b38f13c5e67/logo/1796091441798-nhnwss.jpg',id:'christians-ice-cream',name:'Christian’s Ice Cream',desc:'Visit the Ottumwa ice cream shop on Beezio.',url:'https://beezio.co/store/christiansicecream'};
 const sameEventTitle=(a,b)=>a.title.toLowerCase().replace(/[^a-z0-9]/g,'')===b.title.toLowerCase().replace(/[^a-z0-9]/g,'');
 export function mergePublishedTownEvents(reviewed, published, now=Date.now()) {

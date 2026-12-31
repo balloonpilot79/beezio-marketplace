@@ -6,7 +6,7 @@ export const localShareFacts = [
  'Become a Beezio promoter! Earn commissions on qualifying marketplace sales you refer.',
  'Own a business? Claim your free Beezio business page.',
  'Find local deals and explore businesses before you head out.',
- 'Want to sell online? Open a free Beezio storefront.',
+ 'Local businesses, come join us for FREE! Create your free store.',
  'Discover independently owned businesses and support your community.',
 ] as const;
 

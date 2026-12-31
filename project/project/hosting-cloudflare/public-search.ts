@@ -1,3 +1,5 @@
+import { dealCardAsset,DEAL_SHARE_INVITE,DEAL_SHARE_RETURN } from '../shared/dealShareCards';
+import { currentNationalCoupons } from '../shared/legacyNationalCoupons.js';
 // Preserve the already-tested public directory search renderers on Cloudflare.
 // The exact same route and content are served to browsers and crawlers.
 import townSearch from '../netlify/edge-functions/town-search';
@@ -24,6 +26,15 @@ export function nationalSearchData(now=Date.now()){
   return {title:'National & Regional Savings, Fuel Prices & Coupons | Beezio',description:'Find current restaurant deals, shopping savings, fuel offers and real vacation and attraction deals across America.',canonical:SEARCH_ORIGIN+'/national-deals',image:DEFAULT_PUBLIC_SHARE_IMAGE,noindex:!offers.length&&!travel.length,content:`<h1>National &amp; Regional Savings</h1><p>Redeem offers with the merchant. Select a participating location and check eligibility before buying.</p><nav><a href="/site-index">Find your town</a> · <a href="/marketplace">Shop the marketplace</a> · <a href="/sell">Open a free store</a></nav><section><h2>Daily Deals</h2>${offerCards||'<p>No current chain offers listed.</p>'}</section><section id="travel-deals"><h2>Vacation, hotel &amp; attraction savings</h2><p>Destination deals, not offers in your hometown.</p>${travelCards||'<p>No current destination deals listed.</p>'}</section>`};
 }
 
+export function selectedNationalDeal(id:string,now=Date.now()){
+ const current=currentSavings(undefined,now,true).filter(x=>x.kind!=='finder').find(x=>x.id===id);
+ const older=currentNationalCoupons(now).find(x=>x.id===id);
+ const travel=nationalTravelSpecials(corporateCouponFeed(mergeCampaigns(curatedFeed)),now).find(x=>x.id===id);
+ const row=current?{title:current.title,merchant:current.merchant,terms:current.terms,url:current.url,scope:current.states?'Regional offer':'National offer'}:older?{title:older.offer,merchant:older.merchant,terms:older.terms,url:older.url,scope:'National offer'}:travel?{title:travel.title,merchant:travel.merchant,terms:travel.description,url:travel.sourceUrl,scope:travel.destination.city+', '+travel.destination.state}:undefined;
+ if(!row)return null;
+ const path='/national-deals?coupon='+encodeURIComponent(id),canonical=SEARCH_ORIGIN+path;
+ return {title:row.title+' at '+row.merchant+' | Beezio',canonical,description:row.terms+' '+DEAL_SHARE_INVITE+' '+DEAL_SHARE_RETURN,image:DEFAULT_PUBLIC_SHARE_IMAGE,asset:dealCardAsset(path),noindex:false,content:`<h1>${escapeHtml(row.title)}</h1><p>${escapeHtml(row.merchant)} · ${escapeHtml(row.scope)}</p><p>${escapeHtml(row.terms)}</p><p>Confirm eligibility and participation before buying. <a href="${escapeHtml(row.url)}">Official offer</a></p><p><a href="/national-deals">See all current deals</a></p>`};
+}
 export async function publicSearch(request:Request,env:Env,fetcher:typeof fetch=fetch,now=Date.now()):Promise<Response|undefined>{
   if(!['GET','HEAD'].includes(request.method))return;
   const url=new URL(request.url), path=url.pathname.replace(/\/$/,'')||'/';
@@ -40,9 +51,12 @@ export async function publicSearch(request:Request,env:Env,fetcher:typeof fetch=
   let response:Response|undefined;
   if(path==='/national-deals'){
     const shell=await next();if(!shell.ok||!shell.headers.get('content-type')?.includes('text/html'))return shell;
-    const page=nationalSearchData(now);const headers=htmlHeaders(shell);headers.set('cache-control','public, max-age=60');
-    if(preview||page.noindex)headers.set('x-robots-tag',preview?'noindex, nofollow':'noindex, follow');
-    response=new Response(injectSearchPage(await shell.text(),{...page,noindex:preview||page.noindex}),{status:200,headers});
+    const requested=url.searchParams.get('coupon');
+    const selected=requested?selectedNationalDeal(requested,now):null;
+    const page=selected||nationalSearchData(now);const headers=htmlHeaders(shell);headers.set('cache-control','public, max-age=60');
+    if(selected?.asset){const result=await env.ASSETS.fetch(new Request(new URL(selected.asset,url.origin),{method:'HEAD'}));if(result.ok&&result.headers.get('content-type')?.startsWith('image/'))page.image=SEARCH_ORIGIN+selected.asset;}
+    if(preview||page.noindex||Boolean(requested&&!selected))headers.set('x-robots-tag',preview?'noindex, nofollow':'noindex, follow');
+    response=new Response(injectSearchPage(await shell.text(),{...page,noindex:preview||page.noindex||Boolean(requested&&!selected)}),{status:requested&&!selected?404:200,headers});
   }else if(town) response=await townSearch(get,{next});
   else if(siteIndex) response=await siteIndexSearch(get,{next});
   else if(store){

@@ -1,3 +1,6 @@
+import { readStorefrontFavorites } from '../../shared/storefrontFavorites';
+import StoreFavoriteCards from '../components/storefront/StoreFavoriteCards';
+import { readGoogleReviewLink } from '../../shared/googleReviewLink';
 import { isCurrentStoreBanner } from '../../shared/storeBannerPolicy';
 import { paymentsAvailable } from '../utils/freeHostingSignup';
 import './storefrontEditorial.css';
@@ -1174,11 +1177,15 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
     : [];
   const editorialHeroPhoto = [storeHeroImage, ...businessGallery, effectiveStoreLogoUrl].find(url => isCurrentStoreBanner(url));
   const galleryPhotos = businessGallery.filter(url => url !== editorialHeroPhoto);
+  const favorites = readStorefrontFavorites(seller.layout_config);
+  const activeFavorite = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('favorite') : null;
+  const showcase = seller.layout_config?.storefront_showcase === true && Boolean(directoryInfo);
+  const googleReviewLink = readGoogleReviewLink(seller.layout_config);
   const hasPublicDetails = Boolean(directoryInfo?.publicAddress || directoryInfo?.hours || directoryInfo?.phone || directoryInfo?.website || showContactButton);
 
   return (
     <div
-      className={standardDiscovery ? "min-h-screen discovery-page storefront-editorial" : "min-h-screen"}
+      className={standardDiscovery ? "min-h-screen discovery-page storefront-editorial" + (showcase ? " storefront-showcase" : "") : "min-h-screen"}
       style={standardDiscovery ? undefined : {
         backgroundColor,
         backgroundImage: storeBackgroundImage
@@ -1322,7 +1329,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
         <div className={`store-editorial-hero${editorialHeroPhoto ? ' has-photo' : ''}`}>
         <div className="store-editorial-heading">
           <p className="store-editorial-eyebrow">{directoryInfo?.category || 'Beezio storefront'}</p>
-          <h1>{displayStoreName}</h1>
+          <div className="store-showcase-heading">{showcase && effectiveStoreLogoUrl && <img className="store-showcase-logo" src={effectiveStoreLogoUrl} alt={displayStoreName+" logo"} />}<h1>{displayStoreName}</h1></div>
           {directoryInfo && <p className="text-sm font-semibold">{directoryInfo.city}, {directoryInfo.state}</p>}
           {storeTagline && <p className="whitespace-pre-line text-slate-700">{storeTagline}</p>}
           <div className="discovery-store-actions">
@@ -1344,7 +1351,8 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
             {navPages.slice(0, 2).filter(page => page.page_slug !== aboutCustomPage?.page_slug).map(page => <Link className="discovery-text-link" key={page.page_slug} to={storeHomePath + '/' + page.page_slug}>{page.page_title}</Link>)}
             {hasPolicies && <a className="discovery-text-link" href="#policies">Policies</a>}
           </nav>
-        {galleryPhotos.length > 0 && <section className="store-editorial-gallery" id="store-gallery" aria-label="Business gallery">
+        {favorites.length > 0 && <StoreFavoriteCards items={favorites} slug={storeRouteId} name={displayStoreName} selected={activeFavorite} />}
+        {galleryPhotos.length > 0 && !favorites.length && <section className="store-editorial-gallery" id="store-gallery" aria-label="Business gallery">
           <h2>See our work</h2><div>{galleryPhotos.map((url, index) => <img key={url} src={url} alt={`${displayStoreName} gallery photo ${index + 1}`} loading="lazy" decoding="async" onError={event => { event.currentTarget.hidden = true; }} />)}</div>
         </section>}
         {hasPublicDetails && <section className="store-editorial-visit" id="store-visit" aria-label="Hours and contact">
@@ -1381,6 +1389,15 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
           {Array.isArray((seller.layout_config as any)?.business_gallery)&&<div className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-4">{((seller.layout_config as any).business_gallery as string[]).filter(url=>typeof url==='string'&&/^https?:\/\//i.test(url)).slice(0,4).map((url,i)=><img key={i} src={url} alt={displayStoreName+' showcase '+(i+1)} className="aspect-square w-full rounded-xl object-cover" loading="lazy"/>)}</div>}
         </div><PublicBusinessMenu ownerId={String(seller?.user_id || resolvedSellerId)} />
       </section> : !hasCustomSectionOrder && renderStoreHero())}
+
+      {!standardDiscovery && favorites.length > 0 && <div className="mx-auto max-w-[1280px] px-3 sm:px-6"><StoreFavoriteCards items={favorites} slug={storeRouteId} name={displayStoreName} selected={activeFavorite}/></div>}
+      {googleReviewLink && <section id="google-reviews" className="mx-auto max-w-[1280px] px-3 py-3 sm:px-6 lg:px-8">
+        <div className="rounded-2xl border border-amber-200 bg-white p-5 text-slate-900">
+          <div className="flex items-center gap-2"><Star className="h-5 w-5 text-amber-600" aria-hidden="true" /><h2 className="text-xl font-semibold text-slate-900">Customer reviews on Google</h2></div>
+          <p className="mt-2 text-sm leading-relaxed text-slate-700">See what customers say about {displayStoreName} on Google Maps. These are external reviews, not reviews submitted to Beezio.</p>
+          <a className="mt-3 inline-flex rounded-xl bg-amber-300 px-4 py-2 font-bold text-slate-950" href={googleReviewLink} target="_blank" rel="noopener noreferrer">Read Google reviews ↗</a>
+        </div>
+      </section>}
 
       {!standardDiscovery && followSlug && <div className="mx-auto max-w-[1440px] px-3 pb-4 pt-3 sm:px-6 lg:px-8">
         <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
