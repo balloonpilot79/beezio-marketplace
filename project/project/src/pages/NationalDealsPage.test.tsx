@@ -69,3 +69,19 @@ it('renders real photos on Dollywood and Topgolf and offers regional browsing',(
  expect(root.root.findAllByType('article').some(n=>n.props['data-destination-offer']==='pigeon-forge-dollywood-pass-2027')).toBe(false);
  expect(root.root.findAllByType('article').some(n=>n.props['data-destination-offer']==='chicago-field-museum-museums-for-all')).toBe(true);
 });
+
+it('renders the new Northeast and West regional offers, photos and exact share paths',()=>{
+ on('2026-12-31T15:15:00Z');const root=render('/national-deals');
+ const select=root.root.findByProps({'aria-label':'Explore by region'});
+ const regional=(region:string)=>act(()=>select.props.onChange({currentTarget:{value:region}}));
+ const cards=()=>root.root.findAllByType('article').filter(n=>n.props['data-destination-offer']);
+ regional('Northeast');
+ expect(cards().map(n=>n.props['data-destination-offer']).sort()).toEqual(['boston-citypass-four-attractions','boston-museum-science-ebt-wic','philadelphia-citypass-c3']);
+ const boston=cards().find(n=>n.props['data-destination-offer']==='boston-citypass-four-attractions')!;
+ expect(boston.findAllByType('img').some(n=>n.props.src.endsWith('boston-aquarium-citypass.webp'))).toBe(true);
+ expect(boston.findAllByType('a').some(n=>n.props.href==='https://www.citypass.com/boston')).toBe(true);
+ expect(boston.findAll(n=>n.props.path==='/national-deals?coupon=boston-citypass-four-attractions')).toHaveLength(1);
+ regional('West');
+ expect(cards().map(n=>n.props['data-destination-offer'])).toEqual(expect.arrayContaining(['seattle-citypass-five-attractions','san-diego-citypass-seaworld-three','monterey-bay-aquarium-museums-for-all']));
+ expect(cards().some(n=>n.props['data-destination-offer']==='boston-citypass-four-attractions')).toBe(false);
+});

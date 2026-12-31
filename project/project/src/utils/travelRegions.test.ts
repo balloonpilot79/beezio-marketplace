@@ -34,3 +34,34 @@ it('raw search pages include region and photo-backed destination cards',async()=
  const html=nationalSearchData(time).content;expect(html).toContain('Midwest destinations');expect(html).toContain('South destinations');expect(html).toContain('dollywood-eagle.webp');expect(html).toContain('topgolf-vegas.webp');
  const ia=townDirectDealSearchData('IA','ottumwa',time)!.content;expect(ia).toContain('Destination: Chicago, IL');expect(ia).toContain('field-museum.webp');expect(ia).not.toContain('Destination: Pigeon Forge, TN');
 });
+
+describe('Northeast and West regional expansion',()=>{
+ const now=Date.parse('2026-12-31T15:15:00Z');
+ const offers=nationalTravelSpecials(corporateCouponFeed(feed),now);
+ const northeast=['boston-citypass-four-attractions','philadelphia-citypass-c3','boston-museum-science-ebt-wic'];
+ const west=['seattle-citypass-five-attractions','san-diego-citypass-seaworld-three','monterey-bay-aquarium-museums-for-all'];
+ it('shows the six new destination deals in their correct regions and never in the local Ottumwa feed',async()=>{
+  const { currentTownSpecials }=await import('./townSpecials');
+  for(const [region,ids] of [['Northeast',northeast],['West',west]] as const){
+   const filtered=filterDestinations(offers,region,'');
+   for(const id of ids){
+    expect(filtered.some(d=>d.id===id)).toBe(true);
+    expect(currentTownSpecials(corporateCouponFeed(feed),{city:'Ottumwa',state:'IA'},now).some(d=>d.id===id)).toBe(false);
+   }
+  }
+  expect(filterDestinations(offers,'Northeast','Boston').filter(d=>northeast.includes(d.id))).toHaveLength(2);
+  expect(filterDestinations(offers,'West','California').filter(d=>west.includes(d.id))).toHaveLength(2);
+  expect(nationalTravelSpecials(corporateCouponFeed(feed),Date.parse('2027-01-14T15:13:01Z')).some(d=>[...northeast,...west].includes(d.id))).toBe(false);
+ });
+ it('includes real locally hosted photos with license and source for every new deal in raw search HTML',async()=>{
+  const {nationalSearchData}=await import('../../hosting-cloudflare/public-search');
+  const html=nationalSearchData(now).content;
+  expect(html).toContain('Northeast destinations');expect(html).toContain('West destinations');
+  for(const id of [...northeast,...west]){
+   const photo=reviewedDealPhoto({id});
+   expect(photo?.source).toContain('commons.wikimedia.org');expect(photo?.credit).toBeTruthy();expect(photo?.licenseLabel).toBeTruthy();
+   expect((await sharp(readFileSync('public'+photo!.url)).metadata()).format).toBe('webp');
+   expect(html).toContain(photo!.url);
+  }
+ });
+});
