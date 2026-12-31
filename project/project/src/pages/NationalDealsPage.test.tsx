@@ -24,10 +24,10 @@ describe('national merchant coupons', () => {
   it('pins an active exact offer, renders a merchant CTA, attribution, and its national share path', () => {
     on('2026-12-20T18:00:00Z');
     const root = render('/national-deals?coupon=dunkin-six-meal');
-    expect(root.root.findAllByType('li')).toHaveLength(5);
-    const first = root.root.findAllByType('li')[0];
+    expect(root.root.findAllByType('li').filter(li=>String(li.props.id||'').startsWith('coupon-'))).toHaveLength(5);
+    const first = root.root.findAllByType('li').filter(li=>String(li.props.id||'').startsWith('coupon-'))[0];
     expect(first.props.id).toBe('coupon-dunkin-six-meal');
-    expect(first.findAllByType('img')).toHaveLength(2);
+    expect(first.findAllByType('img')).toHaveLength(1);
     const links = first.findAllByType('a').map(link => link.props.href);
     expect(links.some(link => link.startsWith('https://news.dunkindonuts.com/'))).toBe(true);
     expect(links.some(link => link.startsWith('https://commons.wikimedia.org/'))).toBe(true);
@@ -36,18 +36,25 @@ describe('national merchant coupons', () => {
   it('tells an expired exact-link visitor and only renders still-current offers', () => {
     on('2026-12-26T18:00:00Z');
     const root = render('/national-deals?coupon=wendys-friday-fries');
-    expect(root.root.findAllByType('li').map(li => li.props.id)).toEqual(['coupon-mcd-medium-fries', 'coupon-dunkin-six-meal']);
+    expect(root.root.findAllByType('li').filter(li=>String(li.props.id||'').startsWith('coupon-')).map(li => li.props.id)).toEqual(['coupon-mcd-medium-fries', 'coupon-dunkin-six-meal']);
     expect(JSON.stringify(root.toJSON())).toContain('That offer is no longer listed.');
   });
   it('keeps the exact-link message and navigation when no coupon remains', () => {
-    on('2027-01-02T18:00:00Z');
+    on('2027-04-02T18:00:00Z');
     const root = render('/national-deals?coupon=crabby-holiday-voucher');
     const json = JSON.stringify(root.toJSON());
     expect(json).toContain('That offer is no longer listed.');
     expect(json).toContain('No dated restaurant offers are currently listed.');
     expect(json).toContain('Fuel, shopping & entertainment');
     expect(root.root.findAllByType('a').map(link => link.props.href)).toContain('https://www.gasbuddy.com/');
-    expect(root.root.findAllByType('img').some(image => image.props.src === '/deal-art/shared-savings-v1/fuel.webp')).toBe(true);
+    expect(root.root.findAllByType('a').some(link=>String(link.props.href||'').includes('pilotcompany.com'))).toBe(true);
     expect(root.root.findAllByType('a').map(link => link.props.href)).toContain('/deals');
   });
+});
+
+it('shows verified dated fast-food coupons through March with the licensed real breakfast image',()=>{
+ on('2026-12-30T12:00:00Z');const root=render('/national-deals');
+ const card=root.root.findAllByType('li').find(li=>li.props.id==='coupon-mcd-breakfast-sandwich');
+ expect(card).toBeDefined();expect(card!.findAllByType('img')[0].props.src).toBe('/deal-art/real-chain/mcd-breakfast.webp');
+ expect(JSON.stringify(root.toJSON())).toContain('Mar 31, 2027');
 });

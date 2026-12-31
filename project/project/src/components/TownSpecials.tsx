@@ -1,3 +1,6 @@
+import CopyOfferCode from './CopyOfferCode';
+import { mergeCampaigns } from '../../shared/corporateCampaigns';
+import { corporateCouponFeed } from '../../shared/corporateCouponPolicy';
 import { Tag } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { trackSpecialOutbound } from '../lib/shoppingAnalytics';
@@ -33,7 +36,7 @@ function useTownSpecialFeed(area: Area | null) {
     let mounted = true;
     void getFeed().then(data => {
       if (!mounted) return;
-      setFeed(data);
+      setFeed(corporateCouponFeed(mergeCampaigns(data)));
       setStatus(data === undefined ? 'failed' : 'ready');
     });
     const timer = window.setInterval(() => setNow(Date.now()), 15_000);
@@ -84,30 +87,31 @@ export function SpecialCard({ deal, upcoming, city, state, compact = false, phot
       <p className="mt-1 break-words text-sm font-semibold">{deal.merchant}</p>
       {deal.availabilityLabel && <p className="break-words text-xs">{deal.availabilityLabel}</p>}
       {deal.audience === 'resident-only' && <p className="text-xs font-bold text-amber-900">Resident eligibility required</p>}
-      <p className="text-xs text-slate-700">{upcoming ? 'Starts ' : 'Ends '}
+      <p className="text-xs text-slate-700">{upcoming ? 'Starts ' : deal.expiryKind==='review'?'Recheck by ':'Ends '}
         <time dateTime={upcoming ? deal.startsAt : deal.endsAt}>{new Intl.DateTimeFormat('en-US', { timeZone: deal.timezone, month: 'short', day: 'numeric', year: 'numeric' }).format(upcoming ? when : when - 1)}</time>
       </p>
       <span className="mt-1 inline-block text-xs font-semibold underline">See official offer</span>
     </a>
     <div className="discovery-special-share"><ActivityShareButton compact path={sharePath} title={deal.title} /></div>
   </article>;
-  return <article className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900" onErrorCapture={photosOnly ? () => setBroken(true) : undefined}>
-    <DealCardVisual photo={photo} label={deal.priceLabel} href={deal.sourceUrl} title={deal.title} />
+  return <article className="bz-deal-card bz-flyer-tile min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900" onErrorCapture={photosOnly ? () => setBroken(true) : undefined}>
+    {photo || deal.category!=='attraction' ? <DealCardVisual photo={photo} label={deal.priceLabel} kind={deal.category} href={deal.sourceUrl} title={deal.title} /> : null}
     <div className="p-3 sm:p-4">
+    <h3 className="break-words font-bold">{deal.title}</h3>
     <p className="break-words text-sm font-semibold text-slate-600">{deal.merchant}</p>
     <p className="text-xs text-slate-600">Public offer · Redeem with the business</p>
     {deal.audience === 'resident-only' && <p className="text-xs font-bold text-amber-900">Resident eligibility required</p>}
-    <h3 className="break-words font-bold">{deal.title}</h3>
     <p className="text-sm font-semibold">{deal.priceLabel}</p>
-    {(upcoming || !deal.availabilityLabel) && <p className="text-sm text-slate-600">{upcoming ? 'Starts ' : 'Ends '}
-      <time dateTime={upcoming ? deal.startsAt : deal.endsAt}>{specialTime(when, deal.timezone)}</time></p>}
+    <p className="text-sm text-slate-600">{upcoming ? 'Starts ' : deal.expiryKind==='review'?'Recheck by ':'Ends '}
+      <time dateTime={upcoming ? deal.startsAt : deal.endsAt}>{specialTime(when, deal.timezone)}</time></p>
+    {deal.expiryKind==='review'&&deal.merchantEndsAt&&<p className="text-sm text-slate-600">Merchant offer ends {specialTime(Date.parse(deal.merchantEndsAt)-1,deal.timezone)}</p>}
     {deal.availabilityLabel && <p className="text-sm text-slate-600">{deal.availabilityLabel}</p>}
     <p className="mt-2 break-words text-sm">{deal.description}</p>
-    <div className="mt-2 flex flex-wrap items-start gap-x-4 gap-y-2">
-    <a className="inline-flex min-h-11 items-center text-sm font-semibold underline"
+    <CopyOfferCode id={deal.id} url={deal.sourceUrl}/><div className="mt-2 flex flex-wrap items-start gap-x-4 gap-y-2">
+    <a className="bz-button bz-button-gold bz-flyer-redeem inline-flex min-h-11 items-center text-sm font-semibold"
       href={deal.sourceUrl} target="_blank" rel="noreferrer"
       aria-label={`See official offer: ${deal.title} at ${deal.merchant}`}
-      onClick={() => trackSpecialOutbound(deal.id, city, state)}>See official offer</a>
+      onClick={() => trackSpecialOutbound(deal.id, city, state)}>Get the deal</a>
       <ActivityShareButton path={sharePath} title={deal.title} />
     </div>
     </div>

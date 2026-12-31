@@ -15,11 +15,11 @@ describe('one authoritative Beezio site-native share link',()=>{
  });
  it('resolves actual current editorial deal and event with server title, rejects wrong or expired locale',async()=>{
   const fetcher=vi.fn();
-  const d=await resolveGiveawayEntryTarget({market:'orlando-fl',deal:'sushi-saint-bites',url:'https://evil.test'},fetcher,now);
-  expect(d.url).toBe('https://beezio.co/directory/fl/orlando/deals/sushi-saint-bites');expect(d.title).toContain('Sushi Saint');
+  const d=await resolveGiveawayEntryTarget({market:'orlando-fl',deal:'orlando-cold-stone-2027',url:'https://evil.test'},fetcher,now);
+  expect(d.url).toBe('https://beezio.co/directory/fl/orlando/deals/orlando-cold-stone-2027');expect(d.title).toContain('Cold Stone');
   const e=await resolveGiveawayEntryTarget({market:'tampa-fl',event:'boat-parade'},fetcher,now);expect(e.url).toContain('/tampa/events/boat-parade');
-  await expect(resolveGiveawayEntryTarget({market:'tampa-fl',deal:'sushi-saint-bites'},fetcher,now)).rejects.toThrow();
-  await expect(resolveGiveawayEntryTarget({market:'orlando-fl',deal:'sushi-saint-bites'},fetcher,Date.parse('2027-02-01T00:00:00Z'))).rejects.toThrow();
+  await expect(resolveGiveawayEntryTarget({market:'tampa-fl',deal:'orlando-cold-stone-2027'},fetcher,now)).rejects.toThrow();
+  await expect(resolveGiveawayEntryTarget({market:'orlando-fl',deal:'orlando-cold-stone-2027'},fetcher,Date.parse('2027-05-02T00:00:00Z'))).rejects.toThrow();
   await expect(resolveGiveawayEntryTarget({market:'orlando-fl',store:'x',deal:'anything'},fetcher,now)).rejects.toThrow();
   expect(fetcher).not.toHaveBeenCalled();
  });

@@ -87,6 +87,11 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
     setClassifiedTarget?.(root.querySelector('[data-town-classified-picks]'));
   }, [town, area, deals, setMarketplaceTarget, setClassifiedTarget]);
   useEffect(() => {
+    const refresh=()=>ref.current?.shadowRoot?.dispatchEvent(new CustomEvent('beezio:coupon-clock',{detail:Date.now()}));
+    const timer=window.setInterval(refresh,30_000);
+    return ()=>window.clearInterval(timer);
+  },[town,state]);
+  useEffect(() => {
     if (cartTarget) cartTarget.textContent = String(items.reduce((count,item)=>count+item.quantity,0));
   }, [cartTarget, items]);
   useEffect(() => {
@@ -100,7 +105,7 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
     if (photo) ref.current?.shadowRoot?.dispatchEvent(new CustomEvent('beezio:town-hero-photo', { detail: {url:photo,alt:media?.photo_alt||name,caption:media?.photo_alt||name} }));
   }, [media, name, town, area, deals]);
   useEffect(() => {
-    const rows=publishedDeals.filter(row=>row.city?.trim().toLowerCase()===name.toLowerCase()&&row.state===state&&isActivityId(row.id)&&Date.parse(row.starts_at)<=Date.now()&&Date.parse(row.ends_at)>Date.now()&&townCardPhoto(publicActivityPhoto(row.image_url))).map(row=>({id:'beezio-'+row.id,merchant:stores.find(store=>store.businessOwnerId===row.owner_user_id)?.name||name+' local business',offer:row.title,kind:'On Beezio',theme:'gold',merchArt:'tag',sub:name+' · On Beezio',terms:row.description||'See the Beezio listing for terms and availability.',url:'https://beezio.co'+activityPath('deals',row.id),image:publicActivityPhoto(row.image_url),native:true}));
+    const rows=publishedDeals.filter(row=>row.city?.trim().toLowerCase()===name.toLowerCase()&&row.state===state&&isActivityId(row.id)&&Date.parse(row.starts_at)<=Date.now()&&Date.parse(row.ends_at)>Date.now()&&townCardPhoto(publicActivityPhoto(row.image_url))).map(row=>({id:'beezio-'+row.id,merchant:stores.find(store=>store.businessOwnerId===row.owner_user_id)?.name||name+' local business',offer:row.title,kind:'On Beezio',theme:'gold',merchArt:'tag',sub:name+' · On Beezio',terms:row.description||'See the Beezio listing for terms and availability.',url:'https://beezio.co'+activityPath('deals',row.id),image:publicActivityPhoto(row.image_url),endsAt:row.ends_at,native:true}));
     ref.current?.shadowRoot?.dispatchEvent(new CustomEvent('beezio:published-town-deals',{detail:rows}));
   }, [name,state,publishedDeals,stores]);
   useEffect(() => {

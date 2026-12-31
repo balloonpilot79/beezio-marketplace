@@ -1,3 +1,5 @@
+import { isCurrentStoreBanner } from '../../shared/storeBannerPolicy';
+import { paymentsAvailable } from '../utils/freeHostingSignup';
 import './storefrontEditorial.css';
 import DiscoveryHeader from '../components/DiscoveryHeader';
 import { DIGITAL_COMMERCE_ENABLED } from '../../shared/digitalCommerce';
@@ -755,7 +757,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
   // may explicitly choose the minimal header, but an omitted setting should
   // never collapse a desktop storefront into a small utility page.
   const showStoreIntroSection = headerStyle !== 'minimal';
-  const storeHeroImage = storeBannerUrl || storeBackgroundUrl || '';
+  const storeHeroImage = isCurrentStoreBanner(storeBannerUrl, seller?.layout_config?.banner_expires_at) ? storeBannerUrl : (isCurrentStoreBanner(storeBackgroundUrl) ? storeBackgroundUrl : '');
   const storeTagline = String(houseBrandIdentity?.about || seller?.bio || '').trim();
   const followSlug = normalizedSlug && !/^[a-f0-9-]{36}$/i.test(normalizedSlug) ? normalizedSlug : seller?.subdomain;
   const trackInquiry = () => { if (followSlug) trackFollowActivity('inquiry', { store: followSlug }); };
@@ -1166,11 +1168,11 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
     );
   }
 
-  const storeBackgroundImage = storeBackgroundUrl;
+  const storeBackgroundImage = isCurrentStoreBanner(storeBackgroundUrl) ? storeBackgroundUrl : '';
   const businessGallery = Array.isArray(seller.layout_config?.business_gallery)
     ? [...new Set((seller.layout_config.business_gallery as unknown[]).map(safePublicUrl).filter((url): url is string => Boolean(url)))].slice(0, 4)
     : [];
-  const editorialHeroPhoto = storeHeroImage || businessGallery[0];
+  const editorialHeroPhoto = [storeHeroImage, ...businessGallery, effectiveStoreLogoUrl].find(url => isCurrentStoreBanner(url));
   const galleryPhotos = businessGallery.filter(url => url !== editorialHeroPhoto);
   const hasPublicDetails = Boolean(directoryInfo?.publicAddress || directoryInfo?.hours || directoryInfo?.phone || directoryInfo?.website || showContactButton);
 
@@ -1325,8 +1327,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
           {storeTagline && <p className="whitespace-pre-line text-slate-700">{storeTagline}</p>}
           <div className="discovery-store-actions">
             {products.length > 0 && <a className="discovery-button discovery-gold" href="#products">Shop products</a>}
-            {storeRouteId && <ActivityShareButton path={publicStoreSharePath} title={`${displayStoreName} store`} />}
-            {followSlug && <FollowBusinessButton slug={followSlug} name={displayStoreName} compact />}
+            {followSlug ? <FollowBusinessButton slug={followSlug} name={displayStoreName} compact /> : storeRouteId && <ActivityShareButton path={publicStoreSharePath} title={`${displayStoreName} store`} />}
             {directoryInfo?.website && <a className="discovery-button" href={directoryInfo.website} onClick={trackInquiry} target="_blank" rel="noopener noreferrer">Website or booking</a>}
             {directoryInfo?.phone && <a className="discovery-button" href={'tel:' + directoryInfo.phone} onClick={trackInquiry}>Call business</a>}
             {directoryInfo?.publicAddress && <a className="discovery-text-link" href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([directoryInfo.publicAddress, directoryInfo.city, directoryInfo.state].join(' '))}>Get directions</a>}
@@ -1477,7 +1478,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
                 ) : (
                   <div className="mt-5 space-y-4 text-sm leading-6" style={{ color: textColor }}>
                     {brandKicker && <p>{brandKicker}</p>}
-                    <p>Secure checkout, order support, and verified reviews are provided through Beezio.</p>
+                    <p>{paymentsAvailable ? 'Secure checkout, order support, and verified reviews are provided through Beezio.' : 'Explore store information and contact the business directly.'}</p>
                     <div className="inline-flex rounded-full bg-white px-3 py-1.5 text-xs font-bold shadow-sm">Built with Beezio</div>
                   </div>
                 )}
@@ -1561,7 +1562,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
                 ) : (
                   <div className="flex items-start gap-3">
                     <Award className="mt-0.5 h-4 w-4 text-slate-700" />
-                    <div><div className="font-semibold text-slate-900">Shopping & support</div><div>Storefront and checkout powered by Beezio.</div></div>
+                    <div><div className="font-semibold text-slate-900">Shopping & support</div><div>{paymentsAvailable ? 'Storefront and checkout powered by Beezio.' : 'Storefront powered by Beezio. Contact the business for current availability.'}</div></div>
                   </div>
                 )}
               </div>
@@ -1578,7 +1579,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
                 ) : (
                   <div>
                     <div className="font-semibold text-slate-900">Shipping</div>
-                    <div>Shown at checkout.</div>
+                    <div>{paymentsAvailable ? 'Shown at checkout.' : 'Contact the business for shipping details.'}</div>
                   </div>
                 )}
                 {seller.return_policy ? (
@@ -1596,10 +1597,8 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
             </div>
 
             <div className="rounded-[28px] border border-slate-200 bg-white p-6">
-              <div className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Checkout</div>
-              <div className="mt-4">
-                <TrustBadges />
-              </div>
+              <div className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">{paymentsAvailable ? 'Checkout' : 'Store information'}</div>
+              {paymentsAvailable ? <div className="mt-4"><TrustBadges /></div> : <p className="mt-4 text-sm text-slate-700">Browse this store. Online payment is not enabled right now.</p>}
               {!preview && storeRouteId && <ShareAndEarn className="mt-5" targetPath={publicStoreSharePath} title={displayStoreName} />}
               {isOwner && (
                 <div className="mt-6 border-t border-slate-100 pt-6">

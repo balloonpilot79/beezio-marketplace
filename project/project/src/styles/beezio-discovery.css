@@ -239,3 +239,95 @@
 .discovery-page .discovery-market-catalog :is(button[aria-pressed=true],button.text-white){background:#ffd02c!important;color:#102c48!important;border-color:#ffd02c!important}
 .discovery-page #marketplace-mobile-filters{background:#1d2937!important;border-color:#3a4857!important}
 .discovery-page .marketplace-result-count a{color:#f0f3f6!important}
+
+/* Bright Main Street shopper identity. One nav, warm white surfaces, navy text,
+   gold actions. Keep seller/account forms outside this shopper scope. */
+.discovery-header .discovery-header-inner{display:grid;grid-template-columns:auto minmax(0,auto) minmax(150px,1fr) auto;gap:0 14px;padding:8px clamp(12px,3vw,28px) 0;align-items:center}
+.discovery-header .discovery-wordmark{margin:0}
+.discovery-header .discovery-header-area{padding:8px 10px;border:1px solid #bbcad4!important;border-radius:8px;max-width:none}
+.discovery-header .discovery-header-area span{max-width:17ch}
+.discovery-header .discovery-header-search{min-width:0;max-width:none;flex:none}
+.discovery-header .discovery-header-actions{justify-self:end;display:flex;gap:7px;white-space:nowrap}
+.discovery-header .discovery-header-actions a{min-height:44px;padding:7px 10px}
+.discovery-header .discovery-header-actions .main-street-sell{background:#ffd02c!important;color:#102c48!important;border-radius:8px;font-weight:800}
+.discovery-header .main-street-navlinks{grid-column:1/-1;display:flex!important;justify-content:flex-start;align-items:center;gap:clamp(12px,4vw,42px);overflow-x:auto;scrollbar-width:thin;border-top:1px solid #e2e7eb;margin-top:8px;min-width:0}
+.discovery-header .main-street-navlinks a{font-size:clamp(.81rem,2vw,.96rem);font-weight:750;white-space:nowrap;min-height:44px;flex-shrink:0;border-bottom:3px solid transparent}
+.discovery-header .main-street-navlinks a:hover,.discovery-header .main-street-navlinks a:focus-visible{border-bottom-color:#d79d00}
+.discovery-header {background:#fff!important;color:#102c48!important;border-color:#dddfe2!important}
+.discovery-header .discovery-wordmark,.discovery-header .discovery-header-area,.discovery-header :is(.discovery-header-links,.discovery-header-actions) a:not(.discovery-cart-link){color:#102c48!important}
+.discovery-header .discovery-header-area svg,.discovery-header .discovery-wordmark span,.discovery-header .discovery-wordmark b{color:#bc8700}
+.discovery-header .discovery-header-search{border-color:#c9d3dd}
+@media(max-width:900px){
+ .discovery-header .discovery-header-inner{grid-template-columns:auto minmax(0,1fr) auto;gap:7px 10px}
+ .discovery-header .discovery-header-search{grid-column:1/-1;grid-row:2;width:100%;order:unset}
+ .discovery-header .discovery-header-actions{grid-column:3;grid-row:1;order:unset}
+ .discovery-header .main-street-navlinks{margin-top:0;order:unset}
+}
+@media(max-width:520px){
+ .discovery-header .discovery-header-inner{padding-inline:10px;gap:5px}
+ .discovery-header .discovery-wordmark{font-size:1.32rem}
+ .discovery-header .discovery-wordmark span{width:20px;font-size:1.25rem}
+ .discovery-header .discovery-header-area{padding:5px;min-width:0;font-size:.76rem}
+ .discovery-header .discovery-header-area span{max-width:11ch}
+ .discovery-header .discovery-header-actions{gap:2px}
+ .discovery-header .discovery-header-actions a{font-size:.74rem;padding:5px 6px}
+ .discovery-header .main-street-navlinks{gap:16px}
+}
+:is(.discovery-front,.main-street-location-page,.marketplace-page.discovery-page){--discovery-ink:#102c48;--discovery-cream:#fffaf0;--discovery-line:#dce1e6;--discovery-muted:#49576a;background:#f8f5ef!important;color:#102c48!important}
+:is(.discovery-front,.main-street-location-page,.marketplace-page.discovery-page) :is(h1,h2,h3,h4){color:#102c48!important}
+:is(.discovery-front,.main-street-location-page,.marketplace-page.discovery-page) :is(.discovery-text-link,.bz-text-link,.hm-all-link,.marketplace-secondary-links a){color:#102c48!important}
+:is(.discovery-front,.main-street-location-page,.marketplace-page.discovery-page) :is(.hm-store-card,.hm-activity-horizontal,.hm-product-card,.main-street-card,.town-home-board,.town-home-secondary-panel,.town-home-shelf,article.bg-white,section.bg-white){background:#fff!important;color:#102c48!important;border-color:#dce1e6!important;box-shadow:0 1px 3px #102c480c}
+:is(.discovery-front,.main-street-location-page,.marketplace-page.discovery-page) :is(.text-slate-500,.text-slate-600,.text-gray-500,.text-gray-600,.discovery-location-note){color:#49576a!important}
+.discovery-front .discovery-home-hero{display:grid!important;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)!important;max-width:none;margin:14px 0 18px!important;background:#fff8df!important;border:1px solid #eee2bd!important}
+.discovery-front .discovery-home-hero h1{font-size:clamp(1.65rem,3.25vw,2.6rem)!important;line-height:1.1!important;color:#102c48!important}
+.discovery-front .discovery-home-hero .main-street-front-copy{padding:clamp(14px,2.6vw,26px)!important}
+.discovery-front .discovery-home-hero .main-street-front-photo{min-height:180px}
+.discovery-front .discovery-home-hero p{font-size:clamp(.85rem,1.5vw,1.05rem)!important;line-height:1.35;color:#45556a!important}
+.discovery-front .discovery-home-hero p.main-street-tagline{font-size:clamp(1rem,1.8vw,1.35rem)!important;color:#936800!important}
+.discovery-front .discovery-cta-row{display:flex!important;flex-direction:row;flex-wrap:wrap;gap:8px;margin-top:12px}
+.discovery-front .discovery-cta-row a{min-height:44px;white-space:normal;font-size:.85rem}
+.discovery-front .main-street-front-deals,.main-street-home-section{margin:0 0 18px;padding:clamp(13px,2vw,20px);border:1px solid #e2e0d9;background:#fff;border-radius:12px;box-shadow:0 1px 3px #102c480a}
+.discovery-front .main-street-front-deals{padding:0;overflow:hidden}
+:is(.discovery-front,.main-street-location-page) .town-savings{margin:0;border:0;width:100%;background:#fff;padding:clamp(12px,2vw,20px);color:#102c48}
+:is(.discovery-front,.main-street-location-page) .town-savings-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+:is(.discovery-front,.main-street-location-page) .town-savings-card h3{color:#102c48!important;font-size:clamp(1rem,2.4vw,1.35rem)}
+:is(.discovery-front,.main-street-location-page) .real-savings-card .town-savings-visual{aspect-ratio:16/9;min-height:0}
+:is(.discovery-front,.main-street-location-page) .real-savings-copy{padding:12px}
+.main-street-all-savings{display:inline-flex;align-items:center;min-height:44px;margin-top:8px}
+.main-street-home-section p{color:#49576a;margin-bottom:10px}
+.main-street-guide-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.main-street-guide-grid>a{display:grid;gap:5px;padding:12px;background:#fffaf0;border:1px solid #e6dfd0;border-radius:9px;color:#102c48;text-decoration:none!important;min-width:0}
+.main-street-guide-grid small{color:#49576a;font-size:.82rem}
+.main-street-home-footer{margin-top:20px;border-top:2px solid #ffd02c;padding:16px 0 24px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#49576a}
+.main-street-home-footer strong{color:#102c48}
+.main-street-home-footer nav{display:flex;gap:8px 16px;flex-wrap:wrap}
+.main-street-home-footer nav a{display:flex;align-items:center;min-height:44px;text-decoration:underline;font-weight:650;color:#102c48}
+:is(.discovery-front,.marketplace-page.discovery-page) .discovery-button:not(.discovery-gold){background:#fff!important;border-color:#b9c5d0!important;color:#102c48!important}
+.discovery-front .discovery-home-hero .discovery-button:not(.discovery-gold){background:#fff!important;border-color:#b9c5d0!important;color:#102c48!important}
+.marketplace-page.discovery-page .discovery-market-hero{background:#fff!important;color:#102c48!important;padding:clamp(14px,2vw,24px);border:1px solid #dce1e6;border-radius:12px}
+.marketplace-page.discovery-page .discovery-market-hero p{color:#49576a!important;font-size:.95rem}
+.marketplace-page.discovery-page :is(.discovery-market-catalog,.marketplace-view-toggle,#marketplace-mobile-filters){background:#fff!important;color:#102c48!important;border-color:#dce1e6!important}
+.marketplace-page.discovery-page :is(.marketplace-result-count,.marketplace-mini-count,.discovery-market-catalog .text-slate-500,.discovery-market-catalog .text-slate-800){color:#49576a!important}
+.marketplace-page.discovery-page .discovery-market-catalog :is(button.bg-white,button.text-slate-700,button.text-slate-500){background:#fff!important;color:#102c48!important;border-color:#dce1e6!important}
+.marketplace-page.discovery-page .discovery-market-catalog :is(button[aria-pressed=true],button.text-white){background:#ffd02c!important;color:#102c48!important}
+.marketplace-page.discovery-page [data-discovery-product]>div:not(.relative),.marketplace-page.discovery-page .marketplace-page-card{background:#fff!important;color:#102c48!important;border-color:#dce1e6!important}
+.marketplace-page.discovery-page [data-discovery-product] :is(.text-gray-900,.text-slate-900,.text-gray-500,.text-gray-600,.text-slate-600,.text-slate-700){color:#49576a!important}
+.marketplace-page.discovery-page [data-discovery-product] a.bg-gray-50{background:#fff!important;color:#102c48!important;border-color:#dce1e6!important}
+.marketplace-more-directories{margin-top:8px;font-size:.84rem}
+.marketplace-more-directories summary{cursor:pointer;color:#49576a;font-weight:700}
+.marketplace-more-directories nav{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:8px}
+@media(max-width:900px){:is(.discovery-front,.main-street-location-page) .town-savings-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.discovery-front .discovery-home-hero{grid-template-columns:minmax(0,1fr) minmax(0,.6fr)!important}.discovery-front .discovery-home-hero .main-street-front-photo{min-height:0}.discovery-front .discovery-cta-row a{font-size:.75rem;padding:6px 8px}.main-street-guide-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:430px){:is(.discovery-front,.main-street-location-page) .town-savings-grid{grid-template-columns:minmax(0,1fr)}.discovery-front .discovery-home-hero{grid-template-columns:minmax(0,1fr)!important}.discovery-front .discovery-home-hero .main-street-front-photo{display:none}.discovery-front .discovery-home-hero h1{font-size:1.5rem!important}}
+
+/* Keep the town picker, sign-in and seller actions usable even at 320px.
+   On the narrowest phones, do not squeeze these beside the wordmark. */
+@media(max-width:420px){
+ .discovery-header .discovery-header-inner{grid-template-columns:minmax(0,1fr) auto;gap:5px 8px}
+ .discovery-header .discovery-header-actions{grid-column:2;grid-row:1}
+ .discovery-header .discovery-header-area{grid-column:1/-1;grid-row:2;min-height:44px;justify-content:flex-start}
+ .discovery-header .discovery-header-area span{max-width:none}
+ .discovery-header .discovery-header-search{grid-row:3}
+ .discovery-header .main-street-navlinks{grid-row:4;gap:14px}
+ .discovery-header .main-street-navlinks a{min-height:44px}
+}

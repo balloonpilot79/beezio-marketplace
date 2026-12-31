@@ -1,0 +1,15 @@
+{
+  "officialIndexes": [
+    {"city":"Tampa","state":"FL","merchant":"Visit Tampa Bay","url":"https://www.visittampabay.com/tampa-deals/","approvedForDiscovery":true},
+    {"city":"Orlando","state":"FL","merchant":"Visit Orlando","url":"https://www.visitorlando.com/deals/","approvedForDiscovery":true},
+    {"city":"Jacksonville","state":"FL","merchant":"Visit Jacksonville","url":"https://www.visitjacksonville.com/plan-your-trip/resources/","approvedForDiscovery":true},
+    {"city":"Daytona Beach","state":"FL","merchant":"Daytona Beach Area CVB","url":"https://www.daytonabeach.com/offers/","approvedForDiscovery":true},
+    {"city":"Fort Lauderdale","state":"FL","merchant":"Visit Lauderdale","url":"https://www.visitlauderdale.com/deals/","approvedForDiscovery":true}
+  ],
+  "publixStores": [
+    {"city":"Pensacola","state":"FL","storeId":"1316","storeName":"Publix Super Market","address":"5055 N 9th Ave","locationUrl":"https://www.publix.com/locations/1316-publix-super-market","timezone":"America/Chicago"},
+    {"city":"Seminole","state":"FL","storeId":"1320","storeName":"Publix Super Market","address":"7880 113th St","locationUrl":"https://www.publix.com/locations/1320-publix-super-market","timezone":"America/New_York"},
+    {"city":"Miami Lakes","state":"FL","storeId":"1129","storeName":"Publix at Miami Lakes","address":"15000 Miami Lakes Dr E","locationUrl":"https://www.publix.com/locations/1129-publix-at-miami-lakes","timezone":"America/New_York"},
+    {"city":"St. Petersburg","postalCity":"Saint Petersburg","state":"FL","storeId":"2094","storeName":"Publix","address":"6605 38th Ave N","locationUrl":"https://www.publix.com/locations/2094-publix","timezone":"America/New_York"}
+  ]
+}

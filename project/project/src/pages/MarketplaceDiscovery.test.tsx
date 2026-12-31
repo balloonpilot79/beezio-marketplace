@@ -1,4 +1,5 @@
 import React from 'react';
+import { readFileSync } from 'node:fs';
 import { act, create } from 'react-test-renderer';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -45,7 +46,29 @@ describe('digital marketplace discovery', () => {
     let view: any;
     await act(async () => { view = create(<MemoryRouter initialEntries={['/marketplace?category=digital-products']}><MarketplacePage /></MemoryRouter>); });
     expect(JSON.stringify(view.toJSON())).not.toContain('Digital Products');
-    expect(JSON.stringify(view.toJSON())).toContain('No products found.');
+    expect(JSON.stringify(view.toJSON())).toContain('There are no products listed for sale right now.');
+    act(() => view.unmount());
+  });
+  it('offers a useful seller and local-discovery path only when the real public catalog is empty', async () => {
+    catalog.fetch.mockResolvedValue([]);
+    let view: any;
+    await act(async () => { view = create(<MemoryRouter><MarketplacePage /></MemoryRouter>); });
+    const html = JSON.stringify(view.toJSON());
+    expect(html).toContain('Open a free store');
+    expect(html).toContain('/signup?intent=sell');
+    expect(html).toContain('Explore local businesses');
+    expect(html).toContain('Browse Daily Deals');
+    expect(html).not.toContain('Reset filters');
+    act(() => view.unmount());
+  });
+  it('retains reset filters when products exist but the search does not match', async () => {
+    catalog.fetch.mockResolvedValue([physical]);
+    let view: any;
+    await act(async () => { view = create(<MemoryRouter initialEntries={['/marketplace?q=not-a-real-product']}><MarketplacePage /></MemoryRouter>); });
+    const html = JSON.stringify(view.toJSON());
+    expect(html).toContain('No products found.');
+    expect(html).toContain('Reset filters');
+    expect(html).not.toContain('There are no products listed for sale right now.');
     act(() => view.unmount());
   });
   it('keeps physical listings searchable and excludes any stale digital catalog row', async () => {
@@ -142,4 +165,14 @@ it('widens an old local category link, supports radius, and keeps price sorts', 
   await act(async () => view.root.findByProps({'aria-label':'Shopping distance'}).props.onChange({target:{value:'50'}}));
   expect(titles()).toEqual(['Fairfield shirt']);
   act(() => view.unmount());
+});
+
+it('keeps responsive navigation and account controls available at narrow phone widths', () => {
+  const publicCss = readFileSync('src/styles/beezio-discovery.css','utf8');
+  const townCss = readFileSync('src/components/mainStreetApproved.css','utf8');
+  expect(publicCss).toContain('@media(max-width:420px)');
+  expect(publicCss).toContain('.discovery-header .discovery-header-actions{grid-column:2;grid-row:1}');
+  expect(publicCss).toContain('.discovery-header .discovery-header-area{grid-column:1/-1;grid-row:2');
+  expect(townCss).toContain('.main-street-header-links>a:not(.main-street-cart){display:inline-flex!important');
+  expect(townCss).toContain('.market.town-main-street .main-street-topnav{overflow-x:auto;white-space:nowrap}');
 });

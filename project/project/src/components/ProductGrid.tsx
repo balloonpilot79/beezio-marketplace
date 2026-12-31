@@ -1,3 +1,4 @@
+import { paymentsAvailable } from '../utils/freeHostingSignup';
 import { isShowcaseOnlyProduct } from '../../shared/productListingMode';
 import { isPublicStoreProduct } from '../../shared/publicProductVisibility';
 ﻿import React, { useMemo, useState, useEffect } from 'react';
@@ -117,7 +118,7 @@ const ProductGrid: React.FC<ProductGridProps> = ({
   const canManageStore = canAddToSellerStore || canAddToAffiliateStore;
   const isBuyerActive = !canManageStore || activeRole === 'buyer';
   const isStorefrontCtas = ctaMode === 'storefront';
-  const shouldShowPurchaseCtas = showPurchaseCtas && (!isStorefrontCtas || isBuyerActive || forcePurchaseCtas);
+  const shouldShowPurchaseCtas = paymentsAvailable && showPurchaseCtas && (!isStorefrontCtas || isBuyerActive || forcePurchaseCtas);
   const shouldShowStoreCta = Boolean(user?.id) && !isStorefrontCtas && canManageStore && !hideAffiliateUI;
 
   const formatStorefrontPrice = (value: number) => {

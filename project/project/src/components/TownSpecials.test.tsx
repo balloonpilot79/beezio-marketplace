@@ -45,7 +45,7 @@ describe('town specials', () => {
     expect(html).toContain('Show Florida ID.');
     expect(html).toContain('aria-label="Share Lunch special"');
     expect(html).toContain('aria-label="Share Florida resident ticket"');
-    expect(html).not.toContain('1:00 PM');
+    expect(html).toContain('1:00 PM'); // Expiration remains visible alongside the eligibility label.
   });
 
   it('only shows the next opportunity when there is no live offer, and keeps the rest empty', () => {

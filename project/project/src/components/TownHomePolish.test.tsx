@@ -15,6 +15,17 @@ describe('Daytona navigation and recruitment polish', () => {
     expect(html).toContain('ref=ABC');
     expect(html).toContain('data-tone="services"');
   });
+  it('keeps the homepage navigation focused on deals and Main Street commerce', () => {
+    const html = renderToStaticMarkup(<MemoryRouter><TownHomeShelf area={area} mainStreetNav /></MemoryRouter>);
+    const labels = ['Daily Deals','Featured Businesses','Shop Local','Local Stores','Restaurants','Local Guide'];
+    let cursor = 0;
+    for (const label of labels) {
+      const next = html.indexOf('>' + label + '</strong>', cursor);
+      expect(next).toBeGreaterThan(cursor);
+      cursor = next;
+    }
+    for (const label of ['Cars','Homes','Rentals','Lodging','Discounts']) expect(html).not.toContain('>' + label + '</strong>');
+  });
   it('keeps all additional publishing paths in a compact closed disclosure', () => {
     const html = renderToStaticMarkup(<MemoryRouter><TownPublishLinks area={area}/></MemoryRouter>);
     expect(html).toContain('<details class="town-publish-more"><summary>');

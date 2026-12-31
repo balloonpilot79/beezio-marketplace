@@ -4,7 +4,6 @@ import { BeezioMark } from '../components/brand/BeezioBrand';
 import { MAIN_STREET_HEADLINE, MAIN_STREET_TAGLINE } from '../../shared/mainStreetBrand';
 import TownSavingsFallback from '../components/TownSavingsFallback';
 import '../components/orlandoEditorialHome.css';
-import TownHomeShelf from '../components/TownHomeShelf';
 import TownHomeProductRail from '../components/TownHomeProductRail';
 import { COMMUNITY_PARTNER_ACCOUNT_PATH, COMMUNITY_PARTNER_LOGIN_PATH, COMMUNITY_PARTNER_SIGNUP_PATH } from '../utils/communityPartner';
 import { ArrowRight, Megaphone, Store } from 'lucide-react';
@@ -14,10 +13,9 @@ import PublicLayout from '../components/layout/PublicLayout';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 import { useResolvedShoppingArea } from '../hooks/useResolvedShoppingArea';
 import { getNormalizedAccountRoles } from '../utils/accountRoles';
-import { localFrontDoorLinks, localFrontDoorScopePath } from '../utils/localFrontDoorRouting';
+import { localFrontDoorLinks, localFrontDoorScopePath, localFrontDoorCategoryPath } from '../utils/localFrontDoorRouting';
 
 import { resolvePilotTown } from '../utils/pilotTowns';
-import TownLinks from '../components/TownLinks';
 import DiscoveryHeader from '../components/DiscoveryHeader';
 import '../styles/beezio-home.css';
 import '../styles/front-door.css';
@@ -144,23 +142,35 @@ function TownFrontDoor() {
       <section className="discovery-hero discovery-home-hero town-home-secondary-panel" aria-labelledby="discovery-home-title">
         <div className="main-street-front-copy"><h1 id="discovery-home-title">{MAIN_STREET_HEADLINE}</h1>
         <p className="main-street-tagline">{MAIN_STREET_TAGLINE}</p>
-        <p>Discover your town’s shops, restaurants, services and events. Buy from local merchants or explore products from across the country.</p>
+        <p>Find great deals. Discover local businesses. Shop independent sellers nationwide.</p>
         <div className="discovery-cta-row">
-          <Link className="discovery-button discovery-gold" to={localFrontDoorScopePath('nationwide', area, search)}>Shop Marketplace</Link>
-          <Link className="discovery-button" to="/sell">List your business free</Link>
-          <Link className="discovery-text-link" to="/earn">Earn on Beezio</Link>
+          <a className="discovery-button discovery-gold" href="#front-daily-deals">Explore Daily Deals</a>
+          <Link className="discovery-button" to={local.town}>{area?.city ? 'Explore your town' : 'Choose your town'}</Link>
         </div></div><figure className="main-street-front-photo"><img src="/main-street/main-street.jpg" alt="Illustrative Main Street storefronts"/><figcaption>Main Street illustration</figcaption></figure>
       </section>
-      <TownHomeShelf mainStreetNav area={area} chooser={local.town} />
-      <TownHomeProductRail area={area} marketplacePath={localFrontDoorScopePath('nationwide', area, search)} />
-      <TownSavingsFallback area={area}/>
+      <section id="front-daily-deals" className="hm-shop main-street-front-deals" aria-label="Daily Deals">
+        <TownSavingsFallback area={area} home/>
+      </section>
       {approximate && area?.city && <p className="discovery-location-note">Showing results near {area.city}, {area.state}.</p>}
       {area?.city && <Suspense fallback={<p className="mt-4 text-sm" role="status">Loading local highlights…</p>}>
         <TownHomePreview key={`${area.state}:${area.city}`} location={area} />
       </Suspense>}
-      <ChamberInvitation />
-      <TownLinks area={area} />
-      <Link className="discovery-text-link" to={local.town}>{area?.city ? `Explore ${area.city}` : 'Choose your town'}</Link>
+      {!area?.city && <section className="main-street-home-section" aria-labelledby="front-featured"><div className="hm-section-heading"><h2 id="front-featured">Featured Businesses</h2></div><p>Discover the shops and restaurants in your community.</p><Link className="discovery-button discovery-gold" to={local.town}>Choose your town</Link></section>}
+      <section className="main-street-home-section" aria-labelledby="front-shop-local">
+        <div className="hm-section-heading"><h2 id="front-shop-local">Shop Local</h2><Link className="discovery-text-link" to={local.town}>Find local stores</Link></div>
+        <p>Find independent shops close to home, or browse products from sellers across America.</p>
+        <TownHomeProductRail area={area} marketplacePath={localFrontDoorScopePath('nationwide', area, search)} />
+      </section>
+      <section className="main-street-home-section" aria-labelledby="front-things">
+        <div className="hm-section-heading"><h2 id="front-things">Explore your town</h2></div>
+        <div className="main-street-guide-grid">
+          {[[ 'Restaurants', 'restaurants', 'Find a new favorite nearby' ],[ 'Things to Do','things','Explore local attractions' ],[ 'Events','events','See what’s happening' ],[ 'Local services','services','Meet local professionals' ]].map(([label,key,desc])=><Link key={key} to={key === 'things' ? '/national-deals#travel-deals' : localFrontDoorCategoryPath(key, area, search) || local.town}><strong>{label}</strong><small>{desc}</small></Link>)}
+        </div>
+      </section>
+      <footer className="main-street-home-footer" aria-label="Beezio information">
+        <div><strong>Shop Local. Sell Everywhere.</strong><p>Give your Main Street business a free online storefront.</p></div>
+        <nav aria-label="Business and partner resources"><Link to="/sell">Open a free store</Link><Link to="/earn">Earn on Beezio</Link><Link to="/about#chambers">Chamber partnerships</Link><Link to="/about">About Beezio</Link></nav>
+      </footer>
     </div>
   </div>;
 }

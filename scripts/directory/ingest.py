@@ -265,13 +265,22 @@ def savings_brands(records):
         "amc": ("amc theatres", "amc theater", "amc classic", "amc dine in", "amc"),
         "cinemark": ("cinemark",), "regal": ("regal cinemas", "regal cinema", "regal",),
         "target": ("target", "super target"), "dominos": ("dominos", "dominos pizza"),
+        "mcdonalds": ("mcdonalds",), "subway": ("subway",), "burger king": ("burger king",),
+        "taco bell": ("taco bell",), "arbys": ("arbys",), "popeyes": ("popeyes", "popeyes louisiana kitchen"),
+        "panda express": ("panda express",), "taco johns": ("taco johns",),
+        "texas roadhouse": ("texas roadhouse",), "applebees": ("applebees", "applebees grill and bar"),
+        "chilis": ("chilis", "chilis grill and bar"), "olive garden": ("olive garden",),
+        "wendys": ("wendys",), "buffalo wild wings": ("buffalo wild wings",),
+        "pancheros": ("pancheros", "pancheros mexican grill"), "shell": ("shell",),
+        "hy vee": ("hy vee", "hyvee"),
+        'chick fil a':('chick fil a',), 'chipotle':('chipotle', 'chipotle mexican grill'), 'cracker barrel':('cracker barrel', 'cracker barrel old country store'), 'dairy queen':('dairy queen', 'dairy queen grill and chill'), 'dennys':('dennys',), 'dunkin':('dunkin', 'dunkin donuts'), 'fazolis':('fazolis',), 'hardees':('hardees',), 'ihop':('ihop', 'international house of pancakes'), 'jack in the box':('jack in the box',), 'jersey mikes':('jersey mikes', 'jersey mikes subs'), 'jimmy johns':('jimmy johns',), 'kfc':('kfc', 'kentucky fried chicken'), 'little caesars':('little caesars', 'little caesars pizza'), 'outback steakhouse':('outback steakhouse',), 'panera bread':('panera bread',), 'papa johns':('papa johns', 'papa johns pizza'), 'pizza hut':('pizza hut',), 'red lobster':('red lobster',), 'wingstop':('wingstop',),
     }
     found = set()
     for row in records:
         value = re.sub(r"[^a-z0-9 ]+", " ", row.get("name", "").casefold().replace("’", "").replace("'", ""))
         value = " ".join(value.split())
         for key, names in aliases.items():
-            if any(value == name or value.startswith(name + " ") for name in names):
+            if value in names:
                 found.add(key)
     return sorted(found)
 

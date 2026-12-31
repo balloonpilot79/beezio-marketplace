@@ -6,6 +6,7 @@ const couponArt: Record<string, CouponArt> = {
   'mcd-medium-fries': { url: '/daytona-market/mcd-medium-fries-reviewed.webp', alt: 'McDonald’s medium fries, representative photo',
     source: commons("McDonald's_Medium_Size_French_Fries.jpg"), credit: '_BuBBy_ · resized',
     license: 'https://creativecommons.org/licenses/by/2.0/', licenseLabel: 'CC BY 2.0', logo: folder + 'mcd-logo.svg' },
+  'mcd-breakfast-sandwich': { url:'/deal-art/real-chain/mcd-breakfast.webp', alt:'McDonald’s Egg McMuffin, real brand product photograph (2011; eligible sandwiches may vary)', source:commons('McD-Egg-McMuffin.jpg'), credit:'Evan-Amos · public domain · resized', licenseLabel:'Public domain',logo:folder+'mcd-logo.svg' },
   'wendys-friday-fries': { url: folder + 'wendy-food.webp', alt: 'French fries, representative photo',
     source: commons('French_fries.jpeg'), credit: 'Tshrinivasan · resized',
     license: 'https://creativecommons.org/licenses/by-sa/3.0/', licenseLabel: 'CC BY-SA 3.0', logo: folder + 'wendy-logo.svg' },
@@ -57,7 +58,20 @@ const localArt: Record<string, Photo> = {
 export function nationalCouponArt(id: string): CouponArt | undefined {
   return Object.hasOwn(couponArt, id) ? couponArt[id] : undefined;
 }
+export const realChainPhoto: Record<string,Photo> = {
+ 'caseys':{url:'/deal-art/real-chain/caseys-pizza.webp',alt:'Real Casey’s taco pizza photographed in 2014; representative pizza, not a current ad',source:commons("Taco_pizza_from_Casey's_General_Store.jpg"),credit:'Junk Food Living · photograph cropped and resized',license:'https://creativecommons.org/licenses/by/2.0/',licenseLabel:'CC BY 2.0'},
+ 'mcd-fries':couponArt['mcd-medium-fries'],
+ 'mcd-breakfast':couponArt['mcd-breakfast-sandwich'],
+ 'publix':{url:'/deal-art/real-chain/publix-orlando.webp',alt:'Photo of a real Publix store in Orlando, not the selected branch', source:commons('Inside_of_a_Publix_store_in_Orlando,_Florida.jpg'),credit:'Nielsoncaetanosalmeron · photographed Orlando store (2025) · resized',license:'https://creativecommons.org/licenses/by/4.0/',licenseLabel:'CC BY 4.0'},
+ 'subway':{url:'/deal-art/real-chain/subway-footlong.webp',alt:'Real Subway Signature Footlong sandwiches from Subway’s 2023 handout; not a specific current promotion',source:commons('Subway_Footlong_Signature_Sandwiches.jpg'),credit:'Provided by Subway · 2023 · resized',license:'https://creativecommons.org/licenses/by-sa/4.0/',licenseLabel:'CC BY-SA 4.0'},
+ 'panda':{url:'/deal-art/real-chain/panda-meal.webp',alt:'Actual Panda Express meal photograph (2016; representative)', source:commons('Typical_Panda_Meal.jpg'),credit:'Seyon · actual brand food · resized',license:'https://creativecommons.org/licenses/by-sa/4.0/',licenseLabel:'CC BY-SA 4.0'},
+ 'burger-king':{url:'/deal-art/real-chain/burger-king-meal.webp',alt:'Actual Burger King meal photographed in 2008, not a current offer meal',source:commons('BurgerKingFood.jpg'),credit:'John Stephen Dwyer · archival brand meal · resized',licenseLabel:'Public domain'},
+ 'popeyes':{url:'/deal-art/real-chain/popeyes-sandwich.webp',alt:'Actual Popeyes chicken sandwich photo (2019; representative eligible item)',source:commons('Popeyes_chicken_sandwich.jpg'),credit:'Daiisyy · actual brand food · resized',license:'https://creativecommons.org/licenses/by-sa/4.0/',licenseLabel:'CC BY-SA 4.0'},
+ 'texas-roadhouse':{url:'/deal-art/real-chain/texas-roadhouse-meal.webp',alt:'Actual Texas Roadhouse steak kabobs photographed at an Ohio restaurant (representative)',source:commons('Texas_Roadhouse_2.jpg'),credit:'JBTHEMILKER · representative brand meal · resized',license:'https://creativecommons.org/licenses/by-sa/4.0/',licenseLabel:'CC BY-SA 4.0'},
+ 'fuel':{url:'/deal-art/real-chain/gas-pump.webp',alt:'Actual photo of a driver refueling a vehicle; representative, not a specific station',source:commons('Gas_Pump_(54558514650).jpg'),credit:'Tony Webster · representative photo · resized',license:'https://creativecommons.org/licenses/by/2.0/',licenseLabel:'CC BY 2.0'},
+};
 export function reviewedDealPhoto(deal: { id: string; image?: string; offer?: string }): Photo | null {
   if (deal.image && /^https:\/\//.test(deal.image)) return { url: deal.image, alt: deal.offer || '' };
+  if(/(?:^|-)publix-/.test(deal.id))return realChainPhoto.publix;
   return nationalCouponArt(deal.id) ?? (Object.hasOwn(localArt, deal.id) ? localArt[deal.id] : null);
 }

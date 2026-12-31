@@ -1,0 +1,575 @@
+[
+  {
+    "brand": "mcdonalds",
+    "category": "restaurant",
+    "url": "https://www.mcdonalds.com/us/en-us/deals.html",
+    "facts": [
+      "free medium fries",
+      "$1",
+      "march 31, 2027"
+    ]
+  },
+  {
+    "brand": "subway",
+    "category": "restaurant",
+    "url": "https://www.subway.com/en-us/rewards",
+    "facts": [
+      "250",
+      "sub club"
+    ]
+  },
+  {
+    "brand": "burger king",
+    "category": "restaurant",
+    "url": "https://www.bk.com/offers"
+  },
+  {
+    "brand": "wendys",
+    "category": "restaurant",
+    "url": "https://www.wendys.com/offers-coupons"
+  },
+  {
+    "brand": "taco bell",
+    "category": "restaurant",
+    "url": "https://www.tacobell.com/offers-and-deals"
+  },
+  {
+    "brand": "panda express",
+    "category": "restaurant",
+    "url": "https://www.pandaexpress.com/rewards"
+  },
+  {
+    "brand": "popeyes",
+    "category": "restaurant",
+    "url": "https://www.popeyes.com/offers/b21849a7-2900-412a-8028-ad9b2730b840",
+    "facts": [
+      "first order",
+      "$10"
+    ]
+  },
+  {
+    "brand": "arbys",
+    "category": "restaurant",
+    "url": "https://www.arbys.com/"
+  },
+  {
+    "brand": "kfc",
+    "category": "restaurant",
+    "url": "https://www.kfc.com/"
+  },
+  {
+    "brand": "taco johns",
+    "category": "restaurant",
+    "url": "https://tacojohns.com/rewards/",
+    "facts": [
+      "free medium potato",
+      "participating locations"
+    ]
+  },
+  {
+    "brand": "texas roadhouse",
+    "category": "restaurant",
+    "url": "https://www.texasroadhouse.com/vip-club?InputSource=Web"
+  },
+  {
+    "brand": "chilis",
+    "category": "restaurant",
+    "url": "https://www.chilis.com/3-for-me",
+    "facts": [
+      "3 for me",
+      "$10.99"
+    ]
+  },
+  {
+    "brand": "applebees",
+    "category": "restaurant",
+    "url": "https://www.applebees.com/en/offers"
+  },
+  {
+    "brand": "olive garden",
+    "category": "restaurant",
+    "url": "https://www.olivegarden.com/specials",
+    "facts": [
+      "$6",
+      "entrée"
+    ]
+  },
+  {
+    "brand": "buffalo wild wings",
+    "category": "restaurant",
+    "url": "https://www.buffalowildwings.com/bogo-days/"
+  },
+  {
+    "brand": "dominos",
+    "category": "restaurant",
+    "url": "https://www.dominos.com/deals"
+  },
+  {
+    "brand": "pizza hut",
+    "category": "restaurant",
+    "url": "https://www.pizzahut.com/"
+  },
+  {
+    "brand": "dunkin",
+    "category": "restaurant",
+    "url": "https://www.dunkindonuts.com/"
+  },
+  {
+    "brand": "caseys",
+    "category": "fuel",
+    "url": "https://www.caseys.com/locations"
+  },
+  {
+    "brand": "loves",
+    "category": "fuel",
+    "url": "https://www.loves.com/gasdiscount",
+    "facts": [
+      "10¢",
+      "gasoline"
+    ]
+  },
+  {
+    "brand": "pilot",
+    "category": "fuel",
+    "url": "https://pilotcompany.com/auto-and-rv-rewards",
+    "facts": [
+      "10¢",
+      "monthly"
+    ]
+  },
+  {
+    "brand": "circle k",
+    "category": "fuel",
+    "url": "https://www.circlek.com/"
+  },
+  {
+    "brand": "kwik trip",
+    "category": "fuel",
+    "url": "https://www.kwiktrip.com/"
+  },
+  {
+    "brand": "kwik star",
+    "category": "fuel",
+    "url": "https://www.kwiktrip.com/"
+  },
+  {
+    "brand": "publix",
+    "category": "grocery",
+    "url": "https://www.publix.com/"
+  },
+  {
+    "brand": "hy vee",
+    "category": "grocery",
+    "url": "https://www.hy-vee.com/"
+  },
+  {
+    "brand": "aldi",
+    "category": "grocery",
+    "url": "https://www.aldi.us/"
+  },
+  {
+    "brand": "kroger",
+    "category": "grocery",
+    "url": "https://www.kroger.com/"
+  },
+  {
+    "brand": "target",
+    "category": "grocery",
+    "url": "https://www.target.com/weeklyad"
+  },
+  {
+    "brand": "walmart",
+    "category": "grocery",
+    "url": "https://www.walmart.com/"
+  },
+  {
+    "brand": "super 8",
+    "category": "lodging",
+    "url": "https://www.wyndhamhotels.com/super-8/hotel-deals"
+  },
+  {
+    "brand": "choice hotels",
+    "category": "lodging",
+    "url": "https://www.choicehotels.com/deals"
+  },
+  {
+    "brand": "marriott",
+    "category": "lodging",
+    "url": "https://www.marriott.com/offers.mi"
+  },
+  {
+    "brand": "gatorland",
+    "category": "attraction",
+    "url": "https://www.gatorland.com/specials/visit-orlando-sale/"
+  },
+  {
+    "brand": "amc",
+    "category": "attraction",
+    "url": "https://www.amctheatres.com/offers"
+  },
+  {
+    "brand": "cinemark",
+    "category": "attraction",
+    "url": "https://www.cinemark.com/discounts"
+  },
+  {
+    "brand": "regal",
+    "category": "attraction",
+    "url": "https://www.regmovies.com/promotions"
+  },
+  {
+    "brand": "bp",
+    "category": "fuel",
+    "url": "https://www.bp.com/en-US/products-and-services/fuel-and-rewards/earnify"
+  },
+  {
+    "brand": "shell",
+    "category": "fuel",
+    "url": "https://www.shell.us/rewards-and-savings/fuel-rewards.html"
+  },
+  {
+    "brand": "motel 6",
+    "category": "lodging",
+    "url": "https://www.motel6.com/pages/motel6-coupons/"
+  },
+  {
+    "brand": "cvs",
+    "category": "retail",
+    "url": "https://www.cvs.com/shop/merch/deals"
+  },
+  {
+    "brand": "walgreens",
+    "category": "retail",
+    "url": "https://www.walgreens.com/shop"
+  },
+  {
+    "brand": "chick fil a",
+    "category": "restaurant",
+    "url": "https://www.chick-fil-a.com/customer-support/chick-fil-a-one-membership-program/points-and-rewards/what-are-chick-fil-a-one-rewards-and-how-do-i-redeem-them"
+  },
+  {
+    "brand": "pancheros",
+    "category": "restaurant",
+    "url": "https://pancheros.com/rewards/"
+  },
+  {
+    "brand": "chipotle",
+    "category": "restaurant",
+    "url": "https://www.chipotle.com/"
+  },
+  {
+    "brand": "qdoba",
+    "category": "restaurant",
+    "url": "https://www.qdoba.com/"
+  },
+  {
+    "brand": "moes southwest grill",
+    "category": "restaurant",
+    "url": "https://www.moes.com/"
+  },
+  {
+    "brand": "jimmy johns",
+    "category": "restaurant",
+    "url": "https://www.jimmyjohns.com/"
+  },
+  {
+    "brand": "jersey mikes",
+    "category": "restaurant",
+    "url": "https://www.jerseymikes.com/"
+  },
+  {
+    "brand": "firehouse subs",
+    "category": "restaurant",
+    "url": "https://www.firehousesubs.com/"
+  },
+  {
+    "brand": "culvers",
+    "category": "restaurant",
+    "url": "https://www.culvers.com/"
+  },
+  {
+    "brand": "sonic drive in",
+    "category": "restaurant",
+    "url": "https://www.sonicdrivein.com/"
+  },
+  {
+    "brand": "dairy queen",
+    "category": "restaurant",
+    "url": "https://www.dairyqueen.com/"
+  },
+  {
+    "brand": "hardees",
+    "category": "restaurant",
+    "url": "https://www.hardees.com/"
+  },
+  {
+    "brand": "carls jr",
+    "category": "restaurant",
+    "url": "https://www.carlsjr.com/"
+  },
+  {
+    "brand": "jack in the box",
+    "category": "restaurant",
+    "url": "https://www.jackinthebox.com/"
+  },
+  {
+    "brand": "five guys",
+    "category": "restaurant",
+    "url": "https://www.fiveguys.com/"
+  },
+  {
+    "brand": "checkers",
+    "category": "restaurant",
+    "url": "https://www.checkers.com/"
+  },
+  {
+    "brand": "wingstop",
+    "category": "restaurant",
+    "url": "https://www.wingstop.com/"
+  },
+  {
+    "brand": "raising canes",
+    "category": "restaurant",
+    "url": "https://www.raisingcanes.com/"
+  },
+  {
+    "brand": "zaxbys",
+    "category": "restaurant",
+    "url": "https://www.zaxbys.com/"
+  },
+  {
+    "brand": "bojangles",
+    "category": "restaurant",
+    "url": "https://www.bojangles.com/"
+  },
+  {
+    "brand": "churchs texas chicken",
+    "category": "restaurant",
+    "url": "https://www.churchs.com/"
+  },
+  {
+    "brand": "little caesars",
+    "category": "restaurant",
+    "url": "https://littlecaesars.com/"
+  },
+  {
+    "brand": "papa johns",
+    "category": "restaurant",
+    "url": "https://www.papajohns.com/"
+  },
+  {
+    "brand": "papa murphys",
+    "category": "restaurant",
+    "url": "https://www.papamurphys.com/"
+  },
+  {
+    "brand": "pizza ranch",
+    "category": "restaurant",
+    "url": "https://pizzaranch.com/"
+  },
+  {
+    "brand": "panera bread",
+    "category": "restaurant",
+    "url": "https://www.panerabread.com/"
+  },
+  {
+    "brand": "starbucks",
+    "category": "restaurant",
+    "url": "https://www.starbucks.com/"
+  },
+  {
+    "brand": "ihop",
+    "category": "restaurant",
+    "url": "https://www.ihop.com/"
+  },
+  {
+    "brand": "dennys",
+    "category": "restaurant",
+    "url": "https://www.dennys.com/"
+  },
+  {
+    "brand": "perkins",
+    "category": "restaurant",
+    "url": "https://www.perkinsrestaurants.com/"
+  },
+  {
+    "brand": "cracker barrel",
+    "category": "restaurant",
+    "url": "https://www.crackerbarrel.com/"
+  },
+  {
+    "brand": "outback steakhouse",
+    "category": "restaurant",
+    "url": "https://www.outback.com/"
+  },
+  {
+    "brand": "longhorn steakhouse",
+    "category": "restaurant",
+    "url": "https://www.longhornsteakhouse.com/"
+  },
+  {
+    "brand": "red lobster",
+    "category": "restaurant",
+    "url": "https://www.redlobster.com/"
+  },
+  {
+    "brand": "red robin",
+    "category": "restaurant",
+    "url": "https://www.redrobin.com/"
+  },
+  {
+    "brand": "tgi fridays",
+    "category": "restaurant",
+    "url": "https://tgifridays.com/"
+  },
+  {
+    "brand": "cheddars scratch kitchen",
+    "category": "restaurant",
+    "url": "https://www.cheddars.com/"
+  },
+  {
+    "brand": "the cheesecake factory",
+    "category": "restaurant",
+    "url": "https://www.thecheesecakefactory.com/"
+  },
+  {
+    "brand": "golden corral",
+    "category": "restaurant",
+    "url": "https://www.goldencorral.com/"
+  },
+  {
+    "brand": "waffle house",
+    "category": "restaurant",
+    "url": "https://www.wafflehouse.com/"
+  },
+  {
+    "brand": "bob evans",
+    "category": "restaurant",
+    "url": "https://www.bobevans.com/"
+  },
+  {
+    "brand": "noodles company",
+    "category": "restaurant",
+    "url": "https://www.noodles.com/"
+  },
+  {
+    "brand": "freddys",
+    "category": "restaurant",
+    "url": "https://www.freddys.com/"
+  },
+  {
+    "brand": "smoothie king",
+    "category": "restaurant",
+    "url": "https://www.smoothieking.com/"
+  },
+  {
+    "brand": "tropical smoothie cafe",
+    "category": "restaurant",
+    "url": "https://www.tropicalsmoothiecafe.com/"
+  },
+  {
+    "brand": "whataburger",
+    "category": "restaurant",
+    "url": "https://whataburger.com/"
+  },
+  {
+    "brand": "in n out burger",
+    "category": "restaurant",
+    "url": "https://www.in-n-out.com/"
+  },
+  {
+    "brand": "steak n shake",
+    "category": "restaurant",
+    "url": "https://www.steaknshake.com/"
+  },
+  {
+    "brand": "sky zone",
+    "category": "attraction",
+    "url": "https://www.skyzone.com/"
+  },
+  {
+    "brand": "urban air adventure park",
+    "category": "attraction",
+    "url": "https://www.urbanair.com/"
+  },
+  {
+    "brand": "topgolf",
+    "category": "attraction",
+    "url": "https://topgolf.com/"
+  },
+  {
+    "brand": "dave busters",
+    "category": "attraction",
+    "url": "https://www.daveandbusters.com/"
+  },
+  {
+    "brand": "chuck e cheese",
+    "category": "attraction",
+    "url": "https://www.chuckecheese.com/"
+  },
+  {
+    "brand": "k1 speed",
+    "category": "attraction",
+    "url": "https://www.k1speed.com/"
+  },
+  {
+    "brand": "six flags",
+    "category": "attraction",
+    "url": "https://www.sixflags.com/"
+  },
+  {
+    "brand": "adventureland resort",
+    "category": "attraction",
+    "url": "https://www.adventurelandresort.com/"
+  },
+  {
+    "brand": "great wolf lodge",
+    "category": "attraction",
+    "url": "https://www.greatwolf.com/"
+  },
+  {
+    "brand": "legoland",
+    "category": "attraction",
+    "url": "https://www.legoland.com/"
+  },
+  {
+    "brand": "disney parks",
+    "category": "attraction",
+    "url": "https://disneyworld.disney.go.com/"
+  },
+  {
+    "brand": "universal orlando resort",
+    "category": "attraction",
+    "url": "https://www.universalorlando.com/"
+  },
+  {
+    "brand": "sea world",
+    "category": "attraction",
+    "url": "https://seaworld.com/"
+  },
+  {
+    "brand": "ripley entertainment",
+    "category": "attraction",
+    "url": "https://www.ripleys.com/"
+  },
+  {
+    "brand": "blank park zoo",
+    "category": "attraction",
+    "url": "https://www.blankparkzoo.com/memberships"
+  },
+  {
+    "brand": "dollywood",
+    "category": "attraction",
+    "url": "https://www.dollywood.com/deals/special-offers/"
+  },
+  {
+    "brand": "anakeesta",
+    "category": "attraction",
+    "url": "https://anakeesta.com/annual-passes/"
+  },
+  {
+    "brand": "fun spot america",
+    "category": "attraction",
+    "url": "https://fun-spot.com/about/fun-spot-season-pass-benefits/"
+  }
+]

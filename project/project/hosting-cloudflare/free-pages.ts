@@ -1,0 +1,44 @@
+import { aliases } from './aliases';
+import { couponSeo } from '../cloudflare/coupon-seo';
+export const allowedFreeApiNames = new Set([
+ 'public-marketplace-products','public-product-get','public-store-resolve','public-store-get','public-stores',
+ 'public-business-activity','public-affiliate-store-get','public-recruit-resolve','product-variants-public',
+ 'public-sitemap','public-business-sitemap','account-owned-products','seller-dashboard-sales','buyer-orders',
+ 'business-follows','business-engagement','business-community','directory-claims','seller-add-product',
+ 'seller-activate-product','affiliate-products-list','affiliate-add-product','affiliate-link','store-remove-products',
+]);
+const fixedApiRoot = 'https://jzciypbdqkuwrepbfipx.supabase.co/functions/v1/beezio-free-api/';
+const primaryHost=(host:string)=>host==='beezio.co'||host==='www.beezio.co';
+const json=(status:number,body:unknown)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
+type Env={ASSETS:{fetch(request:Request):Promise<Response>}};
+export async function freePages(request:Request,env:Env,fetcher:typeof fetch=fetch){
+ const url=new URL(request.url),path=url.pathname;
+ if(path==='/__beezio/health')return json(200,{ok:true,host:'cloudflare',mode:'free-no-payment'});
+ if(path.startsWith('/api/placeholder/'))return Response.redirect(new URL('/bumblebee.svg',url),302);
+ if(path==='/api/health')return json(200,{ok:true,host:'cloudflare'});
+ if(path==='/api/paypal/status')return json(200,{enabled:false,configured:false,reason:'Payments are paused'});
+ const name=aliases[path]??(/^\/\.netlify\/functions\/([a-z0-9-]+)$/.exec(path)?.[1]);
+ if(name||path.startsWith('/api/')||path.startsWith('/.netlify/functions/')){
+  if(!name||!allowedFreeApiNames.has(name))return json(503,{error:'This feature is not enabled in the free release.'});
+  if(!['GET','HEAD','POST'].includes(request.method))return json(405,{error:'Method not allowed'});
+  const upstream=new URL(name,fixedApiRoot);upstream.search=url.search;
+  const headers=new Headers();
+  for(const field of ['Authorization','Content-Type','Accept']){const value=request.headers.get(field);if(value)headers.set(field,value);}
+  // No client-supplied hostname, service credentials, cookie, or impersonated user IP.
+  const sendBody=request.method==='POST';
+  if(sendBody&&Number(request.headers.get('content-length')||0)>256000)return json(413,{error:'Request too large'});
+  try{
+    const body=sendBody?await request.text():undefined;
+    if(body&&body.length>256000)return json(413,{error:'Request too large'});
+    const response=await fetcher(upstream,{method:request.method,headers,body,redirect:'error'});
+    const out=new Headers(response.headers);
+    out.delete('Set-Cookie');out.delete('Content-Length');out.delete('Content-Encoding');
+    if(request.headers.get('authorization')||sendBody)out.set('Cache-Control','no-store');
+    if(!primaryHost(url.hostname))out.set('X-Robots-Tag','noindex, nofollow');
+    return new Response(request.method==='HEAD'?null:response.body,{status:response.status,headers:out});
+  }catch{return json(503,{error:'Service temporarily unavailable.'});}
+ }
+ if(path.startsWith('/directory/')||path==='/coupon-sitemap.xml')return couponSeo(request,env);
+ return env.ASSETS.fetch(request);
+}
+export default {fetch(request:Request,env:Env){return freePages(request,env)}};

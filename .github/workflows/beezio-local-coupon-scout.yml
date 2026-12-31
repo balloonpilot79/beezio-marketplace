@@ -1,0 +1,50 @@
+# Private review draft. Install under .github/workflows only after review.
+name: Beezio local coupon scout (review only)
+on:
+  workflow_dispatch:
+  # Weekly discovery after this staged workflow is approved and installed.
+  schedule:
+    - cron: '17 11 * * 1'
+permissions:
+  contents: read
+concurrency:
+  group: beezio-local-coupon-scout
+  cancel-in-progress: true
+jobs:
+  scout:
+    if: vars.BEEZIO_CLOUDFLARE_RELEASE_ENABLED != 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Test eligibility and expiration
+        run: python -m unittest discover -s scripts/local-offers -p 'test_*.py'
+      - name: Read public town sitemap once
+        run: |
+          mkdir -p coupon-review
+          curl --fail --silent --show-error --max-time 30 https://beezio.co/sitemap.xml -o coupon-review/sitemap.xml
+      - name: Scout reviewed official merchant and store-specific sources
+        run: python scripts/local-offers/local_offer_scout.py --sitemap coupon-review/sitemap.xml --registry scripts/local-offers/sources.json --out coupon-review/candidates.json --live --corporate-only
+      - name: Merge only reviewed offers into static preview
+        run: python scripts/local-offers/build_review_feed.py --existing project/project/public/data/local-specials.json --reviewed scripts/local-offers/reviewed-offers.json --scouted coupon-review/candidates.json --corporate-only --sitemap coupon-review/sitemap.xml --out coupon-review/reviewed-static.json --validator project/project/scripts/validate-local-specials.mjs
+      - name: Generate bounded day-trip town matches
+        run: |
+          python scripts/local-offers/region_coverage.py --feed coupon-review/reviewed-static.json --sitemap coupon-review/sitemap.xml --zip-coordinates project/project/public/data/us-zcta-2024.csv --market-zips project/project/public/data/us-promotion-market-zips.tsv --output coupon-review/local-specials.json
+          node project/project/scripts/validate-local-specials.mjs coupon-review/local-specials.json
+      - name: Audit every current town, imminent expirations and overdue source checks
+        run: python scripts/local-offers/town_coverage.py --feed coupon-review/local-specials.json --sitemap coupon-review/sitemap.xml --registry scripts/local-offers/sources.json --out coupon-review/town-coverage.json --corporate-only
+      - name: Save review artifact; never write to production
+        uses: actions/upload-artifact@v4
+        with:
+          name: beezio-local-coupon-review
+          path: |
+            coupon-review/candidates.json
+            coupon-review/local-specials.json
+            coupon-review/town-coverage.json
+          retention-days: 3

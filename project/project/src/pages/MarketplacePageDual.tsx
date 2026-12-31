@@ -412,9 +412,7 @@ const MarketplacePageDual: React.FC = () => {
           <p className="marketplace-intro mt-3 max-w-3xl text-sm leading-6 text-slate-600 sm:text-base">
             Shop Local. Sell Everywhere. Buy from nearby merchants first, then discover products from sellers across the country. Pickup or shipping depends on the product.
           </p>
-          <nav className="marketplace-secondary-links mt-3 flex flex-wrap gap-4 text-sm font-semibold underline underline-offset-4">
-            {moreShoppingLinks}
-          </nav>
+          <details className="marketplace-more-directories"><summary>More shopping directories</summary><nav className="marketplace-secondary-links" aria-label="Secondary shopping directories">{moreShoppingLinks}</nav></details>
           <div className="marketplace-scope-row mt-4 flex flex-wrap items-end gap-3">
             <label className="grid gap-1 text-sm font-semibold">Distance
               <select aria-label="Shopping distance" disabled={!radiusAvailable} className="min-h-11 rounded-lg border bg-white px-3" value={activeRadius} onChange={event => setRadius(Number(event.target.value))}>
@@ -643,7 +641,19 @@ const MarketplacePageDual: React.FC = () => {
           </div>
         )}
 
-        {!loading && !error && filteredProducts.length === 0 && (
+        {!loading && !error && products.length === 0 && (
+          <section className="marketplace-empty rounded-2xl border border-amber-200 bg-white p-6 text-center sm:p-10" aria-labelledby="marketplace-no-stock">
+            <h3 id="marketplace-no-stock" className="mb-3 text-xl font-semibold text-slate-900">Main Street is getting started.</h3>
+            <p className="mx-auto mb-5 max-w-lg text-slate-600">There are no products listed for sale right now. Discover nearby businesses and Daily Deals while local shops build their free Beezio storefronts.</p>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <Link className="discovery-button discovery-gold" to="/signup?intent=sell">Open a free store</Link>
+              <Link className="discovery-button" to={withDirectoryLocation('/stores?scope=local', area)}>Explore local businesses</Link>
+              <Link className="discovery-text-link" to="/national-deals">Browse Daily Deals</Link>
+            </div>
+          </section>
+        )}
+
+        {!loading && !error && products.length > 0 && filteredProducts.length === 0 && (
           <div className="marketplace-empty rounded-3xl border border-dashed border-amber-300 bg-white p-12 text-center">
             <h3 className="mb-3 text-xl font-semibold text-slate-900">No products found.</h3>
             <p className="mb-4 text-slate-600">{activeRadius ? 'Try a wider distance or clear your filters.' : 'Try clearing your search or switching categories.'}</p>

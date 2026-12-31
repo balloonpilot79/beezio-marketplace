@@ -8,7 +8,7 @@ const next = async () => new Response('<html><head><title>Beezio</title></head><
 
 describe('shareable town content', () => {
   it.each([
-    ['/directory/fl/daytona-beach/deals/hard-deck-half-price-pizza','Half-price pizzas','2900 Bellevue Ave','https://harddecktiki.com/'],
+    ['/directory/fl/orlando/deals/orlando-cold-stone-2027','10% off your purchase','8145 International Dr','www.internationaldriveorlando.com/hot-deals-orlando/'],
     ['/directory/fl/orlando/events/baldwin-park-merry-movie','Merry Movie Night','4980 New Broad St','www.orlando.gov/Events/Baldwin-Park-Community-Market-Merry-Movie-Night'],
     ['/directory/fl/daytona-beach/events/one-daytona-mixtape','The Mixtape Kids','Victory Circle','www.onedaytona.com/events-calendar/'],
   ])('exposes %s in the raw HTML, with clean canonical and exact source', async (path, title, location, source) => {

@@ -1,0 +1,134 @@
+{
+  "version": 1,
+  "kind": "menu-campaigns",
+  "campaigns": [
+    {
+      "merchant": "Taco John’s",
+      "id": "taco-johns-menu",
+      "title": "Value menu $3/$5/$7/$9",
+      "description": "Exact store advertised menu, not dated coupon.",
+      "enabled": true,
+      "locations": [
+        {
+          "city": "Ottumwa",
+          "state": "IA",
+          "slug": "ottumwa",
+          "address": "423 Church St",
+          "url": "https://locations.tacojohns.com/ia/ottumwa/423-church-st/",
+          "sourceUrl": "https://locations.tacojohns.com/ia/ottumwa/423-church-st/",
+          "checkedAt": "2026-12-30T14:00:00Z",
+          "reviewBy": "2027-01-06T14:00:00Z",
+          "enabled": true
+        },
+        {
+          "city": "Carroll",
+          "state": "IA",
+          "slug": "carroll",
+          "address": "513 E 6th St",
+          "url": "https://locations.tacojohns.com/ia/carroll/513-e-6th-st/",
+          "sourceUrl": "https://locations.tacojohns.com/ia/carroll/513-e-6th-st/",
+          "checkedAt": "2026-12-30T15:55:07Z",
+          "reviewBy": "2027-01-06T15:55:07Z",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "merchant": "Subway",
+      "id": "subway-menu-of-day",
+      "title": "$6.99 Meal of the Day — check today’s menu",
+      "description": "Exact store advertises menu category; confirm price at checkout.",
+      "enabled": true,
+      "locations": [
+        {
+          "city": "Ottumwa",
+          "state": "IA",
+          "slug": "ottumwa",
+          "address": "318 Bar Dell St",
+          "url": "https://restaurants.subway.com/united-states/ia/ottumwa/318-bar-dell-st",
+          "sourceUrl": "https://restaurants.subway.com/united-states/ia/ottumwa/318-bar-dell-st",
+          "checkedAt": "2026-12-30T14:00:00Z",
+          "reviewBy": "2027-01-06T14:00:00Z",
+          "enabled": true
+        },
+        {
+          "city": "Carroll",
+          "state": "IA",
+          "slug": "carroll",
+          "address": "1240 Hwy 30",
+          "url": "https://restaurants.subway.com/united-states/ia/carroll/1240-hwy-30",
+          "sourceUrl": "https://restaurants.subway.com/united-states/ia/carroll/1240-hwy-30",
+          "checkedAt": "2026-12-30T17:17:00Z",
+          "reviewBy": "2027-01-06T17:17:00Z",
+          "enabled": true
+        },
+        {
+          "city": "Daytona Beach",
+          "state": "FL",
+          "slug": "daytona-beach",
+          "address": "1191 Beville Rd",
+          "url": "https://restaurants.subway.com/united-states/fl/daytona-beach/1191-beville-rd",
+          "sourceUrl": "https://restaurants.subway.com/united-states/fl/daytona-beach/1191-beville-rd",
+          "checkedAt": "2026-12-30T17:17:00Z",
+          "reviewBy": "2027-01-06T17:17:00Z",
+          "enabled": true
+        },
+        {
+          "city": "Lakeland",
+          "state": "FL",
+          "slug": "lakeland",
+          "address": "1509 US Hwy 98 South",
+          "url": "https://restaurants.subway.com/united-states/fl/lakeland/1509-us-hwy-98-south",
+          "sourceUrl": "https://restaurants.subway.com/united-states/fl/lakeland/1509-us-hwy-98-south",
+          "checkedAt": "2026-12-30T17:17:00Z",
+          "reviewBy": "2027-01-06T17:17:00Z",
+          "enabled": true
+        },
+        {
+          "city": "Wilton Manors",
+          "state": "FL",
+          "slug": "wilton-manors",
+          "address": "2715 N Dixie Hwy",
+          "url": "https://restaurants.subway.com/united-states/fl/wilton-manors/2715-n-dixie-hwy",
+          "sourceUrl": "https://restaurants.subway.com/united-states/fl/wilton-manors/2715-n-dixie-hwy",
+          "checkedAt": "2026-12-30T17:17:00Z",
+          "reviewBy": "2027-01-06T17:17:00Z",
+          "enabled": true
+        },
+        {
+          "city": "Kissimmee",
+          "state": "FL",
+          "slug": "kissimmee",
+          "address": "3250 Vineland Road",
+          "url": "https://restaurants.subway.com/united-states/fl/kissimmee/3250-vineland-road",
+          "sourceUrl": "https://restaurants.subway.com/united-states/fl/kissimmee/3250-vineland-road",
+          "checkedAt": "2026-12-30T17:17:00Z",
+          "reviewBy": "2027-01-06T17:17:00Z",
+          "enabled": true
+        },
+        {
+          "city": "Fort Lauderdale",
+          "state": "FL",
+          "slug": "fort-lauderdale",
+          "address": "100 E Broward Blvd",
+          "url": "https://restaurants.subway.com/united-states/fl/fort-lauderdale/100-e-broward-blvd",
+          "sourceUrl": "https://restaurants.subway.com/united-states/fl/fort-lauderdale/100-e-broward-blvd",
+          "checkedAt": "2026-12-30T17:17:00Z",
+          "reviewBy": "2027-01-06T17:17:00Z",
+          "enabled": true
+        },
+        {
+          "city": "New Smyrna Beach",
+          "state": "FL",
+          "slug": "new-smyrna-beach",
+          "address": "3930 SR 44",
+          "url": "https://restaurants.subway.com/united-states/fl/new-smyrna-beach/3930-sr-44",
+          "sourceUrl": "https://restaurants.subway.com/united-states/fl/new-smyrna-beach/3930-sr-44",
+          "checkedAt": "2026-12-30T17:17:00Z",
+          "reviewBy": "2027-01-06T17:17:00Z",
+          "enabled": true
+        }
+      ]
+    }
+  ]
+}

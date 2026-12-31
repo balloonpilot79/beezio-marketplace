@@ -1,0 +1,17 @@
+import {describe,it,expect} from 'vitest';
+import {requestEvent,handlerResponse,previewApiPermitted} from './adapter';
+import worker from './worker';
+const assets={ASSETS:{fetch:async(r:Request)=>new Response('asset:'+new URL(r.url).pathname,{headers:{'Content-Type':'text/html'}})}};
+const fetchPath=(path:string,method='GET')=>worker.fetch(new Request('https://preview.invalid'+path,{method}),assets);
+describe('hosting continuity adapter: no production writes',()=>{
+ it('maps URL, repeated query, raw signed webhook body, and ingress headers',async()=>{
+  const body='{"raw":"exact \\u00e9"}';const req=new Request('https://beezio.co/api/paypal/webhook?a=1&a=2',{method:'POST',headers:{'Content-Type':'application/json','paypal-transmission-sig':'signature','x-nf-client-connection-ip':'forged','cf-connecting-ip':'192.0.2.1'},body});const ev=await requestEvent(req);
+  expect(ev.body).toBe(body);expect(ev.rawUrl).toBe(req.url);expect(ev.multiValueQueryStringParameters.a).toEqual(['1','2']);expect(ev.headers['paypal-transmission-sig']).toBe('signature');expect(ev.headers['x-nf-client-connection-ip']).toBe('192.0.2.1');expect(ev.isBase64Encoded).toBe(false);
+ });
+ it('preserves binary bodies and binary output',async()=>{const b=new Uint8Array([0,1,255]);const ev=await requestEvent(new Request('https://preview.invalid/upload',{method:'POST',headers:{'content-type':'application/octet-stream'},body:b}));expect(ev.isBase64Encoded).toBe(true);expect(Buffer.from(ev.body!,'base64')).toEqual(Buffer.from(b));const r=handlerResponse({statusCode:200,body:ev.body!,isBase64Encoded:true,headers:{'content-type':'application/octet-stream'}},'GET');expect(new Uint8Array(await r.arrayBuffer())).toEqual(b)});
+ it('preserves multiple response cookies and status',()=>{const r=handlerResponse({statusCode:302,body:'',headers:{location:'/login'},multiValueHeaders:{'set-cookie':['a=1; Secure','b=2; Secure']}},'GET');expect(r.status).toBe(302);expect(r.headers.get('location')).toBe('/login');expect(r.headers.getSetCookie()).toEqual(['a=1; Secure','b=2; Secure']);});
+ it('does not run mutating or unknown routes even via legacy function URLs',async()=>{for(const [p,m] of [['/api/paypal/create-order','POST'],['/api/paypal/capture-order','POST'],['/.netlify/functions/paypal-webhook','POST'],['/.netlify/functions/paypal-create-order','GET'],['/api/signup/bootstrap','POST'],['/api/unknown','GET'],['/.netlify/functions/admin-recruiting-agent','GET'],['/checkout','GET']]){const r=await fetchPath(p,m);expect(r.status).toBe(503);expect(r.headers.get('Content-Type')).toContain('json')}});
+ it('read-only allowlist excludes unknown and mutating methods',()=>{expect(previewApiPermitted('public-stores','GET')).toBe(true);expect(previewApiPermitted('public-stores','POST')).toBe(false);expect(previewApiPermitted('paypal-create-order','GET')).toBe(false)});
+ it('serves homepage and town shell without publishing or indexing',async()=>{const h=await fetchPath('/');expect(await h.text()).toBe('asset:/home-entry.html');expect(h.headers.get('X-Robots-Tag')).toContain('noindex');const t=await fetchPath('/directory/fl/daytona-beach');expect(await t.text()).toContain('daytona-beach');expect(await (await fetchPath('/robots.txt')).text()).toContain('Disallow: /');});
+ it('reports preview health without claiming real backend health',async()=>{const r=await fetchPath('/__continuity/health');expect(await r.json()).toEqual({ok:true,mode:'migration-preview',writes:false});const b=await fetchPath('/api/health');expect(b.status).toBe(503)});
+});

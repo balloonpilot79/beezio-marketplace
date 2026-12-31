@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+: "${VITE_SUPABASE_URL:?production public Supabase URL required}"
+: "${VITE_SUPABASE_ANON_KEY:?production publishable anonymous key required}"
+export VITE_FREE_HOSTING_SIGNUP=true VITE_PAYMENTS_ENABLED=false VITE_RELEASE_PREVIEW=false VITE_BEEZIO_SERVICE_BOOKINGS=false VITE_BEEZIO_LOCAL_PICKUP=false
+npm run build
+cat > dist/_redirects <<'ROUTES'
+/demo-town /stores 301
+/demo-town/* /stores 301
+/plans /pricing 302
+ROUTES
+cat > dist/_headers <<'HEADERS'
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex, nofollow
+HEADERS
+cat > dist/_routes.json <<'ROUTEJSON'
+{"version":1,"include":["/api/*","/.netlify/functions/*","/directory/*","/coupon-sitemap.xml","/sitemap.xml","/business-sitemap.xml","/__beezio/health"],"exclude":[]}
+ROUTEJSON
+printf '\nSitemap: https://beezio.co/coupon-sitemap.xml\n' >> dist/robots.txt
+./node_modules/.bin/esbuild hosting-cloudflare/free-pages.ts --bundle --platform=browser --format=esm --target=es2022 --minify --outfile=dist/_worker.js
+test -f dist/index.html && test -f dist/home-entry.html && test -s dist/_worker.js

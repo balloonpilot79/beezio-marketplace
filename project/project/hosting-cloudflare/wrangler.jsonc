@@ -1,0 +1,23 @@
+{
+  "name": "beezio-continuity-preview",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": "static",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": true
+  },
+  "vars": {
+    "CONTEXT": "deploy-preview",
+    "PAYPAL_ENABLED": "false"
+  },
+  "observability": {
+    "enabled": false
+  }
+}

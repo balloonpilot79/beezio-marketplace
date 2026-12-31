@@ -1,0 +1,194 @@
+[
+  {
+    "id": "mcd-fries",
+    "url": "https://www.mcdonalds.com/us/en-us/deals.html",
+    "title": "Free medium fries with $1 purchase",
+    "terms": "Once weekly through March 31, 2027 in the app with Rewards opt-in at participating locations. Check the chosen restaurant; no McDelivery.",
+    "expires": "2027-04-01T04:00:00Z",
+    "evidenceTerms": [
+      "free medium fries",
+      "$1",
+      "march 31, 2027"
+    ]
+  },
+  {
+    "id": "mcd-breakfast",
+    "url": "https://www.mcdonalds.com/us/en-us/deals.html",
+    "title": "$2 breakfast sandwich",
+    "terms": "One eligible breakfast sandwich once weekly in app through March 31, 2027; participating locations. Excludes tax and delivery.",
+    "expires": "2027-04-01T04:00:00Z",
+    "evidenceTerms": [
+      "$2 breakfast sandwich",
+      "march 31, 2027",
+      "once"
+    ]
+  },
+  {
+    "id": "arbys-dec-fries",
+    "url": "https://www.arbys.com/",
+    "title": "Any-size fries for $1",
+    "terms": "One eligible order per week during December through Loaded Rewards in the app or online at participating restaurants; check your selected location and account.",
+    "expires": "2027-01-01T05:00:00Z",
+    "evidenceTerms": [
+      "fries",
+      "$1",
+      "december"
+    ]
+  },
+  {
+    "id": "tacobell-quesarito-welcome",
+    "url": "https://www.tacobell.com/newsroom/calm-taco-bell-guided-meditation",
+    "title": "Free Quesarito for eligible new Rewards members",
+    "terms": "Eligible new app Rewards members, participating U.S. locations, while supplies last. Redeem before the welcome offer ends January 6; account and app terms apply.",
+    "expires": "2027-01-06T05:00:00Z",
+    "evidenceTerms": [
+      "quesarito",
+      "january 6",
+      "new rewards"
+    ]
+  },
+  {
+    "id": "texas-road-house-welcome",
+    "url": "https://www.texasroadhouse.com/vip-club",
+    "title": "Free appetizer for new VIP Club members",
+    "terms": "Join the VIP Club and select your restaurant. Welcome offer normally arrives within 48 hours; confirm the actual email terms and participating restaurant.",
+    "expires": null,
+    "evidenceTerms": [
+      "free appetizer",
+      "vip club",
+      "48 hours"
+    ]
+  },
+  {
+    "id": "applebees-welcome",
+    "url": "https://www.applebees.com/en/offers",
+    "title": "Free appetizer on your next qualifying order",
+    "terms": "New Club Applebee’s members; check the issued offer, purchase conditions and participating restaurant. Not an unconditional coupon.",
+    "expires": null,
+    "evidenceTerms": [
+      "free appetizer",
+      "club applebee",
+      "next"
+    ]
+  },
+  {
+    "id": "shell-aarp",
+    "url": "https://www.shell.us/rewards-and-savings/fuel-rewards/everyday-offers.html",
+    "title": "50¢/gal off first fill for new linked AARP members",
+    "terms": "New Fuel Rewards members linking eligible AARP membership; up to 20 gallons, participating Shell stations. Check eligibility; subsequent eligible savings differ.",
+    "expires": null,
+    "evidenceTerms": [
+      "50¢",
+      "aarp",
+      "20 gallons"
+    ]
+  },
+  {
+    "id": "subway-rewards-join",
+    "url": "https://www.subway.com/en-us/rewards",
+    "title": "250 bonus points for joining Sub Club",
+    "terms": "New members; check current rewards terms. App offers depend on selected restaurants and account eligibility.",
+    "expires": null,
+    "evidenceTerms": [
+      "250",
+      "points",
+      "join"
+    ]
+  },
+  {
+    "id": "popeyes-welcome",
+    "url": "https://www.popeyes.com/offers/b21849a7-2900-412a-8028-ad9b2730b840",
+    "title": "Free chicken on a first order of $10+",
+    "terms": "Rewards members making a first eligible order at participating U.S. restaurants. Choose an eligible sandwich, chicken, tenders or wings. Taxes and fees excluded; one per account.",
+    "expires": null,
+    "evidenceTerms": [
+      "free",
+      "first order",
+      "$10"
+    ]
+  },
+  {
+    "id": "chilis-3-for-me",
+    "url": "https://www.chilis.com/3-for-me",
+    "title": "3 For Me meals from $10.99",
+    "terms": "Check your restaurant for current price, available menu selections and terms; not a dated coupon.",
+    "expires": null,
+    "evidenceTerms": [
+      "3 for me",
+      "10.99",
+      "drink"
+    ]
+  },
+  {
+    "id": "taco-johns-welcome",
+    "url": "https://tacojohns.com/rewards/",
+    "title": "Free medium Potato Olés® for new members",
+    "terms": "New TJ Rewards members; participating locations only, excluding Love’s Travel Stops. Check app reward expiration.",
+    "expires": null,
+    "evidenceTerms": [
+      "potato olés",
+      "free",
+      "rewards"
+    ]
+  },
+  {
+    "id": "olive-garden-takehome",
+    "url": "https://www.olivegarden.com/specials",
+    "title": "$6 take-home entrée with an entrée purchase",
+    "terms": "Purchase an eligible entrée; take-home chilled classic. Confirm current availability and restaurant terms.",
+    "expires": null,
+    "evidenceTerms": [
+      "$6",
+      "take-home",
+      "entrée"
+    ]
+  },
+  {
+    "id": "bww-boneless",
+    "url": "https://www.buffalowildwings.com/bogo-days/",
+    "title": "Thursday buy one, get one boneless wings",
+    "terms": "Participating restaurants; equal or lesser value, limited time; confirm order channel and exceptions.",
+    "expires": null,
+    "evidenceTerms": [
+      "thursday",
+      "boneless",
+      "buy one"
+    ]
+  },
+  {
+    "id": "loves-gas-program",
+    "url": "https://www.loves.com/gasdiscount",
+    "title": "10¢ off every gallon of gasoline",
+    "terms": "Use the Love’s app to scan or enter your phone number at eligible locations. Check participating stations; no merchant end date published.",
+    "expires": null,
+    "evidenceTerms": [
+      "10¢",
+      "gasoline",
+      "app"
+    ]
+  },
+  {
+    "id": "pilot-gas-program",
+    "url": "https://pilotcompany.com/auto-and-rv-rewards",
+    "title": "10¢ off per gallon with monthly app offer",
+    "terms": "Claim the monthly offer in the app before filling up with gas or auto diesel. Verify terms and participating station.",
+    "expires": null,
+    "evidenceTerms": [
+      "10¢",
+      "monthly",
+      "app"
+    ]
+  },
+  {
+    "id": "caseys-pizza",
+    "url": "https://investor.caseys.com/news-releases/news-release-details/college-football-back-caseys-breakfast-pizza-returns-official",
+    "title": "40% off pizza on Saturdays",
+    "terms": "Use TOUCHDOWN on Saturdays through January 2, 2027, at eligible stores. Check the merchant for terms and availability.",
+    "expires": "2027-01-03T06:00:00Z",
+    "evidenceTerms": [
+      "40%",
+      "touchdown",
+      "january 2"
+    ]
+  }
+]

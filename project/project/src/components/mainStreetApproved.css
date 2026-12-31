@@ -311,3 +311,107 @@
 @media(max-width:340px){
  .market.town-main-street .daytona-first-deals [data-town-photo-grid]:not([hidden]){grid-template-columns:minmax(0,1fr)!important}
 }
+
+/* Offer-first flyer cards: no restaurant-directory layout or text-only ads. */
+.market.town-main-street .coupon-flyer-grid:not([hidden]),
+.market.town-main-street .daytona-first-deals .coupon-flyer-grid:not([hidden]){
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;align-items:stretch!important;
+}
+.market.town-main-street .deal-flyer{display:flex!important;flex-direction:column!important;min-width:0!important;max-width:none!important;height:auto!important;border-radius:14px!important;overflow:hidden}
+.market.town-main-street .deal-flyer-main{display:grid;grid-template-columns: minmax(0,37%) minmax(0,1fr);gap:12px;align-items:center;padding:12px;flex:1;min-width:0}
+.market.town-main-street .deal-flyer .post-media,.market.town-main-street .daytona-first-deals .deal-flyer .post-media{margin:0!important;aspect-ratio:1/1!important;width:100%!important;height:auto!important;border-radius:9px;overflow:hidden}
+.market.town-main-street .deal-flyer .post-media img{object-fit:contain!important;background:#fffaf0}
+.market.town-main-street .deal-flyer .town-coupon-graphic>a{min-height:100%;padding:8px!important}
+.market.town-main-street .deal-flyer .town-coupon-graphic strong{font-size:clamp(1rem,2.4vw,1.6rem)}
+.market.town-main-street .deal-flyer .coupon-merchant{display:none}
+.market.town-main-street .deal-flyer .post-copy{padding:0!important;min-width:0}
+.market.town-main-street .deal-flyer .post-copy h3{font-size:clamp(1.1rem,2.1vw,1.6rem)!important;line-height:1.2;font-weight:900!important;margin:0 0 6px}
+.market.town-main-street .deal-flyer .deal-flyer-merchant{font-size:.8rem!important;font-weight:600;color:var(--ms-muted)!important;margin:0 0 4px}
+.market.town-main-street .deal-flyer .deal-flyer-date{font-size:.75rem!important;font-weight:700;margin:0 0 4px}
+.market.town-main-street .deal-flyer .deal-flyer-summary{font-size:.85rem;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:0}
+.market.town-main-street .deal-flyer .post-actions{padding:0 12px 12px!important;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.market.town-main-street .deal-flyer .post-actions .button{border-radius:999px!important;min-height:44px;text-align:center;flex:1}
+.market.town-main-street .deal-filter{margin:6px 0 10px;padding:5px 10px;border:0!important;background:transparent!important}
+.market.town-main-street .deal-filter summary{font-size:.85rem;font-weight:700;cursor:pointer}
+@media(max-width:720px){
+ .market.town-main-street .coupon-flyer-grid:not([hidden]),.market.town-main-street .daytona-first-deals .coupon-flyer-grid:not([hidden]){grid-template-columns:minmax(0,1fr)!important}
+ .market.town-main-street .daytona-first-deals .coupon-flyer-grid>article:only-child{max-width:none!important}
+}
+.market.town-main-street .deal-flyer .coupon-illustration{width:min(100%,100px);display:block;line-height:0}
+.market.town-main-street .deal-flyer .coupon-illustration svg{width:100%;height:auto;display:block}
+.market.town-main-street .deal-flyer .town-coupon-graphic figcaption{font-size:10px;padding:2px 4px}
+.market.town-main-street .deal-flyer-main{grid-template-columns:minmax(0,60%) minmax(0,40%);gap:10px;padding:14px!important}
+.market.town-main-street .deal-flyer .post-copy h3{font-size:clamp(1.12rem,3.8vw,1.65rem)!important;line-height:1.15!important}
+.market.town-main-street .deal-flyer .deal-flyer-merchant{text-transform:uppercase;font-size:.73rem!important;letter-spacing:.02em;font-weight:800!important}
+.market.town-main-street .deal-flyer .deal-flyer-summary{-webkit-line-clamp:2!important}
+.market.town-main-street .deal-flyer .post-media img{object-fit:cover!important}
+
+/* Main Street editorial: preserve the established hero while giving the actual
+   daily-deal and business content a brighter, readable marketplace canvas. */
+.market.town-main-street > :is(.daytona-first-deals,.main-street-featured,[data-town-marketplace-section],.main-street-shops,.main-street-dining,.main-street-around,.main-street-national-links,.town-home-body) {
+ --ms-surface:#fff;--ms-ink:#102c48;--ms-muted:#46566a;--ms-border:#d8d1c4;--ms-green:#246447;--ms-icon:#edf4f0;--ms-selected:#fce6ad;
+ color:var(--ms-ink)!important;background:#fffaf0!important;border-radius:14px;padding:clamp(12px,2.4vw,24px)!important;box-sizing:border-box;
+}
+.market.town-main-street :is(.main-street-shops,.main-street-dining,.main-street-featured,[data-town-marketplace-section]) .main-street-subtitle {color:var(--ms-muted)!important}
+.market.town-main-street .daytona-first-deals .deal-flyer {background:#fff!important;border:1px solid #d8d1c4!important}
+.market.town-main-street .daytona-first-deals .deal-flyer-main {grid-template-columns:minmax(0,44%) minmax(0,1fr);gap:12px}
+.market.town-main-street .daytona-first-deals .deal-flyer .post-copy h3{color:#102c48!important;font-size:clamp(1.08rem,2.2vw,1.6rem)!important}
+.market.town-main-street .main-street-around-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.market.town-main-street .main-street-secondary{margin:12px 0;border:1px solid #d8d1c4;border-radius:10px;padding:12px;background:#fff;color:#102c48}
+.market.town-main-street .main-street-secondary>summary{font-weight:750;cursor:pointer;min-height:32px}
+.market.town-main-street .main-street-around [data-town-home-shelf]{margin-top:12px}
+.market.town-main-street .main-street-around .town-category-icon{color:#102c48!important}
+.market.town-main-street .main-street-around .town-home-shelf-grid>a{min-width:100px!important}
+.market.town-main-street .main-street-around .town-home-shelf-grid>a strong{white-space:normal}
+@media(max-width:720px){
+ .market.town-main-street > :is(.daytona-first-deals,.main-street-featured,[data-town-marketplace-section],.main-street-shops,.main-street-dining,.main-street-around,.main-street-national-links,.town-home-body){margin-bottom:.7rem!important;padding:12px!important}
+ .market.town-main-street .main-street-around-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .market.town-main-street .main-street-around-grid a>span{padding:8px}
+ .market.town-main-street .main-street-around-grid strong{font-size:.85rem}
+ .market.town-main-street .main-street-around-grid small{font-size:.73rem}
+}
+
+/* Light, lively Main Street palette at every viewport. The hero retains its
+   photographed town and mission, not a gloomy full-width dark panel. */
+.market.town-main-street{
+ --ms-canvas:#f8f5ef;--ms-surface:#fff;--ms-ink:#102c48;--ms-muted:#46566a;--ms-border:#dbdedf;--ms-green:#246447;--ms-icon:#f0e7cf;--ms-selected:#fff3cf;
+ background:#f8f5ef!important;color:#102c48!important
+}
+.market.town-main-street>.bar,.market.town-main-street .main-street-topnav{background:#fff!important;border-color:#dbdedf!important;color:#102c48!important}
+.market.town-main-street>.bar :is(a,.logo,.town-tools,.main-street-area-picker),.market.town-main-street .main-street-header-links a,.market.town-main-street .main-street-topnav a{color:#102c48!important}
+.market.town-main-street .main-street-topnav a[aria-current=true]{border-color:#d29b00}
+.market.town-main-street .main-street-area-picker .orlando-town-chooser,.market.town-main-street .main-street-area-picker .orlando-town-result{background:#fff!important;color:#102c48!important}
+.market.town-main-street .main-street-header-links a:first-child{background:#ffd02c!important;padding:8px 12px;border-radius:8px;font-weight:800}
+.market.town-main-street .town-standard-hero,.market.town-main-street .feed-welcome{background:#fff8df!important;color:#102c48!important}
+.market.town-main-street .town-standard-hero h1,.market.town-main-street .feed-welcome>p,.market.town-main-street .feed-welcome>p:not(.kicker),.market.town-main-street .town-standard-hero h1 span{color:#102c48!important}
+.market.town-main-street .feed-welcome p.main-street-tagline{color:#936800!important}
+.market.town-main-street .feed-welcome{padding:clamp(14px,2.5vw,25px)!important}
+.market.town-main-street .town-standard-hero h1{font-size:clamp(1.65rem,3vw,2.5rem)!important}
+.market.town-main-street .editorial-sun-photo{min-height:180px}
+.market.town-main-street .feed-top-actions a.button.ghost{background:white!important;color:#102c48!important;border:1px solid #bbc4cc!important}
+.market.town-main-street .main-street-promise{background:#fff!important;color:#246447!important;border-color:#dbdedf!important}
+.market.town-main-street .main-street-guide-grid{display:grid;gap:10px}
+.market.town-main-street .feed-sticky{background:#fff!important;color:#102c48!important}
+.market.town-main-street .feed-tabs :is(a,button){background:#fff!important;color:#102c48!important;border-color:#dbdedf!important}
+.market.town-main-street .feed-tabs button[aria-pressed=true]{background:#ffd02c!important;color:#102c48!important}
+.market.town-main-street .town-home-footer-panels .promote,.market.town-main-street .town-home-footer-panels .how-panel{background:#fffaf0!important;color:#102c48!important;border-color:#dbdedf!important}
+.market.town-main-street .town-home-footer-panels :is(p,h2,summary,strong,small,li){color:#102c48!important}
+@media(max-width:720px){.market.town-main-street .town-standard-hero h1{font-size:clamp(1.35rem,4vw,1.9rem)!important}.market.town-main-street .editorial-sun-photo{min-height:0!important}}
+
+/* The old tablet rule hid all non-cart links. With checkout disabled that
+   removed both account entry and the seller path. Keep both visible. */
+@media(max-width:720px){
+ .market.town-main-street .main-street-header-links>a:not(.main-street-cart){display:inline-flex!important;align-items:center;min-height:44px;padding:7px 8px}
+ .market.town-main-street .main-street-header-links{gap:4px;margin-left:auto}
+ .market.town-main-street>.bar .town-tools{max-width:100%;flex:1 1 auto;min-width:0}
+ .market.town-main-street .main-street-topnav{overflow-x:auto;white-space:nowrap}
+ .market.town-main-street .main-street-topnav a{min-height:44px;flex-shrink:0}
+}
+@media(max-width:420px){
+ .market.town-main-street>.bar .town-tools{order:3;flex:0 0 100%;max-width:100%;padding:6px 0}
+ .market.town-main-street .main-street-header-links{order:2}
+ .market.town-main-street .main-street-area-picker summary{min-height:36px;font-size:13px}
+ .market.town-main-street .main-street-header-search{order:4;flex:0 0 100%}
+ .market.town-main-street .town-standard-hero{grid-template-columns:minmax(0,1fr)!important}
+ .market.town-main-street .editorial-sun-photo{display:none!important}
+}

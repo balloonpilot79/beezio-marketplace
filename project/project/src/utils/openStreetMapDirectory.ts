@@ -1,4 +1,5 @@
 import { directoryCategories, type DirectoryCategory, type DirectoryMarket } from '../../shared/directoryPilot';
+import { isSavingsBrand } from '../../shared/savingsCatalog';
 import type { PublicStore } from '../hooks/usePublicStores';
 
 type BusinessIdentity = { name: string; address?: string | null; phone?: string | null };
@@ -103,7 +104,7 @@ export async function readTownDirectorySnapshot(base: string, market: DirectoryM
       return { url: root + path, category, page: index + 1 };
     });
   });
-  const savingsBrands = Array.isArray(manifest.savings_brands) ? manifest.savings_brands.filter((brand): brand is string => typeof brand === 'string' && ['caseys','pilot','loves','amc','cinemark','regal','target','dominos'].includes(brand)) : undefined;
+  const savingsBrands = Array.isArray(manifest.savings_brands) ? manifest.savings_brands.filter(isSavingsBrand) : undefined;
   return { pages, market: manifest.market, spotlight: manifest.powerhouse_spotlight, savingsBrands };
 }
 

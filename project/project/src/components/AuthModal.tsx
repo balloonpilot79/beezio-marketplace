@@ -1,3 +1,4 @@
+import { paymentsAvailable } from '../utils/freeHostingSignup';
 import { communityPartnerContinuationPath } from '../utils/communityPartner';
 import SignupAddressFields from "./SignupAddressFields";
 import RecruitInviteNotice, { requireRecruitInviter, useRecruitInvite } from './RecruitInviteNotice';
@@ -335,7 +336,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, mode: initialMod
           setLoading(false);
           return;
         }
-        if (isNonBuyer) {
+        if (isNonBuyer && paymentsAvailable) {
           const payoutEmail = String((formData as any).paypalEmail || '').trim();
           if (!payoutEmail || !payoutEmail.includes('@')) {
             setError('Please enter your PayPal payout email.');
@@ -371,8 +372,8 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, mode: initialMod
           bundleBusinessRoles: isBusinessAudience,
           storeName: isNonBuyer ? resolvedStoreName : '',
           storeSlug: isNonBuyer ? storeSlug : '',
-          paypalEmail: isNonBuyer ? String((formData as any).paypalEmail || '').trim() : '',
-          paypalConfirmed: isNonBuyer ? Boolean((formData as any).paypalConfirmed) : false,
+          paypalEmail: isNonBuyer && paymentsAvailable ? String((formData as any).paypalEmail || '').trim() : '',
+          paypalConfirmed: isNonBuyer && paymentsAvailable ? Boolean((formData as any).paypalConfirmed) : false,
         });
 
         if (result && result.user) {
@@ -427,7 +428,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, mode: initialMod
           onClose();
           if (isBusinessAudience) {
             const hasPayout = String((formData as any).paypalEmail || '').trim().length > 0 && Boolean((formData as any).paypalConfirmed);
-            navigate(hasPayout ? '/business' : '/onboarding');
+            navigate(hasPayout || !paymentsAvailable ? '/business' : '/onboarding');
           } else {
             navigate(resolvePostAuthTarget('/account'));
           }
@@ -676,7 +677,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, mode: initialMod
                       <li>You get seller storefront tools, affiliate sharing tools, and influencer recruiting tools in one account.</li>
                       <li>One signup sets up the combined business account instead of asking you to pick one role first.</li>
                     </ul>
-                    <h4 className="text-sm font-semibold text-gray-900 mb-2">Payout setup</h4>
+                    {paymentsAvailable && <><h4 className="text-sm font-semibold text-gray-900 mb-2">Payout setup</h4>
                     <p className="text-xs text-gray-600 mb-3">
                       Add the PayPal email where you want Beezio payouts sent.
                     </p>
@@ -702,7 +703,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, mode: initialMod
                       <span>
                         I confirm this is my PayPal email for receiving payouts (seller, partner, and influencer earnings).
                       </span>
-                    </label>
+                    </label></>}
                   </div>
                 )}
                 <SignupAddressFields address={formData} onChange={handleChange} />

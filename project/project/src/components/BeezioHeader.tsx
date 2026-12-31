@@ -1,3 +1,4 @@
+import { paymentsAvailable } from '../utils/freeHostingSignup';
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -65,7 +66,7 @@ export default function BeezioHeader({
       { label: "My store", href: "/store-builder", icon: Store },
     ] : []),
     { label: "Account", href: signedIn ? "/account" : "/auth/login", icon: User },
-    { label: "Cart", href: "/cart", icon: ShoppingCart },
+    ...(paymentsAvailable ? [{ label: "Cart", href: "/cart", icon: ShoppingCart }] : []),
   ];
 
   useEffect(() => {
@@ -137,7 +138,7 @@ export default function BeezioHeader({
               </Link>
             )}
             {notification}
-            <Link
+            {paymentsAvailable && <Link
               to={href("/cart")}
               aria-label={`Cart${count ? `, ${count} items` : ""}`}
               className="relative inline-flex items-center gap-1 rounded-lg p-2 text-white hover:bg-white/10"
@@ -148,7 +149,7 @@ export default function BeezioHeader({
                   {count}
                 </span>
               )}
-            </Link>
+            </Link>}
             {signedIn ? (
               <div className="relative" ref={menuRef}>
                 <button

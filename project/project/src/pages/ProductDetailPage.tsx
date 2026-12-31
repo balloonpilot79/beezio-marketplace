@@ -1,3 +1,4 @@
+import { paymentsAvailable } from '../utils/freeHostingSignup';
 import FollowBusinessButton from '../components/FollowBusinessButton';
 import { trackFollowActivity } from '../lib/businessFollows';
 import ReportButton from '../components/ReportButton';
@@ -519,7 +520,7 @@ const ProductDetailPage: React.FC = () => {
   );
   const isMainMarketplaceProductView = !isStorefrontProductView && !isCustomDomainHost;
   const showcaseOnly = isShowcaseOnlyProduct(product);
-  const showBuyerCtas = !showcaseOnly && (isMainMarketplaceProductView || isStorefrontProductView || isCustomDomainHost || isTrackedPromotion);
+  const showBuyerCtas = paymentsAvailable && !showcaseOnly && (isMainMarketplaceProductView || isStorefrontProductView || isCustomDomainHost || isTrackedPromotion);
   const businessView = Boolean(user?.id) && businessRoles.length > 0 &&
     isMainMarketplaceProductView && searchParams.get('view') !== 'buyer';
   const showStoreAddCtas = businessView && (canAddToAffiliateStore || canAddToSellerStore);
