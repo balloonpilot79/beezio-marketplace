@@ -12,7 +12,7 @@ it('review mode denies methods or private/auth reads before provider or DB calls
   const r=await freePages(new Request('https://review.beezio-coupon-review.pages.dev'+path,{method}),preview,upstream);
   expect(r.status).toBe(405);expect(r.headers.get('cache-control')).toBe('no-store');
  }
- for(const path of ['/.netlify/functions/account-owned-products','/.netlify/functions/business-follows?action=announcement','/.netlify/functions/directory-claims?action=listing','/api/signup/bootstrap','/.netlify/functions/public-stores?token=example']){
+ for(const path of ['/.netlify/functions/account-owned-products','/.netlify/functions/referral-account-summary','/.netlify/functions/business-advertising-inquiries?action=mine','/.netlify/functions/business-follows?action=announcement','/.netlify/functions/directory-claims?action=listing','/api/signup/bootstrap','/.netlify/functions/public-stores?token=example']){
   expect((await freePages(new Request('https://review.beezio-coupon-review.pages.dev'+path),preview,upstream)).status).toBe(403);
  }
  for(const headers of [{Authorization:'Bearer fixture'},{Cookie:'session=fixture'},{apikey:'fixture'}]){
