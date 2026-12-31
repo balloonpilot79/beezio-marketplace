@@ -50,7 +50,7 @@ jobs:
 
       - name: Verify marketplace review windows and disabled payment guards
         working-directory: project/project
-        run: npm test -- --maxWorkers=2 src/components/MarketplaceCheckoutReview.test.tsx
+        run: npm test -- --maxWorkers=2 src/components/MarketplaceCheckoutReview.test.tsx src/components/MarketplaceCheckoutMockProvider.test.tsx
 
       - name: Vite production build
         working-directory: project/project
