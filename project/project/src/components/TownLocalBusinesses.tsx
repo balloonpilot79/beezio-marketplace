@@ -22,7 +22,8 @@ export default function TownLocalBusinesses({ location, stores, exclude = [], li
   const photosFor = (store: PublicStore) => [store.cover, ...(store.gallery || []), store.image];
   const showDirectory = directoryHighlights !== undefined && Boolean(directoryPath);
   const rows = townHomepageBusinesses(stores, location)
-    .filter(store => store.storePath && !exclude.includes(store.slug) && (!category || store.directory?.category?.toLowerCase() === category))
+    .filter(store => store.storePath && !exclude.includes(store.slug) && (!category || store.directory?.category?.toLowerCase() === category ||
+      (showDirectory && category === 'retail' && store.directory?.category?.toLowerCase() !== 'restaurants')))
     .map(store => ({store, photo: townCardPhoto(...photosFor(store).filter(src => src && !failed.has(src)))}))
     .filter(row => showDirectory || !photosOnly || Boolean(row.photo))
     .sort((a, b) => Number(Boolean(b.photo)) - Number(Boolean(a.photo)))
