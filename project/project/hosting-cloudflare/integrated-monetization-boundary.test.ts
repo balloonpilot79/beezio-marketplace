@@ -31,9 +31,16 @@ describe('integrated free-release routing', () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 
-  it('keeps the held advertiser intake route unavailable until its privilege fix is incorporated', () => {
-    expect(allowedFreeApiNames.has('business-advertising-inquiries')).toBe(false);
-    expect(classifyFreeApi('business-advertising-inquiries','POST','submit',true)).toBe('deny');
+  it('allows only signed-in inquiry submit, own list, admin-review/status dispatch; no payment action', () => {
+    for (const [method, action] of [['GET','mine'],['GET','review'],['POST','submit'],['POST','status']]) {
+      expect(classifyFreeApi('business-advertising-inquiries',method,action,false)).toBe('deny');
+      expect(classifyFreeApi('business-advertising-inquiries',method,action,true)).toBe('account');
+    }
+    for(const action of ['checkout','capture','create','pay','subscribe','activate','payout','']){
+      expect(classifyFreeApi('business-advertising-inquiries','POST',action,true,action)).toBe('deny');
+    }
+    // Account classification is not identity or admin authorization; the
+    // handler independently verifies JWT, active roles and owner scope.
   });
 
   it('keeps referral summary read-only, non-public, and never allows payout or write dispatch', () => {

@@ -20,9 +20,12 @@ enabled ad product. The $25/month net/town objective is not a price.
   current mixed-placement schema and Featured membership conflict still block
   charge. Neither campaign proposal route nor collector is routed via the
   free Pages/Edge API.
-- PRs 182 + 186: **held** pending least-privilege correction and exact head
-  verification. Current candidate has no advertiser inquiry route; matrix
-  describes the required eventual checks before incorporating those drafts.
+- PRs 182 + 186: optional advertising inquiry and preferences, never a
+  purchase; exact verified user/role, private queue and existing free terms.
+  Includes PR195/196 forward-only least-privilege correction: original two
+  migration files remain unchanged, corrective third resets automatic broad
+  table/column grants before explicit allowed service_role privileges. No
+  hosted apply; all three must be verified in separately authorized QA.
 
 Pinned commits and source review boundaries are listed in the PR description.
 The individual documents in this directory and neighbouring docs retain the
@@ -38,8 +41,7 @@ precise original test/security rationale.
   (`VITE_ADVERTISING_INQUIRIES_ENABLED`,
   `BEEZIO_ADVERTISING_INQUIRIES_ENABLED`). Only verified account requests for
   explicit mine/submit/review/status dispatch; the server verifies roles,
-  attribution and owner scopes independently once integrated. Until then the
-  current candidate denies the inquiry route entirely. No real business inquiry sent.
+  attribution and owner scopes independently. No real business inquiry sent.
 - Ad campaign proposal review `BEEZIO_AD_CAMPAIGN_REVIEW_ENABLED` remains
   off. Even if separately enabled in isolated review, the response is always
   `payment_authorized:false/payment_available:false`; no provider token,
