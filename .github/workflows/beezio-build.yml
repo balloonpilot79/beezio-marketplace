@@ -32,6 +32,10 @@ jobs:
         working-directory: project/project
         run: npm test -- --maxWorkers=2 src/components/StoreCustomization.test.tsx src/services/productService.variant.test.ts src/utils/accountRoles.test.ts src/utils/businessNavigation.test.ts src/utils/checkoutAttribution.test.ts src/utils/buyerPrice.test.ts src/utils/storefrontBuyerPrice.test.ts src/utils/homeCatalog.test.ts src/components/brand/BeezioBrand.test.tsx
 
+      - name: Referral account, funding, shared link and free-host read-only boundary tests
+        working-directory: project/project
+        run: npm test -- --maxWorkers=2 shared/referralFundingReadiness.test.ts shared/marketplaceOrderV3.test.ts shared/accountingStatus.test.ts netlify/functions/referral-account-summary.test.ts src/components/ReferralReadOnlyStatus.test.tsx src/utils/referralSharing.test.ts src/utils/communityPartner.test.ts hosting-cloudflare/free-api.test.ts hosting-cloudflare/free-pages.test.ts
+
       - name: Giveaway email, entry, and address safety tests
         working-directory: project/project
         run: npm test -- --maxWorkers=2 tests/giveaway-email.test.ts tests/giveaway-site-entry-ui.test.tsx tests/giveaway-site-entry.test.ts server/giveawayEmailFirst.test.ts server/signupAddress.test.ts
