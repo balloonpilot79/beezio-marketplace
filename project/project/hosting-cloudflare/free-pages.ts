@@ -1,5 +1,6 @@
 import { aliases } from './aliases';
 import { couponSeo } from '../cloudflare/coupon-seo';
+import { publicSearch } from './public-search';
 export const allowedFreeApiNames = new Set([
  'public-marketplace-products','public-product-get','public-store-resolve','public-store-get','public-stores',
  'public-business-activity','public-affiliate-store-get','public-recruit-resolve','product-variants-public',
@@ -38,7 +39,8 @@ export async function freePages(request:Request,env:Env,fetcher:typeof fetch=fet
     return new Response(request.method==='HEAD'?null:response.body,{status:response.status,headers:out});
   }catch{return json(503,{error:'Service temporarily unavailable.'});}
  }
- if(path.startsWith('/directory/')||path==='/coupon-sitemap.xml')return couponSeo(request,env);
+ if(path==='/coupon-sitemap.xml'||/^\/directory\/[a-z]{2}\/[^/]+\/deals(?:\/|$)/i.test(path))return couponSeo(request,env);
+ const search=await publicSearch(request,env,fetcher);if(search)return search;
  return env.ASSETS.fetch(request);
 }
 export default {fetch(request:Request,env:Env){return freePages(request,env)}};

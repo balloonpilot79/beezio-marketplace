@@ -99,7 +99,8 @@ export default function TownDirectDealsPage() {
           {!id && (deal.photo||couponPlacement(deal.kind)!=='attractions') && <DealCardVisual photo={deal.photo ?? null} href={deal.url} title={deal.offer} label={deal.art || 'Local offer'} kind={deal.kind} />}
         </article>
       </li>)}
-    </ul>{!id && group.key!=='attractions' && group.rows.some(deal=>!deal.photo) && <details className="bz-source-list mt-4"><summary>More verified offers ({group.rows.filter(deal=>!deal.photo).length})</summary><ul>{group.rows.filter(deal=>!deal.photo).map(deal=><li key={deal.id}><Link to={deal.sharePath+carry}>{deal.offer} · {deal.merchant}</Link>{deal.sub && <small>{deal.sub}</small>}</li>)}</ul></details>}</section>) : <p className="mt-6">{id ? "This deal isn’t currently listed. See the latest local deals above." : merchant ? "No verified current coupons for this business in this town." : "No verified local deals right now."}</p>}
+    </ul>{!id && group.key!=='attractions' && group.rows.some(deal=>!deal.photo) && <details className="bz-source-list mt-4"><summary>More verified offers ({group.rows.filter(deal=>!deal.photo).length})</summary><ul>{group.rows.filter(deal=>!deal.photo).map(deal=><li key={deal.id}><Link to={deal.sharePath+carry}>{deal.offer} · {deal.merchant}</Link>{deal.sub && <small>{deal.sub}</small>}</li>)}</ul></details>}</section>) : <p className="mt-6">{id ? "This deal isn’t currently listed. See the latest local deals above." : merchant ? "No verified current coupons for this business in this town." : "No verified local deals at the moment. See current national and regional savings below."}</p>}
+    {!id && !merchant && <TownSavingsFallback area={area} localCount={deals.length} brands={presence?.market===market?presence.brands:undefined}/> }
     {!id && !merchant && <section id="things-to-do" className="mt-6 space-y-3" aria-labelledby="regional-attractions-heading">
       <h2 id="regional-attractions-heading" className="text-2xl font-bold">Things to Do · Attraction savings</h2>
       <p className="text-slate-600">Find destination deals near your town, throughout your state or anywhere in America. These are travel offers, not claims that each attraction is located in {area.city}.</p>
@@ -112,7 +113,6 @@ export default function TownDirectDealsPage() {
         <SpecialCard deal={deal} city={deal.destination.city} state={deal.destination.state} upcoming={false}/>
       </div>)}</div>:<p className="text-slate-600">No current attraction offers for this selection. Try nationwide or another destination.</p>}
     </section>}
-    {!id && !merchant && <TownSavingsFallback area={area} localCount={deals.length} brands={presence?.market===market?presence.brands:undefined}/> }
     {!id && <aside className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white p-4" aria-label="Business promotion">
       <div><p className="font-bold text-slate-900">Want your business promoted?</p><p className="text-sm text-slate-600">Tell us about a real special for {area.city}. We’re connecting America’s Main Streets.</p></div>
       <a className="bz-button bz-button-gold" href={'mailto:support@beezio.co?subject=' + encodeURIComponent('Promote my business in ' + area.city + ', ' + area.state)}>Message Beezio</a>

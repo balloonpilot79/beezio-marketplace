@@ -1,9 +1,10 @@
 import CopyOfferCode from './CopyOfferCode';
+import {trackVisitorAction} from '../lib/visitorConversionAnalytics';
 import { realChainPhoto } from '../utils/reviewedDealPhoto';
 import { useEffect, useState } from 'react';
 import { Film, Fuel, Pizza, ShoppingCart, Trees } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
-import { currentSavings, townSavings, type SavingsEntry } from '../../shared/savingsCatalog';
+import { currentSavings, townSavings, savingsValueRank, savingsQuickFacts, type SavingsEntry } from '../../shared/savingsCatalog';
 import { withDirectoryLocation, type DirectoryLocation } from '../utils/directoryLocation';
 import './townSavings.css';
 
@@ -36,10 +37,12 @@ function SavingsCardVisual({category,photoKey}: {category:SavingsEntry['category
 }
 
 function SavingsCard({entry}: {entry:SavingsEntry}) {
+  const facts=savingsQuickFacts(entry);
   return <article className="town-savings-card real-savings-card">
     <div className="real-savings-copy"><div className="town-savings-card-heading"><span>{entry.category}</span><span>{entry.states ? 'Regional' : 'Nationwide'} · {entry.kind === 'finder' ? 'Finder' : entry.kind==='program'?'Rewards / menu program':entry.kind==='reported-code'?'Reported online code':entry.kind==='reported-offer'?'Reported deal':'Offer'}</span></div>
     <strong>{entry.merchant}</strong><h3>{entry.title}</h3><p>{entry.placementScope==='national-check'?(entry.states?'Regional':'National')+' offer · Local store not verified. Choose a participating location.':entry.placementScope==='directory-match'?'Chain listed in this town · Confirm participation and offer terms':entry.kind==='program'?'Official current benefit · confirm eligibility':(entry.kind==='reported-code'||entry.kind==='reported-offer')?'Reported savings · confirm in cart':'Choose your participating location'}</p>
-    <CopyOfferCode id={entry.id} url={entry.url} showMerchantLink={false}/><a className="town-savings-primary" href={entry.url} target="_blank" rel="noopener noreferrer">{entry.kind==='finder' ? 'Check current savings' : 'Get the deal'} ↗</a>
+    {facts.length>0 && <p className="text-xs font-medium">{facts.join(' · ')}</p>}
+    <CopyOfferCode id={entry.id} url={entry.url} showMerchantLink={false}/><a onClick={()=>{if(entry.kind!=='finder')trackVisitorAction('local_offer_click',{action_kind:'official_offer',item_kind:'deal'});}} className="town-savings-primary" href={entry.url} target="_blank" rel="noopener noreferrer">{entry.kind==='finder' ? 'Check current savings' : 'Get the deal'} ↗</a>
     {entry.secondary && <div className="town-savings-secondary">{entry.secondary.map(link=><a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer">{link.label} ↗</a>)}</div>}
     <details className="town-savings-qr"><summary>{(entry.kind==='reported-code'||entry.kind==='reported-offer')?'Redemption & details':'Official source & details'}</summary><p>{entry.terms}</p><OfficialOfferQR url={entry.url} label={'Open '+entry.merchant+' official link'}/></details></div>
     <SavingsCardVisual category={entry.category} photoKey={entry.photoKey}/>
@@ -62,7 +65,7 @@ export default function TownSavingsFallback({area, target, localCount=0, all=fal
   const nationalHome=home&&!area?.city;
   const current = nationalHome ? currentSavings(undefined,now) : all ? currentSavings(undefined,now,true) : localEntries;
   const photoBacked = (entry:SavingsEntry) => Boolean(entry.photoKey && realChainPhoto[entry.photoKey]);
-  const homeRank = (entry:SavingsEntry) => (entry.kind==='finder' ? 3 : entry.kind==='program' ? 2 : entry.kind.startsWith('reported-') ? 1 : 0) + (entry.category==='Food' ? 0 : .5);
+  const homeRank = (entry:SavingsEntry) => savingsValueRank(entry)+(entry.category==='Food' ? 0 : .25);
   const rankedHome = current.filter(photoBacked).sort((a,b)=>homeRank(a)-homeRank(b));
   const firstPerMerchant = new Set<string>();
   const firstPerPhoto = new Set<string>();
@@ -74,7 +77,7 @@ export default function TownSavingsFallback({area, target, localCount=0, all=fal
     firstPerPhoto.add(photo);
     return true;
   });
-  const entries = home ? distinctHome.slice(0,6) : current;
+  const entries = home ? distinctHome.slice(0,6) : [...current].sort((a,b)=>Number(b.placementScope==='directory-match')-Number(a.placementScope==='directory-match')||homeRank(a)-homeRank(b));
   const place=area?.city ? area.city+', '+area.state : 'your area';
   const scoped=(path:string)=>area?withDirectoryLocation(path,area):path;
   return <section className="town-savings" aria-label={home?'Daily Deals':all?'Savings catalog':'More ways to save near '+place}>

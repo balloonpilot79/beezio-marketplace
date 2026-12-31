@@ -5,6 +5,8 @@ cd "$(dirname "$0")/.."
 : "${VITE_SUPABASE_ANON_KEY:?production publishable anonymous key required}"
 export VITE_FREE_HOSTING_SIGNUP=true VITE_PAYMENTS_ENABLED=false VITE_RELEASE_PREVIEW=false VITE_BEEZIO_SERVICE_BOOKINGS=false VITE_BEEZIO_LOCAL_PICKUP=false
 npm run build
+# The static homepage serves meaningful, crawler-readable text at zero Worker cost.
+cp dist/home-entry.html dist/index.html
 cat > dist/_redirects <<'ROUTES'
 /demo-town /stores 301
 /demo-town/* /stores 301
@@ -18,8 +20,8 @@ https://:project.pages.dev/*
   X-Robots-Tag: noindex, nofollow
 HEADERS
 cat > dist/_routes.json <<'ROUTEJSON'
-{"version":1,"include":["/api/*","/.netlify/functions/*","/directory/*","/coupon-sitemap.xml","/sitemap.xml","/business-sitemap.xml","/__beezio/health"],"exclude":[]}
+{"version":1,"include":["/api/*","/.netlify/functions/*","/directory/*","/national-deals","/national-deals/","/site-index","/site-index/","/stores","/stores/","/store/*","/seller/*","/coupon-sitemap.xml","/sitemap.xml","/business-sitemap.xml","/__beezio/health"],"exclude":[]}
 ROUTEJSON
-printf '\nSitemap: https://beezio.co/coupon-sitemap.xml\n' >> dist/robots.txt
+printf '\nSitemap: https://beezio.co/coupon-sitemap.xml\nSitemap: https://beezio.co/business-sitemap.xml\n' >> dist/robots.txt
 ./node_modules/.bin/esbuild hosting-cloudflare/free-pages.ts --bundle --platform=browser --format=esm --target=es2022 --minify --outfile=dist/_worker.js
 test -f dist/index.html && test -f dist/home-entry.html && test -s dist/_worker.js

@@ -36,9 +36,17 @@ jobs:
         working-directory: project/project
         run: npm test -- --maxWorkers=2 tests/giveaway-email.test.ts tests/giveaway-site-entry-ui.test.tsx tests/giveaway-site-entry.test.ts server/giveawayEmailFirst.test.ts server/signupAddress.test.ts
 
+      - name: Real offer ordering, coverage and redemption tests
+        working-directory: project/project
+        run: npm test -- --maxWorkers=2 shared/savingsCoverage.test.ts shared/nationalFallbackCoverage.test.ts shared/townMenuValue.test.ts shared/attractionStatewide.test.ts cloudflare/coupon-seo.test.ts hosting-cloudflare/public-search.test.ts hosting-cloudflare/free-pages.test.ts
+
       - name: Vite production build
         working-directory: project/project
         run: npm run build
+
+      - name: Verify the Cloudflare public search Worker bundles
+        working-directory: project/project
+        run: ./node_modules/.bin/esbuild hosting-cloudflare/free-pages.ts --bundle --platform=browser --format=esm --target=es2022 --minify --outfile=/tmp/beezio-test-worker.js
 
       - name: Bundle Netlify functions
         working-directory: .

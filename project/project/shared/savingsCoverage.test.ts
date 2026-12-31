@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {townSavings,isSavingsBrand} from './savingsCatalog';
+import {townSavings,isSavingsBrand,savingsValueRank,savingsQuickFacts} from './savingsCatalog';
 const now=Date.parse('2026-12-30T19:00:00Z');
 describe('national offers match town business evidence',()=>{
  it('activates both McDonald’s offers, Casey’s and Taco Bell for any town with the chain keys',()=>{
@@ -30,3 +30,15 @@ it('filters the batch to matched merchants and respects today-only and future wi
  expect(townSavings('IA',0,Date.parse('2026-12-31T13:00:00Z'),'Ankeny',['wendys','cracker barrel']).some(x=>x.title.includes('1¢ Jr.'))).toBe(false);
  expect(townSavings('IA',0,Date.parse('2026-12-31T13:00:00Z'),'Ankeny',['cracker barrel']).some(x=>x.title.includes('all-you-can-eat pancakes'))).toBe(true);
 });
+
+ it('ranks tangible food savings ahead of high-spend percentage deals and shows only stated restrictions',()=>{
+ const base={kind:'offer' as const,category:'Food' as const};
+ const dollars={...base,title:'$5 off your order',terms:'With a $15 purchase in the app.'};
+ const highSpend={...base,title:'10% off',terms:'Order of $100 or more.'};
+ expect(savingsValueRank(dollars)).toBeLessThan(savingsValueRank(highSpend));
+ expect(savingsQuickFacts(dollars)).toEqual(['$15 minimum','App offer']);
+ const priceOnly={...base,title:'Footlong for $6.99',terms:'Choose your participating store.'};
+ expect(savingsQuickFacts(priceOnly)).toEqual([]);
+ expect(savingsValueRank(dollars)).toBeLessThan(savingsValueRank(priceOnly));
+ expect(savingsQuickFacts({...dollars,kind:'reported-code',expires:'2027-01-01T05:00:00Z'})).toContain('Reported end Dec 31');
+ });

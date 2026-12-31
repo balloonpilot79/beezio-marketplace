@@ -107,6 +107,49 @@ export function currentSavings(state?: string, now = Date.now(), allRegions = fa
       (!entry.states||allRegions||entry.states.includes((state||'').toUpperCase()));
   });
 }
+
+// Rank immediately understandable value, not invented savings. A price
+// alone is never treated as a stated dollar discount.
+function statedMinimum(entry:Pick<SavingsEntry,'title'|'terms'>) {
+  const text=entry.title+' '+entry.terms;
+  const match=text.match(/\$\s*(\d+(?:\.\d{1,2})?)\s*\+\s*(?:purchase|order|spend)?|\b(?:purchase|order|spend)\s+(?:of\s+)?\$\s*(\d+(?:\.\d{1,2})?)\s*(?:or more|minimum)?|\bwith\s+(?:a\s+)?\$\s*(\d+(?:\.\d{1,2})?)\s*(?:purchase|order)/i);
+  return match?Number(match[1]||match[2]||match[3]):undefined;
+}
+export function savingsValueRank(entry:Pick<SavingsEntry,'title'|'terms'|'kind'|'category'>) {
+  if(entry.kind==='finder')return 100;
+  const title=entry.title.toLowerCase();
+  const minimum=statedMinimum(entry);
+  const amount=title.match(/\$\s*(\d+(?:\.\d{1,2})?)\s*off|save\s+\$\s*(\d+(?:\.\d{1,2})?)/i);
+  const amountOff=amount?Number(amount[1]||amount[2]):0;
+  const price=title.match(/\$\s*(\d+(?:\.\d{1,2})?)/);
+  let rank=9;
+  if(amountOff>=5)rank=0;
+  else if(amountOff>0)rank=2;
+  else if(/\b(?:free|bogo|buy one,?\s+get one)\b/.test(title))rank=1;
+  else if(/\d+\s*¢(?:\/gal)?\s+off/.test(title))rank=4;
+  else if(/%/.test(title))rank=7;
+  else if(price&&Number(price[1])<=10)rank=3;
+  else if(price)rank=5;
+  if(minimum!==undefined)rank+=minimum>=50?8:minimum>30?4:minimum>10?1:0;
+  if(/\b(?:new (?:\w+\s+){0,3}members?|first (?:online )?order|welcome offer)\b/i.test(entry.title+' '+entry.terms))rank+=.5;
+  if(entry.kind.startsWith('reported-'))rank+=.75;
+  return rank;
+}
+export function savingsQuickFacts(entry:Pick<SavingsEntry,'title'|'terms'|'kind'|'expires'>) {
+  const facts:string[]=[];
+  const text=entry.title+' '+entry.terms;
+  const minimum=statedMinimum(entry);
+  if(minimum!==undefined&&minimum>0)facts.push('$'+Number(minimum.toFixed(2))+' minimum');
+  if(/\bapp[- ]only\b/i.test(text))facts.push('App only');
+  else if(/\b(?:in (?:the )?app|mobile app|app offer|app order)\b/i.test(text))facts.push('App offer');
+  if(/\b(?:first (?:online )?order|new (?:\w+\s+){0,3}members?|welcome offer)\b/i.test(text))facts.push('New member / first-order eligibility');
+  if(entry.expires&&Number.isFinite(Date.parse(entry.expires))){
+    const day=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',timeZone:'America/Chicago'}).format(Date.parse(entry.expires)-1);
+    facts.push((entry.kind.startsWith('reported-')?'Reported end ':'Ends ')+day);
+  }
+  return facts;
+}
+
 // Four categories, never four copies of the same merchant. Independent offers remain above these.
 // Verified city-specific station sources are stored as lightweight links, not copied listings.
 const verifiedFuelLocations: Record<string, { label: string; url: string }[]> = {
@@ -135,7 +178,7 @@ export function townSavings(state: string | undefined, localDealCount: number, n
   // imply a local branch exists or honors the deal; guests select a store first.
   if(localDealCount===0&&!selected.some(x=>x.kind!=='finder')){
     const official=available.filter(x=>['offer','program','official-code'].includes(x.kind)&&(x.category==='Food'||x.category==='Fuel'||x.category==='Shopping'));
-    const ranked=[...official].sort((a,b)=>Number(Boolean(b.photoKey))-Number(Boolean(a.photoKey))||Number(a.kind==='program')-Number(b.kind==='program'));
+    const ranked=[...official].sort((a,b)=>Number(Boolean(b.photoKey))-Number(Boolean(a.photoKey))||savingsValueRank(a)-savingsValueRank(b));
     const brandsSeen=new Set<string>();
     const fallback=ranked.filter(entry=>{const key=entry.brandKey||savingsMerchantKey(entry.merchant);if(brandsSeen.has(key))return false;brandsSeen.add(key);return true;}).slice(0,6);
     selected.unshift(...fallback.map(entry=>({...entry,placementScope:'national-check' as const,terms:entry.terms+' Local branch and participation are not verified; select your location directly with the merchant.'})));
