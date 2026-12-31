@@ -110,6 +110,14 @@ describe('legacy ad checkout: closed-network provider and immutable quote guards
    expect(await captureCall()).toEqual({status:200,body:{paid:true}});
    expect(fx.paypal).toHaveBeenCalledTimes(4);expect(fx.ledger).toHaveLength(1);
  });
+ it('rejects a historical/reused approval whose provider unit no longer matches',async()=>{
+   fx.rate.fees_waived=false;fx.paypal.mockResolvedValueOnce(reply(created));
+   expect((await call(body)).status).toBe(200);
+   fx.paypal.mockResolvedValueOnce(reply({...created,purchase_units:[{...unit,custom_id:'advertising:other'}]}));
+   expect((await call(body)).status).toBe(409);
+   expect(fx.paypal).toHaveBeenCalledTimes(2);
+   expect(fx.paypal.mock.calls[1][1].method).toBeUndefined();expect(fx.rpc).not.toHaveBeenCalled();
+ });
  it('reads complete detail when provider create response is minimal; rejects mismatched approval token',async()=>{
    fx.rate.fees_waived=false;
    fx.paypal.mockResolvedValueOnce(reply({id:orderId,links:created.links})).mockResolvedValueOnce(reply(created));
