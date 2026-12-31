@@ -467,14 +467,15 @@ def main():
     if args.registry:
         if args.market or args.publish or args.extract_dir:
             parser.error("--registry is a local eligibility export")
-        places = load_national_places(request)
+        include_hawaii = os.environ.get("DIRECTORY_HAWAII_CDP_ENABLED") == "true"
+        places = load_national_places(request, include_hawaii=include_hawaii)
         if not places:
             raise ValueError("National eligibility export is empty")
         args.output.mkdir(parents=True, exist_ok=True)
         (args.output / "incorporated-places.json").write_bytes(
-            encode({"vintage": VINTAGE, "hawaii_population_vintage": 2020, "places": [{"geoid": key, **row} for key, row in sorted(places.items())]})
+            encode({"vintage": VINTAGE, **({"hawaii_population_vintage": 2020} if include_hawaii else {}), "places": [{"geoid": key, **row} for key, row in sorted(places.items())]})
         )
-        print(f"Wrote {len(places)} eligible places (Hawaii CDPs use Census 2020 counts)")
+        print(f"Wrote {len(places)} eligible places" + (" (Hawaii CDPs use Census 2020 counts)" if include_hawaii else ""))
         return
     if not args.market:
         parser.error("--market is required for ingestion")
