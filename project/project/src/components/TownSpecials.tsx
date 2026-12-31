@@ -77,7 +77,7 @@ export function SpecialCard({ deal, upcoming, city, state, compact = false, phot
   if (photosOnly && (broken || !townCardPhoto(photo?.url))) return null;
   const when = upcoming ? deal.starts : deal.ends;
   const sharePath = (!upcoming && townContentPath({city, state}, 'deals', deal.id)) || townSpecialPath(deal.id, {city, state});
-  const dailySharePath = !upcoming && (deal.category==='attraction'||deal.category==='lodging') ? '/national-deals?coupon='+encodeURIComponent(deal.id) : sharePath;
+  const dailySharePath = !upcoming && deal.audience!=='resident-only' && (deal.category==='attraction'||deal.category==='lodging') ? '/national-deals?coupon='+encodeURIComponent(deal.id) : sharePath;
   if (compact) return <article className="discovery-special">
     <div className={`discovery-special-art ${artwork[deal.id] || ''}`} aria-hidden="true">
       {!artwork[deal.id] && <Tag size={25} />}
@@ -96,7 +96,7 @@ export function SpecialCard({ deal, upcoming, city, state, compact = false, phot
     </a>
     <div className="discovery-special-share">{!upcoming?<DailyDealShareButton path={dailySharePath} title={deal.title+' at '+deal.merchant} ariaLabel={'Share '+deal.title}/>:<ActivityShareButton compact path={sharePath} title={deal.title} />}</div>
   </article>;
-  return <article className="bz-deal-card bz-flyer-tile min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900" onErrorCapture={photosOnly ? () => setBroken(true) : undefined}>
+  return <article className={`bz-deal-card ${deal.category==='attraction'||deal.category==='lodging'?'bz-travel-card':'bz-flyer-tile'} min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900`} onErrorCapture={photosOnly ? () => setBroken(true) : undefined}>
     {photo || deal.category!=='attraction' ? <DealCardVisual photo={photo} label={deal.priceLabel} kind={deal.category} href={deal.sourceUrl} title={deal.title} /> : null}
     <div className="p-3 sm:p-4">
     <h3 className="break-words font-bold">{deal.title}</h3>

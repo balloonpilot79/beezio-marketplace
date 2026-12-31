@@ -11,6 +11,7 @@ import DailyDealShareButton from '../components/DailyDealShareButton';
 import { SpecialCard } from '../components/TownSpecials';
 import { readTownDirectorySnapshot } from '../utils/openStreetMapDirectory';
 import { couponMerchantKey, couponMerchantOptions } from '../utils/couponMerchants';
+import { filterDestinations, regionalDestinationList, travelRegion } from '../utils/travelRegions';
 
 export default function TownDirectDealsPage() {
   const { state, city, id } = useParams();
@@ -35,10 +36,10 @@ export default function TownDirectDealsPage() {
   const page = townDirectDeals(state, city, now);
   if (!page) return <PublicLayout><h1>Town not found</h1><Link to="/deals">Browse Beezio deals</Link></PublicLayout>;
   const { area } = page;
-  const nationalScope=params.get('travel')==='nationwide';
-  const query=destinationQuery.trim().toLowerCase();
-  const travelDeals=(nationalScope?page.nationalAttractions||[]:page.regionalAttractions||[]).filter(deal=>!query||[deal.destination.city,deal.destination.state,deal.merchant,deal.title].join(' ').toLowerCase().includes(query));
-  const setTravelScope=(scope:string)=>{const next=new URLSearchParams(params);if(scope==='nationwide')next.set('travel','nationwide');else next.delete('travel');setParams(next,{replace:true});};
+  const travelScope=params.get('travel')==='nationwide'?'nationwide':params.get('travel')==='statewide'?'statewide':'regional';
+  const regionalTravel=regionalDestinationList(page.regionalAttractions||[],page.nationalAttractions||[],area.state);
+  const travelDeals=filterDestinations(travelScope==='nationwide'?page.nationalAttractions||[]:travelScope==='statewide'?page.regionalAttractions||[]:regionalTravel,'',destinationQuery);
+  const setTravelScope=(scope:string)=>{const next=new URLSearchParams(params);if(scope==='regional')next.delete('travel');else next.set('travel',scope);setParams(next,{replace:true});};
   const merchant = couponMerchantKey(params.get('merchant') || '');
   const merchantOptions = couponMerchantOptions(page.deals);
   const deals = id ? page.deals.filter(deal => deal.id === id) : merchant ? page.deals.filter(deal => couponMerchantKey(deal.merchant) === merchant) : page.deals;
@@ -58,6 +59,7 @@ export default function TownDirectDealsPage() {
       <Link className="bz-text-link" to={page.townPath + (params.size ? '?' + params : '')}>{area.city} directory</Link>
       <Link className="bz-text-link" to={id ? page.path + carry : '/deals?' + browse}>Browse more deals</Link>
       <Link className="bz-text-link" to="/national-deals">National coupons</Link>
+      {!id && !merchant && <a className="bz-text-link" href="#things-to-do">Explore {travelRegion(area.state)||'regional'} attractions &amp; travel</a>}
       <Link className="bz-text-link" to="/sell">Post a deal</Link>
     </nav>
     <h1 className="text-3xl font-bold tracking-tight sm:text-5xl">{id ? deals[0]?.offer || 'Offer no longer listed' : `Direct Deals in ${area.city}, ${area.state}`}</h1>
@@ -103,9 +105,9 @@ export default function TownDirectDealsPage() {
     {!id && !merchant && <TownSavingsFallback area={area} localCount={deals.length} brands={presence?.market===market?presence.brands:undefined}/> }
     {!id && !merchant && <section id="things-to-do" className="mt-6 space-y-3" aria-labelledby="regional-attractions-heading">
       <h2 id="regional-attractions-heading" className="text-2xl font-bold">Things to Do · Attraction savings</h2>
-      <p className="text-slate-600">Find destination deals near your town, throughout your state or anywhere in America. These are travel offers, not claims that each attraction is located in {area.city}.</p>
+      <p className="text-slate-600">Find things to do across your region, nearby states and anywhere in America. These are travel offers, not claims that each attraction is located in {area.city}.</p>
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="text-sm font-bold">Destination coverage<select aria-label="Destination coverage" className="block w-full min-h-11 rounded-lg border p-2 font-normal" value={nationalScope?'nationwide':'statewide'} onChange={event=>setTravelScope(event.currentTarget.value)}><option value="statewide">Regional &amp; statewide</option><option value="nationwide">Nationwide</option></select></label>
+        <label className="text-sm font-bold">Destination coverage<select aria-label="Destination coverage" className="block w-full min-h-11 rounded-lg border p-2 font-normal" value={travelScope} onChange={event=>setTravelScope(event.currentTarget.value)}><option value="regional">{travelRegion(area.state)||'Regional'} &amp; nearby destinations</option><option value="statewide">Nearby &amp; statewide</option><option value="nationwide">Nationwide</option></select></label>
         <label className="text-sm font-bold">Search destinations<input className="block w-full min-h-11 rounded-lg border p-2 font-normal" value={destinationQuery} onChange={event=>setDestinationQuery(event.currentTarget.value)} placeholder="City, state or attraction"/></label>
       </div>
       {travelDeals.length?<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{travelDeals.map(deal => <div key={deal.id}>
