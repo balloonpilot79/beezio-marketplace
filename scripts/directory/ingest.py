@@ -20,7 +20,7 @@ from urllib.request import Request, urlopen
 from shapely.geometry import Point
 from shapely.prepared import prep
 
-from markets import ESTIMATES, FIRST_PULL, PILOT, VINTAGE, eligible_places, load_market
+from markets import FIRST_PULL, PILOT, VINTAGE, load_national_places, load_market
 
 LICENSE = "https://www.openstreetmap.org/copyright"
 OVERPASS = "https://overpass.private.coffee/api/interpreter"
@@ -395,7 +395,7 @@ def publish(market, artifacts, manifest, source, raw, storage=None, indexnow_pen
             raise ValueError("A newer market manifest is already live")
         if manifest["listing_count"] < 0.7 * previous["listing_count"]:
             raise ValueError("Listing count fell by more than 30%; prior manifest kept")
-    private_root = f"osm/{VINTAGE}/{market['slug']}/{manifest['version']}"
+    private_root = f"osm/{market.get('boundary_vintage', VINTAGE)}/{market['slug']}/{manifest['version']}"
     storage.write("directory-source", f"{private_root}/normalized.json", source)
     if raw is not None:
         storage.write("directory-source", f"{private_root}/raw.json", raw)
@@ -459,7 +459,7 @@ def build_snapshot(market_slug, output, extracted=None, place=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--market", choices=("pilot", *PILOT))
-    parser.add_argument("--registry", action="store_true", help="Generate the national incorporated-place eligibility file")
+    parser.add_argument("--registry", action="store_true", help="Generate the national place eligibility file (including Hawaii CDPs)")
     parser.add_argument("--extract-dir", type=Path, help="Read local Iowa or Florida OSM PBF files instead of Overpass")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--publish", action="store_true")
@@ -467,14 +467,15 @@ def main():
     if args.registry:
         if args.market or args.publish or args.extract_dir:
             parser.error("--registry is a local eligibility export")
-        places = eligible_places(request(f"{ESTIMATES}/sub-est{VINTAGE}.csv"))
+        include_hawaii = os.environ.get("DIRECTORY_HAWAII_CDP_ENABLED") == "true"
+        places = load_national_places(request, include_hawaii=include_hawaii)
         if not places:
             raise ValueError("National eligibility export is empty")
         args.output.mkdir(parents=True, exist_ok=True)
         (args.output / "incorporated-places.json").write_bytes(
-            encode({"vintage": VINTAGE, "places": [{"geoid": key, **row} for key, row in sorted(places.items())]})
+            encode({"vintage": VINTAGE, **({"hawaii_population_vintage": 2020} if include_hawaii else {}), "places": [{"geoid": key, **row} for key, row in sorted(places.items())]})
         )
-        print(f"Wrote {len(places)} eligible incorporated places")
+        print(f"Wrote {len(places)} eligible places" + (" (Hawaii CDPs use Census 2020 counts)" if include_hawaii else ""))
         return
     if not args.market:
         parser.error("--market is required for ingestion")

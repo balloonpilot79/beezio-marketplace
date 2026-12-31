@@ -163,6 +163,8 @@ jobs:
           PUBLISH: ${{ github.event_name != 'workflow_dispatch' || inputs.publish }}
           REFRESH_GEOIDS: ${{ inputs.refresh_geoids }}
           DIRECTORY_POWERHOUSE_SPOTLIGHT_ENABLED: ${{ vars.DIRECTORY_POWERHOUSE_SPOTLIGHT_ENABLED }}
+          # Default remains off until the reviewed Hawaii release is explicitly approved.
+          DIRECTORY_HAWAII_CDP_ENABLED: ${{ vars.DIRECTORY_HAWAII_CDP_ENABLED }}
         run: |
           args=()
           if [[ "$PUBLISH" == true ]]; then args+=(--publish); fi
