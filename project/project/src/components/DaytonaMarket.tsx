@@ -157,7 +157,7 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
     {featuredTarget && createPortal(<TownFeaturedShowcase location={area} stores={stores} showEmpty editorialOwnerId={editorialSpotlight?.store.businessOwnerId}
       editorialSlot={editorialSpotlight && <TownEditorialSpotlight spotlight={editorialSpotlight} location={area} onPhotoError={hideEditorialPhoto} />} />, featuredTarget)}
     {storefrontTarget && createPortal(<TownLocalBusinesses location={area} stores={stores} exclude={editorialSpotlight ? [editorialSpotlight.slug] : []} limit={4} photosOnly category="retail" directoryHighlights={directoryHighlights || []} claimedStorePaths={claimedStorePaths} directoryPath={directoryPath} />, storefrontTarget)}
-    {restaurantTarget && createPortal(<TownLocalBusinesses location={area} stores={stores} category="restaurants" limit={4} photosOnly directoryHighlights={directoryHighlights || []} claimedStorePaths={claimedStorePaths} directoryPath={directoryPath} />, restaurantTarget)}
+    {restaurantTarget && createPortal(<TownLocalBusinesses location={area} stores={stores} exclude={editorialSpotlight ? [editorialSpotlight.slug] : []} category="restaurants" limit={4} photosOnly directoryHighlights={directoryHighlights || []} claimedStorePaths={claimedStorePaths} directoryPath={directoryPath} />, restaurantTarget)}
     <h1>{name}, {state}</h1>
     <a href={browsePath}>Browse the local business directory</a>
   </div>;
