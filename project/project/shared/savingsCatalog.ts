@@ -107,6 +107,86 @@ export function currentSavings(state?: string, now = Date.now(), allRegions = fa
       (!entry.states||allRegions||entry.states.includes((state||'').toUpperCase()));
   });
 }
+
+// Rank offers by immediately understandable value, not invented savings.
+// Price-only menu deals never count as a stated dollar discount.
+function statedMinimum(entry:Pick<SavingsEntry,'title'|'terms'>) {
+  const text=entry.title+' '+entry.terms;
+  const match=text.match(/\$\s*(\d+(?:\.\d{1,2})?)\s*\+\s*(?:purchase|order|spend)?|\b(?:purchase|order|spend)\s+(?:of\s+)?\$\s*(\d+(?:\.\d{1,2})?)\s*(?:or more|minimum)?|\bwith\s+\$\s*(\d+(?:\.\d{1,2})?)\s*(?:purchase|order)/i);
+  return match?Number(match[1]||match[2]||match[3]):undefined;
+}
+export function savingsValueRank(entry:Pick<SavingsEntry,'title'|'terms'|'kind'|'category'>) {
+  if(entry.kind==='finder')return 100;
+  const title=entry.title.toLowerCase();
+  const minimum=statedMinimum(entry);
+  const amount=title.match(/\$\s*(\d+(?:\.\d{1,2})?)\s*off|save\s+\$\s*(\d+(?:\.\d{1,2})?)/i);
+  const amountOff=amount?Number(amount[1]||amount[2]):0;
+  const price=title.match(/\$\s*(\d+(?:\.\d{1,2})?)/);
+  let rank=9;
+  if(amountOff>=5)rank=0;
+  else if(amountOff>0)rank=2;
+  else if(/\b(?:free|bogo|buy one,?\s+get one)\b/.test(title))rank=1;
+  else if(/\d+\s*¢(?:\/gal)?\s+off/.test(title))rank=4;
+  else if(/%/.test(title))rank=7;
+  else if(price&&Number(price[1])<=10)rank=3;
+  else if(price)rank=5;
+  if(minimum!==undefined)rank+=minimum>=50?8:minimum>30?4:minimum>10?1:0;
+  if(/\b(?:new (?:\w+\s+){0,3}members?|first (?:online )?order|welcome offer)\b/i.test(entry.title+' '+entry.terms))rank+=.5;
+  if(entry.kind.startsWith('reported-'))rank+=.75;
+  return rank;
+}
+export function savingsQuickFacts(entry:Pick<SavingsEntry,'title'|'terms'|'kind'|'expires'>) {
+  const facts:string[]=[];
+  const text=entry.title+' '+entry.terms;
+  const minimum=statedMinimum(entry);
+  if(minimum!==undefined&&minimum>0)facts.push(' Independent offers remain above these.
+// Verified city-specific station sources are stored as lightweight links, not copied listings.
+const verifiedFuelLocations: Record<string, { label: string; url: string }[]> = {
+  'IA:ottumwa': [{label:'Casey’s · W 2nd St prices',url:'https://www.caseys.com/general-store/ia-ottumwa/1603-w-2nd-st/2208'},{label:'Casey’s · W Mary St prices',url:'https://www.caseys.com/general-store/ia-ottumwa/504-w-mary-st/1886'}],
+  'IA:des moines': [{label:'Casey’s · E Army Post Rd prices',url:'https://www.caseys.com/general-store/ia-desmoines/2150-e-army-post-rd/2244'},{label:'Casey’s · NW 66 Ave prices',url:'https://www.caseys.com/general-store/ia-desmoines/2541-nw-66-ave/1901'}],
+  'IA:cedar rapids': [{label:'Pilot · Earhart Ln prices',url:'https://pilotcompany.com/locations/us/ia/cedar-rapids/8950-earhart-ln-sw'}],
+  'IA:williams': [{label:'Flying J · 220th St prices',url:'https://pilotcompany.com/locations/us/ia/williams/3040-220th-st'}],
+};
+export function townSavings(state: string | undefined, localDealCount: number, now = Date.now(), city = '', brands?: readonly string[]) {
+  const available = currentSavings(state, now);
+  const limit = Math.max(8, available.length);
+  const localBrands = new Set([...(brands || []).filter(isSavingsBrand),...directoryBrandEvidence(state,city,now)]);
+  const knownCity = (state || '').toUpperCase()+':'+city.trim().toLowerCase();
+  if (knownCity==='IA:ottumwa') for (const brand of ['mcdonalds','subway','caseys','taco johns','hy vee','arbys','taco bell']) localBrands.add(brand);
+  const knownCaseys = (verifiedFuelLocations[knownCity] || []).some(link => link.label.startsWith('Casey'));
+  const caseysEligible = knownCaseys || localBrands.has('caseys');
+  const verifiedLocalPrograms = available.filter(x => x.kind !== 'finder' && localBrands.has(x.brandKey || savingsMerchantKey(x.merchant)));
+  const selected: SavingsEntry[] = [
+    (localBrands.has('loves') && available.find(x=>x.id==='loves-gas-program')) || (localBrands.has('pilot') && available.find(x=>x.id==='pilot-gas-program')) || available.find(x => x.id === 'fuel-prices'),
+    (caseysEligible && (available.find(x => x.id === 'caseys-pizza') || available.find(x => x.id === 'caseys-locator'))) || (localBrands.has('popeyes') && available.find(x => x.id === 'popeyes-welcome')) || (localBrands.has('dominos') && available.find(x=>x.id==='dominos-deals')),
+    ...verifiedLocalPrograms,
+    (localBrands.has('subway') && available.find(x => x.id === 'subway-rewards-join')) || (localBrands.has('target') && available.find(x=>x.id==='target-weekly')),
+    available.find(x => x.id === (localBrands.has('cinemark') ? 'cinemark-offers' : localBrands.has('regal') ? 'regal-offers' : localBrands.has('amc') ? 'amc-offers' : 'recreation')),
+  ].filter((x): x is SavingsEntry => Boolean(x)).map(entry=>entry.kind!=='finder'?{...entry,placementScope:'directory-match' as const}:entry);
+  // Keep genuine national offers visible when there is no local evidence. Never
+  // imply a local branch exists or honors the deal; guests select a store first.
+  if(localDealCount===0&&!selected.some(x=>x.kind!=='finder')){
+    const official=available.filter(x=>['offer','program','official-code'].includes(x.kind)&&(x.category==='Food'||x.category==='Fuel'||x.category==='Shopping'));
+    const ranked=[...official].sort((a,b)=>Number(Boolean(b.photoKey))-Number(Boolean(a.photoKey))||savingsValueRank(a)-savingsValueRank(b));
+    const brandsSeen=new Set<string>();
+    const fallback=ranked.filter(entry=>{const key=entry.brandKey||savingsMerchantKey(entry.merchant);if(brandsSeen.has(key))return false;brandsSeen.add(key);return true;}).slice(0,6);
+    selected.unshift(...fallback.map(entry=>({...entry,placementScope:'national-check' as const,terms:entry.terms+' Local branch and participation are not verified; select your location directly with the merchant.'})));
+  }
+  const nearby = verifiedFuelLocations[knownCity] || [];
+  const chainRewards = [localBrands.has('pilot') ? {label:'Pilot rewards offers',url:'https://pilotcompany.com/auto-and-rv-rewards'} : null,localBrands.has('loves') ? {label:'Love’s fuel discounts',url:'https://www.loves.com/gasdiscount'} : null].filter((link): link is {label:string;url:string} => Boolean(link));
+  return [...new Map(selected.map(x=>[x.id,x])).values()].slice(0, limit).map(entry => entry.id === 'fuel-prices' ? {...entry, secondary:[...nearby,...chainRewards,...(entry.secondary || [])]} : entry);
+}
++Number(minimum.toFixed(2))+' minimum');
+  if(/\bapp[- ]only\b/i.test(text))facts.push('App only');
+  else if(/\b(?:in (?:the )?app|mobile app|app offer|app order)\b/i.test(text))facts.push('App offer');
+  if(/\b(?:first (?:online )?order|new (?:\w+\s+){0,3}members?|welcome offer)\b/i.test(text))facts.push('New member / first-order eligibility');
+  if(entry.expires&&Number.isFinite(Date.parse(entry.expires))){
+    const day=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',timeZone:'America/Chicago'}).format(Date.parse(entry.expires)-1);
+    facts.push((entry.kind.startsWith('reported-')?'Reported end ':'Ends ')+day);
+  }
+  return facts;
+}
+
 // Four categories, never four copies of the same merchant. Independent offers remain above these.
 // Verified city-specific station sources are stored as lightweight links, not copied listings.
 const verifiedFuelLocations: Record<string, { label: string; url: string }[]> = {
