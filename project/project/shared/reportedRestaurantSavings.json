@@ -65,7 +65,7 @@
     "reportSource": "User-provided Muse research batch dated Dec 30, 2026",
     "reviewBy": "2026-12-31T05:00:00Z",
     "expires": "2026-12-31T05:00:00Z",
-    "photoKey": "burger-king"
+    "photoKey": "burger-king-whopper"
   },
   {
     "id": "muse-dec30-6",
@@ -93,7 +93,7 @@
     "checked": "2026-12-30",
     "reportSource": "merchant public page",
     "reviewBy": "2027-01-06T06:00:00Z",
-    "photoKey": "burger-king"
+    "photoKey": "burger-king-whopper"
   },
   {
     "id": "muse-dec30-8",
@@ -199,7 +199,7 @@
     "checked": "2026-12-30",
     "reportSource": "User-provided Muse research batch dated Dec 30, 2026",
     "reviewBy": "2026-12-31T20:00:00Z",
-    "photoKey": "popeyes"
+    "photoKey": "popeyes-tenders"
   },
   {
     "id": "muse-dec30-16",
@@ -214,7 +214,7 @@
     "reportSource": "User-provided Muse research batch dated Dec 30, 2026",
     "reviewBy": "2027-01-05T05:00:00Z",
     "expires": "2027-01-05T05:00:00Z",
-    "photoKey": "popeyes"
+    "photoKey": "popeyes-wings"
   },
   {
     "id": "muse-dec30-17",
@@ -644,7 +644,7 @@
     "checked": "2026-12-30",
     "reportSource": "User-provided Muse research batch dated Dec 30, 2026",
     "reviewBy": "2026-12-31T20:00:00Z",
-    "photoKey": "texas-roadhouse"
+    "photoKey": "texas-early-dine"
   },
   {
     "id": "muse-dec30-48",
