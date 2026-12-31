@@ -19,14 +19,19 @@ const fixedApiRoot = 'https://jzciypbdqkuwrepbfipx.supabase.co/functions/v1/beez
 const primaryHost=(host:string)=>host==='beezio.co'||host==='www.beezio.co';
 const json=(status:number,body:unknown)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 type Env={ASSETS:{fetch(request:Request):Promise<Response>};DIRECTORY_EDGE_PROXY_ENABLED?:string;BEEZIO_READ_ONLY_PREVIEW?:string};
+declare const __BEEZIO_ISOLATED_CACHE_PREVIEW__:boolean;
+declare const __BEEZIO_READ_ONLY_BUILD_PREVIEW__:boolean;
 export async function freePages(request:Request,env:Env,fetcher:typeof fetch=fetch){
  const url=new URL(request.url),path=url.pathname;
- const readOnlyPreview=env.BEEZIO_READ_ONLY_PREVIEW==='true';
+ const isolated=typeof __BEEZIO_ISOLATED_CACHE_PREVIEW__!=='undefined'&&__BEEZIO_ISOLATED_CACHE_PREVIEW__;
+ const bakedReadOnly=typeof __BEEZIO_READ_ONLY_BUILD_PREVIEW__!=='undefined'&&__BEEZIO_READ_ONLY_BUILD_PREVIEW__;
+ if((isolated||bakedReadOnly)&&!/^[a-z0-9-]+\.beezio-coupon-review\.pages\.dev$/.test(url.hostname))return json(403,{error:'Isolated review host required'});
+ const readOnlyPreview=isolated||bakedReadOnly||env.BEEZIO_READ_ONLY_PREVIEW==='true';
  // Unlike client preview UI, this is a server-enforced gate. No provider
  // call can occur for a mutation (including unusual methods) in review mode.
  if(readOnlyPreview&&!['GET','HEAD'].includes(request.method))return json(405,{error:'Read-only release preview'});
 
- const directory=await publicDirectoryProxy(request,env.DIRECTORY_EDGE_PROXY_ENABLED==='true',fetcher);if(directory)return directory;
+ const directory=await publicDirectoryProxy(request,isolated||env.DIRECTORY_EDGE_PROXY_ENABLED==='true',fetcher);if(directory)return directory;
  if(path==='/__beezio/health')return json(200,{ok:true,host:'cloudflare',mode:'free-no-payment'});
  if(path.startsWith('/api/placeholder/'))return Response.redirect(new URL('/bumblebee.svg',url),302);
  if(path==='/api/health')return json(200,{ok:true,host:'cloudflare'});
