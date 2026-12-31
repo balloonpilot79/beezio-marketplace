@@ -65,3 +65,5 @@ This is discovery scheduling and reporting, not automatic publication or proof
 of six eligible deals. An omitted/absent directory export is not proof a
 chain is absent. The gap workflow uses checked-in feed evidence; the weekly
 release report reads its newly validated refreshed data.
+
+Longstanding free public attraction access must use explicit `permanentFreeAccess: true` in the reviewed feed row and matching `reviewCandidate`. It remains discoverable and subject to the same 14-day evidence refresh, but is counted as `permanentFreeLocalAttractions`, not one of the six promotional/conditional savings. Recurring limited free-admission hours and eligibility-based admission reductions remain genuine savings. The audit deduplicates both categories by campaign identity.
