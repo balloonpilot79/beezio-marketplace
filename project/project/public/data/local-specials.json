@@ -2322,6 +2322,63 @@
       ],
       "statewideTravel": true,
       "nationalTravel": true
+    },
+    {
+      "id": "fernandina-dicks-wings-wednesday-five-free",
+      "city": "Fernandina Beach",
+      "merchant": "Dick's Wings & Grill",
+      "category": "restaurant",
+      "title": "Wednesday: buy 10 wings, get five free",
+      "description": "The franchise’s Fernandina location menu lists five additional wings free with a purchase of ten each Wednesday at 474313 E State Rd 200. Confirm offer timing, holiday participation and any dine-in restrictions before ordering.",
+      "priceLabel": "5 free wings",
+      "availabilityLabel": "Wednesday · Confirm timing and participation at Fernandina",
+      "sourceUrl": "https://www.dickswingsandgrill.com/fernandina",
+      "state": "FL",
+      "timezone": "America/New_York",
+      "startsAt": "2026-12-31T20:30:00Z",
+      "endsAt": "2027-01-14T20:30:00Z",
+      "verifiedAt": "2026-12-31T20:30:00Z",
+      "expiryKind": "review"
+    },
+    {
+      "id": "new-smyrna-sonesta-direct-ten",
+      "city": "New Smyrna Beach",
+      "merchant": "New Smyrna Waves by Exploria Resorts, MOD Collection by Sonesta",
+      "category": "lodging",
+      "title": "Save 10% when booking direct within 14 days of arrival",
+      "description": "The 3208 Hill Street property advertises 10% off direct reservations within 14 days of arrival. Select the property and dates; confirm the reduced best available rate and cancellation terms. Official promotion code SONDIRECT.",
+      "priceLabel": "10% off",
+      "availabilityLabel": "Direct reservation · Arrival within 14 days · Code SONDIRECT",
+      "sourceUrl": "https://www.sonesta.com/hotels/fl0021-new-smyrna-waves-mod-collection-by-sonesta/offers",
+      "nationalTravel": true,
+      "state": "FL",
+      "timezone": "America/New_York",
+      "startsAt": "2026-12-31T20:30:00Z",
+      "endsAt": "2027-01-14T20:30:00Z",
+      "verifiedAt": "2026-12-31T20:30:00Z",
+      "expiryKind": "review"
+    },
+    {
+      "id": "new-smyrna-addicted-charters-service-discount",
+      "city": "New Smyrna Beach",
+      "merchant": "Addicted Fishing Charters",
+      "category": "attraction",
+      "title": "10% off private water tours for eligible military & first responders",
+      "description": "Active military, veterans, police, firefighters, EMTs and first responders qualify for 10% off all tour options with proof of service when booking. The company lists 160 Causeway N #154. Call to confirm the exact departure and ask about the $100 nonrefundable deposit. Wildlife sightings are not guaranteed.",
+      "priceLabel": "10% off",
+      "availabilityLabel": "Proof of service required · Reserve directly",
+      "sourceUrl": "https://addictedcharters.com/tours/",
+      "regionalStates": [
+        "FL"
+      ],
+      "statewideTravel": true,
+      "nationalTravel": true,
+      "state": "FL",
+      "timezone": "America/New_York",
+      "startsAt": "2026-12-31T20:30:00Z",
+      "endsAt": "2027-01-14T20:30:00Z",
+      "verifiedAt": "2026-12-31T20:30:00Z",
+      "expiryKind": "review"
     }
   ]
 }
