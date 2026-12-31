@@ -29,10 +29,11 @@ import { isUpcomingBusinessEvent } from '../utils/upcomingBusinessEvents';
 import { publicActivityPhoto } from '../utils/localActivity';
 import { activityPath, isActivityId } from '../../shared/publicBusinessActivity';
 import type { SpotlightCard } from '../utils/townPowerhouseSpotlight';
+import type { MapBusiness } from '../utils/openStreetMapDirectory';
 import { canonicalCampaignEdition } from '../../shared/campaignObservation';
 
 
-export default function DaytonaMarket({ town, location, deals, setMarketplaceTarget, setClassifiedTarget, spotlight, savingsBrands, giveawayEmbed = false }: { town: string; location: DirectoryLocation; deals: SpotlightCard[]; spotlight?: TownTodayListings; savingsBrands?: string[]; giveawayEmbed?: boolean; setMarketplaceTarget?: (target: Element | null) => void; setClassifiedTarget?: (target: Element | null) => void }) {
+export default function DaytonaMarket({ town, location, deals, setMarketplaceTarget, setClassifiedTarget, spotlight, directoryHighlights, claimedStorePaths, savingsBrands, giveawayEmbed = false }: { town: string; location: DirectoryLocation; deals: SpotlightCard[]; spotlight?: TownTodayListings; directoryHighlights?: readonly MapBusiness[]; claimedStorePaths?: ReadonlyMap<string,string|null>; savingsBrands?: string[]; giveawayEmbed?: boolean; setMarketplaceTarget?: (target: Element | null) => void; setClassifiedTarget?: (target: Element | null) => void }) {
   const { city: name, state, zip } = location;
   const { search, pathname } = useLocation();
   const observedEdition = canonicalCampaignEdition(pathname);
@@ -159,8 +160,8 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
     {sourcedTarget && createPortal(<TownSourcedListings rows={sourcedCards} photosOnly directoryPath={directoryPath} />, sourcedTarget)}
     {featuredTarget && createPortal(<TownFeaturedShowcase location={area} stores={stores} showEmpty editorialOwnerId={editorialSpotlight?.store.businessOwnerId}
       editorialSlot={editorialSpotlight && <TownEditorialSpotlight spotlight={editorialSpotlight} location={area} onPhotoError={hideEditorialPhoto} />} />, featuredTarget)}
-    {storefrontTarget && createPortal(<TownLocalBusinesses location={area} stores={stores} exclude={editorialSpotlight ? [editorialSpotlight.slug] : []} limit={6} photosOnly />, storefrontTarget)}
-    {restaurantTarget && createPortal(<TownLocalBusinesses location={area} stores={stores} category="restaurants" limit={4} photosOnly />, restaurantTarget)}
+    {storefrontTarget && createPortal(<TownLocalBusinesses location={area} stores={stores} exclude={editorialSpotlight ? [editorialSpotlight.slug] : []} limit={4} photosOnly category="retail" directoryHighlights={directoryHighlights || []} claimedStorePaths={claimedStorePaths} directoryPath={directoryPath} />, storefrontTarget)}
+    {restaurantTarget && createPortal(<TownLocalBusinesses location={area} stores={stores} exclude={editorialSpotlight ? [editorialSpotlight.slug] : []} category="restaurants" limit={4} photosOnly directoryHighlights={directoryHighlights || []} claimedStorePaths={claimedStorePaths} directoryPath={directoryPath} />, restaurantTarget)}
     <h1>{name}, {state}</h1>
     <a href={browsePath}>Browse the local business directory</a>
   </div>;
