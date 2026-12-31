@@ -1,3 +1,4 @@
+import { recordMarkedAdReferralReview } from './ad-referral-review';
 import { getPayPalAccessToken, getPayPalBaseUrl, getPayPalEnv, type PayPalEnv } from './paypal';
 import type { createSupabaseAdmin } from './supabase';
 type Database = ReturnType<typeof createSupabaseAdmin>;
@@ -15,7 +16,7 @@ type Unit = {
 export type AdCheckout = {
   id: string; owner_user_id: string; placement: string; total_cents: number; expires_at: string;
   paypal_env: string; paypal_order_id: string | null; paypal_capture_id: string | null;
-  capture_started_at?: string | null; approval_url: string | null; details?: unknown; windows?: unknown;
+  capture_started_at?: string | null; approval_url: string | null; details?: unknown; windows?: unknown; ad_referral_snapshot_v1?:boolean;
 };
 export type PayPalOrder = {
   id?: string; status?: string; intent?: string; links?: { rel: string; href: string }[];
@@ -139,6 +140,7 @@ export async function recordAdOrder(db: Database, checkout: AdCheckout, order: P
     p_gross: checkout.total_cents, p_fee: fee, p_net: net,
   });
   if (error) throw error;
+  await recordMarkedAdReferralReview(db,checkout,'capture',capture.id!,checkout.total_cents);
   return true;
 }
 export async function readAdReceipt(db: Database, checkout: AdCheckout): Promise<AdReceipt> {
@@ -221,6 +223,7 @@ export async function handleAdPayPalWebhook(db: Database, type: string, resource
     if(capture.status==='REFUNDED'||capture.status==='PARTIALLY_REFUNDED'||unit.payments?.refunds?.length){
       if(!checkout.paypal_capture_id)fail('Adjusted advertising checkout requires manual reconciliation.');
       await readAdReceipt(db,checkout);
+      await recordMarkedAdReferralReview(db,checkout,'capture',captureId,checkout.total_cents);
       return true;
     }
     if(!await recordAdOrder(db,checkout,order,merchant,captureId))fail('PayPal capture is not yet completed.');
@@ -248,7 +251,8 @@ export async function handleAdPayPalWebhook(db: Database, type: string, resource
   const receipt=await readAdReceipt(db,checkout);
   const entryType=type==='PAYMENT.CAPTURE.REFUNDED'?'refund':'reversal';
   const existing=receipt.entries.find(r=>r.entry_type===entryType&&r.provider_id===resource.id);
-  if(existing){if(existing.amount_cents!==gross)fail('PayPal adjustment replay changed its amount.');return true;}
+  if(existing){if(existing.amount_cents!==gross)fail('PayPal adjustment replay changed its amount.');
+    await recordMarkedAdReferralReview(db,checkout,entryType,resource.id!,gross);return true;}
   // The legacy SQL caps concurrent adjustments under lock. Reject a known
   // overage here instead of silently attaching mismatched fee/net to a capped
   // amount; a concurrent edge still requires the documented SQL improvement.
@@ -258,5 +262,6 @@ export async function handleAdPayPalWebhook(db: Database, type: string, resource
     p_gross:gross,p_fee:fee,p_net:net,
   });
   if(error)throw error;
+  await recordMarkedAdReferralReview(db,checkout,entryType,resource.id!,gross);
   return true;
 }

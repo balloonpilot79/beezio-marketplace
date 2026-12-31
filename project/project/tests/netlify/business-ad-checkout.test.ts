@@ -75,8 +75,10 @@ beforeEach(()=>{
     if(name==='authorize_business_ad_capture'){if(!row||row.owner_user_id!==args.p_owner||fx.rate.fees_waived)return {data:false,error:null};row.capture_started_at ||= '2026-12-31T12:00:00Z';return {data:true,error:null};}
     if(name==='record_business_ad_capture'){if(!row?.capture_started_at)return {error:Error('not authorized')};row.paypal_capture_id=args.p_capture;if(!fx.ledger.some(r=>r.entry_type==='capture'&&r.provider_id===args.p_capture))addLedger(args.p_capture,'capture',args.p_gross);return {error:null};}
     if(name==='record_business_ad_reversal'){if(!fx.ledger.some(r=>r.entry_type===args.p_type&&r.provider_id===args.p_provider_id))addLedger(args.p_provider_id,args.p_type,args.p_gross);return {error:null};}
+    if(name==='record_ad_referral_review_event')return {data:{review_only:true,payable_cents:0},error:null};
     throw Error('Unexpected RPC '+name);
   });
+  vi.stubEnv('BEEZIO_AD_REFERRAL_CONTRACT_V1','false');
   vi.stubEnv('PAYPAL_ADVERTISING_SANDBOX_MERCHANT_ID',merchant);
 });
 afterEach(()=>{vi.unstubAllGlobals();vi.unstubAllEnvs();});
@@ -218,4 +220,38 @@ describe('signed advertising webhook reconciliation (mock provider/DB only)',()=
    expect(await handleAdPayPalWebhook(db as never,'PAYMENT.CAPTURE.REVERSED',reversal,'event2')).toBe(true);
    expect(fx.rpc).toHaveBeenCalledExactlyOnceWith('record_business_ad_reversal',expect.objectContaining({p_type:'reversal',p_provider_id:captureId,p_gross:600}));
  });
+});
+
+it('marked ad capture replay and signed verified refund use exact zero-payable review event only after canonical evidence',async()=>{
+  const row=paidRow();row.ad_referral_snapshot_v1=true;
+  expect((await captureCall()).status).toBe(200);
+  expect(fx.paypal).not.toHaveBeenCalled();
+  expect(fx.rpc).toHaveBeenCalledWith('record_ad_referral_review_event',{p_checkout:id,p_env:'sandbox',p_type:'capture',p_provider_id:captureId,p_expected_gross:600});
+  fx.rpc.mockClear();
+  const r={id:'REFUNDNEW',status:'COMPLETED',amount:{currency_code:'USD',value:'1.00'},
+    supplementary_data:{related_ids:{order_id:orderId,capture_id:captureId}}};
+  fx.paypal.mockResolvedValueOnce(reply(completed)).mockResolvedValueOnce(reply(r));
+  expect(await handleAdPayPalWebhook(db as never,'PAYMENT.CAPTURE.REFUNDED',r as never,'signed-1')).toBe(true);
+  expect(fx.rpc.mock.calls.map(c=>c[0])).toEqual(['record_business_ad_reversal','record_ad_referral_review_event']);
+  expect(fx.rpc.mock.calls[1][1]).toMatchObject({p_checkout:id,p_expected_gross:100,p_type:'refund',p_provider_id:'REFUNDNEW'});
+  fx.rpc.mockClear();
+  fx.paypal.mockResolvedValueOnce(reply(completed)).mockResolvedValueOnce(reply(r));
+  expect(await handleAdPayPalWebhook(db as never,'PAYMENT.CAPTURE.REFUNDED',r as never,'signed-retry')).toBe(true);
+  expect(fx.rpc.mock.calls.map(c=>c[0])).toEqual(['record_ad_referral_review_event']);
+});
+it('new review cohort flag default off, paused still denies provider even when marker requested',async()=>{
+  fx.enabled.mockReturnValue(false);fx.rate.fees_waived=false;vi.stubEnv('BEEZIO_AD_REFERRAL_CONTRACT_V1','true');
+  expect((await call(body)).status).toBe(503);expect(fx.paypal).not.toHaveBeenCalled();expect(fx.rows).toEqual({});
+});
+
+it('only new server-marked quote gets the snapshot marker; caller body cannot turn it on or retrofit old checkout',async()=>{
+  fx.rate.fees_waived=false;fx.paypal.mockResolvedValueOnce(reply(created)).mockResolvedValueOnce(reply(created));
+  expect((await call({...body,ad_referral_snapshot_v1:true})).status).toBe(200);
+  expect(fx.rows[id].ad_referral_snapshot_v1).toBeUndefined();
+  vi.stubEnv('BEEZIO_AD_REFERRAL_CONTRACT_V1','true');
+  expect((await call(body)).status).toBe(200);
+  expect(fx.rows[id].ad_referral_snapshot_v1).toBeUndefined();
+  fx.rows={};fx.paypal.mockResolvedValueOnce(reply(created));
+  expect((await call(body)).status).toBe(200);
+  expect(fx.rows[id].ad_referral_snapshot_v1).toBe(true);
 });

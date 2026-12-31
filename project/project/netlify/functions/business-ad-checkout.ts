@@ -1,3 +1,4 @@
+import { recordMarkedAdReferralReview } from './_lib/ad-referral-review';
 import type { Handler } from '@netlify/functions';
 import { assertEmailVerified, getAuthedUser, requireSellerOrAdmin } from './_lib/auth';
 import { adPayPal, adProviderId, advertisingMerchant, assertAdOrderCapturable, readAdReceipt, recordAdOrder, validAdApproval, verifiedAdUnit, type AdCheckout, type PayPalOrder } from './_lib/business-ad-payment';
@@ -67,6 +68,7 @@ export const handler: Handler = async event => {
       const stored = current.data as AdCheckout|null;
       if (!stored?.paypal_capture_id || stored.owner_user_id !== user!.id) fail('Advertising payment is awaiting receipt reconciliation. Keep this checkout reference.',409);
       const receipt = await readAdReceipt(db,stored);
+      await recordMarkedAdReferralReview(db,stored,'capture',stored.paypal_capture_id,stored.total_cents);
       if (receipt.status !== 'paid') return json(409, { paid:false, status:receipt.status,
         error:'This advertising payment was adjusted. Check your promotions; do not start another checkout.' });
       return json(200,{paid:true});
@@ -163,6 +165,8 @@ export const handler: Handler = async event => {
       const { error } = await db.from('business_ad_checkouts').insert({
         id: body.id, owner_user_id: user.id, placement, details: draft,
         windows, total_cents: totalCents, paypal_env: env,
+        // Explicit future review cohort only; does not enable payments or a referral rate.
+        ...(process.env.BEEZIO_AD_REFERRAL_CONTRACT_V1 === 'true' ? {ad_referral_snapshot_v1:true} : {}),
       });
       if (error && error.code !== '23505') throw error;
       const refreshed = await lookup();
