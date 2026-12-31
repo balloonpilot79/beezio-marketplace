@@ -565,8 +565,8 @@ const EnhancedBuyerDashboard: React.FC<EnhancedBuyerDashboardProps> = ({
       {activeTab === 'overview' && (
         <div className="space-y-8">
           <div className="rounded-xl border border-amber-300 bg-amber-50 p-5">
-            <h2 className="text-lg font-bold text-slate-900">Share Beezio. Earn referral rewards.</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-700">Invite shoppers, sellers, and affiliates. Earn on their qualifying purchases and sales with your buyer account.</p>
+            <h2 className="text-lg font-bold text-slate-900">Share Beezio with your personal invite.</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-700">Invite shoppers and businesses using the account you already have. Only eligible completed transactions under program terms can qualify for rewards; signup alone does not earn money.</p>
             <button type="button" onClick={() => handleTabChange('ambassador')} className="mt-4 rounded-xl bg-slate-950 px-5 py-3 text-sm font-bold text-white">Open Refer &amp; Earn</button>
           </div>
           <div className="rounded-xl border border-blue-200 bg-blue-50 p-5">
