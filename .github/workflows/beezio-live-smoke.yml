@@ -11,6 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@v4
       - name: Check public production health only
         shell: bash
         run: |
@@ -27,3 +28,6 @@ jobs:
           done
           echo "Beezio production health endpoint did not return HTTP 200."
           exit 1
+
+      - name: Verify initial HTML and production search sitemaps
+        run: python project/project/hosting-cloudflare/verify-search-response.py --base https://beezio.co
