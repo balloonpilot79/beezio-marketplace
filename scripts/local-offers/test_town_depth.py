@@ -1,4 +1,5 @@
 import unittest
+import json, pathlib
 from local_offer_scout import when
 from town_coverage import audit
 from discover_coupon_sources import bounded_priority,plan
@@ -35,6 +36,34 @@ class TownDepthTest(unittest.TestCase):
         self.assertEqual(by['daytona-beach']['regionalAttractions'],0)
         self.assertEqual(by['daytona-beach']['nationalTravelCampaigns'],1)
         self.assertEqual(result['withoutDatedLocalOffers'],3)
+    def test_permanent_free_access_is_not_a_promotional_slot_but_conditional_free_is(self):
+        free=self.row(20,merchant='Blank Park Zoo',category='attraction',title='Free access to grounds',priceLabel='Free admission',expiryKind='review',permanentFreeAccess=True,nationalTravel=True)
+        conditional=self.row(21,merchant='Blank Park Zoo',category='attraction',title='Free museum admission on first Friday',priceLabel='Free admission',expiryKind='review')
+        duplicate={**free,'id':'duplicate-free-access'}
+        mislabeled_duplicate={k:v for k,v in {**free,'id':'old-duplicate'}.items() if k!='permanentFreeAccess'}
+        result=self.report([self.row(i) for i in range(1,6)]+[mislabeled_duplicate,free,duplicate,conditional])
+        ott=next(row for row in result['towns'] if row['slug']=='ottumwa')
+        self.assertEqual(ott['datedLocalOffers'],6)
+        self.assertEqual(ott['permanentFreeLocalAttractions'],1)
+        self.assertEqual(ott['nationalTravelCampaigns'],0)
+        self.assertEqual(result['totalPermanentFreeLocalAttractions'],1)
+        self.assertFalse(ott['needsLocalOffers'])
+    def test_actual_florida_feed_has_exactly_six_effective_campaigns_and_separate_free_access(self):
+        root=pathlib.Path(__file__).resolve().parents[2]
+        feed=json.loads((root/'project/project/public/data/local-specials.json').read_text())
+        registry=json.loads((root/'scripts/local-offers/sources.json').read_text())
+        wanted={'fernandina-beach':1,'mount-dora':0,'new-smyrna-beach':2}
+        towns={('FL',town):'https://beezio.co/directory/fl/'+town for town in wanted}
+        result=audit(feed,towns,when('2026-12-31T21:00:00Z'),registry,True)
+        for row in result['towns']:
+            self.assertEqual(row['datedLocalOffers'],6,row['slug'])
+            self.assertEqual(row['permanentFreeLocalAttractions'],wanted[row['slug']])
+            self.assertEqual(row['localOfferShortfall'],0)
+        self.assertEqual(result['meetingLocalTarget'],3)
+        self.assertEqual(result['totalPermanentFreeLocalAttractions'],3)
+        # Classifications must survive exact weekly source rechecks.
+        marks={r['id'] for r in feed['offers'] if r.get('permanentFreeAccess') is True}
+        self.assertEqual(marks,{s['reviewCandidate']['id'] for s in registry['sources'] if s.get('reviewCandidate',{}).get('permanentFreeAccess') is True})
     def test_managed_switch_removes_legacy(self):
         row=self.row(1)
         matrix={'version':1,'campaigns':[{'id':'one','enabled':False,'locations':[{'id':row['id']}]}]}
