@@ -232,7 +232,9 @@ describe('actual CheckoutForm with strictly synthetic PayPal SDK/network', () =>
     await walletClick();
     await approveQuote();
     await walletClick();
-    await expect(providerApprove()).rejects.toThrow('Order verification is incomplete');
+    let verificationError: unknown;
+    await act(async () => { try { await approval!({ orderId: providerId }); } catch (error) { verificationError = error; } });
+    expect(verificationError).toMatchObject({ message: expect.stringContaining('Order verification is incomplete') });
     expect(fixture.clearCart).not.toHaveBeenCalled();
     expect(fixture.clearReferral).not.toHaveBeenCalled();
     expect(onSuccess).not.toHaveBeenCalled();
