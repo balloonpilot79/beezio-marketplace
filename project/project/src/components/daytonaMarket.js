@@ -132,7 +132,12 @@ const photos=[
  ['South Beach Street','https://commons.wikimedia.org/wiki/File:Sbeachst3.jpg','Recury','https://creativecommons.org/licenses/by/2.5/','CC BY 2.5']
 ];
 const safe=(v)=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const here=(u,ref)=>{let url;try{if(typeof u!=='string')return '#';url=/^\/(?![\/\\])/.test(u)?new URL(u,'https://beezio.co'):new URL(u);if(!['https:','http:'].includes(url.protocol)||url.username||url.password)return '#';}catch{return '#';}if(url.host==='beezio.co'&&ref)for(const k of ['ref','ambassador','recruit','influencer','ic']){const v=ref.get(k);if(v&&/^[A-Za-z0-9_-]{1,64}$/.test(v))url.searchParams.set(k,v)}return safe(url.toString());};
+const previewNavigation=(url,reviewOrigin)=>{
+ if(typeof reviewOrigin==='string'&&/^https:\/\/(?:[a-z0-9-]+\.)?beezio-coupon-review\.pages\.dev$/.test(reviewOrigin)&&
+   url.protocol==='https:'&&['beezio.co','www.beezio.co'].includes(url.host))return new URL(url.pathname+url.search+url.hash,reviewOrigin);
+ return url;
+};
+const here=(u,ref,reviewOrigin)=>{let url;try{if(typeof u!=='string')return '#';url=/^\/(?![\/\\])/.test(u)?new URL(u,'https://beezio.co'):new URL(u);if(!['https:','http:'].includes(url.protocol)||url.username||url.password)return '#';}catch{return '#';}if(url.host==='beezio.co'&&ref)for(const k of ['ref','ambassador','recruit','influencer','ic']){const v=ref.get(k);if(v&&/^[A-Za-z0-9_-]{1,64}$/.test(v))url.searchParams.set(k,v)}return safe(previewNavigation(url,reviewOrigin).toString());};
 const townEventPhotos = {
 
  'boat-parade': {file:'events/granada-bridge',alt:'Granada Bridge over the Halifax River',credit:'Ebyabe · parade route photo · resized',source:'https://commons.wikimedia.org/wiki/File:Halifax_River_bridge_west_bank_Ormond_Beach_over01.jpg',license:'https://creativecommons.org/licenses/by-sa/3.0/',licenseLabel:'CC BY-SA 3.0'},
@@ -191,7 +196,7 @@ export function townHomeModel(town='daytona-beach', identity, now=Date.now()) {
  const upcoming=Array.from(new Map([...(reviewed?.upcoming||[]),...(townReviewedEvents(state,key,now)?.events||[]).map(row=>({...row,desc:row.description,until:row.ends}))].map(event=>[event.id,event])).values());
  return {key,state,city:name,cfg,localDeals,upcoming,townBusinesses:reviewed?.townBusinesses||[],regionalAttractions:scoped?.regionalAttractions||[],visitor:visitorMarket({city:name,state})};
 }
-export function mountDaytona(host, {preview=false,assetBase='./',now=Date.now(),town='daytona-beach',identity,platformDeals=[],findTowns,onEventShare,onEditorialBusinessMounts,campaignMarkers=false}={}) {
+export function mountDaytona(host, {preview=false,assetBase='./',now=Date.now(),town='daytona-beach',identity,platformDeals=[],findTowns,onEventShare,onEditorialBusinessMounts,campaignMarkers=false,reviewOrigin}={}) {
  const model=townHomeModel(town,identity,now);
  const {key,cfg,city,state}=model;
  const isDaytona=key==='daytona-beach'&&state==='FL';const unifiedTown=true; const editorial=true; const isOrlando=key==='orlando'&&state==='FL';
@@ -203,7 +208,7 @@ export function mountDaytona(host, {preview=false,assetBase='./',now=Date.now(),
  const planning=(params={})=>'https://beezio.co/local-plan?'+new URLSearchParams({city,state,...params});
  const scopedSearchUrl=(target)=>{const url=new URL(target);const from=new URLSearchParams(location.search);
   for(const k of ['ref','ambassador','recruit','influencer','ic']) {const v=from.get(k);if(v&&/^[A-Za-z0-9_-]{1,64}$/.test(v))url.searchParams.set(k,v);}
-  return url.href;};
+  return previewNavigation(url,reviewOrigin).href;};
  const townIndex='https://beezio.co/site-index';
  const addItem='https://beezio.co/business/products/add?'+area;
  const root=host.shadowRoot||host.attachShadow({mode:'open'});
@@ -211,7 +216,7 @@ export function mountDaytona(host, {preview=false,assetBase='./',now=Date.now(),
  const pic=(f)=>safe(assetBase+f+'.webp');
  const beeURL=safe(assetBase+'beezio-bee.png');
  const bee=(className='bee-mark')=>`<img class="${className}" src="${beeURL}" width="192" height="192" alt="" aria-hidden="true">`;
- const live=(u)=>here(u,new URLSearchParams(location.search));
+ const live=(u)=>here(u,new URLSearchParams(location.search),reviewOrigin);
  const shareButton=(title,url,id='',isEvent=false)=>`<button type="button" class="share-button ${isEvent?'town-giveaway-button event-giveaway-share':''}" data-share="${safe(url)}" data-share-title="${safe(title)}" ${id?`data-share-offer="${safe(id)}"`:''} aria-label="Share ${safe(title)}">${isEvent?'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8H7.5A2.5 2.5 0 1 1 10 5.5L12 8Zm0 0h4.5A2.5 2.5 0 1 0 14 5.5L12 8Z"/></svg> Share this so people can see it better':'Share this'}</button>`;
  const beezioShare=publicTown;
  const giveawayFreeEntry=live('https://beezio.co/giveaways?market='+encodeURIComponent(key+'-'+state.toLowerCase())+'#giveaway-entry');
