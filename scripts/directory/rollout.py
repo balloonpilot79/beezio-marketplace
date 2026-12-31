@@ -9,7 +9,7 @@ from datetime import datetime
 from pathlib import Path
 from urllib.error import HTTPError
 
-from ingest import CATEGORIES, DirectoryStorage, STORAGE_SETTINGS, build_snapshot, encode, publish, request, storage_missing
+from ingest import CATEGORIES, DirectoryStorage, STORAGE_SETTINGS, build_snapshot, encode, fetch_overpass, publish, request, storage_missing
 from markets import ESTIMATES, FIRST_PULL, PILOT, VINTAGE, eligible_places, load_place
 from powerhouse_spotlight import attach_spotlight, refresh_spotlights
 from indexnow import configured_key, PENDING
@@ -131,6 +131,9 @@ def run(size, output, storage=None, delay=20, refresh_geoids=()):
             groups[geoid[:2]].append(entry)
 
     extract_dir = output / "extracts"
+    # Archive extracts remain primary. If unavailable, use the existing bounded
+    # OSM query service sequentially; stop further fallback on any failure.
+    fallback_open = True
     for index, entries in enumerate(groups.values()):
         if index:
             time.sleep(delay)
@@ -139,13 +142,23 @@ def run(size, output, storage=None, delay=20, refresh_geoids=()):
             source = download_extract(market, extract_dir)
             extracted = list(extract_markets(entries, extract_dir, CATEGORIES, source=source))
         except (OSError, ValueError, RuntimeError) as error:
-            for entry, _ in entries:
-                record(entry["geoid"], error)
-            continue
+            print(f"::warning::State archive unavailable for {market['state']}; considering bounded town fallback: {error}", flush=True)
+            extracted = [(market, boundary, None) for market, boundary in entries]
         for entry in extracted:
-            market = entry[0]
+            market, boundary, payload = entry
+            if payload is None:
+                if not fallback_open:
+                    record(market["geoid"], ValueError("Public query fallback deferred after earlier failure"))
+                    continue
+                try:
+                    payload = fetch_overpass(boundary, market["slug"], bounded=True)
+                    payload["source_extract"] = {"provider": "OpenStreetMap Overpass", "method": "bounded municipality query"}
+                except (OSError, ValueError, RuntimeError) as error:
+                    fallback_open = False
+                    record(market["geoid"], error)
+                    continue
             try:
-                snapshot = build_snapshot(market["slug"], output, extracted=entry)
+                snapshot = build_snapshot(market["slug"], output, extracted=(market, boundary, payload))
                 if storage:
                     if spotlight_enabled:
                         try:
