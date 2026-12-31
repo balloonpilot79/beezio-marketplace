@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {existsSync} from 'node:fs';
-import {currentSavings,savingsCatalog,townSavings} from './savingsCatalog';
+import {currentSavings,savingsCatalog,townSavings,savingsQuickFacts} from './savingsCatalog';
 import {realChainPhoto} from '../src/utils/reviewedDealPhoto';
 import evidence from '../../../scripts/local-offers/national-offer-sources.json';
 import {currentNationalCoupons} from './legacyNationalCoupons.js';
@@ -33,6 +33,24 @@ describe('January national savings: one verified campaign, all eligible towns',(
    expect(townSavings('IA',1,date(january),city,['target']).some(x=>x.id===id)).toBe(false);
   }
   expect(current(id,'2027-01-14T00:00:00Z')).toBeUndefined();
+ });
+ it('preserves exact currently published Dec 31 offers and conservative absolute cutoffs',()=>{
+  const tonight='2026-12-31T20:40:00Z';
+  for(const id of ['muse-dec30-6','muse-dec30-8','muse-dec30-20','muse-dec30-23','muse-dec30-38','wendys-frosty-key-tag-2027','subway-reported-fl699']){
+    expect(current(id,tonight)).toBeTruthy();
+  }
+  expect(current('dunkin-jan2027-munchkins-three-free',tonight)).toBeUndefined();
+  // Exact catalog cutoffs are Eastern midnight, conservative where a local
+  // merchant timezone is not documented. Never invent a later expiry.
+  const before='2027-01-01T04:59:59Z', cutoff='2027-01-01T05:00:00Z';
+  for(const id of ['subway-reported-fl699','subway-reported-fl1299','subway-reported-meal999','arbys-dec-fries']){
+    expect(current(id,before)).toBeTruthy();
+    expect(current(id,cutoff)).toBeUndefined();
+  }
+  expect(savingsQuickFacts(current('subway-reported-fl699',before)!)).toContain('Reported end Dec 31');
+  const noMerchantDeadline=current('muse-dec30-6',tonight)!;
+  expect(noMerchantDeadline.reviewBy).toBeTruthy();
+  expect(savingsQuickFacts(noMerchantDeadline).some(f=>/^Ends |^Reported end /.test(f))).toBe(false);
  });
  it('does not show a future offer prematurely or renew an expired coupon',()=>{
   expect(current('dunkin-jan2027-munchkins-three-free','2027-01-08T09:59:59Z')).toBeUndefined();
