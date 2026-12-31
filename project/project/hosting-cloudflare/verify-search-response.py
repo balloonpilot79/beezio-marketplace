@@ -2,10 +2,23 @@
 import argparse
 import json
 import re
+from html.parser import HTMLParser
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 from xml.etree import ElementTree
+
+
+class CanonicalParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.canonicals = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == 'link':
+            fields = dict(attrs)
+            if fields.get('rel', '').casefold() == 'canonical':
+                self.canonicals.append(fields.get('href'))
 
 
 def check(base, preview=False):
@@ -21,15 +34,20 @@ def check(base, preview=False):
             text=reply.read(10_000_000).decode('utf-8','replace'); robots=reply.headers.get('X-Robots-Tag','')
         print(f'{path}: {expected}, {len(text)} bytes')
         return text,robots
-    def html(path, *required):
+    def html(path, *required, canonical=None):
         body,robots=read(path)
         assert 'Setting up your marketplace...' not in body, f'{path}: loading shell in initial HTML'
         assert '<h1' in body and all(x.casefold() in body.casefold() for x in required), f'{path}: missing real page content: {required}'
-        assert re.search(r'<link[^>]+rel=["\']canonical["\'][^>]+href=["\']https://beezio\.co/',body,re.I), f'{path}: missing production canonical'
+        parser=CanonicalParser(); parser.feed(body)
+        expected='https://beezio.co'+(canonical or path)
+        assert parser.canonicals == [expected], f'{path}: expected exactly one canonical {expected}, got {parser.canonicals}'
         if preview:
             assert 'noindex' in robots.lower() or re.search(r'<meta[^>]+name=["\']robots["\'][^>]+content=["\'][^"\']*noindex',body,re.I), f'{path}: preview indexing not blocked'
+        else:
+            assert 'noindex' not in robots.lower() and not re.search(r'<meta[^>]+name=["\']robots["\'][^>]+content=["\'][^"\']*noindex',body,re.I), f'{path}: production discovery accidentally blocked'
         return body
-    html('/','Bringing Business Back to Main Street','/national-deals','/site-index')
+    html('/','Bringing Business Back to Main Street','/national-deals','/site-index','/stores')
+    html('/?boot_bust=1788456450629','Bringing Business Back to Main Street','/national-deals','/site-index',canonical='/')
     town=html('/directory/ia/ottumwa','Local businesses in Ottumwa','OpenStreetMap contributors')
     assert town.count('<li>')>=15, 'Ottumwa needs genuine listing rows'
     deal=html('/directory/ia/ottumwa/deals','Coupons &amp; Deals in Ottumwa','See official offer')
@@ -62,10 +80,18 @@ def check(base, preview=False):
     html('/site-index?state=IA','Town directories in Iowa','/directory/ia/ottumwa')
     html('/store/christiansicecream','Christian','Ice Cream')
     body,robots=read('/directory/ia/ottumwa/deals/not-a-real-deal',404);assert 'noindex' in robots.lower() and 'Offer no longer listed' in body
-    robots_txt,_=read('/robots.txt'); assert 'Sitemap: https://beezio.co/sitemap.xml' in robots_txt and 'Sitemap: https://beezio.co/business-sitemap.xml' in robots_txt
+    robots_txt,_=read('/robots.txt'); assert 'Sitemap: https://beezio.co/sitemap.xml' in robots_txt and 'Sitemap: https://beezio.co/business-sitemap.xml' in robots_txt and 'Sitemap: https://beezio.co/coupon-sitemap.xml' in robots_txt
     sitemap,_=read('/sitemap.xml'); root=ElementTree.fromstring(sitemap); ns={'s':'http://www.sitemaps.org/schemas/sitemap/0.9'}
     locs=[n.text or '' for n in root.findall('.//s:loc',ns)]; towns={s for s in locs if re.fullmatch(r'https://beezio\.co/directory/[a-z]{2}/[a-z0-9-]+',s)}
     assert len(towns)>=100, f'Main sitemap only has {len(towns)} town URLs'; print(f'Indexable town URLs: {len(towns)}')
+    coupon_map,_=read('/coupon-sitemap.xml')
+    coupon_locs=[n.text or '' for n in ElementTree.fromstring(coupon_map).findall('.//s:loc',ns)]
+    if not preview:
+        national_locs=[url for url in coupon_locs if url.startswith('https://beezio.co/national-deals?coupon=')]
+        assert national_locs, 'Current national deal details missing from coupon sitemap'
+        html(national_locs[0].removeprefix('https://beezio.co'),'Official offer')
+    else:
+        assert not coupon_locs, 'Preview coupon sitemap must not expose URLs'
     business,_=read('/business-sitemap.xml'); assert 'sitemapindex' in business and 'town=' in business
 
 if __name__=='__main__':
