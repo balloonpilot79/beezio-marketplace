@@ -1,3 +1,4 @@
+import { readPublicDirectory } from './publicDirectoryBrowserCache';
 import { directoryCategories, type DirectoryCategory, type DirectoryMarket } from '../../shared/directoryPilot';
 import { isSavingsBrand } from '../../shared/savingsCatalog';
 import type { PublicStore } from '../hooks/usePublicStores';
@@ -71,15 +72,15 @@ export function identitiesInTown(stores: readonly PublicStore[], city: string, s
   });
 }
 
-async function readJson(url: string, signal: AbortSignal, cache?: RequestCache): Promise<unknown> {
-  const response = await fetch(url, { signal, ...(cache ? { cache } : {}) });
+async function readJson(url: string, signal: AbortSignal): Promise<unknown> {
+  const response = await readPublicDirectory(url, signal);
   if (!response.ok) throw new Error('Directory listings unavailable');
   return response.json();
 }
 
 export async function readTownDirectorySnapshot(base: string, market: DirectoryMarket, signal: AbortSignal) {
   const root = `${base.replace(/\/$/, '')}/storage/v1/object/public/directory-public/v1/${market}/`;
-  const response = await fetch(root + 'manifest.json', { signal });
+  const response = await readPublicDirectory(root + 'manifest.json', signal);
   if (response.status === 404) return;
   if (response.status === 400) {
     const detail = await response.json().catch(() => null);
@@ -114,8 +115,8 @@ export async function readMapPages(base: string, market: DirectoryMarket, signal
   return (await readTownDirectorySnapshot(base, market, signal))?.pages;
 }
 
-export async function readMapBusinesses(page: MapPage, signal: AbortSignal, cache?: RequestCache): Promise<MapBusiness[]> {
-  const data = await readJson(page.url, signal, cache);
+export async function readMapBusinesses(page: MapPage, signal: AbortSignal): Promise<MapBusiness[]> {
+  const data = await readJson(page.url, signal);
   if (!Array.isArray(data)) throw new Error('Invalid directory listings');
   return data.flatMap(row => typeof row?.name === 'string' && row.name.trim() &&
     typeof row.id === 'string' && /^(?:node|way|relation)-\d+$/.test(row.id)
@@ -179,7 +180,7 @@ export async function readLegacyTownHighlights(pages: readonly MapPage[], city: 
   const results = await Promise.allSettled(selected.map(async page => {
     const cached = highlightCache.get(page.url);
     if (cached) return cached;
-    const rows = validateTownHighlights(await readMapBusinesses(page, signal, 'force-cache'), city, state);
+    const rows = validateTownHighlights(await readMapBusinesses(page, signal), city, state);
     if (!signal.aborted) {
       if (highlightCache.size >= 64) highlightCache.delete(highlightCache.keys().next().value!);
       highlightCache.set(page.url, rows);
