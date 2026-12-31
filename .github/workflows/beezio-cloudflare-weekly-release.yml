@@ -41,6 +41,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s scripts/local-offers -p 'test_*.py'
+      - run: python -m unittest discover -s project/project/hosting-cloudflare -p test_indexnow_ownership.py
       - run: npm ci
         working-directory: project/project
       - name: Run historical fixtures and refreshed invariants without external writes
