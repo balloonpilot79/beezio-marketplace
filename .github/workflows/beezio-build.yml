@@ -40,6 +40,10 @@ jobs:
         working-directory: project/project
         run: npm test -- --maxWorkers=2 shared/savingsCoverage.test.ts shared/nationalFallbackCoverage.test.ts shared/townMenuValue.test.ts shared/attractionStatewide.test.ts cloudflare/coupon-seo.test.ts hosting-cloudflare/public-search.test.ts hosting-cloudflare/free-pages.test.ts
 
+      - name: Verify free editorial spotlight never grants paid placement
+        working-directory: project/project
+        run: npm test -- --maxWorkers=2 src/components/TownEditorialSpotlight.test.tsx
+
       - name: Vite production build
         working-directory: project/project
         run: npm run build
