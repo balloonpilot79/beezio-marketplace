@@ -55,9 +55,11 @@ def eligible_places(content):
     return places
 
 
-def load_national_places(request):
-    """Keep the current incorporated-place registry, plus Hawaii CDPs only."""
+def load_national_places(request, *, include_hawaii=False):
+    """Preserve the existing registry unless the reviewed Hawaii rollout is enabled."""
     places = eligible_places(request(f"{ESTIMATES}/sub-est{VINTAGE}.csv"))
+    if not include_hawaii:
+        return places
     hawaii = hawaii_places()
     if places.keys() & hawaii.keys() or any(key.startswith("15") for key in places):
         raise ValueError("Unexpected incorporated-place Hawaii overlap; review geography source")
