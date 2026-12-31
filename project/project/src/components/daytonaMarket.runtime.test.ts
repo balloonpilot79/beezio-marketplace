@@ -67,6 +67,13 @@ describe('town page with active offers', () => {
     expect(card).toContain('https://creativecommons.org/licenses/by/2.0/');
     expect(card.indexOf('/deal-art/verified-local/blank-park-animal.webp')).toBeLessThan(card.indexOf('<figcaption>'));
   });
+  it('does not portray a regional attraction freshness deadline as the merchant expiration', () => {
+    const page=mountTown('Ottumwa','ottumwa','IA',now);
+    const card=page.attractions.match(/<article[^>]+data-feed-photo-id="altoona-adventureland-season-pass-2027"[^>]*>[\s\S]*?<\/article>/)?.[0] || '';
+    expect(card).toContain('Holiday sale; check current pass price');
+    expect(card).toContain('Recheck by Jan');
+    expect(card).not.toContain('Ends Jan');
+  });
   it('links exact filtered directory categories from the town highlights header', () => {
     const page = mountTown('Ottumwa','ottumwa','IA',now);
     expect(page.html).toContain('/directory/ia/ottumwa?view=directory&amp;category=retail&amp;ref=regression123#businesses');
