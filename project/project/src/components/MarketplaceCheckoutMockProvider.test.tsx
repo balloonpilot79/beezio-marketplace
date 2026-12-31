@@ -36,7 +36,7 @@ const orderId = '44444444-4444-4444-8444-444444444444';
 const quoteShipping = { subtotal: 20, platform_fee: 3, processing: 1.62, shipping: 4, tax: 1.38, total: 30, currency: 'USD' };
 const quotePickup = { ...quoteShipping, shipping: 0, total: 26 };
 type FixtureResponse = { status: number; data: unknown };
-type Call = { route: string; method: string; body?: any };
+type Call = { route: string; method: string; authorization?: string | null; body?: any };
 let creates: FixtureResponse[] = [];
 let captures: FixtureResponse[] = [];
 let details: FixtureResponse[] = [];
@@ -105,7 +105,8 @@ beforeEach(() => {
   });
   vi.stubGlobal('fetch', vi.fn(async (route: string, init?: RequestInit) => {
     const method = init?.method || 'GET';
-    calls.push({ route, method, ...(init?.body ? { body: JSON.parse(String(init.body)) } : {}) });
+    const auth = new Headers(init?.headers).get('authorization');
+    calls.push({ route, method, ...(auth ? { authorization: auth } : {}), ...(init?.body ? { body: JSON.parse(String(init.body)) } : {}) });
     let response: FixtureResponse | undefined;
     if (route === '/api/paypal/status' && method === 'GET') response = result(200, { enabled: true, ok: true, env: 'sandbox', publicClientId: 'fixture-public-id' });
     else if (route === '/api/paypal/client-token' && method === 'GET') response = result(200, { clientToken: 'fixture-not-a-credential' });
@@ -166,7 +167,8 @@ describe('actual CheckoutForm with strictly synthetic PayPal SDK/network', () =>
     expect(callsTo('/api/paypal/capture-order')).toHaveLength(0);
 
     await providerApprove();
-    expect(callsTo('/api/paypal/capture-order')).toEqual([{ route: '/api/paypal/capture-order', method: 'POST', body: { orderID: providerId } }]);
+    expect(callsTo('/api/paypal/capture-order')).toEqual([{ route: '/api/paypal/capture-order', method: 'POST', authorization: 'Bearer fixture-not-a-credential', body: { orderID: providerId } }]);
+    expect(callsTo('/api/paypal/create-order').every(call => call.authorization === 'Bearer fixture-not-a-credential')).toBe(true);
     expect(callsTo('/api/order-details?providerOrderId=' + providerId)).toHaveLength(1);
     expect(fixture.clearCart).toHaveBeenCalledTimes(1);
     expect(fixture.clearReferral).toHaveBeenCalledTimes(1);
@@ -268,4 +270,20 @@ describe('actual CheckoutForm with strictly synthetic PayPal SDK/network', () =>
     expect(fixture.clearCart).toHaveBeenCalledTimes(1);
     expect(onSuccess).toHaveBeenCalledWith(orderId);
   });
+  it('missing authenticated buyer session blocks capture and keeps the original reference', async () => {
+    creates.push(quoteResult(), created());
+    await mount();
+    await walletClick();
+    await approveQuote();
+    await walletClick();
+    fixture.getSession.mockResolvedValueOnce({ data: { session: null } });
+    let denied: unknown;
+    await act(async () => { try { await approval!({ orderId: providerId }); } catch (error) { denied = error; } });
+    expect(denied).toMatchObject({ message: expect.stringContaining('Sign in to verify this payment') });
+    expect(storage.get('beezio-pending-paypal-payment')).toBe(providerId);
+    expect(callsTo('/api/paypal/capture-order')).toHaveLength(0);
+    expect(fixture.clearCart).not.toHaveBeenCalled();
+    expect(onSuccess).not.toHaveBeenCalled();
+  });
+
 });
