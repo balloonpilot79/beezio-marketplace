@@ -5,7 +5,7 @@ a reviewed exact store-offer match may enter the publishable town feed.
 No Supabase or writes to public content; never extend expiry on a guess."""
 import argparse, datetime as dt, json, pathlib
 from local_offer_scout import fetch, safe_url, slug, UTC, towns_from_sitemap, LD, nodes, short, when
-from discover_coupon_sources import official_links, visible
+from discover_coupon_sources import official_links, visible, bounded_priority
 from corporate_directory_export import brand_for
 
 def explicit_us(region):
@@ -32,7 +32,7 @@ def structured_chain_candidates(html,brand,url,now):
         except (TypeError,ValueError,KeyError):continue
     return rows
 
-def scan(master, places, towns, now, get=fetch, live=False, offset=0, limit=15):
+def scan(master, places, towns, now, get=fetch, live=False, offset=0, limit=15, coverage=None):
     registry={}
     for row in master:
         brand=row['brand']; url=row['url']
@@ -45,8 +45,10 @@ def scan(master, places, towns, now, get=fetch, live=False, offset=0, limit=15):
         if brand in matches and key in towns:matches[brand].add(key)
     rows=list(registry.values())
     if not rows:return {'chains':[],'towns':len(towns)}
-    offset%=len(rows); results=[]; cache={}
-    for row in (rows[offset:]+rows[:offset])[:limit]:
+    results=[]; cache={}
+    shortfalls={(r['state'],r['slug']):r.get('localOfferShortfall',0) for r in (coverage or {}).get('towns',[])}
+    selected=bounded_priority(rows,lambda r:sum(shortfalls.get(k,0) for k in matches[r['brand']]),offset,limit) if coverage is not None else (rows[offset%len(rows):]+rows[:offset%len(rows)])[:limit]
+    for row in selected:
         brand=row['brand'];url=row['url'];status='queued';links=[];offers=[]
         if live:
             try:
@@ -59,10 +61,10 @@ def scan(master, places, towns, now, get=fetch, live=False, offset=0, limit=15):
                 if facts and not all(f.casefold() in body for f in facts):status='changed-or-hidden-hold'
             except Exception:status='unavailable-hold'
         results.append({'brand':brand,'category':row['category'],'sourceUrl':url,'status':status,'candidateTownLocations':[{'state':state,'slug':city} for state,city in sorted(matches[brand])],'officialOfferLinks':links,'structuredOfferCandidates':offers,'approvedForPublication':False})
-    return {'checkedAt':now.isoformat(),'towns':len(towns),'registeredChains':len(registry),'uniqueSourceRequests':len(cache),'nextOffset':(offset+limit)%len(rows),'chains':results,'note':'Existing corporate directory matches are discovery leads only. Confirm exact store eligibility and campaign dates before publishing.'}
+    return {'checkedAt':now.isoformat(),'towns':len(towns),'registeredChains':len(registry),'uniqueSourceRequests':len(cache),'nextOffset':offset+limit if coverage is not None else (offset+limit)%len(rows),'chains':results,'note':'Existing corporate directory matches are discovery leads only. Confirm exact store eligibility and campaign dates before publishing.'}
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--master',required=True);p.add_argument('--sitemap',required=True);p.add_argument('--business-export',required=True);p.add_argument('--out',required=True);p.add_argument('--live',action='store_true');p.add_argument('--limit',type=int,default=15);p.add_argument('--offset',type=int,default=0);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--master',required=True);p.add_argument('--sitemap',required=True);p.add_argument('--business-export',required=True);p.add_argument('--out',required=True);p.add_argument('--coverage');p.add_argument('--live',action='store_true');p.add_argument('--limit',type=int,default=15);p.add_argument('--offset',type=int,default=0);a=p.parse_args()
     load=lambda p:json.loads(pathlib.Path(p).read_text())
-    result=scan(load(a.master),load(a.business_export),towns_from_sitemap(a.sitemap),dt.datetime.now(UTC),live=a.live,offset=a.offset,limit=max(1,min(30,a.limit)))
+    result=scan(load(a.master),load(a.business_export),towns_from_sitemap(a.sitemap),dt.datetime.now(UTC),live=a.live,offset=a.offset,limit=max(1,min(30,a.limit)),coverage=load(a.coverage) if a.coverage else None)
     pathlib.Path(a.out).write_text(json.dumps(result,indent=2)+'\n')
     print(f"{result['registeredChains']} master chains; {len(result['chains'])} checked/queued; {result['towns']} towns; {result['uniqueSourceRequests']} unique successful source reads")
