@@ -109,7 +109,7 @@ def read_checkpoint(storage):
 
 
 def run(size, output, storage=None, delay=20, refresh_geoids=()):
-    places = load_national_places(request)
+    places = load_national_places(request, include_hawaii=os.environ.get("DIRECTORY_HAWAII_CDP_ENABLED") == "true")
     if len(places) < 1000:
         raise ValueError("Incomplete national Census registry")
     checkpoint = read_checkpoint(storage)
