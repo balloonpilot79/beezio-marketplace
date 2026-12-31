@@ -30,7 +30,7 @@ import { getThemeStyles, normalizeThemeName } from '../utils/themes';
 import { normalizeStoreSlug } from '../utils/normalizeStoreSlug';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 
-import type { StorefrontFavorite } from '../../shared/storefrontFavorites';
+import { normalizePublicMenuLink, type StorefrontFavorite } from '../../shared/storefrontFavorites';
 import { normalizeGoogleReviewLink } from '../../shared/googleReviewLink';
 import { directoryCategories } from '../../shared/classifiedListings';
 import { readBusinessDirectoryListing, type BusinessDirectoryListing } from '../../shared/businessDirectoryListing';
@@ -65,6 +65,7 @@ interface StoreSettings {
     google_reviews_url?: string;
     storefront_showcase?: boolean;
     store_favorites?: StorefrontFavorite[];
+    external_menu_url?: string;
   };
   color_scheme?: {
     primary?: string;
@@ -361,6 +362,9 @@ const StoreCustomization: React.FC<{ userId: string; role: 'seller' | 'affiliate
       return;
     }
 
+    if (allowBusinessDirectory && storeSettings.layout_config?.external_menu_url && !normalizePublicMenuLink(storeSettings.layout_config.external_menu_url)) {
+      alert('Use a valid HTTPS link to your current external menu.'); return;
+    }
     if (allowBusinessDirectory && storeSettings.layout_config?.show_google_reviews &&
         !normalizeGoogleReviewLink(storeSettings.layout_config.google_reviews_url)) {
       alert('Enter a valid HTTPS Google Maps listing or Google Maps share link, or turn off Google reviews.');
@@ -982,6 +986,7 @@ const StoreCustomization: React.FC<{ userId: string; role: 'seller' | 'affiliate
                   <h4 className="font-bold text-stone-950">Business showcase & shareable favorites</h4>
                   <label className="flex gap-2 text-sm font-semibold"><input type="checkbox" checked={storeSettings.layout_config?.storefront_showcase === true}
                     onChange={e=>handleLayoutChange('storefront_showcase',e.target.checked)}/> Use the bright local business showcase layout</label>
+                  <label className="block text-sm font-semibold">External full menu link (optional)<input className="block w-full rounded border p-2" type="url" value={storeSettings.layout_config?.external_menu_url||''} onChange={e=>handleLayoutChange('external_menu_url',e.target.value)} placeholder="https://..."/></label>
                   <p className="text-sm">Add real items people can discover and share without listing them for sale. An optional branded landscape share image can include your logo and Beezio's free-store invitation.</p>
                   {favoriteInputs.map((item,i)=><div key={i} className="space-y-2 rounded-xl border p-3">
                     <label className="block text-sm font-semibold">Favorite name<input className="block w-full rounded border p-2" value={item.name} maxLength={100} onChange={e=>changeFavorite(i,{name:e.target.value})}/></label>

@@ -94,7 +94,7 @@ export function SpecialCard({ deal, upcoming, city, state, compact = false, phot
       </p>
       <span className="mt-1 inline-block text-xs font-semibold underline">See official offer</span>
     </a>
-    <div className="discovery-special-share">{!upcoming?<DailyDealShareButton path={dailySharePath} title={deal.title+' at '+deal.merchant}/>:<ActivityShareButton compact path={sharePath} title={deal.title} />}</div>
+    <div className="discovery-special-share">{!upcoming?<DailyDealShareButton path={dailySharePath} title={deal.title+' at '+deal.merchant} ariaLabel={'Share '+deal.title}/>:<ActivityShareButton compact path={sharePath} title={deal.title} />}</div>
   </article>;
   return <article className="bz-deal-card bz-flyer-tile min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900" onErrorCapture={photosOnly ? () => setBroken(true) : undefined}>
     {photo || deal.category!=='attraction' ? <DealCardVisual photo={photo} label={deal.priceLabel} kind={deal.category} href={deal.sourceUrl} title={deal.title} /> : null}
@@ -114,7 +114,7 @@ export function SpecialCard({ deal, upcoming, city, state, compact = false, phot
       href={deal.sourceUrl} target="_blank" rel="noreferrer"
       aria-label={`See official offer: ${deal.title} at ${deal.merchant}`}
       onClick={() => trackSpecialOutbound(deal.id, city, state)}>Get the deal</a>
-      {!upcoming?<DailyDealShareButton path={dailySharePath} title={deal.title+' at '+deal.merchant}/>:<ActivityShareButton path={sharePath} title={deal.title} />}
+      {!upcoming?<DailyDealShareButton path={dailySharePath} title={deal.title+' at '+deal.merchant} ariaLabel={'Share '+deal.title}/>:<ActivityShareButton path={sharePath} title={deal.title} />}
     </div>
     </div>
   </article>;

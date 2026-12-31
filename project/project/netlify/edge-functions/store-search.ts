@@ -66,7 +66,10 @@ export default async (request: Request, context: { next: () => Promise<Response>
         : '';
       const favoriteId = url.searchParams.get('favorite');
       const favorite = favoriteId ? readStorefrontFavorites(detail?.seller?.layout_config).find(item => item.id === favoriteId) : undefined;
-      if (favoriteId && favorite) {
+      if (favoriteId && !favorite) {
+        status = detail?.ok ? 404 : 503;
+        page = {title:'Favorite unavailable | Beezio',description:'This favorite is no longer listed or could not be loaded. Visit the business for current information.',canonical,noindex:true,content:`<h1>Favorite unavailable</h1><p><a href="${escapeHtml(canonical)}">Visit ${escapeHtml(store.name)}</a></p>`};
+      } else if (favoriteId && favorite) {
         const meta = favoriteShareMetadata({ slug:store.slug, name:store.name, location: [store.directory?.city,store.directory?.state].filter(Boolean).join(', ') },favorite);
         page = { ...meta, shareLabel: store.name, content: `<h1>${escapeHtml(favorite.name)} at ${escapeHtml(store.name)}</h1><img src="${escapeHtml(favorite.photo)}" alt="${escapeHtml(favorite.name)}" style="max-width:100%;max-height:400px"/><p>${escapeHtml(meta.description)}</p><p><a href="${escapeHtml(canonical)}">Visit the business</a></p>` };
       } else page = {
@@ -97,7 +100,8 @@ export default async (request: Request, context: { next: () => Promise<Response>
     for (const key of ['content-length','content-encoding','etag']) headers.delete(key);
     // Never cache referral-bearing HTML; links and the browser URL retain attribution.
     headers.set('cache-control','no-store');
-    if (status === 404) headers.set('x-robots-tag','noindex');
+    if (status === 404 || status === 503) headers.set('x-robots-tag','noindex');
+    if (status === 503) headers.set('retry-after','120');
     return new Response(html,{status,headers});
   } catch (error) {
     if (!(error instanceof Error && ['AbortError', 'TimeoutError'].includes(error.name))) {

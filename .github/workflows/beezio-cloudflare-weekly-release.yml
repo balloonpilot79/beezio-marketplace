@@ -242,7 +242,14 @@ jobs:
           curl -fsS --max-time 20 "$url/data/local-specials.json" -o preview-feed.json
           cmp -s preview-feed.json dist/data/local-specials.json
           if [[ -f reviewed-source/project/project/hosting-cloudflare/verify-search-response.py ]]; then
-            python reviewed-source/project/project/hosting-cloudflare/verify-search-response.py --base "$url" --preview
+            # Pages deployment metadata can appear before edge routes are uniformly ready.
+            # Retry the entire strict smoke suite at most twice; never bypass a check.
+            passed=false
+            for attempt in 1 2 3; do
+              if python reviewed-source/project/project/hosting-cloudflare/verify-search-response.py --base "$url" --preview; then passed=true; break; fi
+              if [[ "$attempt" != 3 ]]; then sleep 15; fi
+            done
+            test "$passed" = true
           else
             echo '::warning::Crawler smoke script not present in this exact commit.'
           fi

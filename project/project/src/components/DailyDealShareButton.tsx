@@ -5,7 +5,7 @@ import { copyTextToClipboard } from '../utils/clipboard';
 import { SEARCH_ORIGIN } from '../../shared/searchMetadata';
 import './giveawayDiscovery.css';
 
-export default function DailyDealShareButton({path,title}:{path:string;title:string}){
+export default function DailyDealShareButton({path,title,ariaLabel}:{path:string;title:string;ariaLabel?:string}){
  const card=dealCardAsset(path);
  const dialog=useRef<HTMLDialogElement>(null);
  const [status,setStatus]=useState('');
@@ -22,7 +22,7 @@ export default function DailyDealShareButton({path,title}:{path:string;title:str
   setStatus(await copyTextToClipboard(caption+'\n'+url)?'Caption and exact deal link copied.':url);
  }
  return <div className="local-business-share">
-  <button type="button" className="town-giveaway-button" aria-label={'Share '+title} onClick={open}><Share2 size={17} aria-hidden="true"/>Share</button>
+  <button type="button" className="town-giveaway-button" aria-label={ariaLabel||'Share '+title} onClick={open}><Share2 size={17} aria-hidden="true"/>Share</button>
   <dialog ref={dialog} className="local-business-share-dialog" aria-label={'Share '+title} onClose={()=>setOpened(false)}>{opened&&<>
    <div className="local-business-share-head"><strong>Share this deal</strong><button type="button" aria-label="Close share preview" onClick={()=>dialog.current?.close()}>×</button></div>
    {!failed&&<img className="local-business-share-image local-social-card" src={card} alt={title+' — Beezio share card'} onError={()=>setFailed(true)}/>}

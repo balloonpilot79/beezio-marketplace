@@ -1,4 +1,4 @@
-import { readStorefrontFavorites } from '../../shared/storefrontFavorites';
+import { readStorefrontFavorites, normalizePublicMenuLink } from '../../shared/storefrontFavorites';
 import StoreFavoriteCards from '../components/storefront/StoreFavoriteCards';
 import { readGoogleReviewLink } from '../../shared/googleReviewLink';
 import { isCurrentStoreBanner } from '../../shared/storeBannerPolicy';
@@ -1178,6 +1178,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
   const editorialHeroPhoto = [storeHeroImage, ...businessGallery, effectiveStoreLogoUrl].find(url => isCurrentStoreBanner(url));
   const galleryPhotos = businessGallery.filter(url => url !== editorialHeroPhoto);
   const favorites = readStorefrontFavorites(seller.layout_config);
+  const externalMenuUrl = normalizePublicMenuLink(seller.layout_config?.external_menu_url);
   const activeFavorite = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('favorite') : null;
   const showcase = seller.layout_config?.storefront_showcase === true && Boolean(directoryInfo);
   const googleReviewLink = readGoogleReviewLink(seller.layout_config);
@@ -1334,6 +1335,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
           {storeTagline && <p className="whitespace-pre-line text-slate-700">{storeTagline}</p>}
           <div className="discovery-store-actions">
             {products.length > 0 && <a className="discovery-button discovery-gold" href="#products">Shop products</a>}
+            {externalMenuUrl && <a className="discovery-button discovery-gold" href="#store-menu">Explore the full menu</a>}
             {followSlug ? <FollowBusinessButton slug={followSlug} name={displayStoreName} compact /> : storeRouteId && <ActivityShareButton path={publicStoreSharePath} title={`${displayStoreName} store`} />}
             {directoryInfo?.website && <a className="discovery-button" href={directoryInfo.website} onClick={trackInquiry} target="_blank" rel="noopener noreferrer">Website or booking</a>}
             {directoryInfo?.phone && <a className="discovery-button" href={'tel:' + directoryInfo.phone} onClick={trackInquiry}>Call business</a>}
@@ -1366,7 +1368,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
             {showContactButton && <button type="button" className="discovery-button discovery-gold" onClick={() => { trackInquiry(); setContactModal(true); }}>Contact this business</button>}
           </div>
         </section>}
-        {directoryInfo && <PublicBusinessMenu ownerId={String(seller?.user_id || resolvedSellerId)} />}
+        {directoryInfo && <PublicBusinessMenu ownerId={String(seller?.user_id || resolvedSellerId)} externalMenuUrl={externalMenuUrl} />}
       </section>}
 
       {!standardDiscovery && (directoryInfo ? <section className="mx-auto max-w-[1440px] px-3 py-5 sm:px-6 lg:px-8">
@@ -1387,7 +1389,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
             </div>
           </div>
           {Array.isArray((seller.layout_config as any)?.business_gallery)&&<div className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-4">{((seller.layout_config as any).business_gallery as string[]).filter(url=>typeof url==='string'&&/^https?:\/\//i.test(url)).slice(0,4).map((url,i)=><img key={i} src={url} alt={displayStoreName+' showcase '+(i+1)} className="aspect-square w-full rounded-xl object-cover" loading="lazy"/>)}</div>}
-        </div><PublicBusinessMenu ownerId={String(seller?.user_id || resolvedSellerId)} />
+        </div><PublicBusinessMenu ownerId={String(seller?.user_id || resolvedSellerId)} externalMenuUrl={externalMenuUrl} />
       </section> : !hasCustomSectionOrder && renderStoreHero())}
 
       {!standardDiscovery && favorites.length > 0 && <div className="mx-auto max-w-[1280px] px-3 sm:px-6"><StoreFavoriteCards items={favorites} slug={storeRouteId} name={displayStoreName} selected={activeFavorite}/></div>}
@@ -1550,7 +1552,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
       </div>
 
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
-        {!directoryInfo && <PublicBusinessMenu ownerId={String(seller?.user_id || resolvedSellerId)} />}
+        {!directoryInfo && <PublicBusinessMenu ownerId={String(seller?.user_id || resolvedSellerId)} externalMenuUrl={externalMenuUrl} />}
         {seller && <StoreLocalActivity ownerId={String(seller.user_id || resolvedSellerId)} />}
       </div>
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">{!hasCustomSectionOrder && renderStorefrontSection('about')}</div>
