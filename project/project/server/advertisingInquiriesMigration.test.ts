@@ -8,9 +8,18 @@ let db:PGlite;
 beforeAll(async()=>{
   db=new PGlite();
   await db.exec("create role anon; create role authenticated; create role service_role bypassrls; create schema auth; create table auth.users(id uuid primary key); insert into auth.users values ('"+owner+"'),('"+other+"');");
+  // Simulate Supabase's automatic broad table grants at creation; the old
+  // grant-column UPDATE does not subtract a table-level UPDATE grant.
+  await db.exec("alter default privileges in schema public grant all on tables to anon, authenticated, service_role; alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;");
   await db.exec(readFileSync('supabase/migrations/20261231152800_advertising_inquiries.sql','utf8'));
   await db.exec("insert into auth.users values ('88888888-8888-4888-8888-888888888888'); insert into public.business_advertising_inquiries(id,owner_user_id,contact_email,business_name,scope,starts_on,ends_on,budget) values ('99999999-9999-4999-8999-999999999999','88888888-8888-4888-8888-888888888888','prior@example.invalid','Prior request','national',current_date,current_date,'undecided');");
   await db.exec(readFileSync('supabase/migrations/20261231161500_advertising_inquiry_preferences.sql','utf8'));
+  const before = await db.query("select has_table_privilege('service_role','public.business_advertising_inquiries','UPDATE') as broad_update, has_table_privilege('service_role','public.business_advertising_inquiries','DELETE') as broad_delete, has_table_privilege('service_role','public.business_advertising_inquiries','TRUNCATE') as broad_truncate");
+  expect(before.rows).toEqual([{broad_update:true,broad_delete:true,broad_truncate:true}]);
+  // Stronger regression: existing direct column grant and function grant
+  // option must also be removed. No hosted schema or data is touched.
+  await db.exec("grant update(notes) on public.business_advertising_inquiries to service_role, authenticated; grant execute on function public.submit_business_advertising_inquiry(uuid,uuid,text,jsonb) to service_role with grant option;");
+  await db.exec(readFileSync('supabase/migrations/20261231190000_advertising_inquiry_effective_privileges.sql','utf8'));
 },30000);
 afterAll(async()=>db?.close());
 async function submit(id:string,user=owner,details:Record<string,unknown>=payload){
@@ -27,6 +36,41 @@ describe('private advertiser intake schema',()=>{
       await expect(submit(req(1))).rejects.toThrow('permission denied');
       await db.exec('reset role');
     }
+  });
+  it('resets effective automatic grants and restores only the exact service-role ACL',async()=>{
+    const table='public.business_advertising_inquiries';
+    const fn='public.submit_business_advertising_inquiry(uuid,uuid,text,jsonb)';
+    for(const role of ['anon','authenticated','service_role']){
+      const allowed=role==='service_role';
+      for(const privilege of ['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER']){
+        const result=await db.query<{granted:boolean}>("select has_table_privilege($1,$2,$3) as granted",[role,table,privilege]);
+        expect(result.rows[0].granted,role+' '+privilege).toBe(allowed&&['SELECT','INSERT'].includes(privilege));
+      }
+      for(const column of ['id','owner_user_id','contact_email','business_name','website','scope','city','state','radius_miles','starts_on','ends_on','budget','notes','status','created_at','updated_at','reviewed_by','package_key','repeat_interest']){
+        const result=await db.query<{granted:boolean}>("select has_column_privilege($1,$2,$3,'UPDATE') as granted",[role,table,column]);
+        expect(result.rows[0].granted,role+' UPDATE '+column).toBe(allowed&&['status','updated_at','reviewed_by'].includes(column));
+      }
+      const fnPerm=await db.query<{exec:boolean; grant_option:boolean}>("select has_function_privilege($1,$2,'EXECUTE') as exec, has_function_privilege($1,$2,'EXECUTE WITH GRANT OPTION') as grant_option",[role,fn]);
+      expect(fnPerm.rows).toEqual([{exec:allowed,grant_option:false}]);
+    }
+    // An unrelated table created after correction still receives fixture
+    // defaults: the migration did not modify global role/default grants.
+    await db.exec("create table public.unrelated_qa_default_grants(id integer)");
+    expect((await db.query("select has_table_privilege('service_role','public.unrelated_qa_default_grants','DELETE') as granted")).rows).toEqual([{granted:true}]);
+  });
+  it('denies arbitrary UPDATE, DELETE and TRUNCATE even under BYPASSRLS service_role',async()=>{
+    const prior='99999999-9999-4999-8999-999999999999';
+    await db.exec('set role service_role');
+    try {
+      await expect(db.query("update public.business_advertising_inquiries set owner_user_id=$1 where id=$2",[other,prior])).rejects.toThrow('permission denied');
+      await expect(db.query("update public.business_advertising_inquiries set notes='changed' where id=$1",[prior])).rejects.toThrow('permission denied');
+      await expect(db.query("update public.business_advertising_inquiries set package_key='daily_deal' where id=$1",[prior])).rejects.toThrow('permission denied');
+      await expect(db.query("delete from public.business_advertising_inquiries where id=$1",[prior])).rejects.toThrow('permission denied');
+      await expect(db.exec('truncate public.business_advertising_inquiries')).rejects.toThrow('permission denied');
+      await db.query("update public.business_advertising_inquiries set status='reviewing',updated_at=now(),reviewed_by=$1 where id=$2",[owner,prior]);
+      expect((await db.query("select status,business_name,reviewed_by from public.business_advertising_inquiries where id=$1",[prior])).rows)
+        .toEqual([{status:'reviewing',business_name:'Prior request',reviewed_by:owner}]);
+    } finally {await db.exec('reset role');}
   });
   it('server submission is idempotent; request body cannot set ownership, status or paid flags',async()=>{
     await db.exec('set role service_role');
