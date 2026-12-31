@@ -8,9 +8,16 @@ export VITE_PAYMENTS_ENABLED=false VITE_BEEZIO_SERVICE_BOOKINGS=false VITE_BEEZI
 export VITE_ADVERTISING_INQUIRIES_ENABLED=false VITE_BEEZIO_CAMPAIGN_COLLECTOR_ENABLED=false VITE_BEEZIO_CAMPAIGN_REPORTING_ENABLED=false VITE_BEEZIO_B2B_DEPLOY_ENABLED=false
 # Optional paired edge-proxy remains off unless separately enabled and measured.
 export VITE_DIRECTORY_EDGE_PROXY_ENABLED="${VITE_DIRECTORY_EDGE_PROXY_ENABLED:-false}"
-# An isolated review explicitly pairs this build flag with the Worker runtime
-# BEEZIO_READ_ONLY_PREVIEW=true binding. Existing release defaults unchanged.
+# Isolated review artifacts bake the Worker guard; missing/false runtime binding
+# cannot reopen writes. Optional cache proxy is still explicitly gated.
+isolated_define=false
+readonly_define=false
+if [[ "${BEEZIO_ISOLATED_CACHE_PREVIEW:-false}" == true ]]; then
+  isolated_define=true
+  export BEEZIO_READ_ONLY_PREVIEW=true VITE_DIRECTORY_EDGE_PROXY_ENABLED=true
+fi
 if [[ "${BEEZIO_READ_ONLY_PREVIEW:-false}" == true ]]; then
+  readonly_define=true
   export VITE_FREE_HOSTING_SIGNUP=false VITE_RELEASE_PREVIEW=true
 else
   export VITE_FREE_HOSTING_SIGNUP=true VITE_RELEASE_PREVIEW=false
@@ -38,5 +45,5 @@ cat > dist/_routes.json <<'ROUTEJSON'
 {"version":1,"include":["/api/*","/.netlify/functions/*","/directory/*","/national-deals","/national-deals/","/site-index","/site-index/","/stores","/stores/","/store/*","/seller/*","/coupon-sitemap.xml","/sitemap.xml","/business-sitemap.xml","/__beezio/health","/__beezio/directory-public/*"],"exclude":[]}
 ROUTEJSON
 printf '\nSitemap: https://beezio.co/coupon-sitemap.xml\nSitemap: https://beezio.co/business-sitemap.xml\n' >> dist/robots.txt
-./node_modules/.bin/esbuild hosting-cloudflare/free-pages.ts --bundle --platform=browser --format=esm --target=es2022 --minify --outfile=dist/_worker.js
+./node_modules/.bin/esbuild hosting-cloudflare/free-pages.ts --bundle --platform=browser --format=esm --target=es2022 --minify --define:__BEEZIO_ISOLATED_CACHE_PREVIEW__="$isolated_define" --define:__BEEZIO_READ_ONLY_BUILD_PREVIEW__="$readonly_define" --outfile=dist/_worker.js
 test -f dist/index.html && test -f dist/home-entry.html && test -s dist/_worker.js
