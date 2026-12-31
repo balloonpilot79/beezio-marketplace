@@ -206,4 +206,30 @@ describe('checkout payment review and explicit consent', () => {
     expect(fixture.getSession).not.toHaveBeenCalled();
   });
 
+  it('return page uses the verified shopper bearer on a synthetic existing capture attempt', async () => {
+    vi.stubEnv('VITE_PAYMENTS_ENABLED', 'true');
+    fixture.getSession.mockResolvedValue({ data: { session: { access_token: 'fixture-not-a-credential' } } });
+    vi.mocked(fetch)
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ enabled: true, ok: true, env: 'sandbox', publicClientId: 'fixture-public' }) } as Response)
+      .mockResolvedValueOnce({ ok: false, status: 409, json: async () => ({ error: 'Fixture payment not approved' }) } as Response);
+    await act(async () => { mounted = create(<MemoryRouter initialEntries={['/checkout/success?token=existing-order']}><CheckoutSuccessPage /></MemoryRouter>); });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(fetch).toHaveBeenCalledWith('/api/paypal/capture-order', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer fixture-not-a-credential' },
+      body: JSON.stringify({ orderID: 'existing-order' }),
+    });
+    expect(JSON.stringify(mounted!.toJSON())).toContain('Payment not confirmed');
+  });
+
+  it('return page without a current shopper session cannot POST capture', async () => {
+    vi.stubEnv('VITE_PAYMENTS_ENABLED', 'true');
+    fixture.getSession.mockResolvedValue({ data: { session: null } });
+    vi.mocked(fetch).mockResolvedValue({ ok: true, json: async () => ({ enabled: true, ok: true, env: 'sandbox', publicClientId: 'fixture-public' }) } as Response);
+    await act(async () => { mounted = create(<MemoryRouter initialEntries={['/checkout/success?token=existing-order']}><CheckoutSuccessPage /></MemoryRouter>); });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledWith('/api/paypal/status', { method: 'GET' });
+    expect(JSON.stringify(mounted!.toJSON())).toContain('Sign in to verify your existing payment');
+  });
+
 });
