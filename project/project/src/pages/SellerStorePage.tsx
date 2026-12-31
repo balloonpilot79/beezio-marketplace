@@ -1,3 +1,4 @@
+import { readGoogleReviewLink } from '../../shared/googleReviewLink';
 import { isCurrentStoreBanner } from '../../shared/storeBannerPolicy';
 import { paymentsAvailable } from '../utils/freeHostingSignup';
 import './storefrontEditorial.css';
@@ -1174,6 +1175,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
     : [];
   const editorialHeroPhoto = [storeHeroImage, ...businessGallery, effectiveStoreLogoUrl].find(url => isCurrentStoreBanner(url));
   const galleryPhotos = businessGallery.filter(url => url !== editorialHeroPhoto);
+  const googleReviewLink = readGoogleReviewLink(seller.layout_config);
   const hasPublicDetails = Boolean(directoryInfo?.publicAddress || directoryInfo?.hours || directoryInfo?.phone || directoryInfo?.website || showContactButton);
 
   return (
@@ -1381,6 +1383,14 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
           {Array.isArray((seller.layout_config as any)?.business_gallery)&&<div className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-4">{((seller.layout_config as any).business_gallery as string[]).filter(url=>typeof url==='string'&&/^https?:\/\//i.test(url)).slice(0,4).map((url,i)=><img key={i} src={url} alt={displayStoreName+' showcase '+(i+1)} className="aspect-square w-full rounded-xl object-cover" loading="lazy"/>)}</div>}
         </div><PublicBusinessMenu ownerId={String(seller?.user_id || resolvedSellerId)} />
       </section> : !hasCustomSectionOrder && renderStoreHero())}
+
+      {googleReviewLink && <section id="google-reviews" className="mx-auto max-w-[1280px] px-3 py-3 sm:px-6 lg:px-8">
+        <div className="rounded-2xl border border-amber-200 bg-white p-5 text-slate-900">
+          <div className="flex items-center gap-2"><Star className="h-5 w-5 text-amber-600" aria-hidden="true" /><h2 className="text-xl font-semibold text-slate-900">Customer reviews on Google</h2></div>
+          <p className="mt-2 text-sm leading-relaxed text-slate-700">See what customers say about {displayStoreName} on Google Maps. These are external reviews, not reviews submitted to Beezio.</p>
+          <a className="mt-3 inline-flex rounded-xl bg-amber-300 px-4 py-2 font-bold text-slate-950" href={googleReviewLink} target="_blank" rel="noopener noreferrer">Read Google reviews ↗</a>
+        </div>
+      </section>}
 
       {!standardDiscovery && followSlug && <div className="mx-auto max-w-[1440px] px-3 pb-4 pt-3 sm:px-6 lg:px-8">
         <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
