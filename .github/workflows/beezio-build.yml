@@ -50,7 +50,7 @@ jobs:
 
       - name: Verify combined Florida coverage and organic discoverability
         working-directory: project/project
-        run: npm test -- --maxWorkers=2 shared/floridaTownValue.test.ts shared/floridaTownSix.test.ts shared/nationalDealSeoPaths.test.ts shared/storePublicSearchText.test.ts src/lib/bootRecoveryUrl.test.ts
+        run: npm test -- --maxWorkers=2 shared/floridaTownValue.test.ts shared/floridaTownSix.test.ts shared/nationalJanuarySavings.test.ts shared/nationalDealSeoPaths.test.ts shared/storePublicSearchText.test.ts src/lib/bootRecoveryUrl.test.ts
       - name: Vite production build
         working-directory: project/project
         run: npm run build
