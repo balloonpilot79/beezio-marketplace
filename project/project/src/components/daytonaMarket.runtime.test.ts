@@ -67,6 +67,11 @@ describe('town page with active offers', () => {
     expect(card).toContain('https://creativecommons.org/licenses/by/2.0/');
     expect(card.indexOf('/deal-art/verified-local/blank-park-animal.webp')).toBeLessThan(card.indexOf('<figcaption>'));
   });
+  it('links exact filtered directory categories from the town highlights header', () => {
+    const page = mountTown('Ottumwa','ottumwa','IA',now);
+    expect(page.html).toContain('/directory/ia/ottumwa?view=directory&amp;category=retail&amp;ref=regression123#businesses');
+    expect(page.html).toContain('/directory/ia/ottumwa?view=directory&amp;category=restaurants&amp;ref=regression123#businesses');
+  });
   it('mounts a different Iowa town without leaking Ottumwa deal links or Christian’s listing', () => {
     const page = mountTown('Pella','pella','IA',now);
     expect(page.feed).toContain('Daily Deals');
