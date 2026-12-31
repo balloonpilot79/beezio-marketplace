@@ -72,7 +72,9 @@ export function reviewOneTimeCampaign(scope: CampaignReviewScope, input: Campaig
   // Digest binds the exact proposal, authenticated account and current
   // eligibility blockers. It is a review checksum, NOT a payment token.
   const reviewDigest = createHash('sha256').update(JSON.stringify({
-    owner: scope.ownerUserId, profile: scope.profileId, ...review,
+    owner: scope.ownerUserId, profile: scope.profileId,
+    membership: scope.membership, dailyDealWaived: scope.dailyDealWaived, featuredWaived: scope.featuredWaived,
+    ...review,
   })).digest('hex');
   if (input.consent === true && input.reviewDigest !== reviewDigest) {
     invalid('Campaign or existing benefits changed. Review the exact proposal again.', 409);
