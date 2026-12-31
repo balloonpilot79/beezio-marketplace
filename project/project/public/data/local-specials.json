@@ -1969,6 +1969,106 @@
       "statewideTravel": true,
       "nationalTravel": true,
       "expiryKind": "review"
+    },
+    {
+      "id": "fernandina-beach-tastys-tuesday-kids",
+      "city": "Fernandina Beach",
+      "state": "FL",
+      "merchant": "Tasty's Fresh Burgers",
+      "title": "One free kids meal per adult meal on Tuesdays",
+      "description": "The regional chain advertises one complimentary children’s meal per adult meal on Tuesdays at all three stores, including 710 Centre St in Fernandina Beach. Check the location for age limits, ordering channel, and holiday hours; do not assume delivery eligibility.",
+      "priceLabel": "Free kids meal",
+      "availabilityLabel": "Tuesdays · 710 Centre St · One per adult meal",
+      "startsAt": "2026-12-31T20:15:00Z",
+      "endsAt": "2027-01-14T20:15:00Z",
+      "verifiedAt": "2026-12-31T20:15:00Z",
+      "timezone": "America/New_York",
+      "sourceUrl": "https://tastysfreshburgersandfries.com/en-US",
+      "category": "restaurant",
+      "expiryKind": "review"
+    },
+    {
+      "id": "fernandina-beach-amelia-museum-free-fridays",
+      "city": "Fernandina Beach",
+      "state": "FL",
+      "merchant": "Amelia Island Museum of History",
+      "title": "Free museum admission Fridays, 4–6 p.m.",
+      "description": "Explore Amelia Island history at 233 S. 3rd Street. Normal adult admission is $10. The museum lists free Friday hours from 4 to 6 p.m.; it is CLOSED Friday Jan 1, 2027. Next regularly scheduled free Friday is Jan 8; check hours before going. Guided tours are scheduled at other times.",
+      "priceLabel": "Free admission",
+      "availabilityLabel": "Friday 4–6 p.m. · CLOSED Jan 1 · Next scheduled Jan 8",
+      "startsAt": "2026-12-31T20:15:00Z",
+      "endsAt": "2027-01-14T20:15:00Z",
+      "verifiedAt": "2026-12-31T20:15:00Z",
+      "timezone": "America/New_York",
+      "sourceUrl": "https://ameliamuseum.org/about/",
+      "category": "attraction",
+      "expiryKind": "review",
+      "regionalStates": [
+        "FL"
+      ],
+      "statewideTravel": true,
+      "nationalTravel": true
+    },
+    {
+      "id": "mount-dora-froggers-sunday-pizza",
+      "city": "Mount Dora",
+      "state": "FL",
+      "merchant": "Froggers Grill & Bar",
+      "title": "16-inch cheese pizza for $10 on Sundays",
+      "description": "Froggers advertises a large 16-inch cheese pizza for $10 every Sunday, with $2 per extra topping, exclusively at Mount Dora and Altamonte Springs restaurants. This entry is for 4931 Lake Park Ct in Mount Dora; check the ordering channel and holidays with the restaurant.",
+      "priceLabel": "$10",
+      "availabilityLabel": "Sundays · Mount Dora, 4931 Lake Park Ct · $2 extra toppings",
+      "startsAt": "2026-12-31T20:15:00Z",
+      "endsAt": "2027-01-14T20:15:00Z",
+      "verifiedAt": "2026-12-31T20:15:00Z",
+      "timezone": "America/New_York",
+      "sourceUrl": "https://www.froggers.com/",
+      "category": "restaurant",
+      "expiryKind": "review"
+    },
+    {
+      "id": "new-smyrna-beach-marine-discovery-eco-tour",
+      "city": "New Smyrna Beach",
+      "state": "FL",
+      "merchant": "Marine Discovery Center",
+      "title": "$5 off boat and kayak eco tours — code 5for25",
+      "description": "The Marine Discovery Center advertises code 5for25 for $5 off online eco-tour bookings. The facility is at 520 Barracuda Blvd, New Smyrna Beach; tour departure locations vary. Check that the code applies before paying, select an available departure, and confirm holiday hours. No merchant end date is stated.",
+      "priceLabel": "$5 off",
+      "availabilityLabel": "Online code 5for25 · Check availability and price before paying",
+      "startsAt": "2026-12-31T20:15:00Z",
+      "endsAt": "2027-01-14T20:15:00Z",
+      "verifiedAt": "2026-12-31T20:15:00Z",
+      "timezone": "America/New_York",
+      "sourceUrl": "https://marinediscoverycenter.org/home/",
+      "category": "attraction",
+      "expiryKind": "review",
+      "regionalStates": [
+        "FL"
+      ],
+      "statewideTravel": true,
+      "nationalTravel": true
+    },
+    {
+      "id": "new-smyrna-beach-marine-discovery-free-grounds",
+      "city": "New Smyrna Beach",
+      "state": "FL",
+      "merchant": "Marine Discovery Center",
+      "title": "Free admission to the Marine Discovery Center grounds and facility",
+      "description": "Admission to the facility and grounds at 520 Barracuda Blvd is free; tours, educational programs and special events may have separate fees. Listed hours are weekdays 9 a.m.–5 p.m. and weekends 9:30 a.m.–2:30 p.m. Closed Dec 31 and Jan 1; normal opening resumes Jan 2 subject to updates.",
+      "priceLabel": "Free admission",
+      "availabilityLabel": "Free facility and grounds · Paid tours separate · Closed Dec 31 and Jan 1",
+      "startsAt": "2026-12-31T20:15:00Z",
+      "endsAt": "2027-01-14T20:15:00Z",
+      "verifiedAt": "2026-12-31T20:15:00Z",
+      "timezone": "America/New_York",
+      "sourceUrl": "https://marinediscoverycenter.org/about/marine-discovery-center-location/",
+      "category": "attraction",
+      "expiryKind": "review",
+      "regionalStates": [
+        "FL"
+      ],
+      "statewideTravel": true,
+      "nationalTravel": true
     }
   ]
 }
