@@ -84,7 +84,30 @@ describe('public directory cache isolation',()=>{
   const bad=await publicDirectoryProxy(new Request(proxy+mutable),true,vi.fn(async()=>Response.json({secret:'never output'},{status:403})) as typeof fetch,cache,true);
   expect(bad?.status).toBe(503);expect(await bad?.json()).toEqual({reason:'upstream-status'});
   const invalid=await publicDirectoryProxy(new Request(proxy+mutable),true,vi.fn(async()=>new Response('invalid body secret')) as typeof fetch,cache,true);
-  expect(await invalid?.json()).toEqual({reason:'invalid-body'});
+  expect(await invalid?.json()).toEqual({reason:'payload-content-type'});
+ });
+ it('real Ottumwa manifest fixture remains usable without caching when public origin metadata forbids sharing',async()=>{
+  const actualManifest={attribution:'© OpenStreetMap contributors',categories:{automotive:{count:39,pages:['c21e046ede7261e90bb56e3a/automotive/1.json']},'real-estate':{count:3,pages:['c21e046ede7261e90bb56e3a/real-estate/1.json']},restaurants:{count:57,pages:['c21e046ede7261e90bb56e3a/restaurants/1.json','c21e046ede7261e90bb56e3a/restaurants/2.json']},retail:{count:58,pages:['c21e046ede7261e90bb56e3a/retail/1.json','c21e046ede7261e90bb56e3a/retail/2.json']},services:{count:67,pages:['c21e046ede7261e90bb56e3a/services/1.json','c21e046ede7261e90bb56e3a/services/2.json']},'things-to-do':{count:22,pages:['c21e046ede7261e90bb56e3a/things-to-do/1.json']},vehicles:{count:14,pages:['c21e046ede7261e90bb56e3a/vehicles/1.json']}},fetched_at:'2026-12-05T04:54:29+00:00',license_url:'https://www.openstreetmap.org/copyright',listing_count:259,market:{boundary_vintage:2025,estimate_vintage:2025,geoid:'1960465',id:'place-1960465',name:'Ottumwa',point:{lat:41.0309545,lon:-92.4116665779832},population:25319,slug:'ottumwa-ia',state:'IA',state_fips:'19',state_name:'Iowa'},schema_version:1,source_extract:{provider:'Geofabrik',replication_timestamp:'2026-12-04T21:21:30Z',source_url:'https://download.geofabrik.de/north-america/us/iowa/iowa-261204.osm.pbf'},version:'c21e046ede7261e90bb56e3a'};
+  const url=proxy+'ottumwa-ia/manifest.json',cache=fake();
+  const exact=vi.fn(async()=>Response.json(actualManifest,{headers:{'content-type':'application/json','content-length':'1356','cache-control':'max-age=60'}}));
+  const first=await publicDirectoryProxy(new Request(url),true,exact as typeof fetch,cache,true);
+  expect(await first?.json()).toEqual(actualManifest);expect(first?.headers.get('x-beezio-directory-diagnostic')).toBe('miss');
+  const repeat=await publicDirectoryProxy(new Request(url),true,exact as typeof fetch,cache,true);
+  expect(repeat?.headers.get('x-beezio-directory-diagnostic')).toBe('hit');expect(exact).toHaveBeenCalledTimes(1);
+  for(const [name,value,reason] of [['set-cookie','fixture-secret','set-cookie'],['cache-control','private, no-store','cache-control'],['vary','Authorization, Cookie','vary']]){
+   const local=fake(), f=vi.fn(async()=>Response.json(actualManifest,{headers:{'content-length':'1356',[name]:value}}));
+   const out=await publicDirectoryProxy(new Request(url),true,f as typeof fetch,local,true);
+   expect(out?.status).toBe(200);expect(await out?.json()).toEqual(actualManifest);
+   expect(out?.headers.get('cache-control')).toBe('no-store');expect(out?.headers.has('set-cookie')).toBe(false);expect(out?.headers.has('vary')).toBe(false);
+   expect(out?.headers.get('x-beezio-directory-diagnostic')).toBe('uncached-'+reason);expect(local.put).not.toHaveBeenCalled();expect(f).toHaveBeenCalledTimes(1);
+   expect(String(f.mock.calls[0][0])).toBe(root+'ottumwa-ia/manifest.json');expect(f.mock.calls[0][1]).toMatchObject({method:'GET',credentials:'omit',headers:{Accept:'application/json'}});
+   await publicDirectoryProxy(new Request(url,{headers:{Cookie:'real-session'}}),true,f as typeof fetch,local,true);expect(f).toHaveBeenCalledTimes(1);
+   await publicDirectoryProxy(new Request(url),true,f as typeof fetch,local,true);expect(f).toHaveBeenCalledTimes(2);expect(local.put).not.toHaveBeenCalled();
+  }
+  const rejectBad=vi.fn(async()=>new Response('invalid',{headers:{'content-type':'application/json','cache-control':'no-store'}}));
+  const bad=await publicDirectoryProxy(new Request(url),true,rejectBad as typeof fetch,fake(),true);expect(bad?.status).toBe(503);expect(await bad?.json()).toEqual({reason:'payload-invalid-json'});
+  const oversize=vi.fn(async()=>new Response('x'.repeat(MAX_DIRECTORY_JSON+1),{headers:{'content-type':'application/json','cache-control':'no-store'}}));
+  const tooLarge=await publicDirectoryProxy(new Request(url),true,oversize as typeof fetch,fake(),true);expect(tooLarge?.status).toBe(503);expect(await tooLarge?.json()).toEqual({reason:'payload-size'});
  });
  it('client diagnostics report only status and an allowlisted enum, never arbitrary upstream text',async()=>{
   const warn=vi.spyOn(console,'warn').mockImplementation(()=>{}), info=vi.spyOn(console,'info').mockImplementation(()=>{});

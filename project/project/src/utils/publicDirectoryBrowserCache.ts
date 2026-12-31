@@ -22,13 +22,13 @@ function withAbort<T>(promise:Promise<T>,signal?:AbortSignal):Promise<T>{
   promise.then(v=>{cleanup();resolve(v)},e=>{cleanup();reject(e)});
  });
 }
-const diagnosticReasons=new Set(['disabled','method','search','hash','authorization-present','cookie-present','apikey-present','range-present','invalid-path','cache-unavailable','origin-cap','not-found','upstream-status','invalid-body','upstream-exception']);
+const diagnosticReasons=new Set(['disabled','method','search','hash','authorization-present','cookie-present','apikey-present','range-present','invalid-path','cache-unavailable','origin-cap','not-found','upstream-status','invalid-body','upstream-exception','payload-status','payload-content-type','payload-length-invalid','payload-size','payload-no-body','payload-stream-error','payload-invalid-json','payload-invalid-shape']);
 // Local console only, compile disabled in production. Never include URL, header
 // values, upstream text or user data. Diagnostic has no extra fetch or sink.
 export async function reportDirectoryDiagnostic(response:Response){
  if(response.ok){
    const hit=response.headers.get('x-beezio-directory-diagnostic');
-   console.info('[Beezio directory diagnostic]',response.status,hit==='hit'||hit==='miss'?hit:'unknown-cache');
+   console.info('[Beezio directory diagnostic]',response.status,hit==='hit'||hit==='miss'||hit==='uncached-set-cookie'||hit==='uncached-cache-control'||hit==='uncached-vary'?hit:'unknown-cache');
  }else{
    const body=await response.clone().json().catch(()=>null);
    console.warn('[Beezio directory diagnostic]',response.status,typeof body?.reason==='string'&&diagnosticReasons.has(body.reason)?body.reason:'unclassified');

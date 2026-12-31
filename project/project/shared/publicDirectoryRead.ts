@@ -18,19 +18,38 @@ export function directoryCacheTarget(input:string|URL):DirectoryCacheTarget|unde
  }catch{/* invalid */}
 }
 export const MAX_DIRECTORY_JSON=100_000;
-export async function boundedDirectoryJson(response:Response):Promise<string|undefined>{
- if(response.status!==200||!/^application\/json(?:;|$)/i.test(response.headers.get('content-type')||'')||
-    response.headers.has('set-cookie')||/\b(?:private|no-store)\b/i.test(response.headers.get('cache-control')||'')||
-    /(?:cookie|authorization|\*)/i.test(response.headers.get('vary')||''))return;
+export type DirectoryCachePolicyRejection='set-cookie'|'cache-control'|'vary';
+// Metadata may forbid *sharing* otherwise public anonymous payloads. Keep
+// strict cache eligibility while permitting a separately bounded no-store
+// transport in the fixed public-directory proxy only.
+export function directoryCachePolicyRejection(response:Response):DirectoryCachePolicyRejection|undefined{
+ if(response.headers.has('set-cookie'))return 'set-cookie';
+ if(/\b(?:private|no-store)\b/i.test(response.headers.get('cache-control')||''))return 'cache-control';
+ if(/(?:cookie|authorization|\*)/i.test(response.headers.get('vary')||''))return 'vary';
+}
+export type DirectoryPayloadRejection="status"|"content-type"|"length-invalid"|"size"|"no-body"|"stream-error"|"invalid-json"|"invalid-shape";
+export async function boundedDirectoryJson(response:Response,observe?:(reason:DirectoryPayloadRejection)=>void):Promise<string|undefined>{
+ if(directoryCachePolicyRejection(response))return;
+ return boundedDirectoryPayload(response,observe);
+}
+// Only the allowlisted public proxy calls this directly. It is not cache
+// eligibility; the caller may only return sanitized no-store transport.
+export async function boundedDirectoryPayload(response:Response,observe?:(reason:DirectoryPayloadRejection)=>void):Promise<string|undefined>{
+ const fail=(reason:DirectoryPayloadRejection)=>{observe?.(reason);return undefined;};
+ if(response.status!==200)return fail("status");
+ if(!/^application\/json(?:;|$)/i.test(response.headers.get('content-type')||''))return fail("content-type");
  const length=response.headers.get('content-length');
- if(length!==null&&(!/^\d+$/.test(length)||Number(length)>MAX_DIRECTORY_JSON))return;
- const reader=response.body?.getReader();if(!reader)return;
+ if(length!==null&&!/^\d+$/.test(length))return fail("length-invalid");
+ if(length!==null&&Number(length)>MAX_DIRECTORY_JSON)return fail("size");
+ const reader=response.body?.getReader();if(!reader)return fail("no-body");
  const parts:Uint8Array[]=[];let total=0;
  try{
-  for(;;){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>MAX_DIRECTORY_JSON){void reader.cancel().catch(()=>{});return;}parts.push(value);}
+  for(;;){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>MAX_DIRECTORY_JSON){void reader.cancel().catch(()=>{});return fail("size");}parts.push(value);}
   const bytes=new Uint8Array(total);let offset=0;for(const part of parts){bytes.set(part,offset);offset+=part.byteLength;}
-  const text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);const data=JSON.parse(text);
+  let text:string,data:unknown;
+  try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);data=JSON.parse(text);}catch{return fail("invalid-json");}
   if(data!==null&&typeof data==='object')return text;
- }catch{/* not valid bounded directory JSON */}
+  return fail("invalid-shape");
+ }catch{return fail("stream-error");}
  finally{reader.releaseLock();}
 }

@@ -1,4 +1,4 @@
-import { boundedDirectoryJson,directoryCacheTarget } from '../shared/publicDirectoryRead';
+import { boundedDirectoryJson,boundedDirectoryPayload,directoryCachePolicyRejection,directoryCacheTarget,type DirectoryPayloadRejection } from '../shared/publicDirectoryRead';
 type EdgeCache={match(request:Request):Promise<Response|undefined>;put(request:Request,response:Response):Promise<void>};
 const edgeCache=()=> (globalThis.caches as unknown as {default?:EdgeCache}|undefined)?.default;
 
@@ -46,7 +46,7 @@ export function allowDirectoryProxyMiss(now=Date.now()){
  if(misses>=120)return false;misses++;return true;
 }
 
-type RejectionReason='disabled'|'method'|'search'|'hash'|'authorization-present'|'cookie-present'|'apikey-present'|'range-present'|'invalid-path'|'cache-unavailable'|'origin-cap'|'not-found'|'upstream-status'|'invalid-body'|'upstream-exception';
+type RejectionReason='disabled'|'method'|'search'|'hash'|'authorization-present'|'cookie-present'|'apikey-present'|'range-present'|'invalid-path'|'cache-unavailable'|'origin-cap'|'not-found'|'upstream-status'|'invalid-body'|'upstream-exception'|`payload-${DirectoryPayloadRejection}`;
 export async function publicDirectoryProxy(request:Request,enabled:boolean,fetcher:typeof fetch=fetch,cache?:EdgeCache,diagnostic=false):Promise<Response|undefined>{
  const u=new URL(request.url);
  if(!u.pathname.startsWith(proxyPrefix))return;
@@ -77,10 +77,13 @@ export async function publicDirectoryProxy(request:Request,enabled:boolean,fetch
     if(String(missing?.statusCode)==='404')return fail(404,'not-found');
   }
   if(response.status!==200)return fail(503,'upstream-status');
-  const body=await boundedDirectoryJson(response);
-  if(body===undefined)return fail(503,'invalid-body');
-  const headers=new Headers({'content-type':'application/json; charset=utf-8','cache-control':'public, max-age='+(target.immutable?3600:30),'access-control-allow-origin':'*','x-content-type-options':'nosniff'});
-  if(diagnostic){headers.set('x-robots-tag','noindex, nofollow');if(cacheResult)headers.set('x-beezio-directory-diagnostic',cacheResult);}
+  const policy=directoryCachePolicyRejection(response);
+  let payloadReason:DirectoryPayloadRejection|undefined;
+  const observe=(reason:DirectoryPayloadRejection)=>{payloadReason=reason;};
+  const body=policy?await boundedDirectoryPayload(response,observe):await boundedDirectoryJson(response,observe);
+  if(body===undefined)return fail(503,payloadReason?`payload-${payloadReason}`:'invalid-body');
+  const headers=new Headers({'content-type':'application/json; charset=utf-8','cache-control':policy?'no-store':'public, max-age='+(target.immutable?3600:30),'access-control-allow-origin':'*','x-content-type-options':'nosniff'});
+  if(diagnostic){headers.set('x-robots-tag','noindex, nofollow');if(policy)headers.set('x-beezio-directory-diagnostic','uncached-'+policy);else if(cacheResult)headers.set('x-beezio-directory-diagnostic',cacheResult);}
   return new Response(body,{headers});
  }catch{return fail(503,'upstream-exception');}
 }
