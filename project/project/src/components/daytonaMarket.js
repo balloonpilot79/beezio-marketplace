@@ -134,7 +134,9 @@ const photos=[
 const safe=(v)=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const previewNavigation=(url,reviewOrigin)=>{
  if(typeof reviewOrigin==='string'&&/^https:\/\/(?:[a-z0-9-]+\.)?beezio-coupon-review\.pages\.dev$/.test(reviewOrigin)&&
-   url.protocol==='https:'&&['beezio.co','www.beezio.co'].includes(url.host))return new URL(url.pathname+url.search+url.hash,reviewOrigin);
+   url.protocol==='https:'&&['beezio.co','www.beezio.co'].includes(url.host)){
+  const target=new URL(reviewOrigin);target.pathname=url.pathname;target.search=url.search;target.hash=url.hash;return target;
+ }
  return url;
 };
 const here=(u,ref,reviewOrigin)=>{let url;try{if(typeof u!=='string')return '#';url=/^\/(?![\/\\])/.test(u)?new URL(u,'https://beezio.co'):new URL(u);if(!['https:','http:'].includes(url.protocol)||url.username||url.password)return '#';}catch{return '#';}if(url.host==='beezio.co'&&ref)for(const k of ['ref','ambassador','recruit','influencer','ic']){const v=ref.get(k);if(v&&/^[A-Za-z0-9_-]{1,64}$/.test(v))url.searchParams.set(k,v)}return safe(previewNavigation(url,reviewOrigin).toString());};
