@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import { Link } from 'react-router-dom';
+import './townShowcase.css';
 import LocalBusinessShare from './LocalBusinessShare';
 import type { PublicStore } from '../hooks/usePublicStores';
 import { type DirectoryLocation, withDirectoryLocation } from '../utils/directoryLocation';
@@ -49,20 +50,20 @@ export default function TownEditorialSpotlight({ spotlight, location, onPhotoErr
   const id = useId();
   const path = pathFor ? pathFor(spotlight.path) : withDirectoryLocation(spotlight.path, location);
   const { store } = spotlight;
-  return <section aria-labelledby={id} className="min-w-0 rounded-xl border border-amber-200 bg-amber-50 p-3">
-    <div className="hm-section-heading"><h2 id={id}>Meet a local business</h2></div>
-    <article className="grid gap-3 overflow-hidden rounded-lg bg-white sm:grid-cols-2">
+  return <section aria-labelledby={id} className="town-editorial-spotlight">
+    <div className="town-editorial-spotlight-heading"><h2 id={id}>Meet a local business</h2></div>
+    <article className="town-editorial-spotlight-card">
       <Link to={path} aria-label={'Visit ' + store.name}>
-        <img className="block aspect-video w-full object-cover sm:h-full sm:aspect-auto" src={spotlight.photo}
+        <img className="town-editorial-spotlight-photo" src={spotlight.photo}
           alt={spotlight.photoAlt} width="960" height="540" loading="lazy" decoding="async" onError={() => onPhotoError(spotlight.photo)} />
       </Link>
-      <div className="min-w-0 p-3">
-        <p className="text-xs font-semibold text-slate-600">Beezio editorial spotlight · Not a paid placement</p>
-        <h3 className="mt-1 text-xl font-bold text-slate-900"><Link to={path}>{store.name}</Link></h3>
-        <p className="mt-1 text-sm text-slate-700">{store.directory?.publicAddress} · {location.city}, {location.state}</p>
-        <p className="mt-2 text-sm text-slate-700">{spotlight.notes}</p>
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-          <Link className="bz-text-link inline-flex min-h-11 items-center" to={path}>Explore the storefront &amp; menu</Link>
+      <div className="town-editorial-spotlight-copy">
+        <p className="town-editorial-spotlight-label">Beezio editorial spotlight · Not a paid placement</p>
+        <h3 className="town-editorial-spotlight-title"><Link to={path}>{store.name}</Link></h3>
+        <p className="town-editorial-spotlight-detail">{[store.directory?.publicAddress, location.city + ', ' + location.state].filter(Boolean).join(' · ')}</p>
+        <p className="town-editorial-spotlight-detail">{spotlight.notes}</p>
+        <div className="town-editorial-spotlight-actions">
+          <Link className="bz-text-link town-editorial-spotlight-link" to={path}>Explore the storefront &amp; menu</Link>
           <LocalBusinessShare ariaLabel={'Share ' + store.name} target={{ title: store.name, url: 'https://beezio.co' + spotlight.path, store: spotlight.slug, market: spotlight.city + '-' + spotlight.state.toLowerCase(), photo: spotlight.sharePhoto }} />
         </div>
       </div>
