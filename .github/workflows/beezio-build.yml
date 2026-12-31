@@ -42,7 +42,7 @@ jobs:
 
       - name: Verify free editorial spotlight never grants paid placement
         working-directory: project/project
-        run: npm test -- --maxWorkers=2 src/components/TownEditorialSpotlight.test.tsx src/components/TownFeaturedShowcase.test.tsx
+        run: npm test -- --maxWorkers=2 src/components/TownEditorialSpotlight.test.tsx src/components/TownFeaturedShowcase.test.tsx src/components/daytonaMarket.runtime.test.ts
 
       - name: Vite production build
         working-directory: project/project

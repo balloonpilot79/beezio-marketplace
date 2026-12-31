@@ -14,12 +14,13 @@ import { useLocation } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import TownTodaySpotlight, { type TownTodayListings } from './TownTodaySpotlight';
 import { TownFeaturedShowcase } from './TownFeaturedShowcase';
+import TownEditorialSpotlight, { useTownEditorialSpotlight } from './TownEditorialSpotlight';
 import TownLocalBusinesses from './TownLocalBusinesses';
 import { usePublicStores } from '../hooks/usePublicStores';
 import { townHomepageBusinesses } from '../utils/townHomepageMedia';
 import TownHomeShelf from './TownHomeShelf';
 import TownGiveawayBanner from './TownGiveawayBanner';
-import LocalBusinessShare, { useLocalBusinessShare } from './LocalBusinessShare';
+import { useLocalBusinessShare } from './LocalBusinessShare';
 import { findShoppingAreas } from '../utils/homeShoppingArea';
 import ActivityShareButton from './ActivityShareButton';
 import { mountDaytona, type EditorialBusinessMount } from './daytonaMarket.js';
@@ -49,9 +50,10 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
   const eventShareOpen = useRef(eventShare.open);
   eventShareOpen.current = eventShare.open;
   const area = useMemo(() => ({ city: name, state, zip }), [name, state, zip]);
+  const [editorialClock,setEditorialClock]=useState(Date.now);
+  const { spotlight: editorialSpotlight, onPhotoError: hideEditorialPhoto }=useTownEditorialSpotlight(area,stores,editorialClock);
   const media = useTownHomepageMedia(area);
   const [editorialBusinessMounts,setEditorialBusinessMounts]=useState<EditorialBusinessMount[]>([]);
-  const [christianShareTarget,setChristianShareTarget]=useState<Element|null>(null);
   const [giveawayTarget, setGiveawayTarget] = useState<Element | null>(null);
   const [visitorTarget, setVisitorTarget] = useState<Element | null>(null);
   const [todayTarget, setTodayTarget] = useState<Element | null>(null);
@@ -71,7 +73,6 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
     if (!host) return;
     const root = host.shadowRoot || mountDaytona(host, { town, identity:area, assetBase: '/daytona-market/', platformDeals: deals, findTowns: findShoppingAreas, onEventShare: target => void eventShareOpen.current(target), onEditorialBusinessMounts:setEditorialBusinessMounts });
     setGiveawayTarget(root.querySelector('[data-town-giveaway-banner]'));
-    setChristianShareTarget(root.querySelector('[data-christians-business-share]'));
     setVisitorTarget(root.querySelector('[data-town-visitor-guide]'));
     setBrowseTarget(root.querySelector('[data-town-home-shelf]'));
     setTodayTarget(root.querySelector('[data-town-today-spotlight]'));
@@ -87,7 +88,7 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
     setClassifiedTarget?.(root.querySelector('[data-town-classified-picks]'));
   }, [town, area, deals, setMarketplaceTarget, setClassifiedTarget]);
   useEffect(() => {
-    const refresh=()=>ref.current?.shadowRoot?.dispatchEvent(new CustomEvent('beezio:coupon-clock',{detail:Date.now()}));
+    const refresh=()=>{const now=Date.now(); setEditorialClock(now); ref.current?.shadowRoot?.dispatchEvent(new CustomEvent('beezio:coupon-clock',{detail:now}));};
     const timer=window.setInterval(refresh,30_000);
     return ()=>window.clearInterval(timer);
   },[town,state]);
@@ -141,7 +142,6 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
   return <div data-daytona-market data-town={town} data-state={state} ref={ref}>
     {editorialBusinessMounts.map(({element,id,path,title})=>createPortal(<ActivityShareButton path={path} title={title} compact />,element,id))}
     {eventShare.panel && createPortal(eventShare.panel,document.body)}
-    {christianShareTarget && createPortal(<LocalBusinessShare target={{title:'Christian’s Ice Cream',url:'https://beezio.co/store/christiansicecream',market:'ottumwa-ia',store:'christiansicecream',photo:'https://jzciypbdqkuwrepbfipx.supabase.co/storage/v1/object/public/product-images/98de4a11-f43d-4af9-9bf8-5b38f13c5e67/logo/1796091441798-nhnwss.jpg'}}/>,christianShareTarget)}
     {giveawayTarget && !giveawayEmbed && createPortal(<TownGiveawayBanner area={area}/>, giveawayTarget)}
     {visitorTarget && createPortal(<TownVisitorGuide location={area} pathFor={path=>withDirectoryLocation(path,area)} now={Date.now()} />, visitorTarget)}
     {publishTarget && createPortal(<TownPublishLinks area={area} />, publishTarget)}
@@ -153,8 +153,9 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
       <TownSourcedListings rows={sourcedCards} stays photosOnly directoryPath={directoryPath} />
     </>, staysTarget)}
     {sourcedTarget && createPortal(<TownSourcedListings rows={sourcedCards} photosOnly directoryPath={directoryPath} />, sourcedTarget)}
-    {featuredTarget && createPortal(<TownFeaturedShowcase location={area} stores={stores} showEmpty />, featuredTarget)}
-    {storefrontTarget && createPortal(<TownLocalBusinesses location={area} stores={stores} exclude={town === 'ottumwa' && state === 'IA' ? ['christiansicecream'] : []} limit={6} photosOnly />, storefrontTarget)}
+    {featuredTarget && createPortal(<TownFeaturedShowcase location={area} stores={stores} showEmpty editorialOwnerId={editorialSpotlight?.store.businessOwnerId}
+      editorialSlot={editorialSpotlight && <TownEditorialSpotlight spotlight={editorialSpotlight} location={area} onPhotoError={hideEditorialPhoto} />} />, featuredTarget)}
+    {storefrontTarget && createPortal(<TownLocalBusinesses location={area} stores={stores} exclude={editorialSpotlight ? [editorialSpotlight.slug] : []} limit={6} photosOnly />, storefrontTarget)}
     {restaurantTarget && createPortal(<TownLocalBusinesses location={area} stores={stores} category="restaurants" limit={4} photosOnly />, restaurantTarget)}
     <h1>{name}, {state}</h1>
     <a href={browsePath}>Browse the local business directory</a>

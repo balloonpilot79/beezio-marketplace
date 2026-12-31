@@ -1,5 +1,5 @@
 import { editorialDeal } from './reviewedTownEditorial.js';
-const nationalOfferKind='Fast food';
+export const nationalOfferKind='Fast food';
 const nationalCoupons=[
  ['mcd-medium-fries','McDonald’s','Free medium fries with a $1+ purchase','Free fries','National offer · Participating locations · through Mar 31','Once a week in the app with Rewards opt-in; $1 minimum before tax. Not valid for McDelivery.','https://www.mcdonalds.com/us/en-us/deals.html','2027-04-01T04:00:00Z',nationalOfferKind],
  ['mcd-breakfast-sandwich','McDonald’s','$2 breakfast sandwich','$2 breakfast','National offer · Participating locations · through Mar 31','Once a week in the app with Rewards opt-in. Excludes tax and McDelivery; select eligible sandwiches in the app.','https://www.mcdonalds.com/us/en-us/deals.html','2027-04-01T04:00:00Z',nationalOfferKind],
