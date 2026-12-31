@@ -28,9 +28,12 @@ export default function TownLocalBusinesses({ location, stores, exclude = [], li
     .sort((a, b) => Number(Boolean(b.photo)) - Number(Boolean(a.photo)))
     .slice(0, limit);
   const imported = showDirectory ? validateTownHighlights(directoryHighlights || [],location.city,location.state) : [];
-  const unclaimed = removeKnownBusinesses(imported.filter(row => row.category === category && !claimedStorePaths?.has(row.id) &&
-    !(category === 'retail' && imported.some(other => other.category === 'restaurants' && other.id === row.id))),
-    identitiesInTown(stores,location.city,location.state)).slice(0,Math.max(0,limit-rows.length));
+  const known = [...identitiesInTown(stores,location.city,location.state), ...imported
+    .filter(row => claimedStorePaths?.has(row.id)).map(row => ({name:row.name,address:row.address?.line1,phone:row.phone}))];
+  // A cafe tagged both shop and restaurant belongs in dining once, not two cards.
+  const sortedImported = [...imported].sort((a,b) => Number(b.category === 'restaurants') - Number(a.category === 'restaurants'));
+  const unclaimed = removeKnownBusinesses(sortedImported.filter(row => !claimedStorePaths?.has(row.id)),known)
+    .filter(row => row.category === category).slice(0,Math.max(0,limit-rows.length));
   const browsePath = showDirectory ? directoryPath+'?view=directory&category='+encodeURIComponent(category || 'retail')+'#businesses'
     : withDirectoryLocation(category === 'restaurants' ? '/stores?scope=local&directoryCategory=restaurants' : '/stores?scope=local', location);
   if (!rows.length && !unclaimed.length) return photosOnly ? <p className="town-main-street-note">{category === 'restaurants' ? 'Discover local restaurants in the directory.' : 'Discover more local businesses in the directory.'} <Link className="bz-text-link" to={browsePath}>Browse {category === 'restaurants' ? 'restaurants' : 'local stores'}</Link>.</p> : null;
