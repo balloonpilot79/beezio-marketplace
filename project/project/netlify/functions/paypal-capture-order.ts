@@ -1,3 +1,4 @@
+import { referralPaymentBlockReason } from '../../shared/referralPaymentState';
 import { isMarketplaceOrderPricingV3 } from '../../shared/marketplaceOrderV3';
 import { MARKETPLACE_ITEM_PRICING_V2, matchesMarketplacePayment } from '../../shared/marketplaceSaleV2';
 import { orderEmailNotification, resolveSaleNotificationEmail } from './_lib/order-email-notification';
@@ -225,6 +226,7 @@ export const handler: Handler = async (event) => {
       error: 'Payment accounting needs verification. Keep the checkout reference and contact support. Do not place another order.',
       code: 'PAYMENT_REPAIR_REQUIRED',
     });
+    if (referralPaymentBlockReason(orderRow)) return repairRequired();
     const repairSavedCapture = async (adminForce: boolean) => {
       if (!hasSavedPaidCapture(orderRow)) return repairRequired();
       const savedCaptureId = String(orderRow.provider_capture_id).trim();
@@ -232,6 +234,7 @@ export const handler: Handler = async (event) => {
         supabaseAdmin, orderId, providerOrderId, providerCaptureId: savedCaptureId,
         paidAt: String(orderRow.paid_at).trim(), forceRepair: adminForce,
       });
+      if ('review_required' in repaired && repaired.review_required) return repairRequired();
       return json(200, {
         ok: true, order_id: orderId, provider_order_id: providerOrderId,
         provider_capture_id: savedCaptureId, idempotent: true, repaired: true,
@@ -662,6 +665,8 @@ export const handler: Handler = async (event) => {
       paidAt,
       completedCaptureEvidence,
     });
+
+    if ('review_required' in finalization && finalization.review_required) return repairRequired();
 
     // Sellers fulfill their own orders. Payment capture must never place supplier
     // orders or dispatch customer information to an external fulfillment service.

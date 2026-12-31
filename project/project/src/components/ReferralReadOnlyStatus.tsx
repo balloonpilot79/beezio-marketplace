@@ -60,7 +60,7 @@ export default function ReferralReadOnlyStatus() {
   const current = state.ownerId === ownerId ? state : null;
   return <section className="mt-6 space-y-3 rounded-xl border bg-white p-5" aria-label="Referral account status">
     <h3 className="text-lg font-bold">Referral account and earnings</h3>
-    <p className="text-sm text-slate-700">Marketplace payments are paused in this release. Use your personal invite link; no new marketplace payment rewards can be earned while checkout is paused. The view below is history only, not a cash-out button.</p>
+    <p className="text-sm text-slate-700">Marketplace payments are paused in this release. Use your one personal invite link; no new marketplace payment rewards can be earned while checkout is paused. Without a valid prior referral, no new referral commission is owed. Signup, unpaid, cancelled and refunded or reversed transactions do not earn new rewards. Optional advertising referral rewards are not active; no rate has been approved. The view below preserves existing recorded history, not a cash-out button.</p>
     {!ownerId || !token ? <p role="status">Sign in to see your referral status.</p> :
       !current || current.loading ? <p role="status">Loading your referral activity…</p> :
       current.error || !current.summary ? <p role="status">Referral history is unavailable. No balance is shown. <button type="button" onClick={() => setReload(v => v + 1)} className="font-bold underline">Retry</button></p> :

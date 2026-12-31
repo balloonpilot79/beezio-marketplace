@@ -50,11 +50,11 @@ jobs:
 
       - name: Referral account, funding, shared link and free-host read-only boundary tests
         working-directory: project/project
-        run: npm test -- --maxWorkers=2 shared/referralFundingReadiness.test.ts shared/marketplaceOrderV3.test.ts shared/accountingStatus.test.ts netlify/functions/referral-account-summary.test.ts src/components/ReferralReadOnlyStatus.test.tsx src/utils/referralSharing.test.ts src/utils/communityPartner.test.ts hosting-cloudflare/free-api.test.ts hosting-cloudflare/free-pages.test.ts
+        run: npm test -- --maxWorkers=2 shared/referralFundingReadiness.test.ts shared/adReferralFundingReview.test.ts server/explicitReferralAtomicMigration.test.ts netlify/functions/_lib/new-marketplace-referrers.test.ts src/components/MarketplaceReferralRules.test.tsx server/payments/paypalPayoutLedger.test.ts shared/marketplaceOrderV3.test.ts shared/accountingStatus.test.ts netlify/functions/referral-account-summary.test.ts src/components/ReferralReadOnlyStatus.test.tsx src/utils/referralSharing.test.ts src/utils/communityPartner.test.ts hosting-cloudflare/free-api.test.ts hosting-cloudflare/free-pages.test.ts
 
       - name: Verify marketplace review windows and disabled payment guards
         working-directory: project/project
-        run: npm test -- --maxWorkers=2 src/components/MarketplaceCheckoutReview.test.tsx src/components/MarketplaceCheckoutMockProvider.test.tsx netlify/functions/paypal-capture-order.authorization.test.ts netlify/functions/paypal-create-order.authorization.test.ts netlify/functions/_lib/paypal-capture-order-record.test.ts
+        run: npm test -- --maxWorkers=2 src/components/MarketplaceCheckoutReview.test.tsx src/components/MarketplaceCheckoutMockProvider.test.tsx netlify/functions/paypal-capture-order.authorization.test.ts netlify/functions/paypal-create-order.authorization.test.ts netlify/functions/_lib/paypal-capture-order-record.test.ts netlify/functions/_lib/paypal-order-finalization.test.ts
 
       - name: Verify optional ad campaign review and historical ad ledger
         working-directory: project/project

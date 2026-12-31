@@ -21,6 +21,8 @@ describe('read-only referral account on free hosting', () => {
     expect(fetchMock.mock.calls[0][0]).toBe('/.netlify/functions/referral-account-summary');
     expect(fetchMock.mock.calls[0][1]).toMatchObject({method:'GET',cache:'no-store',headers:{Authorization:'Bearer token-a'}});
     expect(html()).toContain('Marketplace payments are paused');
+    expect(html()).toContain('Without a valid prior referral, no new referral commission is owed.');
+    expect(html()).toContain('Optional advertising referral rewards are not active; no rate has been approved.');
     expect(html()).toContain('Qualifying orders');
     expect(html()).toContain('$9.00');
     expect(html()).toContain('not included in qualifying earnings');

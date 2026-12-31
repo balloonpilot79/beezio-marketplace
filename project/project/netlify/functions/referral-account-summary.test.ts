@@ -83,3 +83,15 @@ describe('referral account safe read-only endpoint', () => {
     expect(response.body.error).not.toContain('backend disconnected');
   });
 });
+
+it('preserves paid historical entries but does not treat terminal or inconsistent states as earned', async()=>{
+  const {buildReferralAccountSummary}=await import('../../shared/referralAccountSummary');
+  for(const status of ['refunded','reversed','canceled','declined','voided','chargeback','disputed']){
+    const result=buildReferralAccountSummary([], [{id:'snapshot',order_id:'order',status:'PAID',amount:1,created_at:'2026-12-04'}],
+      [{...paidOrder('order'),status}]);
+    expect(result.qualifyingOrders,status).toBe(0);
+    expect(result.balances.paid,status).toBe(0);
+    expect(result.paidBeforeReviewCents,status).toBe(100);
+    expect(result.balances.review,status).toBe(100);
+  }
+});

@@ -27,6 +27,7 @@ import { getPaymentProvider } from './_lib/providers';
 import { requireAdmin } from './_lib/auth';
 import { getCJFreightQuote, getCJInventory, getCJVariantByVid } from './_lib/cj-api';
 import { resolveRecruiterInfluencerId } from './_lib/influencer-referrals';
+import { resolveNewMarketplaceReferrers } from './_lib/new-marketplace-referrers';
 import { validateCjOrderVariant } from './_lib/order-guards';
 import { createBeezioOrderNumber } from '../../shared/orderNumber';
 import {
@@ -917,7 +918,8 @@ export const handler: Handler = async (event) => {
     // The new fee applies only to eligible marketplace purchases after explicit activation.
     const orderPricingV3 = itemPricingV2 && process.env.BEEZIO_MARKETPLACE_ORDER_PRICING_V3 === 'true';
     const pricingVersion = orderPricingV3 ? MARKETPLACE_ORDER_PRICING_V3 : MARKETPLACE_ITEM_PRICING_V2;
-    const foundingAutoAttribution = orderPricingV3 && process.env.BEEZIO_FOUNDING_PURCHASE_ATTRIBUTION_V1 === 'true';
+    // New V3 orders never opt into automatic founding attribution. Existing
+    // historically frozen order flags remain untouched by this create path.
     if (itemPricingV2) {
       if (process.env.BEEZIO_MARKETPLACE_ITEM_PRICING_V2 !== 'true') {
         return json(503, { error: 'Checkout is temporarily paused for this item. No payment was created.' });
@@ -1039,12 +1041,20 @@ export const handler: Handler = async (event) => {
     const inferredPartnerInfluencerId = partnerRecruiterInfluencerId || null;
     const inferredSellerInfluencerId = sellerRecruiterInfluencerId || null;
     const rawInfluencerId = explicitReferrerProfileId || null;
-    const influencerId = sameProfileId(rawInfluencerId, buyerId) ? null : rawInfluencerId;
+    const influencerId = orderPricingV3 || sameProfileId(rawInfluencerId, buyerId) ? null : rawInfluencerId;
     const hasInfluencerSlot = Boolean(influencerId || inferredPartnerInfluencerId || inferredSellerInfluencerId);
     const marketplaceTermsAt = new Date().toISOString();
     let marketplaceBuyerReferrerId: string | null = null;
     let marketplaceSellerReferrerId: string | null = null;
-    if (itemPricingV2 && !sameProfileId(buyerId, sellerId)) {
+    if (orderPricingV3) {
+      try {
+        const frozen = await resolveNewMarketplaceReferrers(supabaseAdmin, { buyerId, sellerId, asOf: marketplaceTermsAt });
+        marketplaceBuyerReferrerId = frozen.buyerReferrerId;
+        marketplaceSellerReferrerId = frozen.sellerReferrerId;
+      } catch {
+        return json(503, { error: 'Referral attribution could not be verified. No payment was created.' });
+      }
+    } else if (itemPricingV2 && !sameProfileId(buyerId, sellerId)) {
       marketplaceSellerReferrerId = sameProfileId(sellerRecruiterInfluencerId, sellerId) ? null : sellerRecruiterInfluencerId;
       if (buyerId) {
         const { data, error } = await supabaseAdmin.from('influencer_referrals')
@@ -1974,7 +1984,7 @@ export const handler: Handler = async (event) => {
         marketplace_pricing_version: pricingVersion,
         ...(orderQuote ? { marketplace_order_processing_cents: orderQuote.processingAllowanceCents } : {}),
         ...(orderFee?.snapshot ? { marketplace_order_platform_fee_cents: orderFee.cents } : {}),
-        ...(foundingAutoAttribution ? { founding_auto_attribution_v1: true } : {}),
+        ...(orderPricingV3 ? { explicit_referral_snapshot_v1: true } : {}),
         marketplace_seller_referrer_id: marketplaceSellerReferrerId,
         marketplace_buyer_referrer_id: marketplaceBuyerReferrerId,
       } : {}),

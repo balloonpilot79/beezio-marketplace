@@ -1,3 +1,4 @@
+import { referralPaymentBlockReason } from './referralPaymentState';
 /** Read-only referral account projection. It never creates or pays a reward.
  * All source records must originate from an authenticated owner's persisted
  * order ledger, not an invite, click, browser amount or client-supplied ID. */
@@ -15,11 +16,10 @@ const lower = (value: unknown) => String(value ?? '').trim().toLowerCase();
 const captureRecorded = (order: ReferralOrderState | undefined) => Boolean(order?.provider_capture_id?.trim() && order.paid_at && Number.isFinite(Date.parse(order.paid_at)));
 const currentConfirmedOrder = (order: ReferralOrderState | undefined) =>
   Boolean(order && captureRecorded(order) && ['paid', 'completed', 'succeeded'].includes(lower(order.payment_status)) &&
-    !['open','lost'].includes(lower(order.dispute_status)) &&
-    !/refund|revers|cancel|fail|denied/.test(lower(order.status)));
+    !referralPaymentBlockReason(order));
 const disputeOpen = (order: ReferralOrderState | undefined) => Boolean(order && captureRecorded(order) &&
   ['paid','completed','succeeded','refund_pending'].includes(lower(order.payment_status)) &&
-  !['lost'].includes(lower(order.dispute_status)) && !/cancel|fail|denied|revers/.test(lower(order.status)) &&
+  !['lost'].includes(lower(order.dispute_status)) && !/cancel|fail|denied|declin|void|chargeback|revers/.test(lower(order.status)) &&
   (lower(order.dispute_status) === 'open' || lower(order.payment_status) === 'refund_pending'));
 const uniqueRows = <T extends { id: string }>(rows: T[]): T[] => {
   const seen = new Set<string>();
