@@ -3,7 +3,7 @@ import type { DirectoryLocation } from '../utils/directoryLocation';
 import type {LocalBusinessShareTarget} from './LocalBusinessShare';
 import type { SpotlightCard } from '../utils/townPowerhouseSpotlight';
 export type EditorialBusinessMount={element:Element;id:string;path:string;title:string};
-export function mountDaytona(host: HTMLElement, options?: { preview?: boolean; assetBase?: string; now?: number; town?: string; identity?: DirectoryLocation; platformDeals?: SpotlightCard[]; findTowns?: (value: string) => Promise<DirectoryLocation[]>; onEventShare?: (target:LocalBusinessShareTarget)=>void; onEditorialBusinessMounts?: (mounts:EditorialBusinessMount[])=>void }): ShadowRoot;
+export function mountDaytona(host: HTMLElement, options?: { preview?: boolean; assetBase?: string; now?: number; town?: string; identity?: DirectoryLocation; platformDeals?: SpotlightCard[]; findTowns?: (value: string) => Promise<DirectoryLocation[]>; onEventShare?: (target:LocalBusinessShareTarget)=>void; onEditorialBusinessMounts?: (mounts:EditorialBusinessMount[])=>void; campaignMarkers?: boolean }): ShadowRoot;
 
 export function currentNationalCoupons(now?: number): { id: string; merchant: string; offer: string; image?: string; sub: string; terms: string; url: string; until: string }[];
 
