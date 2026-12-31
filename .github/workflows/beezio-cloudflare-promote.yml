@@ -81,7 +81,7 @@ jobs:
           set -euo pipefail
           test -n "$CLOUDFLARE_ACCOUNT_ID" && test -n "$CLOUDFLARE_API_TOKEN"
           test -s dist/_worker.js && test -s dist/index.html && test -s dist/data/weekly-release.json
-          find dist -type f -print0 | sort -z | xargs -0 sha256sum > actual-dist.sha256
+          find dist publish-state -type f -print0 | sort -z | xargs -0 sha256sum > actual-dist.sha256
           cmp -s actual-dist.sha256 receipt/approved-dist.sha256
           hash=$(sha256sum dist/data/local-specials.json | cut -d ' ' -f1)
           jq -e --arg sha "$PREVIEW_SHA" --arg run "$PREVIEW_RUN" --arg hash "$hash" '.sha==$sha and .run==$run and .feed==$hash' dist/data/weekly-release.json >/dev/null
