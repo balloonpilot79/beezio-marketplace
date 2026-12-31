@@ -94,21 +94,21 @@ describe('legacy ad checkout: closed-network provider and immutable quote guards
    expect((await call(body)).status).toBe(503);expect(fx.paypal).not.toHaveBeenCalled();expect(fx.rows).toEqual({});
  });
  it('opens exact provider quote, reuses approval only for unchanged identity/content, then same-reference capture/readback',async()=>{
-   fx.rate.fees_waived=false;fx.paypal.mockResolvedValueOnce(reply(created));
+   fx.rate.fees_waived=false;fx.paypal.mockResolvedValueOnce(reply(created)).mockResolvedValueOnce(reply(created));
    expect(await call(body)).toEqual({status:200,body:{approval_url:approval}});
    expect(await call(body)).toEqual({status:200,body:{approval_url:approval}});
-   expect(fx.paypal).toHaveBeenCalledTimes(1);
+   expect(fx.paypal).toHaveBeenCalledTimes(2);
    const req=fx.paypal.mock.calls[0][1];expect(req.headers['PayPal-Request-Id']).toBe(id+'-1');
    expect(JSON.parse(req.body)).toMatchObject({intent:'CAPTURE',purchase_units:[{reference_id:id,custom_id:'advertising:'+id,payee:{merchant_id:merchant},amount}]});
    expect((await call({...body,title:'Different campaign'})).status).toBe(409);
    expect((await call({...body,count:1,expected_cents:200})).status).toBe(409);
-   expect(fx.paypal).toHaveBeenCalledTimes(1);
+   expect(fx.paypal).toHaveBeenCalledTimes(2);
    fx.paypal.mockResolvedValueOnce(reply(approved)).mockResolvedValueOnce(reply(completed));
    expect(await captureCall()).toEqual({status:200,body:{paid:true}});
-   expect(fx.paypal.mock.calls[2][1].headers['PayPal-Request-Id']).toBe(id+'-2');
+   expect(fx.paypal.mock.calls[3][1].headers['PayPal-Request-Id']).toBe(id+'-2');
    expect(fx.rpc).toHaveBeenCalledWith('record_business_ad_capture',expect.objectContaining({p_checkout:id,p_order:orderId,p_capture:captureId,p_gross:600}));
    expect(await captureCall()).toEqual({status:200,body:{paid:true}});
-   expect(fx.paypal).toHaveBeenCalledTimes(3);expect(fx.ledger).toHaveLength(1);
+   expect(fx.paypal).toHaveBeenCalledTimes(4);expect(fx.ledger).toHaveLength(1);
  });
  it('reads complete detail when provider create response is minimal; rejects mismatched approval token',async()=>{
    fx.rate.fees_waived=false;
