@@ -62,3 +62,12 @@ export function isCheckoutQuoteAccepted(
 ): boolean {
   return Boolean(quote && accepted === quote && quote.fingerprint === fingerprint);
 }
+
+/** Only a matching, authenticated paid PayPal order readback permits completion. */
+export function isVerifiedPayPalOrder(payload: unknown, orderId: string, providerOrderId: string): boolean {
+  if (!payload || typeof payload !== 'object' || !orderId || !providerOrderId) return false;
+  const order = (payload as { order?: Record<string, unknown> }).order;
+  return Boolean(order && order.id === orderId && order.provider_order_id === providerOrderId &&
+    String(order.payment_provider || '').trim().toLowerCase() === 'paypal' &&
+    String(order.payment_status || '').trim().toLowerCase() === 'paid');
+}
