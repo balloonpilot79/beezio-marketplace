@@ -1,6 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {dealCardAsset,dealShareSvg,DEAL_SHARE_INVITE,DEAL_SHARE_RETURN,shareTextWidth,wrapShareText} from './dealShareCards';
 import sharp from 'sharp';
+import {readFileSync} from 'node:fs';
 import {selectedNationalDeal} from '../hosting-cloudflare/public-search';
 describe('individual daily deal share cards',()=>{
  it('gives each deal its own static card and validates paths',()=>{
@@ -32,6 +33,14 @@ describe('individual daily deal share cards',()=>{
   }
   const wide=wrapShareText('WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW',515,36,3);
   expect(wide.lines.every(line=>shareTextWidth(line,36)<=515)).toBe(true);
+ });
+ it('keeps public shopper pages light and modal headings legible on white',()=>{
+  const css=readFileSync('src/styles/beezio-discovery.css','utf8');
+  const modal=readFileSync('src/components/giveawayDiscovery.css','utf8');
+  expect(css).toContain('.main-street-public{background:#f8f5ef!important;color:#102c48!important');
+  expect(css).toContain('.main-street-public :is(h1,h2,h3,h4){color:#102c48');
+  expect(css).toContain('background-color:#fff;border-color:#dce1e6;color:#102c48');
+  expect(modal).toContain('.local-business-share-dialog h2{color:#152d42!important');
  });
  it('returns one exact current national deal and rejects a stale or unknown id',()=>{
   const now=Date.parse('2026-12-30T23:00:00Z');

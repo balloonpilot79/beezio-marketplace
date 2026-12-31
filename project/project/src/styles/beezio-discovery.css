@@ -220,16 +220,16 @@
 .discovery-page :is(.town-compact-wrap,.town-home-body) :is(article,section).bg-white{background:#1d2937!important;border-color:#3a4857!important}
 .discovery-page .town-home-shelf-grid{display:flex!important;overflow-x:auto;gap:8px;scroll-snap-type:x proximity}
 .discovery-page .town-home-shelf-grid>a{flex:1 0 76px;min-width:76px;min-height:73px;align-items:center;text-align:center;scroll-snap-align:start}
-.main-street-public{background:#121c28!important;color:#f0f3f6!important;font-family:Arial,Helvetica,sans-serif}
-.main-street-public :is(h1,h2,h3,h4){color:#f0f3f6;font-family:inherit}
-.main-street-public :is(.bz-panel,.main-street-card,article.bg-white,section.bg-white,div.bg-white:not([role=dialog])){background-color:#1d2937;border-color:#3a4857;color:#f0f3f6}
-.main-street-public :is(.text-slate-500,.text-slate-600,.text-gray-500,.text-gray-600,.bz-eyebrow){color:#b5c1cc}
-.main-street-public :is(.text-slate-900,.text-gray-900,.bz-text-link){color:#f0f3f6}
+.main-street-public{background:#f8f5ef!important;color:#102c48!important;font-family:Arial,Helvetica,sans-serif}
+.main-street-public :is(h1,h2,h3,h4){color:#102c48;font-family:inherit}
+.main-street-public :is(.bz-panel,.main-street-card,article.bg-white,section.bg-white,div.bg-white:not([role=dialog])){background-color:#fff;border-color:#dce1e6;color:#102c48}
+.main-street-public :is(.text-slate-500,.text-slate-600,.text-gray-500,.text-gray-600,.bz-eyebrow){color:#49576a}
+.main-street-public :is(.text-slate-900,.text-gray-900,.bz-text-link){color:#102c48}
 .main-street-public :is(input,select,textarea){color:#102c48;background:white;color-scheme:light}
 .main-street-public label.bg-white{color:#102c48}
-.main-street-public :is(button,a).bg-white{background:#1d2937;color:#f0f3f6;border-color:#3a4857}
+.main-street-public :is(button,a).bg-white{background:#fff;color:#102c48;border-color:#dce1e6}
 .main-street-public .bz-button-gold{background:#ffd02c;color:#102c48}
-.main-street-public .bz-button-outline{background:#1d2937;color:#f0f3f6;border-color:#3a4857}
+.main-street-public .bz-button-outline{background:#fff;color:#102c48;border-color:#b9c5d0}
 /* Explicit contrast for legacy marketplace controls on the now-dark canvas. */
 .discovery-header :is(.discovery-header-links,.discovery-header-actions) a:not(.discovery-cart-link){color:#f0f3f6!important}
 .discovery-page .marketplace-secondary-links a,.discovery-page .marketplace-phone-more-links a{color:#f0f3f6!important}
