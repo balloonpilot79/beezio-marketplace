@@ -6,11 +6,11 @@
 .town-savings-note {font-size:14px;color:#475569;margin:6px 0 12px}
 .town-savings-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:10px}
 .town-savings-card {background:#fff;border:1px solid #dce4ec;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
-.town-savings-visual {position:relative;isolation:isolate;overflow:hidden;aspect-ratio:16/10;width:100%;margin:0;border-radius:7px;background:#e7edf2;display:grid;place-items:center}
-.town-savings-visual-fallback {display:grid;place-items:center;position:absolute;inset:0;background:linear-gradient(145deg,#eaf0f5,#d5e4ee);color:#174868}
-.town-savings-visual img {position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+.town-savings-visual {position:static;overflow:hidden;width:100%;margin:0;border-radius:7px;background:#fff;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-items:start}
+.town-savings-visual-fallback {display:grid;place-items:center;grid-column:1;grid-row:1;width:100%;aspect-ratio:3/2;background:linear-gradient(145deg,#eaf0f5,#d5e4ee);color:#174868}
+.town-savings-visual img {position:static;display:block;grid-column:1;grid-row:1;width:100%;height:auto;aspect-ratio:3/2;object-fit:contain;object-position:center;background:#f7f7f4}
 .town-savings-visual img[hidden] {display:none!important}
-.town-savings-visual figcaption {position:absolute;z-index:1;bottom:5px;left:5px;right:auto;max-width:calc(100% - 10px);padding:3px 6px;border-radius:4px;font-size:10px;line-height:1.15;font-weight:600;color:#fff;background:rgba(18,40,62,.86)}
+.town-savings-visual figcaption {position:static;display:block;grid-column:1;grid-row:2;max-width:100%;padding:4px 6px;font-size:11px;line-height:1.25;font-weight:400;color:#475569;background:#fff;overflow-wrap:anywhere}
 .town-savings-card-heading {display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px;font-size:11px;font-weight:700;color:#475569}
 .town-savings-card>strong {color:#174868;font-size:14px}
 .town-savings-card h3 {color:#12283e;font-size:18px;line-height:1.25;margin:0;font-weight:800}
@@ -40,10 +40,10 @@
 .town-savings-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;align-items:stretch}
 .town-savings-card.real-savings-card{display:flex;flex-direction:column;padding:0;gap:0;border-radius:14px;overflow:hidden;min-width:0;height:100%}
 .real-savings-copy{order:2;padding:16px;min-width:0;display:flex;flex-direction:column;gap:6px;flex:1}
-.town-savings-card.real-savings-card .town-savings-visual{order:1;flex:none;margin:0;width:100%;aspect-ratio:16/9;border-radius:0;min-height:135px;align-self:stretch;background:#f8fafb}
+.town-savings-card.real-savings-card .town-savings-visual{order:1;flex:none;margin:0;width:100%;aspect-ratio:auto;border-radius:0;min-height:0;align-self:stretch;background:#fff}
 .town-savings-card.real-savings-card .town-savings-visual img{object-fit:contain;object-position:center;background:#fff}
-.town-savings-card.real-savings-card .town-savings-visual figcaption{font-size:10px;background:rgba(18,40,62,.88);color:#fff;max-width:calc(100% - 10px)}
-.town-savings-card.real-savings-card .town-savings-visual figcaption a{color:#fff;text-decoration:underline}
+.town-savings-card.real-savings-card .town-savings-visual figcaption{font-size:11px;background:#fff;color:#475569;max-width:100%}
+.town-savings-card.real-savings-card .town-savings-visual figcaption a{color:inherit;font-weight:400;text-decoration:underline}
 .real-savings-copy>strong{color:#174868;font-size:15px;font-weight:800}
 .real-savings-card h3{font-size:clamp(21px,3vw,27px);line-height:1.15;font-weight:900;margin:0}
 .real-savings-card .town-savings-primary{margin-top:auto;border-radius:10px;padding:13px 14px;min-height:44px}
@@ -55,5 +55,5 @@
 .bz-promo-code-row code{font-weight:800;font-size:15px;overflow-wrap:anywhere;color:#16283d}
 .bz-promo-code-row button{min-height:44px;min-width:84px;border:0;border-radius:6px;background:#17344c;color:white;font-size:13px;font-weight:800;padding:8px}
 .bz-promo-detail{display:block;color:#38475a;font-size:12px;line-height:1.35;margin-top:8px}
-@media(max-width:720px){.town-savings-grid{grid-template-columns:minmax(0,1fr)}.real-savings-copy{padding:14px}.town-savings-card.real-savings-card .town-savings-visual{aspect-ratio:16/9;min-height:140px}}
+@media(max-width:720px){.town-savings-grid{grid-template-columns:minmax(0,1fr)}.real-savings-copy{padding:14px}.town-savings-card.real-savings-card .town-savings-visual{aspect-ratio:auto;min-height:0}}
 @media(max-width:360px){.bz-promo-code-row button{min-width:74px;padding:7px}.real-savings-copy{padding:12px}}
