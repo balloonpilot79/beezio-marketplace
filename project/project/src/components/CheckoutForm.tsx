@@ -640,6 +640,7 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ amount, onSuccess, onError,
   const [marketplaceQuote, setMarketplaceQuote] = useState<CheckoutQuote | null>(null);
   const [acceptedQuote, setAcceptedQuote] = useState<CheckoutQuote | null>(null);
   const marketplaceQuoteRef = useRef(marketplaceQuote);
+  const quoteRevisionRef = useRef(0);
   const acceptedQuoteRef = useRef<CheckoutQuote | null>(null);
   const reviewMarketplaceQuote = (quote: CheckoutQuote | null) => {
     marketplaceQuoteRef.current = quote;
@@ -651,6 +652,7 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ amount, onSuccess, onError,
   // Discard old displayed totals on edits. The server payload fingerprint is also
   // checked at the moment of payment, protecting even before this effect runs.
   useEffect(() => {
+    quoteRevisionRef.current += 1;
     reviewMarketplaceQuote(null);
   }, [items, billingDetails, shippingDetails, useDifferentShippingAddress, shippingOption,
     localPickup, restaurantSpecial, serviceBooking, digitalConsent]);
@@ -663,7 +665,9 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ amount, onSuccess, onError,
     setProcessing(true);
     setError(null);
     try {
+      const reviewRevision = quoteRevisionRef.current;
       const payload = await buildOrderPayload();
+      if (reviewRevision !== quoteRevisionRef.current) throw new Error('Your order changed. Review it before starting payment again.');
       const fingerprint = JSON.stringify(payload);
       const reviewed = marketplaceQuoteRef.current;
       let reviewedOrderTotal: number | undefined;
@@ -690,6 +694,9 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ amount, onSuccess, onError,
       if (!response.ok) {
         const code = String((data as any)?.code || '').trim();
         if (code === 'REVIEW_MARKETPLACE_TOTAL') {
+          if (reviewRevision !== quoteRevisionRef.current) {
+            throw new Error('Your order changed while checking the total. Review it and try again.');
+          }
           const quote = readServerCheckoutQuote(data.quote, payload.cart.currency, fingerprint);
           if (!quote) {
             reviewMarketplaceQuote(null);
@@ -1689,7 +1696,7 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ amount, onSuccess, onError,
         quote={marketplaceQuote}
         accepted={Boolean(marketplaceQuote && acceptedQuote === marketplaceQuote)}
         onAccept={checked => {
-          const accepted = checked ? marketplaceQuoteRef.current : null;
+          const accepted = checked && marketplaceQuote === marketplaceQuoteRef.current ? marketplaceQuote : null;
           acceptedQuoteRef.current = accepted;
           setAcceptedQuote(accepted);
         }}
