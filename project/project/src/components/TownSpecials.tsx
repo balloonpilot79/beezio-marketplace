@@ -7,6 +7,7 @@ import { trackSpecialOutbound } from '../lib/shoppingAnalytics';
 import { activeTownSpecialGroups, findTownSpecial, holidaySpecialOrder, selectTownSpecials, specialTime, townSpecialPath, type TownSpecial } from '../utils/townSpecials';
 import { townContentPath } from '../../shared/townContentPaths';
 import ActivityShareButton from './ActivityShareButton';
+import DailyDealShareButton from './DailyDealShareButton';
 import { townCardPhoto } from '../utils/townCardPhoto';
 import { DealCardVisual } from './LocalDealVisual';
 import { reviewedDealPhoto } from '../utils/reviewedDealPhoto';
@@ -76,6 +77,7 @@ export function SpecialCard({ deal, upcoming, city, state, compact = false, phot
   if (photosOnly && (broken || !townCardPhoto(photo?.url))) return null;
   const when = upcoming ? deal.starts : deal.ends;
   const sharePath = (!upcoming && townContentPath({city, state}, 'deals', deal.id)) || townSpecialPath(deal.id, {city, state});
+  const dailySharePath = !upcoming && (deal.category==='attraction'||deal.category==='lodging') ? '/national-deals?coupon='+encodeURIComponent(deal.id) : sharePath;
   if (compact) return <article className="discovery-special">
     <div className={`discovery-special-art ${artwork[deal.id] || ''}`} aria-hidden="true">
       {!artwork[deal.id] && <Tag size={25} />}
@@ -92,7 +94,7 @@ export function SpecialCard({ deal, upcoming, city, state, compact = false, phot
       </p>
       <span className="mt-1 inline-block text-xs font-semibold underline">See official offer</span>
     </a>
-    <div className="discovery-special-share"><ActivityShareButton compact path={sharePath} title={deal.title} /></div>
+    <div className="discovery-special-share">{!upcoming?<DailyDealShareButton path={dailySharePath} title={deal.title+' at '+deal.merchant}/>:<ActivityShareButton compact path={sharePath} title={deal.title} />}</div>
   </article>;
   return <article className="bz-deal-card bz-flyer-tile min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900" onErrorCapture={photosOnly ? () => setBroken(true) : undefined}>
     {photo || deal.category!=='attraction' ? <DealCardVisual photo={photo} label={deal.priceLabel} kind={deal.category} href={deal.sourceUrl} title={deal.title} /> : null}
@@ -112,7 +114,7 @@ export function SpecialCard({ deal, upcoming, city, state, compact = false, phot
       href={deal.sourceUrl} target="_blank" rel="noreferrer"
       aria-label={`See official offer: ${deal.title} at ${deal.merchant}`}
       onClick={() => trackSpecialOutbound(deal.id, city, state)}>Get the deal</a>
-      <ActivityShareButton path={sharePath} title={deal.title} />
+      {!upcoming?<DailyDealShareButton path={dailySharePath} title={deal.title+' at '+deal.merchant}/>:<ActivityShareButton path={sharePath} title={deal.title} />}
     </div>
     </div>
   </article>;
