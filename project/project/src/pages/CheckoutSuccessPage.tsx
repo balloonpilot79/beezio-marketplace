@@ -45,7 +45,7 @@ export default function CheckoutSuccessPage() {
         if (cancelled) return;
         if (!accessToken) throw new Error('Sign in to verify your existing payment before ordering again.');
         const captureRes = await fetch('/api/paypal/capture-order', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
           body: JSON.stringify({ orderID: providerOrderId }),
         });
         const capture = await captureRes.json().catch(() => ({}));
