@@ -67,7 +67,7 @@ describe('checkout payment review and explicit consent', () => {
   });
 
   it('shows each exact itemized server amount, including zero fees, no claim of payment', () => {
-    const html = renderToStaticMarkup(<MarketplaceCheckoutReview fulfillment="pickup" estimate={estimate} quote={quote} accepted={false} onAccept={() => {}} paymentsReady />);
+    const html = renderToStaticMarkup(<MarketplaceCheckoutReview fulfillment="shipping" estimate={estimate} quote={quote} accepted={false} onAccept={() => {}} paymentsReady />);
     expect(html).toContain('Beezio order fee');
     expect(html).toContain('$3.00');
     expect(html).toContain('Payment processing allowance');
