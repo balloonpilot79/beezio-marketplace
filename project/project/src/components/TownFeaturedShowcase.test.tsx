@@ -7,6 +7,8 @@ import type { PublicStore } from '../hooks/usePublicStores';
 const state = vi.hoisted(() => ({ rows: [] as Record<string, unknown>[] }));
 vi.mock('../hooks/useBusinessActivity', () => ({ useBusinessActivity: () => ({ rows: state.rows }) }));
 vi.mock('../hooks/usePublicStores', () => ({ usePublicStores: () => ({ stores: [] }) }));
+vi.mock('../utils/townHomepageMedia', () => ({ townCityKey: (city: string) => city.trim().toLowerCase() }));
+vi.mock('../lib/supabase', () => ({ supabaseUrl: 'https://example.com' }));
 vi.mock('./ActivityShareButton', () => ({ default: () => null }));
 const town = { city: 'Ottumwa', state: 'IA', zip: '52501' };
 const store: PublicStore = {
