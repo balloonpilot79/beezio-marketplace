@@ -22,7 +22,7 @@ for(const url of townIndividualDealSitemapUrls(now)){
 }
 for(const offer of currentNationalCoupons(now))add({url:'/national-deals?coupon='+offer.id,title:offer.offer,merchant:offer.merchant,terms:offer.terms,location:'National • Participating locations',photo:nationalCouponArt(offer.id)});
 for(const offer of currentSavings(undefined,now,true).filter(o=>o.kind!=='finder'))add({url:'/national-deals?coupon='+offer.id,title:offer.title,merchant:offer.merchant,terms:offer.terms,location:offer.states?'Regional • Participating locations':'National • Participating locations',photo:offer.photoKey?realChainPhoto[offer.photoKey]:undefined});
-for(const offer of nationalTravelSpecials(corporateCouponFeed(mergeCampaigns(feed)),now))add({url:'/national-deals?coupon='+offer.id,title:offer.title,merchant:offer.merchant,terms:offer.description,location:offer.destination.city+', '+offer.destination.state,photo:reviewedDealPhoto({id:offer.id,offer:offer.title})});
+for(const offer of nationalTravelSpecials(corporateCouponFeed(mergeCampaigns(feed)),now))add({url:'/national-deals?coupon='+offer.id,title:offer.title,merchant:offer.merchant,terms:[offer.availabilityLabel,offer.description].filter(Boolean).join(' · '),location:offer.destination.city+', '+offer.destination.state,photo:reviewedDealPhoto({id:offer.id,offer:offer.title})});
 if(cards.size>5000)throw Error('Share image count exceeds free-hosting budget');
 for(const [target,entry] of cards){
  let photo:Buffer|undefined;

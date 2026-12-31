@@ -12,25 +12,60 @@ export function dealCardAsset(path:string):string|null{
   }
   return null;
 }
-function wrap(text:string, max:number, count:number){
- const words=text.trim().split(/\s+/);let line='';const lines:string[]=[];
- for(const word of words){if(line&&(line+' '+word).length>max){lines.push(line);line=word;if(lines.length>=count)break;}else line+=(line?' ':'')+word;}
- if(lines.length<count&&line)lines.push(line);
- if(lines.join(' ').length<text.trim().length&&lines.length===count) lines[count-1]=lines[count-1].replace(/…$/,'')+'…';
- return lines;
+// Conservative glyph-width estimates for DejaVu Sans/Arial. Character counts
+// alone clip long, bold words inside the two-column card.
+export function shareTextWidth(text:string,size:number){
+ return Array.from(text).reduce((sum,c)=>sum+(
+  /\s/u.test(c)?0.38:/[MW@%&mw]/u.test(c)?1.10:/[ilIjtf.,:;!|’']/u.test(c)?0.54:
+  /[A-Z]/u.test(c)?0.86:/[0-9$]/u.test(c)?0.73:/[a-z-]/u.test(c)?0.74:1.05
+ ),0)*size;
+}
+export function wrapShareText(text:string,width:number,size:number,count:number){
+ const lines:string[]=[]; let line='';
+ const fits=(value:string)=>shareTextWidth(value,size)<=width;
+ for(const word of text.trim().split(/\s+/u).filter(Boolean)){
+  if(line&&fits(line+' '+word)){line+=' '+word;continue;}
+  if(line){lines.push(line);line='';}
+  for(const c of Array.from(word)){
+   if(line&&!fits(line+c)){lines.push(line);line=c;}else line+=c;
+  }
+ }
+ if(line)lines.push(line);
+ const truncated=lines.length>count;
+ const visible=lines.slice(0,count);
+ if(truncated&&visible.length){
+  let last=visible[visible.length-1];
+  while(last&&!fits(last+'…'))last=Array.from(last).slice(0,-1).join('');
+  visible[visible.length-1]=last+'…';
+ }
+ return {lines:visible,truncated};
+}
+function fitted(text:string,width:number,large:number,small:number,count:number){
+ for(let size=large;size>=small;size--){
+  const result=wrapShareText(text,width,size,count);
+  if(!result.truncated||size===small)return {...result,size};
+ }
+ return {lines:[],truncated:false,size:small};
 }
 export function dealShareSvg({title,merchant,terms,location,hasPhoto,credit='',representative=false}:{title:string;merchant:string;terms:string;location:string;hasPhoto:boolean;credit?:string;representative?:boolean}){
- const x=hasPhoto?635:55, max=hasPhoto?33:64;
+ const x=hasPhoto?635:55, width=hasPhoto?515:1090;
+ const titleLayout=fitted(title,width,36,28,3);
+ const merchantLayout=fitted(merchant,width,27,21,2);
+ const creditSegments=credit.split(' · ');
+ const lastCredit=creditSegments[creditSegments.length-1]||'';
+ const hasLicense=/^(CC(?:0| BY(?:-SA)? [0-9.]+)|Public domain)$/i.test(lastCredit);
+ const creditLayout=fitted(hasLicense?creditSegments.slice(0,-1).join(' · '):credit,535,13,10,hasLicense?1:2);
+ const creditLines=hasLicense?[...creditLayout.lines,lastCredit]:creditLayout.lines;
  const txt=(str:string,y:number,size:number,weight=700,color='#172c43',px=x)=>`<text x="${px}" y="${y}" font-family="DejaVu Sans, Arial, sans-serif" font-size="${size}" font-weight="${weight}" fill="${color}">${escapeHtml(str)}</text>`;
  return '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630">'+
  `<rect x="${hasPhoto?610:20}" y="20" width="${hasPhoto?570:1160}" height="498" rx="24" fill="#fff8ec"/>`+
  txt('DAILY DEAL',60,20,800,'#c9282f')+
- wrap(merchant,hasPhoto?28:57,2).map((v,i)=>txt(v,104+32*i,27)).join('')+
- wrap(title,max,3).map((v,i)=>txt(v,188+43*i,36,800)).join('')+
- wrap(location,hasPhoto?43:95,1).map(v=>txt(v,329,21,700,'#536273')).join('')+
- wrap(terms,hasPhoto?49:110,3).map((v,i)=>txt(v,365+i*26,18,400,'#536273')).join('')+
+ merchantLayout.lines.map((v,i)=>txt(v,104+32*i,merchantLayout.size)).join('')+
+ titleLayout.lines.map((v,i)=>txt(v,188+(titleLayout.size+7)*i,titleLayout.size,800)).join('')+
+ wrapShareText(location,width,21,1).lines.map(v=>txt(v,329,21,700,'#536273')).join('')+
+ wrapShareText(terms,width,18,3).lines.map((v,i)=>txt(v,365+i*26,18,400,'#536273')).join('')+
  txt('Check terms & participation before buying.',487,18,700,'#c9282f')+
- (hasPhoto?'<rect x="20" y="464" width="570" height="54" rx="8" fill="#172c43"/>'+txt(representative?'Representative photo • See source on deal page':'Photo • See source on deal page',483,15,700,'#fff',30)+txt(credit.slice(0,70),505,13,400,'#fff',30):'')+
+ (hasPhoto?'<rect x="20" y="450" width="570" height="68" rx="8" fill="#172c43"/>'+txt(representative?'Representative photo • See source on deal page':'Photo • See source on deal page',468,15,700,'#fff',30)+creditLines.map((v,i)=>txt(v,488+15*i,i===1&&hasLicense?12:creditLayout.size,400,'#fff',30)).join(''):'')+
  '<rect y="532" width="1200" height="98" fill="#f9cb3d"/>'+
  txt('beezio.  |  Shop Local. Sell Everywhere.',563,28,800,'#172c43',25)+txt(DEAL_SHARE_INVITE,594,21,700,'#172c43',25)+txt(DEAL_SHARE_RETURN,618,17,700,'#172c43',25)+'</svg>';
 }

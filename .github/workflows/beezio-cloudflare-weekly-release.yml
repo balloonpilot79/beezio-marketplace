@@ -9,6 +9,8 @@ on:
       - '.github/workflows/beezio-cloudflare-weekly-release.yml'
       - '.github/workflows/beezio-cloudflare-promote.yml'
       - 'project/project/shared/refreshedReleaseInvariants.test.ts'
+      - 'project/project/shared/dealShareCards.ts'
+      - 'project/project/shared/dealShareCards.test.ts'
       - 'scripts/local-offers/validate_refresh_transition.py'
       - 'scripts/local-offers/test_validate_refresh_transition.py'
   workflow_dispatch:
@@ -46,7 +48,7 @@ jobs:
         working-directory: project/project
       - name: Run historical fixtures and refreshed invariants without external writes
         working-directory: project/project
-        run: npx vitest run shared/attractionStatewide.test.ts shared/savingsCoverage.test.ts shared/nationalFallbackCoverage.test.ts shared/townMenuValue.test.ts cloudflare/coupon-seo.test.ts hosting-cloudflare/free-pages.test.ts hosting-cloudflare/free-api.test.ts shared/refreshedReleaseInvariants.test.ts
+        run: npx vitest run shared/dealShareCards.test.ts shared/attractionStatewide.test.ts shared/savingsCoverage.test.ts shared/nationalFallbackCoverage.test.ts shared/townMenuValue.test.ts cloudflare/coupon-seo.test.ts hosting-cloudflare/free-pages.test.ts hosting-cloudflare/free-api.test.ts shared/refreshedReleaseInvariants.test.ts
   refresh-and-build:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.BEEZIO_CLOUDFLARE_PREVIEW_ENABLED == 'true')
     runs-on: ubuntu-latest
@@ -141,7 +143,7 @@ jobs:
         working-directory: project/project
       - name: Verify coupon, hosting, and no-payment flows
         working-directory: project/project
-        run: npx vitest run shared/attractionStatewide.test.ts shared/savingsCoverage.test.ts shared/nationalFallbackCoverage.test.ts shared/townMenuValue.test.ts cloudflare/coupon-seo.test.ts hosting-cloudflare/free-pages.test.ts hosting-cloudflare/free-api.test.ts
+        run: npx vitest run shared/dealShareCards.test.ts shared/attractionStatewide.test.ts shared/savingsCoverage.test.ts shared/nationalFallbackCoverage.test.ts shared/townMenuValue.test.ts cloudflare/coupon-seo.test.ts hosting-cloudflare/free-pages.test.ts hosting-cloudflare/free-api.test.ts
       - name: Copy exact validated release data before compilation
         run: |
           node project/project/scripts/validate-local-specials.mjs publish-state/local-specials.json
