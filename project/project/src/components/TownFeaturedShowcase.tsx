@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import ActivityShareButton from './ActivityShareButton';
 import { Link } from 'react-router-dom';
 import { useBusinessActivity } from '../hooks/useBusinessActivity';
@@ -8,7 +8,7 @@ import { isProductPlaceholder } from '../utils/imageHelpers';
 import { townCityKey } from '../utils/townHomepageMedia';
 import { publicActivityPhoto } from '../utils/localActivity';
 
-export function TownFeaturedShowcase({ location, stores, showEmpty = false }: { location: DirectoryLocation; stores: PublicStore[]; showEmpty?: boolean }) {
+export function TownFeaturedShowcase({ location, stores, showEmpty = false, editorialSlot, editorialOwnerId }: { location: DirectoryLocation; stores: PublicStore[]; showEmpty?: boolean; editorialSlot?: ReactNode; editorialOwnerId?: string }) {
   const { rows } = useBusinessActivity('featured', location.state, undefined, true, location.city);
   const [clock, setClock] = useState(() => Math.floor(Date.now() / 3_600_000));
   const [expanded, setExpanded] = useState(false);
@@ -28,10 +28,12 @@ export function TownFeaturedShowcase({ location, stores, showEmpty = false }: { 
     seen.add(row.owner_user_id);
     return [{ id: row.id, store, path: withDirectoryLocation(store.storePath, location), photo }];
   });
+  const showEditorial = Boolean(editorialSlot && !cards.some(card => card.store.businessOwnerId === editorialOwnerId));
+  if (!cards.length && showEditorial) return <>{editorialSlot}</>;
   if (!cards.length) return showEmpty ? <section className="town-featured-showcase" aria-label="Featured local businesses"><header><h3>Featured local businesses</h3></header><p className="town-main-street-note">No featured placements are published here yet. <Link className="bz-text-link" to={withDirectoryLocation('/business/promotions', location)}>Feature your business</Link>.</p></section> : null;
   const first = (clock * 3) % cards.length;
   const rotated = [...cards.slice(first), ...cards.slice(0, first)];
-  return <section className="town-featured-showcase" aria-label="Featured local businesses">
+  return <>{showEditorial && editorialSlot}<section className="town-featured-showcase" aria-label="Featured local businesses">
     <header><div><h3>Featured local businesses</h3><p>Meet the businesses and neighbors behind Main Street.</p></div>{cards.length > 3 && <button type="button" aria-expanded={expanded}
       onClick={() => setExpanded(value => !value)}>{expanded ? 'Show fewer' : 'See all featured businesses'}</button>}</header>
     <div className={expanded ? 'town-featured-expanded' : 'town-featured-row'}>
@@ -41,7 +43,7 @@ export function TownFeaturedShowcase({ location, stores, showEmpty = false }: { 
         <strong>{store.name}</strong><small>{store.directory?.category || 'Local business'}</small><small className="main-street-fulfillment">{location.city}, {location.state}</small><span className="main-street-featured-action">Visit business</span>
       </Link><ActivityShareButton path={store.storePath!} title={store.name} compact /></article>)}
     </div>
-  </section>;
+  </section></>;
 }
 
 export default function TownFeaturedForLocation({ location }: { location: DirectoryLocation }) {

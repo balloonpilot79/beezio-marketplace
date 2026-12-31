@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useEffect, useState, type ReactNode } from 'react';
 import { TownSpecials, useTownDiscoverySpecials } from './TownSpecials';
 import { LocalPromotions } from './BusinessPromotions';
+import TownEditorialSpotlight, { useTownEditorialSpotlight } from './TownEditorialSpotlight';
 import { useTownFeatured } from '../hooks/useTownFeatured';
 import { useBusinessActivity } from '../hooks/useBusinessActivity';
 import { usePublicStores } from '../hooks/usePublicStores';
@@ -45,6 +46,8 @@ export default function TownHomePreview({ location, fallbackDeals }: {
   const featured = useTownFeatured(location, stores);
   const { rows, loading: eventsLoading } = useBusinessActivity('events', location.state, undefined, true, location.city);
   const [now, setNow] = useState(Date.now);
+  const { spotlight: editorialCandidate, onPhotoError: hideEditorialPhoto } = useTownEditorialSpotlight(location, stores, now);
+  const editorialSpotlight = editorialCandidate && !featured.some(card => card.store.businessOwnerId === editorialCandidate.store.businessOwnerId) ? editorialCandidate : null;
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 30_000);
     return () => window.clearInterval(timer);
@@ -63,6 +66,7 @@ export default function TownHomePreview({ location, fallbackDeals }: {
   const eventPath = reviewed?.upcoming.length ? reviewed.path + '?feed=events' : withDirectoryLocation('/events', location);
   const directoryPath = reviewed ? reviewed.path + '?view=directory#businesses' : withDirectoryLocation('/stores?scope=local', location);
   const promoted = new Set(featured.slice(0, 2).map(item => titleKey(item.store.name)));
+  if (editorialSpotlight) promoted.add(titleKey(editorialSpotlight.store.name));
   const localStores = townHomepageBusinesses(stores, location).filter((store): store is typeof store & { storePath: string } => !!store.storePath && !promoted.has(titleKey(store.name))).slice(0, 2);
   const names = new Set([...promoted, ...localStores.map(store => titleKey(store.name))]);
   const localBusinesses = reviewed?.townBusinesses.filter(place => !names.has(titleKey(place.name))).slice(0, 2 - localStores.length).map(place=>({
@@ -96,6 +100,7 @@ export default function TownHomePreview({ location, fallbackDeals }: {
       native={hasNative ? <HomeLocalOffers location={location} stores={stores} offers={native} bare /> : fallbackDeals}
       more={<Link className="hm-all-link" to={dealsPath}>See more deals</Link>} />}
     {nearbyEnabled && !reviewed?.localDeals.length && !specials.active.length && !specials.next && !specialsLoading && !hasNative && !fallbackDeals && !offers.loading && <TownNearbyEditorial location={location} geo={nearbyGeo} now={now} kind="localDeals" nearbyGroups={nearbyGroups} />}
+    {editorialSpotlight && <TownEditorialSpotlight spotlight={editorialSpotlight} location={location} onPhotoError={hideEditorialPhoto} />}
     <LocalPromotions featured={featured.slice(0, 2)} />
     {localStores.length + localBusinesses.length > 0 && <section className="hm-shop" aria-labelledby="town-local-businesses">
       <div className="hm-section-heading">
