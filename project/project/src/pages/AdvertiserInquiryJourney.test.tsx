@@ -61,7 +61,7 @@ it('mounted merchants submit independent no-charge inquiries, admin reviews/clos
  expect(tree()).not.toContain('New advertising inquiry');
  fx.user={id:'fixture-admin'};fx.role='admin';await render('admin');
  expect(tree()).toContain('Fixture shop A');expect(tree()).toContain('Fixture shop B');expect(tree()).toContain('fixture-A@beezio-qa.local');
- let a=view!.root.findAllByType('article').find(x=>JSON.stringify(x.props.children).includes('Fixture shop A'))!;
+ let a=view!.root.findAllByType('article').find(x=>x.findAllByType('h2').some(h=>h.children.includes('Fixture shop A')))!;
  await act(async()=>a.findAllByType('button').find(x=>x.children.includes('Mark under review'))!.props.onClick());
  expect(tree()).toContain('No email, booking, ad publication, or charge');
  fx.user={id:'fixture-A'};fx.role='seller';await render('merchant');
