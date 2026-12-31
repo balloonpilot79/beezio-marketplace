@@ -4,6 +4,10 @@ cd "$(dirname "$0")/.."
 : "${VITE_SUPABASE_URL:?production public Supabase URL required}"
 : "${VITE_SUPABASE_ANON_KEY:?production publishable anonymous key required}"
 export VITE_PAYMENTS_ENABLED=false VITE_BEEZIO_SERVICE_BOOKINGS=false VITE_BEEZIO_LOCAL_PICKUP=false
+# Monetization scaffolds stay off in the free release; separately reviewed activation is required.
+export VITE_ADVERTISING_INQUIRIES_ENABLED=false VITE_BEEZIO_CAMPAIGN_COLLECTOR_ENABLED=false VITE_BEEZIO_CAMPAIGN_REPORTING_ENABLED=false VITE_BEEZIO_B2B_DEPLOY_ENABLED=false
+# Optional paired edge-proxy remains off unless separately enabled and measured.
+export VITE_DIRECTORY_EDGE_PROXY_ENABLED="${VITE_DIRECTORY_EDGE_PROXY_ENABLED:-false}"
 # An isolated review explicitly pairs this build flag with the Worker runtime
 # BEEZIO_READ_ONLY_PREVIEW=true binding. Existing release defaults unchanged.
 if [[ "${BEEZIO_READ_ONLY_PREVIEW:-false}" == true ]]; then
