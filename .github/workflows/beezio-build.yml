@@ -58,7 +58,7 @@ jobs:
 
       - name: Verify optional ad campaign review and historical ad ledger
         working-directory: project/project
-        run: npm test -- --maxWorkers=2 tests/netlify/ad-campaign-review.test.ts tests/netlify/business-ad-checkout.test.ts tests/business-advertising.test.ts tests/directory-powerhouse-placements.test.ts tests/netlify/approved-launch-paypal.test.ts
+        run: npm test -- --maxWorkers=2 tests/netlify/ad-campaign-review.test.ts tests/netlify/business-ad-checkout.test.ts tests/netlify/paypal-payment-recovery.test.ts tests/business-advertising.test.ts tests/directory-powerhouse-placements.test.ts tests/netlify/approved-launch-paypal.test.ts
 
       - name: Verify owner-only campaign measurement and bounded collector contract
         working-directory: project/project
