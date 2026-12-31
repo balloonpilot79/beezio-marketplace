@@ -23,15 +23,20 @@ export function isCaptureOrderIdentity(order: CaptureOrder | null | undefined, p
 /** Read-only and exact buyer profile linkage. Do not resolve/create profiles,
  * use user metadata/email matching, or infer access from seller/affiliate IDs.
  * A legacy order without proven buyer ownership must be reviewed by support. */
-export async function isCaptureOrderBuyer(db: any, user: CaptureUser, order: CaptureOrder) {
-  const authId = text(user.id);
+export async function readCaptureBuyerUserId(db: any, order: CaptureOrder): Promise<string | null> {
   const buyerId = text(order.buyer_id);
-  if (!authId || !buyerId) return false;
+  if (!buyerId) return null;
   try {
     const { data, error } = await db.from('profiles')
       .select('id,user_id').eq('id', buyerId).maybeSingle();
-    return !error && text(data?.id) === buyerId && text(data?.user_id) === authId;
-  } catch { return false; }
+    const userId = text(data?.user_id);
+    return !error && text(data?.id) === buyerId && userId ? userId : null;
+  } catch { return null; }
+}
+
+export async function isCaptureOrderBuyer(db: any, user: CaptureUser, order: CaptureOrder) {
+  const authId = text(user.id);
+  return Boolean(authId && await readCaptureBuyerUserId(db, order) === authId);
 }
 
 /** Existing verified admin grant/allowlist, without the profile-creating auth
