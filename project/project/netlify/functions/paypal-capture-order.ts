@@ -3,7 +3,7 @@ import { MARKETPLACE_ITEM_PRICING_V2, matchesMarketplacePayment } from '../../sh
 import { orderEmailNotification, resolveSaleNotificationEmail } from './_lib/order-email-notification';
 import { loadPayPalCaptureOrder } from './_lib/paypal-capture-order-record';
 import { getAuthedUser } from './_lib/auth';
-import { hasSavedPaidCapture, isCaptureOrderBuyer, isCaptureOrderIdentity, isCaptureRepairAdmin } from './_lib/paypal-capture-authorization';
+import { hasSavedPaidCapture, isCaptureOrderBuyer, isCaptureOrderIdentity, isCaptureRepairAdmin, readCaptureBuyerUserId } from './_lib/paypal-capture-authorization';
 import { isShowcaseOnlyProduct } from '../../shared/productListingMode';
 import { createHash } from 'node:crypto';
 import type { Handler } from '@netlify/functions';
@@ -212,7 +212,7 @@ export const handler: Handler = async (event) => {
     if (orderError) return json(503, { error: 'Unable to verify the payment order.', code: 'ORDER_LOOKUP_FAILED' });
     if (!orderRow?.id) return json(404, { error: 'Payment order not found.' });
     if (!isCaptureOrderIdentity(orderRow, providerOrderId) ||
-        (!forceRepair && !await isCaptureOrderBuyer(supabaseAdmin, user, orderRow))) {
+        (forceRepair ? !await readCaptureBuyerUserId(supabaseAdmin, orderRow) : !await isCaptureOrderBuyer(supabaseAdmin, user, orderRow))) {
       return json(403, { error: 'This PayPal order could not be verified for your account.' });
     }
     const orderId = String(orderRow.id);
