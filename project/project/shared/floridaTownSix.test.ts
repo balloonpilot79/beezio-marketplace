@@ -17,7 +17,8 @@ describe('Six independently scoped Florida savings in each reviewed town',()=>{
   const page=townDirectDeals('FL',slug,now)!;
   const local=page.deals.filter(d=>(all as readonly string[]).includes(d.id));
   expect(local.map(d=>d.id).sort()).toEqual([...ids].sort());
-  const permanentlyFree = ['fernandina-egans-creek-free-trails','new-smyrna-beach-marine-discovery-free-grounds','new-smyrna-beach-sugar-mill-free-entry'];
+  const permanentlyFree = feed.offers.filter(row => 'permanentFreeAccess' in row && row.permanentFreeAccess === true).map(row => row.id);
+  expect(permanentlyFree.sort()).toEqual(['fernandina-egans-creek-free-trails','new-smyrna-beach-marine-discovery-free-grounds','new-smyrna-beach-sugar-mill-free-entry'].sort());
   expect(local.filter(d=>!permanentlyFree.includes(d.id))).toHaveLength(6);
   expect(new Set(local.map(d=>d.merchant)).size).toBeGreaterThanOrEqual(4);
   const expiredOffers=currentTownSpecials(feed,{city,state:'FL'},expired);
