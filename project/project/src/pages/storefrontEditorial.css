@@ -28,3 +28,21 @@
 .storefront-editorial.discovery-page :is(.store-editorial-heading,.store-editorial-visit,.store-editorial-gallery,#store-menu) :is(h1,h2,h3,h4){color:#201c18!important}
 .storefront-editorial.discovery-page .store-editorial-heading h1,.storefront-editorial.discovery-page :is(.store-editorial-visit,.store-editorial-gallery) h2{font-family:Georgia,serif}
 .storefront-editorial.discovery-page :is(.store-editorial-heading,.store-editorial-visit,.discovery-store-intro>nav) :is(.discovery-text-link,.bz-text-link){color:#102c48!important}
+
+/* Optional, merchant-led showcase, separate from checkout/product availability. */
+.storefront-showcase.discovery-page{background:#fff8ec!important;color:#172c43!important}
+.storefront-showcase .store-editorial-heading{background:white}
+.store-showcase-heading{display:flex;gap:13px;align-items:center;max-width:100%}
+.store-showcase-logo{width:70px;height:70px;object-fit:contain;border-radius:50%;flex:none}
+.store-favorite-section{margin:18px 0;padding:clamp(13px,2vw,24px);background:#fff9ee;color:#172c43;border-radius:20px;border:1px solid #efdfd2}
+.store-favorite-section h2{font-family:Georgia,serif;font-size:clamp(25px,3.5vw,39px);margin-bottom:7px;color:#172c43!important}
+.store-favorite-section>p{font-size:14px;color:#536273!important;margin-bottom:10px}
+.store-favorite-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.store-favorite-card{background:white;border:1px solid #efdfd2;padding:9px;border-radius:15px;display:flex;flex-direction:column;min-width:0;gap:8px;color:#172c43}
+.store-favorite-card img{width:100%;aspect-ratio:1.15;object-fit:cover;border-radius:10px}
+.store-favorite-card h3{font-weight:750;font-size:clamp(14px,2vw,20px);overflow-wrap:anywhere;color:#172c43!important}
+.store-favorite-card p{font-size:12px;color:#536273!important;overflow-wrap:anywhere}
+.store-favorite-card>div{margin-top:auto}
+.store-favorite-card.favorite-selected{outline:3px solid #f9cb3d}
+.store-favorite-share{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:44px;font-weight:750;border:0;border-radius:10px;background:#f9cb3d;color:#172c43!important}
+@media(max-width:520px){.store-showcase-logo{width:52px;height:52px}.store-favorite-grid{gap:6px}.store-favorite-card{padding:6px;gap:5px}.store-favorite-share{font-size:13px;gap:3px}.store-favorite-card p{font-size:11px}}
