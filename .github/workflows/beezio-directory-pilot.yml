@@ -153,6 +153,7 @@ jobs:
       - run: python -m unittest discover -s scripts/directory
       - name: Refresh the next municipality batch
         env:
+          DIRECTORY_OVERPASS_URL: ${{ secrets.DIRECTORY_OVERPASS_URL }}
           DIRECTORY_SUPABASE_URL: ${{ vars.DIRECTORY_SUPABASE_URL }}
           DIRECTORY_SUPABASE_ANON_KEY: ${{ secrets.DIRECTORY_SUPABASE_ANON_KEY }}
           DIRECTORY_PUBLISHER_EMAIL: ${{ secrets.DIRECTORY_PUBLISHER_EMAIL }}
