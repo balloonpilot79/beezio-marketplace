@@ -1,9 +1,28 @@
 import { describe,it,expect,vi } from 'vitest';
-import { freePages,allowedFreeApiNames } from './free-pages';
+import { freePages,allowedFreeApiNames,readOnlyPreviewPublicApiNames } from './free-pages';
 import { publicFreeHandlers,privateFreeHandlers,accountFreeHandlers } from './free-api';
 const asset={ASSETS:{fetch:vi.fn(async()=>new Response('asset'))}};
 describe('independent free Cloudflare routing',()=>{
 it('keeps the API allowlist aligned with the backend',()=> expect([...allowedFreeApiNames].sort()).toEqual([...publicFreeHandlers,...privateFreeHandlers,...accountFreeHandlers].sort()));
+it('review server allowlist matches backend explicit anonymous public reads',()=>expect([...readOnlyPreviewPublicApiNames].sort()).toEqual([...publicFreeHandlers].sort()));
+it('review mode denies methods or private/auth reads before provider or DB calls',async()=>{
+ const preview={...asset,BEEZIO_READ_ONLY_PREVIEW:'true'};
+ const upstream=vi.fn(async(_input:RequestInfo|URL,_init?:RequestInit)=>Response.json({ok:true}));
+ for(const [method,path] of [['POST','/.netlify/functions/seller-add-product'],['POST','/api/public/store/get'],['PUT','/api/unknown'],['DELETE','/directory/ia/ottumwa'],['OPTIONS','/api/public/store/get']]){
+  const r=await freePages(new Request('https://review.beezio-coupon-review.pages.dev'+path,{method}),preview,upstream);
+  expect(r.status).toBe(405);expect(r.headers.get('cache-control')).toBe('no-store');
+ }
+ for(const path of ['/.netlify/functions/account-owned-products','/.netlify/functions/referral-account-summary','/.netlify/functions/business-advertising-inquiries?action=mine','/.netlify/functions/business-follows?action=announcement','/.netlify/functions/directory-claims?action=listing','/api/signup/bootstrap','/.netlify/functions/public-stores?token=example']){
+  expect((await freePages(new Request('https://review.beezio-coupon-review.pages.dev'+path),preview,upstream)).status).toBe(403);
+ }
+ for(const headers of [{Authorization:'Bearer fixture'},{Cookie:'session=fixture'},{apikey:'fixture'}]){
+  expect((await freePages(new Request('https://review.beezio-coupon-review.pages.dev/.netlify/functions/public-stores',{headers}),preview,upstream)).status).toBe(403);
+ }
+ expect(upstream).not.toHaveBeenCalled();
+ const publicRead=await freePages(new Request('https://review.beezio-coupon-review.pages.dev/.netlify/functions/public-stores'),preview,upstream);
+ expect(publicRead.status).toBe(200);expect(upstream).toHaveBeenCalledTimes(1);
+ expect(new Headers(upstream.mock.calls[0][1]?.headers).has('authorization')).toBe(false);
+});
 it('never sends payment/unknown APIs upstream',async()=>{
  const fetcher=vi.fn();for(const path of ['/api/paypal/create-order','/.netlify/functions/paypal-webhook','/api/unknown']){
  expect((await freePages(new Request('https://beezio.co'+path,{method:'POST',body:'{}'}),asset,fetcher)).status).toBe(503);}
