@@ -4,6 +4,9 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import MarketplaceCheckoutReview from './MarketplaceCheckoutReview';
 import CheckoutForm from './CheckoutForm';
+import PaymentForm from './PaymentForm';
+import CheckoutSuccessPage from '../pages/CheckoutSuccessPage';
+import { MemoryRouter } from 'react-router-dom';
 import {
   checkoutPayPalConfigured,
   checkoutPayPalRuntime,
@@ -17,18 +20,20 @@ const fixture = vi.hoisted(() => ({
   user: { id: 'buyer', email: 'buyer@example.test', user_metadata: {} },
   profile: { full_name: 'Test Buyer', street_address: '123 Test Rd', city: 'Test City', state: 'IA', zip_code: '50000' },
   setShippingOption: vi.fn(),
+  addToCart: vi.fn(),
   clearCart: vi.fn(),
   getSession: vi.fn(),
 }));
 vi.mock('../contexts/CartContext', () => ({
   useCart: () => ({
-    items: fixture.items, shippingOption: null, setShippingOption: fixture.setShippingOption,
-    clearCart: fixture.clearCart, getShippingTotal: () => 4,
+    items: fixture.items, isCartHydrated: true, shippingOption: null, setShippingOption: fixture.setShippingOption,
+    clearCart: fixture.clearCart, addToCart: fixture.addToCart, getTotalPrice: () => 20, getShippingTotal: () => 4,
   }),
 }));
 vi.mock('../contexts/AuthContextMultiRole', () => ({
   useAuth: () => ({ user: fixture.user, profile: fixture.profile }),
 }));
+vi.mock('../contexts/GlobalContext', () => ({ useGlobal: () => ({ currency: 'USD' }) }));
 vi.mock('../lib/supabase', () => ({ supabase: { auth: { getSession: fixture.getSession } } }));
 vi.mock('../lib/shoppingAnalytics', () => ({ trackShoppingEvent: vi.fn() }));
 vi.mock('../services/shippingService', () => ({ getCheckoutShippingQuote: vi.fn() }));
@@ -165,4 +170,40 @@ describe('checkout payment review and explicit consent', () => {
     expect(fixture.getSession).not.toHaveBeenCalled();
     expect(fixture.clearCart).not.toHaveBeenCalled();
   });
+  it('does not clear or add to a cart when the older direct-buy modal is opened while payments are paused', async () => {
+    const product = { id: 'different-item', title: 'Different item', price: 12, images: [], seller_id: 'another-seller', commission_rate: 0, shipping_cost: 3 };
+    await act(async () => { mounted = create(<MemoryRouter><PaymentForm product={product} onSuccess={vi.fn()} onError={vi.fn()} /></MemoryRouter>); });
+    expect(JSON.stringify(mounted!.toJSON())).toContain('No items or payments were changed');
+    expect(fixture.addToCart).not.toHaveBeenCalled();
+    expect(fixture.clearCart).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('preserves an existing cart even when the older direct-buy modal has a positive client flag', async () => {
+    vi.stubEnv('VITE_PAYMENTS_ENABLED', 'true');
+    const product = { id: 'different-item', title: 'Different item', price: 12, images: [], seller_id: 'another-seller', commission_rate: 0, shipping_cost: 3 };
+    await act(async () => { mounted = create(<MemoryRouter><PaymentForm product={product} onSuccess={vi.fn()} onError={vi.fn()} /></MemoryRouter>); });
+    expect(JSON.stringify(mounted!.toJSON())).toContain('No items were removed');
+    expect(fixture.addToCart).not.toHaveBeenCalled();
+    expect(fixture.clearCart).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('does not POST a capture from the return page when the client payments flag is off', async () => {
+    await act(async () => { mounted = create(<MemoryRouter initialEntries={['/checkout/success?token=existing-order']}><CheckoutSuccessPage /></MemoryRouter>); });
+    expect(JSON.stringify(mounted!.toJSON())).toContain('Payment not confirmed');
+    expect(fetch).not.toHaveBeenCalled();
+    expect(fixture.getSession).not.toHaveBeenCalled();
+  });
+
+  it('does not POST a capture from the return page when PayPal server status is paused', async () => {
+    vi.stubEnv('VITE_PAYMENTS_ENABLED', 'true');
+    vi.mocked(fetch).mockResolvedValue({ ok: true, json: async () => ({ enabled: false, ok: false }) } as Response);
+    await act(async () => { mounted = create(<MemoryRouter initialEntries={['/checkout/success?token=existing-order']}><CheckoutSuccessPage /></MemoryRouter>); });
+    expect(JSON.stringify(mounted!.toJSON())).toContain('Payment not confirmed');
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledWith('/api/paypal/status', { method: 'GET' });
+    expect(fixture.getSession).not.toHaveBeenCalled();
+  });
+
 });
