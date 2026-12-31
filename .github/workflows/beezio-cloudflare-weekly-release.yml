@@ -1,24 +1,53 @@
 # Disabled on schedule until the owner deliberately enables the post-launch gate.
 # Uses only the existing Pages Edit scope and public Supabase build settings.
-name: Beezio verified weekly Cloudflare release
+name: Beezio verified weekly Cloudflare preview
 on:
   schedule:
     - cron: '17 14 * * 1'
+  pull_request:
+    paths:
+      - '.github/workflows/beezio-cloudflare-weekly-release.yml'
+      - '.github/workflows/beezio-cloudflare-promote.yml'
+      - 'project/project/shared/refreshedReleaseInvariants.test.ts'
+      - 'scripts/local-offers/validate_refresh_transition.py'
+      - 'scripts/local-offers/test_validate_refresh_transition.py'
   workflow_dispatch:
     inputs:
-      publish:
-        description: Publish only after the production launch gate is enabled
+      preview:
+        description: Upload a review preview only; never publish production
         type: boolean
         default: false
 permissions:
   contents: read
   actions: read
 concurrency:
-  group: beezio-cloudflare-production-release
+  group: ${{ github.event_name == 'pull_request' && format('beezio-weekly-fixtures-{0}', github.event.pull_request.number) || 'beezio-cloudflare-production-release' }}
   cancel-in-progress: false
 jobs:
+  fixture-invariants:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: project/project/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s scripts/local-offers -p 'test_*.py'
+      - run: npm ci
+        working-directory: project/project
+      - name: Run historical fixtures and refreshed invariants without external writes
+        working-directory: project/project
+        run: npx vitest run shared/attractionStatewide.test.ts shared/savingsCoverage.test.ts shared/nationalFallbackCoverage.test.ts shared/townMenuValue.test.ts cloudflare/coupon-seo.test.ts hosting-cloudflare/free-pages.test.ts hosting-cloudflare/free-api.test.ts shared/refreshedReleaseInvariants.test.ts
   refresh-and-build:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.BEEZIO_CLOUDFLARE_RELEASE_ENABLED == 'true')
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.BEEZIO_CLOUDFLARE_PREVIEW_ENABLED == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 50
     steps:
@@ -47,10 +76,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          workflow=beezio-cloudflare-weekly-release.yml
-          for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?branch=main&status=success&per_page=20" --jq '.workflow_runs[].id'); do
-            count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?name=beezio-verified-published-feed" --jq '[.artifacts[] | select(.expired == false and .name=="beezio-verified-published-feed")]|length')
-            if [[ "$count" == "1" ]]; then echo "run=$run" >> "$GITHUB_OUTPUT"; break; fi
+          for workflow in beezio-cloudflare-promote.yml beezio-cloudflare-weekly-release.yml; do
+            if ! gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow" --silent; then continue; fi
+            for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?branch=main&status=success&per_page=20" --jq '.workflow_runs[].id'); do
+              count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?name=beezio-verified-published-feed" --jq '[.artifacts[] | select(.expired == false and .name=="beezio-verified-published-feed")]|length')
+              if [[ "$count" == "1" ]]; then echo "run=$run" >> "$GITHUB_OUTPUT"; exit 0; fi
+            done
           done
       - uses: actions/download-artifact@v4
         if: steps.previous.outputs.run != ''
@@ -102,6 +133,8 @@ jobs:
           test ! -f previous/couponChainPresence.json || prior=previous/couponChainPresence.json
           offset=$(( $(date -u +%s) / 86400 ))
           python scripts/local-offers/coupon_chain_presence.py --sitemap refresh/sitemap.xml --output publish-state/couponChainPresence.json --max-bytes 15000000 --offset "$offset" --previous "$prior"
+      - name: Verify exact evidence transition and preserve all reviewed switches
+        run: python scripts/local-offers/validate_refresh_transition.py --baseline refresh/baseline --candidate publish-state --scouted refresh/scouted.json --reviewed scripts/local-offers/reviewed-offers.json --known-menus refresh/known-menus.json --subway refresh/subway.json --sitemap refresh/sitemap.xml --zip-coordinates project/project/public/data/us-zcta-2024.csv --market-zips project/project/public/data/us-promotion-market-zips.tsv
       - name: Install locked production dependencies
         run: npm ci
         working-directory: project/project
@@ -119,7 +152,7 @@ jobs:
           sha256sum publish-state/*.json > refresh/verified-sha256.txt
       - name: Verify the refreshed data against the production user journeys
         working-directory: project/project
-        run: npx vitest run shared/attractionStatewide.test.ts shared/savingsCoverage.test.ts shared/nationalFallbackCoverage.test.ts shared/townMenuValue.test.ts cloudflare/coupon-seo.test.ts hosting-cloudflare/free-pages.test.ts hosting-cloudflare/free-api.test.ts
+        run: npx vitest run shared/refreshedReleaseInvariants.test.ts hosting-cloudflare/free-pages.test.ts hosting-cloudflare/free-api.test.ts
       - name: Compile existing free Cloudflare release (public browser settings only)
         working-directory: project/project
         env:
@@ -135,28 +168,36 @@ jobs:
         with:
           name: beezio-weekly-validated-release
           path: project/project/dist/
-          retention-days: 3
+          retention-days: 14
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: beezio-weekly-candidate-feed
           path: publish-state/
-          retention-days: 3
+          retention-days: 14
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: beezio-weekly-coverage-audit
           path: refresh/town-coverage.json
           retention-days: 14
-  deploy:
+  preview:
     needs: refresh-and-build
-    if: github.ref == 'refs/heads/main' && vars.BEEZIO_CLOUDFLARE_RELEASE_ENABLED == 'true' && (github.event_name == 'schedule' || inputs.publish == true)
+    if: github.ref == 'refs/heads/main' && vars.BEEZIO_CLOUDFLARE_PREVIEW_ENABLED == 'true' && (github.event_name == 'schedule' || inputs.preview == true)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: beezio-cloudflare-production
     env:
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: reviewed-source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -168,7 +209,7 @@ jobs:
         with:
           name: beezio-weekly-candidate-feed
           path: publish-state
-      - name: Verify explicitly authorized project and current free production
+      - name: Verify existing site and prepared artifact
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         shell: bash
@@ -198,26 +239,22 @@ jobs:
           cmp -s preview-observed.json dist/data/weekly-release.json
           curl -fsS --max-time 20 "$url/__beezio/health" | jq -e '.ok and .host=="cloudflare" and .mode=="free-no-payment"'
           curl -fsS --max-time 20 "$url/api/paypal/status" | jq -e '.enabled==false'
-      - name: Deploy exact validated artifact to existing main Pages project
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: npx --yes wrangler@4.177.0 pages deploy dist --project-name beezio-main --branch main --commit-hash "$GITHUB_SHA"
-      - name: Verify public live release and payment lock - never assume upload means live
-        shell: bash
-        run: |
-          set -euo pipefail
-          for attempt in 1 2 3 4 5 6; do
-            if curl -fsS --max-time 20 "https://beezio.co/data/weekly-release.json?run=$GITHUB_RUN_ID" -o observed.json && cmp -s observed.json dist/data/weekly-release.json; then break; fi
-            sleep 10
-          done
-          cmp -s observed.json dist/data/weekly-release.json
-          curl -fsS --max-time 20 https://beezio.co/__beezio/health | jq -e '.ok and .host=="cloudflare" and .mode=="free-no-payment"'
-          curl -fsS --max-time 20 https://beezio.co/api/paypal/status | jq -e '.enabled==false'
-          curl -fsS --max-time 20 https://beezio.co/data/local-specials.json -o observed-feed.json
-          cmp -s observed-feed.json publish-state/local-specials.json
+          curl -fsS --max-time 20 "$url/data/local-specials.json" -o preview-feed.json
+          cmp -s preview-feed.json dist/data/local-specials.json
+          if [[ -f reviewed-source/project/project/hosting-cloudflare/verify-search-response.py ]]; then
+            python reviewed-source/project/project/hosting-cloudflare/verify-search-response.py --base "$url" --preview
+          else
+            echo '::warning::Crawler smoke script not present in this exact commit.'
+          fi
+          cmp -s publish-state/local-specials.json dist/data/local-specials.json
+          find dist publish-state -type f -print0 | sort -z | xargs -0 sha256sum > approved-dist.sha256
+          jq -n --arg sha "$GITHUB_SHA" --arg run "$GITHUB_RUN_ID" --arg url "$url" '{sha:$sha,run:$run,url:$url}' > preview-receipt.json
+          printf 'Review this immutable preview: %s\n\nRun: %s\n\nCommit: %s\n' "$url" "$GITHUB_RUN_ID" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: beezio-verified-published-feed
-          path: publish-state/
-          retention-days: 21
+          name: beezio-weekly-preview-receipt
+          path: |
+            preview-receipt.json
+            approved-dist.sha256
+          retention-days: 14
           if-no-files-found: error
