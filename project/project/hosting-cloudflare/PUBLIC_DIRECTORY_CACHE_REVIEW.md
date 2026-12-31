@@ -53,8 +53,8 @@ assume the banner or restriction automatically clears.
 
 ## Read-only preview gateway
 
-Set `BEEZIO_READ_ONLY_PREVIEW=true` explicitly for the isolated review
-build **and** Worker runtime binding. The build disables signup/sign-in/reset
+Set `BEEZIO_READ_ONLY_PREVIEW=true` explicitly for the isolated review build.
+The package bakes a server write guard and immutable coupon-review host allowlist so a missing/false runtime binding cannot reopen writes. The separate approved `BEEZIO_ISOLATED_CACHE_PREVIEW=true` build also bakes the paired directory proxy, while a read-only-only build leaves the proxy off by default. Existing normal builds default to neither baked guard nor proxy. The build disables signup/sign-in/reset
 UI; Worker denies all non-GET/HEAD and every non-public/bearer/cookie/API-key
 or query-token API request before any provider call. Exactly the backend's
 explicit anonymous public read handlers remain available. This is not
