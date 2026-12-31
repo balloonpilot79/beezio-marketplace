@@ -54,6 +54,21 @@ const localArt: Record<string, Photo> = {
     source: commons('Hamburger_and_fries.jpg'), credit: 'Petey21 · representative food photo · resized', license: cco, licenseLabel: 'CC0'},
   'caribbean-jacks-apps': {url: '/deal-art/verified-local/caribbean-apps.webp', alt: 'Appetizer platter, representative food photo',
     source: commons('Party_food_dish_1.jpg'), credit: 'Tomwsulcer · representative food photo · resized', license: cco, licenseLabel: 'CC0'},
+  'key-west-fury-birthday-free': {url:'/deal-art/verified-local/key-west-sailing.webp',
+    alt:"Sailing ship off Key West, Florida; representative destination photo, not a Fury boat", source:commons("Gfp-florida-keys-key-west-sailing-ship.jpg"),
+    credit:"Yinan Chen · representative destination (2013) · resized", licenseLabel:"Public domain"},
+  'albuquerque-balloon-museum-free-admission': {identity:true,url:'/deal-art/verified-local/balloon-museum.webp',
+    alt:"Anderson-Abruzzo Albuquerque International Balloon Museum, archival exterior (2008)", source:commons("Albuquerque balloon museum.jpg"),
+    credit:"PerryPlanet · archival venue (2008) · resized", licenseLabel:"Public domain"},
+  'chicago-field-museum-museums-for-all': {identity:true,url:'/deal-art/verified-local/field-museum.webp',
+    alt:"SUE at the Field Museum, archival exhibit photo (2013; not the current layout)", source:commons("Sue side full (Field museum).png"),
+    credit:"Dallas Krentzel · archival exhibit (2013) · resized", license:"https://creativecommons.org/licenses/by/2.0/", licenseLabel:"CC BY 2.0"},
+  'myrtle-beach-skywheel-vip-savings': {identity:true,url:'/deal-art/verified-local/myrtle-skywheel.webp',
+    alt:"SkyWheel Myrtle Beach at night, archival venue photo (2011)", source:commons("Skywheel.JPG"),
+    credit:"Mtvjock · archival venue (2011) · resized", license:"https://creativecommons.org/publicdomain/zero/1.0/", licenseLabel:"CC0"},
+  'daytona-rolex-24-2027-govx': {identity:true,url:'/deal-art/verified-local/daytona-grandstands.webp',
+    alt:"Daytona International Speedway grandstands, 2024 archival photo (not the 2027 race)", source:commons("Daytona-International-Speedway-June-30-2024.jpg"),
+    credit:"GT3Simon · archival venue (2024) · resized", license:"https://creativecommons.org/licenses/by/4.0/", licenseLabel:"CC BY 4.0"},
 };
 export function nationalCouponArt(id: string): CouponArt | undefined {
   return Object.hasOwn(couponArt, id) ? couponArt[id] : undefined;
