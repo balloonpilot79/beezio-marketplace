@@ -684,9 +684,11 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ amount, onSuccess, onError,
       }
 
       const {data: sessionData} = await supabase.auth.getSession();
+      const accessToken = String(sessionData.session?.access_token || '').trim();
+      if (!accessToken) throw new Error('Sign in again to start checkout.');
       const response = await fetch('/api/paypal/create-order', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...(sessionData.session?.access_token ? {Authorization: `Bearer ${sessionData.session.access_token}`} : {}) },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
         body: JSON.stringify({ ...payload, cart: { ...payload.cart, reviewed_order_total: reviewedOrderTotal }, payment_method: paymentMethod }),
       });
 
@@ -745,9 +747,12 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ amount, onSuccess, onError,
       setRecoveryOrderId(approvedOrderId);
       try { localStorage.setItem('beezio-pending-paypal-payment', approvedOrderId); } catch { /* recovery reference also remains on screen */ }
 
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = String(sessionData.session?.access_token || '').trim();
+      if (!accessToken) throw new Error('Sign in to verify this payment before placing another order.');
       const captureRes = await fetch('/api/paypal/capture-order', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
         body: JSON.stringify({ orderID: approvedOrderId }),
       });
       const captureData = await captureRes.json().catch(() => ({}));
@@ -763,9 +768,6 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ amount, onSuccess, onError,
 
       const beezioOrderId = String((captureData as any)?.order_id || '').trim();
       if (!beezioOrderId) throw new Error('Payment confirmation is incomplete. Check existing payment before ordering again.');
-      const { data: sessionData } = await supabase.auth.getSession();
-      const accessToken = String(sessionData.session?.access_token || '').trim();
-      if (!accessToken) throw new Error('Sign in to verify this payment before placing another order.');
       const verification = await fetch(`/api/order-details?providerOrderId=${encodeURIComponent(approvedOrderId)}`, {
         method: 'GET', headers: { Authorization: `Bearer ${accessToken}` },
       });
