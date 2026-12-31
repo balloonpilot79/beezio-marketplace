@@ -122,9 +122,9 @@ def overpass_retry_after(value):
     return 0
 
 
-def fetch_overpass_batch(endpoint, label, query, fallback=None):
+def fetch_overpass_batch(endpoint, label, query, fallback=None, *, attempts=OVERPASS_ATTEMPTS):
     data = urlencode({"data": query}).encode()
-    for attempt in range(1, OVERPASS_ATTEMPTS + 1):
+    for attempt in range(1, attempts + 1):
         delay = 5 * 2**(attempt - 1)
         body = b""
         try:
@@ -149,21 +149,21 @@ def fetch_overpass_batch(endpoint, label, query, fallback=None):
                 raise ValueError(f"Overpass batch {label} deferred by the provider ({reason})") from None
         except (TimeoutError, URLError, RemoteDisconnected):
             reason = "Overpass network error or timeout"
-        if attempt == OVERPASS_ATTEMPTS:
+        if attempt == attempts:
             raise ValueError(f"Overpass batch {label} failed after {attempt} attempts: {reason}")
         if fallback and reason in {"Overpass backend reported a runtime error", "incomplete Overpass JSON",
                                    "invalid or truncated Overpass response", "truncated Overpass response"}:
             endpoint, fallback = fallback, None
-        print(f"Retrying Overpass batch {label} ({attempt}/{OVERPASS_ATTEMPTS}): {reason}", file=sys.stderr, flush=True)
+        print(f"Retrying Overpass batch {label} ({attempt}/{attempts}): {reason}", file=sys.stderr, flush=True)
         time.sleep(delay + random.uniform(0, 2))
 
 
-def fetch_overpass(boundary, market_slug):
+def fetch_overpass(boundary, market_slug, *, bounded=False):
     if os.environ.get("NETLIFY") or os.environ.get("CONTEXT") in {"production", "deploy-preview", "branch-deploy"}:
         raise RuntimeError("Overpass must run on an external ingestion runner")
     configured = os.environ.get("DIRECTORY_OVERPASS_URL")
     endpoint = configured or OVERPASS
-    fallback = None if configured else OVERPASS_FALLBACK
+    fallback = None if configured or bounded else OVERPASS_FALLBACK
     if urlsplit(endpoint).scheme != "https":
         raise ValueError("Overpass requires an HTTPS endpoint")
     elements = {}
@@ -171,7 +171,8 @@ def fetch_overpass(boundary, market_slug):
         if index:
             time.sleep(1)
         label = f"{market_slug} / {category}"
-        batch = fetch_overpass_batch(endpoint, label, query, fallback)
+        batch = (fetch_overpass_batch(endpoint, label, query, fallback, attempts=1)
+                 if bounded else fetch_overpass_batch(endpoint, label, query, fallback))
         print(f"Overpass batch {label}: {len(batch)} results", flush=True)
         for element in batch:
             key = (element["type"], element["id"])
