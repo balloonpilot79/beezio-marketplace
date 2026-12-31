@@ -31,3 +31,9 @@ export function favoriteShareMetadata(store:{slug:string; name:string; location?
   const description=[item.description, store.location || '', FAVORITE_SHARE_FACT].filter(Boolean).join(' · ');
   return {title:item.name+' at '+store.name+' | Beezio',description,canonical:favoriteUrl(store.slug,item.id),image:item.shareImage||item.photo};
 }
+
+/** An owner may link their current external menu; never imply Beezio checkout. */
+export function normalizePublicMenuLink(value:unknown):string|null {
+ if(typeof value!=='string'||value.length>2048)return null;
+ try{const url=new URL(value.trim());return url.protocol==='https:'&&!url.username&&!url.password&&!url.port?url.href:null;}catch{return null;}
+}
