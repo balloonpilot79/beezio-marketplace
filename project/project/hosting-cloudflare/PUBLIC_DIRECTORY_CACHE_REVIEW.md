@@ -51,6 +51,17 @@ assume the banner or restriction automatically clears.
   repeatedly querying empty public offers; newly posted/canceled deals can
   take up to five minutes to refresh while the page remains open.
 
+## Read-only preview gateway
+
+Set `BEEZIO_READ_ONLY_PREVIEW=true` explicitly for the isolated review
+build **and** Worker runtime binding. The build disables signup/sign-in/reset
+UI; Worker denies all non-GET/HEAD and every non-public/bearer/cookie/API-key
+or query-token API request before any provider call. Exactly the backend's
+explicit anonymous public read handlers remain available. This is not
+production auth, and the flag is off by default for existing approved
+production releases. No private store/payment/account provider request is
+necessary to preview public deals and directory pages.
+
 ## Review before activation
 
 Run focused `npx vitest run hosting-cloudflare/public-directory-cache.test.ts

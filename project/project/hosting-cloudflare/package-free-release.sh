@@ -3,7 +3,14 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${VITE_SUPABASE_URL:?production public Supabase URL required}"
 : "${VITE_SUPABASE_ANON_KEY:?production publishable anonymous key required}"
-export VITE_FREE_HOSTING_SIGNUP=true VITE_PAYMENTS_ENABLED=false VITE_RELEASE_PREVIEW=false VITE_BEEZIO_SERVICE_BOOKINGS=false VITE_BEEZIO_LOCAL_PICKUP=false
+export VITE_PAYMENTS_ENABLED=false VITE_BEEZIO_SERVICE_BOOKINGS=false VITE_BEEZIO_LOCAL_PICKUP=false
+# An isolated review explicitly pairs this build flag with the Worker runtime
+# BEEZIO_READ_ONLY_PREVIEW=true binding. Existing release defaults unchanged.
+if [[ "${BEEZIO_READ_ONLY_PREVIEW:-false}" == true ]]; then
+  export VITE_FREE_HOSTING_SIGNUP=false VITE_RELEASE_PREVIEW=true
+else
+  export VITE_FREE_HOSTING_SIGNUP=true VITE_RELEASE_PREVIEW=false
+fi
 npm run build
 # Generate one static, item-specific social card for each current deal. No request-time image rendering.
 ./node_modules/.bin/esbuild scripts/build-free-deal-share-cards.ts --bundle --platform=node --format=esm --packages=external --outfile=.tmp-deal-share-build.mjs
