@@ -76,7 +76,7 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
   useEffect(() => {
     const host = ref.current;
     if (!host) return;
-    const root = host.shadowRoot || mountDaytona(host, { town, identity:area, assetBase: '/daytona-market/', platformDeals: deals, findTowns: findShoppingAreas, onEventShare: target => void eventShareOpen.current(target), onEditorialBusinessMounts:setEditorialBusinessMounts, campaignMarkers });
+    const root = host.shadowRoot || mountDaytona(host, { town, identity:area, assetBase: '/daytona-market/', platformDeals: deals, findTowns: findShoppingAreas, onEventShare: target => void eventShareOpen.current(target), onEditorialBusinessMounts:setEditorialBusinessMounts, campaignMarkers, reviewOrigin: import.meta.env.VITE_RELEASE_PREVIEW === 'true' ? window.location.origin : undefined });
     setGiveawayTarget(root.querySelector('[data-town-giveaway-banner]'));
     setVisitorTarget(root.querySelector('[data-town-visitor-guide]'));
     setBrowseTarget(root.querySelector('[data-town-home-shelf]'));
