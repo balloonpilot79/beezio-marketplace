@@ -58,3 +58,14 @@ it('shows verified dated fast-food coupons through March with the licensed real 
  expect(card).toBeDefined();expect(card!.findAllByType('img')[0].props.src).toBe('/deal-art/real-chain/mcd-breakfast.webp');
  expect(JSON.stringify(root.toJSON())).toContain('Mar 31, 2027');
 });
+
+it('renders real photos on Dollywood and Topgolf and offers regional browsing',()=>{
+ on('2026-12-31T13:52:00Z');const root=render('/national-deals');
+ for(const [id,name] of [['pigeon-forge-dollywood-pass-2027','dollywood-eagle.webp'],['west-des-moines-topgolf-daly-2027','topgolf-vegas.webp']]){
+ const card=root.root.findAllByType('article').find(n=>n.props['data-destination-offer']===id);
+ expect(card!.findAllByType('img').some(n=>n.props.src.endsWith(name))).toBe(true);
+ }
+ const select=root.root.findByProps({'aria-label':'Explore by region'});act(()=>select.props.onChange({currentTarget:{value:'Midwest'}}));
+ expect(root.root.findAllByType('article').some(n=>n.props['data-destination-offer']==='pigeon-forge-dollywood-pass-2027')).toBe(false);
+ expect(root.root.findAllByType('article').some(n=>n.props['data-destination-offer']==='chicago-field-museum-museums-for-all')).toBe(true);
+});

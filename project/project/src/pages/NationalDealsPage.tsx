@@ -12,6 +12,8 @@ import TownSavingsFallback, { OfficialOfferQR } from '../components/TownSavingsF
 import { currentNationalCoupons } from '../components/daytonaMarket.js';
 import PublicLayout from '../components/layout/PublicLayout';
 import { nationalCouponArt } from '../utils/reviewedDealPhoto';
+import { filterDestinations, travelRegion, travelRegions } from '../utils/travelRegions';
+import { stateLabel } from '../../shared/usStateNames';
 
 export default function NationalDealsPage() {
   const [params] = useSearchParams();
@@ -19,6 +21,10 @@ export default function NationalDealsPage() {
   useEffect(() => { if (typeof window === 'undefined') return; const timer = window.setInterval(() => setNow(Date.now()), 30_000); return () => window.clearInterval(timer); }, []);
   const travel = nationalTravelSpecials(corporateCouponFeed(mergeCampaigns(curatedFeed)), now);
   const coupon = params.get('coupon');
+  const [destinationRegion,setDestinationRegion]=useState('');
+  const [destinationQuery,setDestinationQuery]=useState('');
+  const destinationResults=filterDestinations(travel,destinationRegion,destinationQuery);
+  const regionGroups=(Object.keys(travelRegions) as Array<keyof typeof travelRegions>).map(region=>({region,offers:destinationResults.filter(deal=>travelRegion(deal.destination.state)===region)})).filter(group=>group.offers.length); 
   const [brokenArt, setBrokenArt] = useState<Set<string>>(() => new Set());
   const markArtBroken = (id: string) => setBrokenArt(previous => new Set(previous).add(id));
   const offers = currentNationalCoupons(now).flatMap(offer => {
@@ -32,11 +38,12 @@ export default function NationalDealsPage() {
     <nav aria-label="Deal categories" className="mb-4 flex flex-wrap gap-4">
       <Link className="bz-text-link" to="/deals">Browse Direct Deals</Link>
       <Link className="bz-text-link" to="/marketplace">Shop Beezio Marketplace</Link>
+      <a className="bz-text-link" href="#travel-deals">Explore regional attractions &amp; travel</a>
     </nav>
     <h1 id="national-coupons" className="text-3xl font-bold tracking-tight sm:text-5xl">National & Regional Savings</h1>
     <p className="mt-3 text-slate-600">Find official restaurant offers, fuel price sources, retail ads and things to do. Redeem offers with the merchant, not through Beezio. Check terms and participating locations. Photos are representative.</p>
     {selectedSavings && <section className="bz-panel p-4 my-4" aria-label="Selected deal"><h2>{selectedSavings.title}</h2><p>{selectedSavings.merchant} · Confirm participation</p><p>{selectedSavings.terms}</p><a className="bz-button bz-button-gold" href={selectedSavings.url}>Get the deal</a><DailyDealShareButton path={'/national-deals?coupon='+selectedSavings.id} title={selectedSavings.title+' at '+selectedSavings.merchant}/></section>}
-    {selectedTravel && <section className="bz-panel p-4 my-4" aria-label="Selected destination deal"><h2>{selectedTravel.title}</h2><p>{selectedTravel.merchant} · {selectedTravel.destination.city}, {selectedTravel.destination.state}</p><p>{selectedTravel.description}</p><a className="bz-button bz-button-gold" href={selectedTravel.sourceUrl}>Get the deal</a><DailyDealShareButton path={'/national-deals?coupon='+selectedTravel.id} title={selectedTravel.title+' at '+selectedTravel.merchant}/></section>}
+    {selectedTravel && <section className="bz-panel bz-deal-card my-4" aria-label="Selected destination deal"><DealCardVisual photo={reviewedDealPhoto({id:selectedTravel.id,offer:selectedTravel.title})} label={selectedTravel.priceLabel} kind={selectedTravel.category} href={selectedTravel.sourceUrl} title={selectedTravel.title}/><div className="p-4"><h2>{selectedTravel.title}</h2><p>{selectedTravel.merchant} · {selectedTravel.destination.city}, {selectedTravel.destination.state}</p><p>{selectedTravel.description}</p><a className="bz-button bz-button-gold" href={selectedTravel.sourceUrl}>Get the deal</a><DailyDealShareButton path={'/national-deals?coupon='+selectedTravel.id} title={selectedTravel.title+' at '+selectedTravel.merchant}/></div></section>}
     {coupon && !selectedTravel && !selectedSavings && !offers.some(offer => offer.id === coupon) && (
       <p role="status" className="mt-4">That offer is no longer listed. {offers.length > 0 && 'Here’s what’s available now.'}</p>
     )}
@@ -61,14 +68,19 @@ export default function NationalDealsPage() {
     ) : <p className="mt-4 text-slate-600">No dated restaurant offers are currently listed. Check the current merchant sources below.</p>}
     {travel.length > 0 && <section className="mt-10 space-y-4" aria-labelledby="travel-deals">
       <h2 id="travel-deals" className="text-2xl font-bold">Vacation, hotel &amp; attraction savings</h2>
-      <p className="text-slate-600">Plan your next trip anywhere in America. These are destination offers, not coupons for your hometown.</p>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{travel.map(deal => <article key={deal.id} className="bz-panel bz-deal-card">
-        {reviewedDealPhoto({id:deal.id, offer:deal.title}) && <DealCardVisual photo={reviewedDealPhoto({id:deal.id, offer:deal.title})} label={deal.priceLabel} kind={deal.category || "attraction"} href={deal.sourceUrl} title={deal.title}/> }
-        <div className="p-4"><p className="text-sm font-semibold text-slate-700">{deal.merchant} · {deal.destination.city}, {deal.destination.state}</p>
-          <h3 className="text-lg font-bold">{deal.title}</h3><p className="text-sm font-medium">{deal.availabilityLabel}</p>
-          <p className="my-2 text-sm text-slate-600">{deal.description}</p><a className="bz-text-link inline-flex min-h-11 items-center" href={deal.sourceUrl}>See official offer</a>
-          <DailyDealShareButton path={'/national-deals?coupon='+encodeURIComponent(deal.id)} title={deal.title+' at '+deal.merchant}/></div>
-      </article>)}</div>
+      <p className="text-slate-600">Explore whole regions or search for a destination anywhere in the country. Actual destinations are always shown; these are not coupons for your hometown.</p>
+      <div className="grid gap-3 sm:grid-cols-2 rounded-xl border border-amber-200 bg-white p-4">
+        <label className="text-sm font-bold">Explore by region<select aria-label="Explore by region" value={destinationRegion} onChange={e=>setDestinationRegion(e.currentTarget.value)} className="block w-full min-h-11 rounded-lg border p-2 font-normal"><option value="">All U.S. regions</option>{Object.keys(travelRegions).map(region=><option key={region} value={region}>{region} ({travel.filter(deal=>travelRegion(deal.destination.state)===region).length})</option>)}</select></label>
+        <label className="text-sm font-bold">Search destinations<input value={destinationQuery} onChange={e=>setDestinationQuery(e.currentTarget.value)} placeholder="City, state or attraction" className="block w-full min-h-11 rounded-lg border p-2 font-normal"/></label>
+      </div>
+      {regionGroups.length ? regionGroups.map(group=><div key={group.region} className="space-y-3" aria-label={group.region+' destinations'}><h3 className="text-xl font-bold">{group.region} <span className="text-sm font-normal text-slate-600">· {group.offers.length} current {group.offers.length===1?'offer':'offers'}</span></h3>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{group.offers.map(deal => <article key={deal.id} className="bz-panel bz-deal-card" data-destination-offer={deal.id}>
+        <DealCardVisual photo={reviewedDealPhoto({id:deal.id, offer:deal.title})} label={deal.priceLabel} kind={deal.category || "attraction"} href={deal.sourceUrl} title={deal.title}/>
+        <div className="p-4"><p className="text-sm font-semibold text-slate-700">{deal.merchant} · {deal.destination.city}, {stateLabel(deal.destination.state)}</p>
+          <h4 className="text-lg font-bold">{deal.title}</h4><p className="text-sm font-medium">{deal.availabilityLabel}</p>
+          <p className="my-2 text-sm text-slate-600">{deal.description}</p><div className="flex flex-wrap items-center gap-3"><a className="bz-button bz-button-gold inline-flex min-h-11 items-center" href={deal.sourceUrl}>Get the deal</a>
+          <DailyDealShareButton path={'/national-deals?coupon='+encodeURIComponent(deal.id)} title={deal.title+' at '+deal.merchant}/></div></div>
+      </article>)}</div></div>) : <p role="status">No current destination deals match that selection. Try another region or search.</p>}
     </section>}
     <aside className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white p-4" aria-label="Business promotion">
       <div><p className="font-bold text-slate-900">Want your business promoted?</p><p className="text-sm text-slate-600">Share a real deal with us and help connect America’s Main Streets.</p></div>
