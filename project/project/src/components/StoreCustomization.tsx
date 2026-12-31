@@ -30,6 +30,7 @@ import { getThemeStyles, normalizeThemeName } from '../utils/themes';
 import { normalizeStoreSlug } from '../utils/normalizeStoreSlug';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 
+import type { StorefrontFavorite } from '../../shared/storefrontFavorites';
 import { normalizeGoogleReviewLink } from '../../shared/googleReviewLink';
 import { directoryCategories } from '../../shared/classifiedListings';
 import { readBusinessDirectoryListing, type BusinessDirectoryListing } from '../../shared/businessDirectoryListing';
@@ -62,6 +63,8 @@ interface StoreSettings {
     business_gallery?: string[];
     show_google_reviews?: boolean;
     google_reviews_url?: string;
+    storefront_showcase?: boolean;
+    store_favorites?: StorefrontFavorite[];
   };
   color_scheme?: {
     primary?: string;
@@ -515,6 +518,12 @@ const StoreCustomization: React.FC<{ userId: string; role: 'seller' | 'affiliate
     }));
   };
 
+  const favoriteInputs = storeSettings.layout_config?.store_favorites || [];
+  const changeFavorite = (index:number, change:Partial<StorefrontFavorite>) => {
+    const next = [...favoriteInputs];
+    next[index] = { ...(next[index] || { id:'favorite-'+(index+1),name:'',description:'',photo:'',shareImage:'' }), ...change };
+    handleLayoutChange('store_favorites', next);
+  };
   const directoryListing = storeSettings.layout_config?.business_directory || {
     enabled: false, category: '', city: '', state: '', phone: '', zip: '', serviceZips: '',
   };
@@ -969,6 +978,20 @@ const StoreCustomization: React.FC<{ userId: string; role: 'seller' | 'affiliate
                 </div>
 
                 {allowBusinessDirectory && <div className="mt-6 space-y-3"><h4 className="font-bold">Business photo gallery</h4><p className="text-sm">Show your food, shop, products or completed work on your directory listing.</p><div className="grid gap-3 sm:grid-cols-2">{[0,1,2,3].map(i=><ImageUploader key={i} label={'Business photo '+(i+1)} currentImageUrl={storeSettings.layout_config?.business_gallery?.[i]} onImageUpload={url=>{const photos=[...(storeSettings.layout_config?.business_gallery||[])];photos[i]=url;handleLayoutChange('business_gallery',photos)}} bucketName="store-banners" folderPath={`${user?.id||userId}/gallery/${i}`} aspectRatio="banner"/>)}</div></div>}
+                {allowBusinessDirectory && <section className="mt-6 space-y-4 rounded-2xl border border-stone-200 p-4" aria-label="Business showcase and favorites">
+                  <h4 className="font-bold text-stone-950">Business showcase & shareable favorites</h4>
+                  <label className="flex gap-2 text-sm font-semibold"><input type="checkbox" checked={storeSettings.layout_config?.storefront_showcase === true}
+                    onChange={e=>handleLayoutChange('storefront_showcase',e.target.checked)}/> Use the bright local business showcase layout</label>
+                  <p className="text-sm">Add real items people can discover and share without listing them for sale. An optional branded landscape share image can include your logo and Beezio's free-store invitation.</p>
+                  {favoriteInputs.map((item,i)=><div key={i} className="space-y-2 rounded-xl border p-3">
+                    <label className="block text-sm font-semibold">Favorite name<input className="block w-full rounded border p-2" value={item.name} maxLength={100} onChange={e=>changeFavorite(i,{name:e.target.value})}/></label>
+                    <label className="block text-sm font-semibold">Short description<input className="block w-full rounded border p-2" value={item.description} maxLength={220} onChange={e=>changeFavorite(i,{description:e.target.value})}/></label>
+                    <div className="grid gap-2 sm:grid-cols-2"><ImageUploader label="Actual item photo" currentImageUrl={item.photo} onImageUpload={url=>changeFavorite(i,{photo:url})} bucketName="store-banners" folderPath={`${user?.id||userId}/favorites/${item.id}/photo`} aspectRatio="banner"/>
+                      <ImageUploader label="Optional 1200 × 630 branded share card" currentImageUrl={item.shareImage} onImageUpload={url=>changeFavorite(i,{shareImage:url})} bucketName="store-banners" folderPath={`${user?.id||userId}/favorites/${item.id}/share`} aspectRatio="banner"/></div>
+                    <button type="button" className="text-sm font-bold text-red-700" onClick={()=>handleLayoutChange('store_favorites',favoriteInputs.filter((_,idx)=>idx!==i))}>Remove favorite</button>
+                  </div>)}
+                  {favoriteInputs.length<6&&<button type="button" className="rounded-xl border px-4 py-2 font-semibold" onClick={()=>handleLayoutChange('store_favorites',[...favoriteInputs,{id:'favorite-'+crypto.randomUUID().slice(0,8),name:'',description:'',photo:'',shareImage:''}])}>Add favorite</button>}
+                </section>}
                 {allowBusinessDirectory && <section className="mt-6 space-y-3 rounded-2xl border border-stone-200 p-4" aria-label="Google reviews">
                   <h4 className="font-bold text-stone-950">Google reviews (optional)</h4>
                   <label className="flex items-center gap-3 text-sm font-semibold text-stone-800">
