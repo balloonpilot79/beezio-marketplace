@@ -415,3 +415,5 @@
  .market.town-main-street .town-standard-hero{grid-template-columns:minmax(0,1fr)!important}
  .market.town-main-street .editorial-sun-photo{display:none!important}
 }
+
+.hm-featured-merchant-name{display:flex;gap:9px;align-items:center;min-width:0}.hm-featured-merchant-name .hm-featured-merchant-logo{display:block!important;width:42px!important;height:42px!important;aspect-ratio:1!important;object-fit:contain!important;border-radius:50%;flex:none}.hm-featured-merchant-name h3{overflow-wrap:anywhere}
