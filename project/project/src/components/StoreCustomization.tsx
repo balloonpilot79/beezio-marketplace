@@ -30,6 +30,7 @@ import { getThemeStyles, normalizeThemeName } from '../utils/themes';
 import { normalizeStoreSlug } from '../utils/normalizeStoreSlug';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 
+import { normalizeGoogleReviewLink } from '../../shared/googleReviewLink';
 import { directoryCategories } from '../../shared/classifiedListings';
 import { readBusinessDirectoryListing, type BusinessDirectoryListing } from '../../shared/businessDirectoryListing';
 
@@ -59,6 +60,8 @@ interface StoreSettings {
     storefront_sections?: string[];
     business_directory?: BusinessDirectoryListing;
     business_gallery?: string[];
+    show_google_reviews?: boolean;
+    google_reviews_url?: string;
   };
   color_scheme?: {
     primary?: string;
@@ -352,6 +355,12 @@ const StoreCustomization: React.FC<{ userId: string; role: 'seller' | 'affiliate
     const directoryListing = storeSettings.layout_config?.business_directory;
     if (allowBusinessDirectory && directoryListing?.enabled && !readBusinessDirectoryListing(directoryListing)) {
       alert('Enter a business category, city, two-letter state, and a valid public phone number if provided.');
+      return;
+    }
+
+    if (allowBusinessDirectory && storeSettings.layout_config?.show_google_reviews &&
+        !normalizeGoogleReviewLink(storeSettings.layout_config.google_reviews_url)) {
+      alert('Enter a valid HTTPS Google Maps listing or Google Maps share link, or turn off Google reviews.');
       return;
     }
 
@@ -960,6 +969,20 @@ const StoreCustomization: React.FC<{ userId: string; role: 'seller' | 'affiliate
                 </div>
 
                 {allowBusinessDirectory && <div className="mt-6 space-y-3"><h4 className="font-bold">Business photo gallery</h4><p className="text-sm">Show your food, shop, products or completed work on your directory listing.</p><div className="grid gap-3 sm:grid-cols-2">{[0,1,2,3].map(i=><ImageUploader key={i} label={'Business photo '+(i+1)} currentImageUrl={storeSettings.layout_config?.business_gallery?.[i]} onImageUpload={url=>{const photos=[...(storeSettings.layout_config?.business_gallery||[])];photos[i]=url;handleLayoutChange('business_gallery',photos)}} bucketName="store-banners" folderPath={`${user?.id||userId}/gallery/${i}`} aspectRatio="banner"/>)}</div></div>}
+                {allowBusinessDirectory && <section className="mt-6 space-y-3 rounded-2xl border border-stone-200 p-4" aria-label="Google reviews">
+                  <h4 className="font-bold text-stone-950">Google reviews (optional)</h4>
+                  <label className="flex items-center gap-3 text-sm font-semibold text-stone-800">
+                    <input type="checkbox" checked={storeSettings.layout_config?.show_google_reviews === true}
+                      onChange={event => handleLayoutChange('show_google_reviews', event.target.checked)} />
+                    Show a link to my Google reviews
+                  </label>
+                  <label className="block text-sm font-semibold text-stone-700" htmlFor="google-reviews-url">Your business’s Google Maps link</label>
+                  <input id="google-reviews-url" type="url" value={storeSettings.layout_config?.google_reviews_url || ''}
+                    onChange={event => handleLayoutChange('google_reviews_url', event.target.value)}
+                    placeholder="https://maps.app.goo.gl/..."
+                    className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm" />
+                  <p className="text-sm text-stone-600">Open your business in Google Maps and copy its Share link. Visitors will see the original, current reviews on Google. This is free, optional, and separate from Beezio reviews.</p>
+                </section>}
                 <div className="mt-6 grid gap-4 md:grid-cols-2">
                   <div>
                     <label className="mb-2 block text-sm font-semibold text-stone-700">Theme</label>
