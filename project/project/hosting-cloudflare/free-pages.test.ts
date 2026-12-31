@@ -23,6 +23,27 @@ it('review mode denies methods or private/auth reads before provider or DB calls
  expect(publicRead.status).toBe(200);expect(upstream).toHaveBeenCalledTimes(1);
  expect(new Headers(upstream.mock.calls[0][1]?.headers).has('authorization')).toBe(false);
 });
+it('baked review modes cannot be reopened by absent/false runtime bindings or a wrong host',async()=>{
+ const upstream=vi.fn(async()=>Response.json({ok:true}));
+ for(const flag of ['__BEEZIO_READ_ONLY_BUILD_PREVIEW__','__BEEZIO_ISOLATED_CACHE_PREVIEW__']){
+  vi.stubGlobal(flag,true);
+  try{
+   const env={...asset,BEEZIO_READ_ONLY_PREVIEW:'false',DIRECTORY_EDGE_PROXY_ENABLED:'false'};
+   for(const host of ['beezio.co','beezio-coupon-review.pages.dev','lookalike.beezio-coupon-review.pages.dev.evil.test']){
+    expect((await freePages(new Request('https://'+host+'/__beezio/health'),env,upstream)).status).toBe(403);
+   }
+   const base='https://immutable.beezio-coupon-review.pages.dev';
+   expect((await freePages(new Request(base+'/.netlify/functions/seller-add-product',{method:'POST',body:'{}'}),env,upstream)).status).toBe(405);
+   expect((await freePages(new Request(base+'/.netlify/functions/referral-account-summary'),env,upstream)).status).toBe(403);
+   expect((await freePages(new Request(base+'/.netlify/functions/business-advertising-inquiries?action=mine'),env,upstream)).status).toBe(403);
+   expect((await freePages(new Request(base+'/__beezio/health'),env,upstream)).status).toBe(200);
+   if(flag==='__BEEZIO_READ_ONLY_BUILD_PREVIEW__'){
+    expect((await freePages(new Request(base+'/__beezio/directory-public/ottumwa-ia/manifest.json'),env,upstream)).status).toBe(404);
+   }
+  }finally{vi.unstubAllGlobals();}
+ }
+ expect(upstream).not.toHaveBeenCalled();
+});
 it('never sends payment/unknown APIs upstream',async()=>{
  const fetcher=vi.fn();for(const path of ['/api/paypal/create-order','/.netlify/functions/paypal-webhook','/api/unknown']){
  expect((await freePages(new Request('https://beezio.co'+path,{method:'POST',body:'{}'}),asset,fetcher)).status).toBe(503);}
