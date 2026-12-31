@@ -1,7 +1,7 @@
 import {localShareVariant} from '../../shared/localShareCard.ts';
 import { DEFAULT_PUBLIC_SHARE_IMAGE, publicSocialImage, escapeHtml, injectSearchPage, plainText, SEARCH_ORIGIN, SEARCH_APP_ROUTES, storeSearchUrl } from '../../shared/searchMetadata.ts';
 
-export default async (request: Request, context: { next: () => Promise<Response> }) => {
+export default async (request: Request, context: { next: () => Promise<Response> }, fetcher: typeof fetch = fetch) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   const parts = url.pathname.split('/').filter(Boolean);
@@ -13,7 +13,7 @@ export default async (request: Request, context: { next: () => Promise<Response>
   if (!response.ok || !response.headers.get('content-type')?.includes('text/html')) return response;
   try {
     const signal = AbortSignal.timeout(4000);
-    const result = await fetch(new URL('/.netlify/functions/public-stores',url.origin), { signal });
+    const result = await fetcher(new URL('/.netlify/functions/public-stores',url.origin), { signal });
     if (!result.ok) return response;
     const payload = await result.json();
     if (!payload.ok || !Array.isArray(payload.stores)) return response;
@@ -55,7 +55,7 @@ export default async (request: Request, context: { next: () => Promise<Response>
       // the full catalog takes longer than this request's time budget.
       const api = new URL('/api/public/store/get', url.origin);
       api.searchParams.set('store', store.slug);
-      const detail = await fetch(api, { signal: AbortSignal.any([signal, AbortSignal.timeout(300)]) }).then(async reply => reply.ok ? await reply.json() : null).catch(() => null);
+      const detail = await fetcher(api, { signal: AbortSignal.any([signal, AbortSignal.timeout(300)]) }).then(async reply => reply.ok ? await reply.json() : null).catch(() => null);
       const description = plainText(detail?.seller?.bio || store.description || `Explore ${store.name} on Beezio.`);
       const products = detail?.ok && Array.isArray(detail.products) ? detail.products.slice(0, 48) : [];
       const listings = products.length
