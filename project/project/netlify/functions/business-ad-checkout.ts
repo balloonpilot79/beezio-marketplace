@@ -80,8 +80,8 @@ export const handler: Handler = async event => {
     const env = await getPayPalEnv();
     if (checkout && checkout.paypal_env !== env) return json(409, { error: 'This checkout requires its original PayPal environment.' });
     if (body.action === 'capture') {
-      const merchant = advertisingMerchant(env);
       if (!adProviderId(checkout?.paypal_order_id)) return json(404, { error: 'Advertising checkout was not found.' });
+      const merchant = advertisingMerchant(env);
       const path = '/v2/checkout/orders/' + encodeURIComponent(checkout.paypal_order_id);
       const order = await adPayPal<PayPalOrder>(env,path);
       if (await recordAdOrder(db, checkout, order, merchant)) return await receiptResponse();
