@@ -43,14 +43,14 @@ describe('private advertiser intake schema',()=>{
     for(const role of ['anon','authenticated','service_role']){
       const allowed=role==='service_role';
       for(const privilege of ['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER']){
-        const result=await db.query<{granted:boolean}>("select has_table_privilege($1,$2,$3) as granted",[role,table,privilege]);
+        const result=await db.query<{granted:boolean}>("select has_table_privilege($1::name,$2::text,$3::text) as granted",[role,table,privilege]);
         expect(result.rows[0].granted,role+' '+privilege).toBe(allowed&&['SELECT','INSERT'].includes(privilege));
       }
       for(const column of ['id','owner_user_id','contact_email','business_name','website','scope','city','state','radius_miles','starts_on','ends_on','budget','notes','status','created_at','updated_at','reviewed_by','package_key','repeat_interest']){
-        const result=await db.query<{granted:boolean}>("select has_column_privilege($1,$2,$3,'UPDATE') as granted",[role,table,column]);
+        const result=await db.query<{granted:boolean}>("select has_column_privilege($1::name,$2::text,$3::text,'UPDATE') as granted",[role,table,column]);
         expect(result.rows[0].granted,role+' UPDATE '+column).toBe(allowed&&['status','updated_at','reviewed_by'].includes(column));
       }
-      const fnPerm=await db.query<{exec:boolean; grant_option:boolean}>("select has_function_privilege($1,$2,'EXECUTE') as exec, has_function_privilege($1,$2,'EXECUTE WITH GRANT OPTION') as grant_option",[role,fn]);
+      const fnPerm=await db.query<{exec:boolean; grant_option:boolean}>("select has_function_privilege($1::name,$2::text,'EXECUTE') as exec, has_function_privilege($1::name,$2::text,'EXECUTE WITH GRANT OPTION') as grant_option",[role,fn]);
       expect(fnPerm.rows).toEqual([{exec:allowed,grant_option:false}]);
     }
     // An unrelated table created after correction still receives fixture
