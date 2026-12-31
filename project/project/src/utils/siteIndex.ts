@@ -1,3 +1,4 @@
+import { readPublicDirectory } from './publicDirectoryBrowserCache';
 import { stateLabel } from '../../shared/usStateNames';
 import { normalizeUsState } from './locationMatching';
 import { townDirectoryIdentity } from './townPowerhouseSpotlight';
@@ -69,7 +70,7 @@ export function siteIndexUrl(base: string, state?: string) {
 }
 
 export async function fetchIndexJson(url: string, signal: AbortSignal) {
-  const response = await fetch(url, { signal });
+  const response = await readPublicDirectory(url, signal);
   if (!response.ok) throw new Error('Site Index unavailable.');
   return response.json() as Promise<unknown>;
 }

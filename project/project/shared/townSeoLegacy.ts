@@ -3,9 +3,9 @@ import { isDirectoryCategory } from './directoryPilot.ts';
 
 // Public Supabase may report a missing object as 404 or as a JSON 400
 // containing a 404. Other errors are not evidence that a town is empty.
-export async function readTownObject(url: string, signal: AbortSignal): Promise<unknown> {
+export async function readTownObject(url: string, signal: AbortSignal, fetcher: typeof fetch = fetch): Promise<unknown> {
   try {
-    const response = await fetch(url, { signal });
+    const response = await fetcher(url, { signal });
     if (response.ok) return await response.json();
     if (response.status === 404) return null;
     if (response.status === 400 && String((await response.json())?.statusCode) === '404') return null;
