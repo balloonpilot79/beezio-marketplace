@@ -9,6 +9,10 @@ import { getInfluencerPublicCode } from '../utils/promoLinks';
 import PayoutHistoryCard from './PayoutHistoryCard';
 import ReferralShareActions from './ReferralShareActions';
 import ScoutKit from './ScoutKit';
+import ReferralReadOnlyStatus from './ReferralReadOnlyStatus';
+import { freeHostingSignup, paymentsAvailable } from '../utils/freeHostingSignup';
+const readOnlyReferralView = freeHostingSignup && !paymentsAvailable;
+const inviteMessage = 'Discover independent stores, local specials and products on Beezio. Join through my free account invite. I may earn compensation from eligible transactions under program terms.' + (!paymentsAvailable ? ' Marketplace checkout is currently paused.' : '');
 
 type RecruitedAccount = {
   id: string;
@@ -34,7 +38,7 @@ const InfluencerDashboard: React.FC<{ buyerView?: boolean; showScoutKit?: boolea
       setError(null);
 
       setRecruitedAccounts(null);
-      if (!profileId) {
+      if (!profileId || readOnlyReferralView) {
         setLoading(false);
         return;
       }
@@ -131,12 +135,13 @@ const InfluencerDashboard: React.FC<{ buyerView?: boolean; showScoutKit?: boolea
           </button>
         </div>
 
+        {!paymentsAvailable && <p role="status" className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-slate-800">You can still invite shoppers and businesses. No new online marketplace rewards are earned while checkout is paused.</p>}
         <div className="mt-4 text-xs text-gray-500">
           Your code: <span className="font-semibold">{codeForLink}</span>
         </div>
         <ReferralShareActions
           referralUrl={signupLink}
-          message="Join Beezio through my invite to shop, sell, or promote products."
+          message={inviteMessage}
           className="mt-4"
         />
         <p className="mt-2 text-xs text-gray-500">
@@ -154,21 +159,21 @@ const InfluencerDashboard: React.FC<{ buyerView?: boolean; showScoutKit?: boolea
         <div className="space-y-3">
           <h3 className="flex items-center gap-2 text-lg font-bold text-slate-900"><Megaphone className="h-5 w-5 text-amber-700" /> Ready-to-share invitation</h3>
           <p className="text-sm leading-6 text-slate-700">
-            Shop independent stores, open a free storefront, or earn commissions by promoting products. Join Beezio through my link:
+            {inviteMessage}
           </p>
           <p className="break-all rounded-lg bg-white px-3 py-2 text-xs font-medium text-slate-800">{signupLink}</p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => void copyTextToClipboard(`Shop independent stores, open a free storefront, or earn commissions by promoting products. Join Beezio through my link: ${signupLink}`)}
+            <button type="button" onClick={() => void copyTextToClipboard(inviteMessage + ' ' + signupLink)}
               className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white"><Copy className="h-4 w-4" /> Copy invitation</button>
             <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(signupLink)}`} target="_blank" rel="noopener noreferrer"
               className="inline-flex min-h-11 items-center rounded-lg border border-amber-300 bg-white px-4 text-sm font-semibold text-slate-800">Share on Facebook</a>
-            <a href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(signupLink)}&text=${encodeURIComponent('Shop, sell, or promote products on Beezio.')}`} target="_blank" rel="noopener noreferrer"
+            <a href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(signupLink)}&text=${encodeURIComponent(inviteMessage)}`} target="_blank" rel="noopener noreferrer"
               className="inline-flex min-h-11 items-center rounded-lg border border-amber-300 bg-white px-4 text-sm font-semibold text-slate-800">Share on X</a>
           </div>
           <p className="text-xs text-slate-600">Qualifying new shopper and business accounts are linked to your referral. Rewards are earned on eligible purchases or sales.</p>
         </div>
       </div>
-      {!buyerView && <div id="influencer-promo" className="mt-6 scroll-mt-32">
+      {!buyerView && paymentsAvailable && <div id="influencer-promo" className="mt-6 scroll-mt-32">
         <InfluencerRecruitPromoStudio
           code={codeForLink}
           influencerName={String((profile as any)?.full_name || (profile as any)?.email || '')}
@@ -210,7 +215,7 @@ const InfluencerDashboard: React.FC<{ buyerView?: boolean; showScoutKit?: boolea
 
         <div className="mt-6 overflow-hidden rounded-xl border border-gray-200 bg-white">
           <div className="border-b border-gray-200 px-5 py-4">
-            <h3 className="font-semibold text-gray-900">Lifetime referral assignments</h3>
+            <h3 className="font-semibold text-gray-900">Referral assignments</h3>
             <p className="mt-1 text-sm text-gray-600">Each business can have a seller assignment and an affiliate assignment under the referral partner who recruited it.</p>
           </div>
           {recruitedAccounts.length ? (
@@ -249,7 +254,8 @@ const InfluencerDashboard: React.FC<{ buyerView?: boolean; showScoutKit?: boolea
         </div>
       </div>
 
-      {!buyerView && <div className="mt-6">
+      {readOnlyReferralView && <ReferralReadOnlyStatus />}
+      {!buyerView && !readOnlyReferralView && <div className="mt-6">
         <PayoutHistoryCard
           role="INFLUENCER"
           title="Referral Earnings History"
