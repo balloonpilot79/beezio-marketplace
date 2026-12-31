@@ -249,7 +249,7 @@ const InfluencerDashboard: React.FC<{ buyerView?: boolean; showScoutKit?: boolea
             Your rewards can come from qualifying sales or purchases by the people you refer.
           </div>
           <div className="rounded-lg border border-white/80 bg-white p-4 text-sm text-gray-700">
-            The payout history below shows what is still held, what is ready, and what has already been paid.
+            Your referral status shows recorded holds, ready amounts and paid activity. Transactions under review are not counted as verified earnings.
           </div>
         </div>
       </div>
