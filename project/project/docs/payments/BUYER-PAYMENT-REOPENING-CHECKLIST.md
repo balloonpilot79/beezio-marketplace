@@ -26,7 +26,7 @@ All examples below are test cases, not active terms or new approved pricing.
   slot for seller ask up to and including $5; another buyer reward and
   separate $30 breakpoints. `shared/beezioFee.ts` has a $4.50 micro ask
   breakpoint and a legacy percentage/flat calculation. These are not the
-  same rule as the V3 $3 order fee.
+  same rule as the V3 $3 order fee. `shared/lowPriceFeePolicy.ts` also contains a legacy capture policy of $1 total fee per item below $25; it is another distinct historical path, not a new pricing selection.
 - Jason's prior directions referenced a $0 Beezio fee under $5, later a
   buyer-only 25¢ under-$5 reward, and the $3 standard fee/$1 buyer/50¢
   seller referral model. They are not one coherent currently implemented
@@ -96,7 +96,7 @@ the synthetic fixture IDs cannot create real provider orders. Run from
 
 ```sh
 npm ci
-npm test -- --maxWorkers=2 src/components/MarketplaceCheckoutReview.test.tsx src/components/MarketplaceCheckoutMockProvider.test.tsx
+npm test -- --maxWorkers=2 src/components/MarketplaceCheckoutReview.test.tsx src/components/MarketplaceCheckoutMockProvider.test.tsx netlify/functions/paypal-capture-order.authorization.test.ts netlify/functions/paypal-create-order.authorization.test.ts netlify/functions/_lib/paypal-capture-order-record.test.ts
 npm run build
 ```
 
@@ -113,3 +113,39 @@ quote edit/consent, hosted wallet and eligible card, canceled approval,
 capture/recovery, authenticated receipt, refund/retry/ledger and stale quote
 cases. Do not claim real provider success from mock tests or from compilation.
 No real-world transaction or funds transfer is requested or authorized.
+
+## Authentication and payment-recovery boundary
+
+- All marketplace create requests now require a verified bearer session and
+  explicit buyer ID. The canonical profile must be owned by that user's
+  `profiles.user_id`; compatibility with an old own-auth-ID caller is allowed
+  only if its exact ID resolves to a unique owned profile. Mismatch, missing
+  profile, lookup errors or ambiguity fail closed before provider orders,
+  inventory reservations or order writes. V2, legacy, digital, restaurant
+  and service flows share this boundary; their existing verified-email and
+  product/availability conditions remain in place.
+- Capture requires verified bearer session, exact stored PayPal provider order
+  identity, and a verified buyer profile owned by the requester. Admin
+  `forceRepair` is allowed only after verified existing admin authorization
+  and only for bookkeeping against a stored paid capture ID and paid timestamp.
+  It never initiates a provider capture. A normal own-buyer retry uses stored
+  paid evidence and does not recapture incomplete ledger state.
+- Where old orders have missing provider/capture/buyer evidence, fail closed;
+  do not synthesize identity from body data or change historical orders.
+  Separately authorize provider-backed inspection/recovery before repairing
+  such orders. Independent signature-verified webhook handling is unchanged.
+- The browser's create/capture and return/retry paths now send bearer headers
+  and preserve pending order references if authentication is missing. The
+  isolated local-offer smoke runner requires a signed-in buyer token for
+  capture; do not run legacy `paypal-checkout-smoke.cjs`,
+  `e2e-custom-store-sandbox-flow.mjs` or `e2e-affiliate-promo-sandbox-flow.mjs`
+  as they historically relied on anonymous checkout and some default to
+  production. Rewrite and verify sandbox-only routing and authentication
+  under a separate explicit test authorization before using them.
+- Actual HTTP handler mocks prove deny-before-provider/writes and the
+  unchanged valid identity path into existing cart validation. They do not
+  prove a full real backend create/settlement across all product classes.
+  The existing browser checkout end-to-end is still limited to a fake SDK and
+  synthetic quotes. Real sandbox merchant/consumer QA and ledger recovery
+  require the separate isolated environment and verified provider credentials
+  described above; never use production as a substitute.
