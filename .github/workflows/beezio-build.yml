@@ -48,6 +48,10 @@ jobs:
         working-directory: project/project
         run: npm test -- --maxWorkers=2 shared/dealShareCards.test.ts src/pages/NationalDealsPage.test.tsx src/utils/travelRegions.test.ts
 
+      - name: Verify marketplace review windows and disabled payment guards
+        working-directory: project/project
+        run: npm test -- --maxWorkers=2 src/components/MarketplaceCheckoutReview.test.tsx
+
       - name: Vite production build
         working-directory: project/project
         run: npm run build
