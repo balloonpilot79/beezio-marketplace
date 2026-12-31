@@ -9,12 +9,17 @@ beforeAll(async()=>{
   db=new PGlite();
   await db.exec("create role anon; create role authenticated; create role service_role bypassrls; create schema auth; create table auth.users(id uuid primary key); insert into auth.users values ('"+owner+"'),('"+other+"');");
   await db.exec(readFileSync('supabase/migrations/20261231152800_advertising_inquiries.sql','utf8'));
+  await db.exec("insert into auth.users values ('88888888-8888-4888-8888-888888888888'); insert into public.business_advertising_inquiries(id,owner_user_id,contact_email,business_name,scope,starts_on,ends_on,budget) values ('99999999-9999-4999-8999-999999999999','88888888-8888-4888-8888-888888888888','prior@example.invalid','Prior request','national',current_date,current_date,'undecided');");
+  await db.exec(readFileSync('supabase/migrations/20261231161500_advertising_inquiry_preferences.sql','utf8'));
 },30000);
 afterAll(async()=>db?.close());
 async function submit(id:string,user=owner,details:Record<string,unknown>=payload){
   return db.query('select public.submit_business_advertising_inquiry($1::uuid,$2::uuid,$3,$4::jsonb)',[id,user,'owner@example.com',JSON.stringify(details)]);
 }
 describe('private advertiser intake schema',()=>{
+  it('preserves old requests with backward-compatible preference defaults',async()=>{
+    expect((await db.query("select business_name,status,package_key,repeat_interest from public.business_advertising_inquiries where id='99999999-9999-4999-8999-999999999999'")).rows).toEqual([{business_name:'Prior request',status:'submitted',package_key:'undecided',repeat_interest:'one_time'}]);
+  });
   it('blocks anonymous and authenticated direct reads, writes and RPC',async()=>{
     for(const role of ['anon','authenticated']){
       await db.exec('set role '+role);
@@ -35,7 +40,10 @@ describe('private advertiser intake schema',()=>{
     await db.exec('set role service_role');
     await submit(req(3));await submit(req(4));
     await expect(submit(req(5))).rejects.toThrow('INQUIRY_LIMIT');
-    await submit(req(6),other);
+    await submit(req(6),other,{...payload,package_key:'daily_deal',repeat_interest:'monthly_interest',auto_renew:true});
+    expect((await db.query('select package_key,repeat_interest from public.business_advertising_inquiries where id=$1',[req(6)])).rows).toEqual([{package_key:'daily_deal',repeat_interest:'monthly_interest'}]);
+    await expect(submit(req(8),other,{...payload,package_key:'monthly_business_plan'})).rejects.toThrow('inquiry_package_window_check');
+    await expect(db.query("update public.business_advertising_inquiries set repeat_interest='one_time' where id=$1",[req(6)])).rejects.toThrow('permission denied');
     await db.query("update public.business_advertising_inquiries set status='closed' where id=$1",[req(2)]);
     await submit(req(5));
     await expect(db.query("update public.business_advertising_inquiries set budget='50_249' where id=$1",[req(2)])).rejects.toThrow('permission denied');
