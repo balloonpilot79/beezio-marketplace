@@ -93,3 +93,6 @@
 
 .business-giveaway-share{gap:.35rem;min-height:44px}
 .business-giveaway-share span{min-width:0;overflow-wrap:anywhere}
+
+.local-business-share-dialog .local-business-share-credit{display:block;position:static;color:#475569!important;font-size:11px;line-height:1.25;font-weight:400;margin:3px 0 7px;overflow-wrap:anywhere}
+.local-business-share-dialog .local-business-share-credit a{color:inherit;text-decoration:underline;margin-left:4px}
