@@ -14,5 +14,8 @@ it('allows safe public reads and no anonymous merchant changes',()=>{
  expect(classifyFreeApi('business-engagement','POST','',false,'read')).toBe('public');
  expect(classifyFreeApi('directory-claims','POST','checkout',true)).toBe('deny');
  expect(classifyFreeApi('business-follows','POST','track',false)).toBe('deny');
+ expect(classifyFreeApi('referral-account-summary','GET','',true)).toBe('account');
+ expect(classifyFreeApi('referral-account-summary','GET','',false)).toBe('deny');
+ expect(classifyFreeApi('referral-account-summary','POST','',true)).toBe('deny');
 });
 });
