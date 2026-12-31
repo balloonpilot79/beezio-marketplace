@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, patch
 
 from extract import download_extract
 from markets import market_slug
-from rollout import FLORIDA_PRIORITY, select_batch
+from rollout import FLORIDA_PRIORITY, run, select_batch
 
 
 class DirectoryRolloutTests(unittest.TestCase):
@@ -77,3 +77,24 @@ class DirectoryRolloutTests(unittest.TestCase):
     def test_market_slug_matches_town_routes(self):
         self.assertEqual(market_slug("Coeur d’Alene", "ID"), "coeur-dalene-id")
         self.assertEqual(market_slug("Fort Lauderdale", "FL"), "fort-lauderdale-fl")
+
+    def test_archive_failure_uses_bounded_fallback_and_stops_after_provider_failure(self):
+        ids = ["1900001", "1900002", "1900003"]
+        places = {key: {"population": 10000} for key in ids}
+        checkpoint = {"markets": {}, "runs": 0}
+        entries = [({"geoid": key, "slug": f"town-{i}-ia", "state": "IA"}, object()) for i, key in enumerate(ids)]
+        with TemporaryDirectory() as directory, patch("rollout.request"), \
+             patch("rollout.eligible_places", return_value={**places, **{f"05{i:05d}": {"population": 20000} for i in range(1000)}}), \
+             patch("rollout.read_checkpoint", return_value=checkpoint), \
+             patch("rollout.select_batch", return_value=ids), \
+             patch("rollout.load_place", side_effect=entries), \
+             patch("extract.download_extract", side_effect=ValueError("archive unavailable")), \
+             patch("rollout.fetch_overpass", side_effect=[{"elements": [{"type": "node", "id": 1}]}, ValueError("provider deferred")]) as fetch, \
+             patch("rollout.build_snapshot", return_value=None) as build:
+            failures = run(3, Path(directory), delay=0)
+        self.assertEqual(failures, 2)
+        self.assertEqual(fetch.call_count, 2)
+        self.assertTrue(all(call.kwargs["bounded"] for call in fetch.call_args_list))
+        build.assert_called_once()
+        self.assertEqual(build.call_args.kwargs["extracted"][2]["source_extract"]["provider"], "OpenStreetMap Overpass")
+        self.assertEqual(set(checkpoint["markets"]), set(ids))
