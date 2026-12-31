@@ -4,8 +4,8 @@ import { publicSearch } from './public-search';
 export const allowedFreeApiNames = new Set([
  'public-marketplace-products','public-product-get','public-store-resolve','public-store-get','public-stores',
  'public-business-activity','public-affiliate-store-get','public-recruit-resolve','product-variants-public',
- 'public-sitemap','public-business-sitemap','account-owned-products','seller-dashboard-sales','buyer-orders',
- 'business-follows','business-engagement','business-community','directory-claims','seller-add-product',
+ 'public-sitemap','public-business-sitemap','referral-account-summary','account-owned-products','seller-dashboard-sales','buyer-orders',
+ 'business-follows','business-engagement','business-community','business-advertising-inquiries','directory-claims','seller-add-product',
  'seller-activate-product','affiliate-products-list','affiliate-add-product','affiliate-link','store-remove-products',
 ]);
 const fixedApiRoot = 'https://jzciypbdqkuwrepbfipx.supabase.co/functions/v1/beezio-free-api/';

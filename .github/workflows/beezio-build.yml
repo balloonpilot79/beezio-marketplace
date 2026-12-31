@@ -48,6 +48,30 @@ jobs:
         working-directory: project/project
         run: npm test -- --maxWorkers=2 shared/dealShareCards.test.ts src/pages/NationalDealsPage.test.tsx src/utils/travelRegions.test.ts
 
+      - name: Referral account, funding, shared link and free-host read-only boundary tests
+        working-directory: project/project
+        run: npm test -- --maxWorkers=2 shared/referralFundingReadiness.test.ts shared/marketplaceOrderV3.test.ts shared/accountingStatus.test.ts netlify/functions/referral-account-summary.test.ts src/components/ReferralReadOnlyStatus.test.tsx src/utils/referralSharing.test.ts src/utils/communityPartner.test.ts hosting-cloudflare/free-api.test.ts hosting-cloudflare/free-pages.test.ts
+
+      - name: Verify marketplace review windows and disabled payment guards
+        working-directory: project/project
+        run: npm test -- --maxWorkers=2 src/components/MarketplaceCheckoutReview.test.tsx src/components/MarketplaceCheckoutMockProvider.test.tsx netlify/functions/paypal-capture-order.authorization.test.ts netlify/functions/paypal-create-order.authorization.test.ts netlify/functions/_lib/paypal-capture-order-record.test.ts
+
+      - name: Verify optional ad campaign review and historical ad ledger
+        working-directory: project/project
+        run: npm test -- --maxWorkers=2 tests/netlify/ad-campaign-review.test.ts tests/netlify/business-ad-checkout.test.ts tests/netlify/paypal-payment-recovery.test.ts tests/business-advertising.test.ts tests/directory-powerhouse-placements.test.ts tests/netlify/approved-launch-paypal.test.ts
+
+      - name: Verify owner-only campaign measurement and bounded collector contract
+        working-directory: project/project
+        run: npm test -- --maxWorkers=2 src/components/CampaignMeasurementPanel.test.tsx src/lib/campaignMeasurement.test.ts tests/campaign-measurement-foundation.test.ts hosting-cloudflare/campaign-collector-contract.test.ts shared/campaignObservation.test.ts src/lib/attachCampaignObservation.test.ts src/components/daytonaMarket.runtime.test.ts
+
+      - name: Verify advertiser inquiry schema, effective grants and owner isolation
+        working-directory: project/project
+        run: npm test -- --maxWorkers=2 server/advertisingInquiriesMigration.test.ts shared/advertisingInquiry.test.ts src/pages/AdvertisingInquiryPage.test.tsx src/utils/advertisingInquiryEstimate.test.ts tests/netlify/business-advertising-inquiries.test.ts src/pages/AdvertiserSignupContinuation.test.tsx src/pages/AdvertiserAuthConfirm.test.tsx src/pages/AdvertiserInquiryJourney.test.tsx src/pages/AuthConfirmPage.test.tsx src/utils/freeHostingSignup.test.ts
+
+      - name: Verify integrated free-release routing and disabled paid surface
+        working-directory: project/project
+        run: npm test -- --maxWorkers=2 hosting-cloudflare/integrated-monetization-boundary.test.ts
+
       - name: Vite production build
         working-directory: project/project
         run: npm run build
