@@ -13,6 +13,8 @@ on:
       - 'project/project/shared/dealShareCards.test.ts'
       - 'scripts/local-offers/validate_refresh_transition.py'
       - 'scripts/local-offers/test_validate_refresh_transition.py'
+      - 'scripts/local-offers/preview_route_readiness.py'
+      - 'scripts/local-offers/test_preview_route_readiness.py'
   workflow_dispatch:
     inputs:
       preview:
@@ -244,6 +246,8 @@ jobs:
           curl -fsS --max-time 20 "$url/api/paypal/status" | jq -e '.enabled==false'
           curl -fsS --max-time 20 "$url/data/local-specials.json" -o preview-feed.json
           cmp -s preview-feed.json dist/data/local-specials.json
+          # Poll known valid raw routes on this exact immutable upload before strict verification.
+          python reviewed-source/scripts/local-offers/preview_route_readiness.py --base "$url"
           if [[ -f reviewed-source/project/project/hosting-cloudflare/verify-search-response.py ]]; then
             # Pages deployment metadata can appear before edge routes are uniformly ready.
             # Retry the entire strict smoke suite at most twice; never bypass a check.
