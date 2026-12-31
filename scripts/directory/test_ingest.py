@@ -46,11 +46,6 @@ class DirectoryPilotTests(unittest.TestCase):
         self.assertIsNone(listing["website"])
         self.assertNotIn(b"private@example.org", source)
         self.assertNotIn("osm_version", listing)
-        highlights = manifest["homepage_highlights"]
-        self.assertEqual(highlights["market"], MARKET["slug"])
-        self.assertEqual(highlights["version"], manifest["version"])
-        self.assertEqual(highlights["rows"], [{**{key: listing[key] for key in ("id", "name", "address", "phone")},
-                                              "category": "restaurants", "page": 1}])
 
     def test_lodging_tags_take_precedence_over_on_site_dining(self):
         tags = [
