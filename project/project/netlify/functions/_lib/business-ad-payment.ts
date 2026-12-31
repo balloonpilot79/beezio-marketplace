@@ -100,7 +100,11 @@ export async function adPayPal<T>(env: PayPalEnv, path: string, options?: { requ
   }
   const create = path==='/v2/checkout/orders';
   const capture = /^\/v2\/checkout\/orders\/[A-Z0-9-]{3,80}\/capture$/i.test(path);
-  if (options ? (!create && !capture) || !new RegExp('^[a-f0-9-]{36}-'+(create?'1':'2')+'
+  const validKey = (key: string) => (create ? /^[a-f0-9-]{36}-1$/i : /^[a-f0-9-]{36}-2$/i).test(key);
+  if (options ? (!create && !capture) || !validKey(options.requestId) : create || capture) {
+    fail('Advertising provider method or idempotency key is not valid.');
+  }
+  const authorization = 'Bearer ' + await getPayPalAccessToken();
   const response = await fetch(originFor(env) + path, options ? {
     method: 'POST', redirect: 'error',
     headers: { Authorization: authorization, 'Content-Type': 'application/json', 'PayPal-Request-Id': options.requestId, Prefer: 'return=representation' },
