@@ -1837,6 +1837,138 @@
       ],
       "statewideTravel": true,
       "nationalTravel": true
+    },
+    {
+      "id": "boston-citypass-four-attractions",
+      "city": "Boston",
+      "state": "MA",
+      "merchant": "Boston CityPASS",
+      "title": "Save up to 45% on 4 Boston attractions",
+      "description": "Adult $84; child ages 3–11 $72. Choose four attractions such as New England Aquarium, Museum of Science and Franklin Park Zoo. Admission valid for 9 consecutive days from first use; reservations may be required. Actual savings vary by choice.",
+      "priceLabel": "$84 adult",
+      "timezone": "America/New_York",
+      "sourceUrl": "https://www.citypass.com/boston",
+      "availabilityLabel": "Online pass; reservations may be required",
+      "startsAt": "2026-12-31T15:13:00Z",
+      "endsAt": "2027-01-14T15:13:00Z",
+      "verifiedAt": "2026-12-31T15:13:00Z",
+      "category": "attraction",
+      "regionalStates": [
+        "MA"
+      ],
+      "statewideTravel": true,
+      "nationalTravel": true,
+      "expiryKind": "review"
+    },
+    {
+      "id": "philadelphia-citypass-c3",
+      "city": "Philadelphia",
+      "state": "PA",
+      "merchant": "Philadelphia CityPASS",
+      "title": "Save up to 55% at 3 Philadelphia attractions",
+      "description": "Adult $66; child ages 2–12 $54. Choose three attractions including the Franklin Institute, Adventure Aquarium or Philadelphia Zoo. Valid for 9 consecutive days from first use; reservations required for certain venues. Actual savings vary.",
+      "priceLabel": "$66 adult",
+      "timezone": "America/New_York",
+      "sourceUrl": "https://www.citypass.com/philadelphia",
+      "availabilityLabel": "C3 online pass; reservations may be required",
+      "startsAt": "2026-12-31T15:13:00Z",
+      "endsAt": "2027-01-14T15:13:00Z",
+      "verifiedAt": "2026-12-31T15:13:00Z",
+      "category": "attraction",
+      "regionalStates": [
+        "PA"
+      ],
+      "statewideTravel": true,
+      "nationalTravel": true,
+      "expiryKind": "review"
+    },
+    {
+      "id": "seattle-citypass-five-attractions",
+      "city": "Seattle",
+      "state": "WA",
+      "merchant": "Seattle CityPASS",
+      "title": "Save up to 47% at 5 Seattle attractions",
+      "description": "Adult $139; child ages 5–12 $119. Includes the Space Needle and Seattle Aquarium plus your choice of three additional attractions. Use within 9 consecutive days after first visit; make any required reservations. Savings depend on choices.",
+      "priceLabel": "$139 adult",
+      "timezone": "America/Los_Angeles",
+      "sourceUrl": "https://www.citypass.com/seattle",
+      "availabilityLabel": "Online pass; reservations required",
+      "startsAt": "2026-12-31T15:13:00Z",
+      "endsAt": "2027-01-14T15:13:00Z",
+      "verifiedAt": "2026-12-31T15:13:00Z",
+      "category": "attraction",
+      "regionalStates": [
+        "WA"
+      ],
+      "statewideTravel": true,
+      "nationalTravel": true,
+      "expiryKind": "review"
+    },
+    {
+      "id": "san-diego-citypass-seaworld-three",
+      "city": "San Diego",
+      "state": "CA",
+      "merchant": "San Diego CityPASS",
+      "title": "SeaWorld + 3 attractions for $171 adult",
+      "description": "SeaWorld San Diego plus your choice of three more attractions such as San Diego Zoo or Safari Park, USS Midway, or Birch Aquarium. Adult ticket $169 plus $2 processing fee; child ages 3–12 $149 plus $2 fee. Visit within 9 consecutive days; reservations may apply.",
+      "priceLabel": "$171 adult including fee",
+      "timezone": "America/Los_Angeles",
+      "sourceUrl": "https://www.citypass.com/san-diego",
+      "availabilityLabel": "Online pass; $2 processing fee included in displayed price",
+      "startsAt": "2026-12-31T15:13:00Z",
+      "endsAt": "2027-01-14T15:13:00Z",
+      "verifiedAt": "2026-12-31T15:13:00Z",
+      "category": "attraction",
+      "regionalStates": [
+        "CA"
+      ],
+      "statewideTravel": true,
+      "nationalTravel": true,
+      "expiryKind": "review"
+    },
+    {
+      "id": "boston-museum-science-ebt-wic",
+      "city": "Boston",
+      "state": "MA",
+      "merchant": "Museum of Science Boston",
+      "title": "Up to 4 free museum admissions for EBT/WIC cardholders",
+      "description": "Eligible visitors with EBT or WIC cards from any of the 50 states can receive up to four free Exhibit Hall tickets. Valid state photo ID required. Check hours and ticket details before visiting; other experiences may cost extra.",
+      "priceLabel": "Free Exhibit Halls admission",
+      "timezone": "America/New_York",
+      "sourceUrl": "https://www.mos.org/visit/community-access",
+      "availabilityLabel": "EBT or WIC card and photo ID; up to 4 guests",
+      "startsAt": "2026-12-31T15:13:00Z",
+      "endsAt": "2027-01-14T15:13:00Z",
+      "verifiedAt": "2026-12-31T15:13:00Z",
+      "category": "attraction",
+      "regionalStates": [
+        "MA"
+      ],
+      "statewideTravel": true,
+      "nationalTravel": true,
+      "expiryKind": "review"
+    },
+    {
+      "id": "monterey-bay-aquarium-museums-for-all",
+      "city": "Monterey",
+      "state": "CA",
+      "merchant": "Monterey Bay Aquarium",
+      "title": "Free aquarium admission for eligible SNAP families",
+      "description": "Adult SNAP EBT cardholders with matching photo ID receive free admission for themselves and up to three guests; children age 4 and under are free and do not count toward the four. Main Entrance only, not online. WIC, P-EBT and SUN Bucks are not eligible.",
+      "priceLabel": "Free for up to 4",
+      "timezone": "America/Los_Angeles",
+      "sourceUrl": "https://www.montereybayaquarium.org/visit/other-ways-to-visit/museums-for-all-at-the-aquarium",
+      "availabilityLabel": "Adult SNAP EBT and matching photo ID; in-person only",
+      "startsAt": "2026-12-31T15:13:00Z",
+      "endsAt": "2027-01-14T15:13:00Z",
+      "verifiedAt": "2026-12-31T15:13:00Z",
+      "category": "attraction",
+      "regionalStates": [
+        "CA"
+      ],
+      "statewideTravel": true,
+      "nationalTravel": true,
+      "expiryKind": "review"
     }
   ]
 }
