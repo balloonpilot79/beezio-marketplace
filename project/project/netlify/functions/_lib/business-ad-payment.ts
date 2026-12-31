@@ -162,7 +162,9 @@ type WebhookResource = Capture & {
 };
 function linkedCapture(resource: WebhookResource, env: PayPalEnv) {
   const id = resource.supplementary_data?.related_ids?.capture_id;
-  const up = resource.links?.filter(link=>link.rel==='up') || [];
+  const up = resource.links?.filter(link=>link.rel==='up'&&/\/v2\/payments\/captures\//i.test(link.href)) || [];
+  // Capture-completed events may contain an 'up' link to the order itself;
+  // that link is not capture identity. Only exact capture-resource links qualify.
   const values = up.flatMap(link=>{
     try {
       const url = new URL(link.href);
