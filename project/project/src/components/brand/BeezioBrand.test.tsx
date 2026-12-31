@@ -75,7 +75,7 @@ describe("Beezio public message and account boundaries", () => {
       const html = render(<BusinessLandingPage audience={audience} />);
       expect(html).toContain("Shop Local. Sell Everywhere.");
       if (audience === "affiliate" || audience === "influencer") {
-        expect(html).toContain("Existing account and program information");
+        expect(html).toContain(audience === "influencer" ? "One free account. One personal referral link." : "Existing account and program information");
         expect(html).toContain("Sign in");
         expect(html).toContain("/legal/influencer-terms");
         expect(html).not.toContain("Start your affiliate storefront");
@@ -86,6 +86,16 @@ describe("Beezio public message and account boundaries", () => {
       }
     },
   );
+  it("opens the same referral account for logged-in people and new shoppers", () => {
+    const anonymous = render(<BusinessLandingPage audience="influencer" />, "/referrals");
+    expect(anonymous).toContain('href="/account/signup?next=%2Faccount%3Ftab%3Dambassador"');
+    expect(anonymous).toContain('href="/account/login?next=%2Faccount%3Ftab%3Dambassador"');
+    expect(anonymous).toContain("No earnings are guaranteed");
+    state.user = { id: "owner" };
+    const signedIn = render(<BusinessLandingPage audience="influencer" />, "/referrals");
+    expect(signedIn).toContain('href="/account?tab=ambassador"');
+    expect(signedIn).not.toContain('href="/account/signup?next=%2Faccount%3Ftab%3Dambassador"');
+  });
   it("explains directory and store signup and preserves referral credit for shoppers too", () => {
     const html = render(<JoinPage />, "/join?recruit=example");
     expect(html).toContain("List my business locally");

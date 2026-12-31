@@ -1,3 +1,4 @@
+import { nativeDealCampaignMarker } from '../../shared/campaignObservation';
 import { currentNationalCoupons, nationalOfferKind } from '../../shared/legacyNationalCoupons.js';
 export { currentNationalCoupons } from '../../shared/legacyNationalCoupons.js';
 import { paymentsAvailable } from '../utils/freeHostingSignup';
@@ -190,7 +191,7 @@ export function townHomeModel(town='daytona-beach', identity, now=Date.now()) {
  const upcoming=Array.from(new Map([...(reviewed?.upcoming||[]),...(townReviewedEvents(state,key,now)?.events||[]).map(row=>({...row,desc:row.description,until:row.ends}))].map(event=>[event.id,event])).values());
  return {key,state,city:name,cfg,localDeals,upcoming,townBusinesses:reviewed?.townBusinesses||[],regionalAttractions:scoped?.regionalAttractions||[],visitor:visitorMarket({city:name,state})};
 }
-export function mountDaytona(host, {preview=false,assetBase='./',now=Date.now(),town='daytona-beach',identity,platformDeals=[],findTowns,onEventShare,onEditorialBusinessMounts}={}) {
+export function mountDaytona(host, {preview=false,assetBase='./',now=Date.now(),town='daytona-beach',identity,platformDeals=[],findTowns,onEventShare,onEditorialBusinessMounts,campaignMarkers=false}={}) {
  const model=townHomeModel(town,identity,now);
  const {key,cfg,city,state}=model;
  const isDaytona=key==='daytona-beach'&&state==='FL';const unifiedTown=true; const editorial=true; const isOrlando=key==='orlando'&&state==='FL';
@@ -397,12 +398,14 @@ ${approvedStyles}</style>`}
   const meta=evt?x.when:deals?x.sub:x.area||'';
   const desc=deals?x.terms:x.note||x.desc;
   const chain=deals?nationalCouponArt(x.id):null;
+  const campaignId=deals&&!preview&&campaignMarkers?nativeDealCampaignMarker(x):undefined;
+  const measuredAction=campaignId?' data-campaign-action':'';
   const restaurantPhoto=deals?photoFor(x):null;
   const localEventPhoto=evt && !x.native && isDaytona ? townEventPhotos[x.id] : undefined;
   const eventMedia=!evt?'':localEventPhoto
     ? `<figure class="post-media"><img src="${pic(localEventPhoto.file)}" alt="${safe(localEventPhoto.alt)}" width="640" height="430" loading="lazy"><figcaption><a href="${safe(localEventPhoto.source)}">Photo: ${safe(localEventPhoto.credit)}</a> · <a href="${safe(localEventPhoto.license)}">${localEventPhoto.licenseLabel}</a></figcaption></figure>`
     : (townCardPhoto(x.photo)?feedArt(safe(x.photo),x.title):'');
-  const chosenHero=deals?(restaurantPhoto&&!failedFeedPhotos.has(x.id)?`<figure class="post-media restaurant-photo"><a class="post-photo-offer" href="${live(x.url)}" aria-label="${safe(name)}"><img src="${safe(restaurantPhoto.url)}" alt="${safe(restaurantPhoto.alt)}" width="640" height="390" loading="lazy"></a>${restaurantPhoto.source?`<figcaption><a href="${safe(restaurantPhoto.source)}" rel="noreferrer">Photo: ${safe(restaurantPhoto.credit||x.merchant)}</a>${restaurantPhoto.license?` · <a href="${safe(restaurantPhoto.license)}" rel="noreferrer">${safe(restaurantPhoto.licenseLabel||'Photo license')}</a>`: " "}</figcaption>`:''}</figure>`:canDrawCoupon(x)?couponGraphic(x):''):evt?eventMedia:x.pic&&!/neighborhood photo|area photo/i.test(x.caption||'')?feedArt(pic(x.pic),x.caption||x.shop,false,x.caption||''):'';
+  const chosenHero=deals?(restaurantPhoto&&!failedFeedPhotos.has(x.id)?`<figure class="post-media restaurant-photo"><a class="post-photo-offer"${measuredAction} href="${live(x.url)}" aria-label="${safe(name)}"><img src="${safe(restaurantPhoto.url)}" alt="${safe(restaurantPhoto.alt)}" width="640" height="390" loading="lazy"></a>${restaurantPhoto.source?`<figcaption><a href="${safe(restaurantPhoto.source)}" rel="noreferrer">Photo: ${safe(restaurantPhoto.credit||x.merchant)}</a>${restaurantPhoto.license?` · <a href="${safe(restaurantPhoto.license)}" rel="noreferrer">${safe(restaurantPhoto.licenseLabel||'Photo license')}</a>`: " "}</figcaption>`:''}</figure>`:canDrawCoupon(x)?couponGraphic(x):''):evt?eventMedia:x.pic&&!/neighborhood photo|area photo/i.test(x.caption||'')?feedArt(pic(x.pic),x.caption||x.shop,false,x.caption||''):'';
   if(!chosenHero || (failedFeedPhotos.has(x.id)&&!(deals&&canDrawCoupon(x))))return '';
   const hero=deals ? chosenHero : `<div class="town-media-frame">${chosenHero}</div>`;
   const price=x.price;
@@ -412,9 +415,9 @@ ${approvedStyles}</style>`}
   const savedItem=!evt&&!deals&&activeGoods.some(i=>i.id===x.id);
   const identity=(!evt&&!deals&&!preview&&onEditorialBusinessMounts)?townEditorialBusinessPath(key+'-'+state.toLowerCase(),x.id):null;
   const mount=identity?'<div class="editorial-business-reactions" data-editorial-business-actions="'+safe(x.id)+'" data-business-name="'+safe(x.id==='go-kart'?'Daytona Lagoon':x.id==='copper-biscuit'?'Copperline Coffee':name)+'"></div>':'';
-  if(deals) return `<article ${chain?'data-national-coupon':''} data-feed-photo-id="${safe(x.id)}" data-coupon-placement="${couponPlacement(x.kind)}" class="feed-post deal-post deal-flyer" id="deal-post-${safe(x.id)}" tabindex="-1">
+  if(deals) return `<article ${campaignId?'data-campaign-id="'+safe(campaignId)+'"':''} ${chain?'data-national-coupon':''} data-feed-photo-id="${safe(x.id)}" data-coupon-placement="${couponPlacement(x.kind)}" class="feed-post deal-post deal-flyer" id="deal-post-${safe(x.id)}" tabindex="-1">
     <div class="deal-flyer-main"><div class="post-copy"><p class="deal-flyer-merchant">${safe(merchant)}</p><h3>${safe(name)}</h3>${meta?`<p class="deal-flyer-date">${safe(meta)}</p>`:''}<p class="deal-flyer-summary">${safe(desc)}</p></div>${hero}</div>
-    <div class="post-actions"><a class="button primary" href="${live(x.url)}" aria-label="${safe('See official offer · '+name)}">Get the deal</a>${!preview&&!x.native&&x.sharePath?`<a class="text-link" href="${live(x.sharePath)}">Terms &amp; details</a>`:''}${shareButton(name,offerLink(x),x.id,supportedLocalShareUrl(offerLink(x)))}</div></article>`;
+    <div class="post-actions"><a class="button primary"${measuredAction} href="${live(x.url)}" aria-label="${safe('See official offer · '+name)}">Get the deal</a>${!preview&&!x.native&&x.sharePath?`<a class="text-link" href="${live(x.sharePath)}">Terms &amp; details</a>`:''}${shareButton(name,offerLink(x),x.id,supportedLocalShareUrl(offerLink(x)))}</div></article>`;
   return `<article ${chain?'data-national-coupon':''} data-feed-photo-id="${safe(x.id)}" class="feed-post ${deals?'deal-post':evt?'event-post':'business-post'}" id="${deals?'deal-':evt?'event-':''}post-${safe(evt?eventId(x):x.id)}" tabindex="-1"><div class="post-by">${avatar}<div><strong>${safe(merchant)}</strong><small>${tag}${meta?' · '+safe(meta):''}</small></div></div>${hero}<div class="post-copy"><h3>${safe(name)}</h3>${price?`<p class="post-price">${safe(price)}</p>`:''}<p>${safe(desc)}</p></div><div class="post-actions"><a class="button primary" href="${live(x.url)}" aria-label="${safe(label+' · '+name)}">${safe(label)}</a>${x.phone&&/^\+1\d{10}$/.test(x.phone)?`<a class="text-link" href="tel:${safe(x.phone)}">Call the restaurant</a>`:''}${!preview && !x.native && (deals && x.kind!==nationalOfferKind || evt && (cfg.extra.events.some(row=>row[0]===eventId(x))||x.path))?`<a class="text-link" href="${live(evt?eventLink(x):offerLink(x))}">On Beezio</a>`:''}${evt?`<span data-event-key="${eventId(x)}">${shareButton(name,eventLink(x),'',true)}</span>`:shareButton(name,deals?offerLink(x):x.url,deals?x.id:'',deals&&supportedLocalShareUrl(offerLink(x)))}${mount}${savedItem?`<button class="save-item" type="button" data-save="${x.id}" aria-pressed="${saved.has(x.id)}" aria-label="${saved.has(x.id)?'Remove':'Save'} ${safe(name)}">${icon('heart')} ${saved.has(x.id)?'Saved':'Save'}</button>`:''}</div></article>`;
  }
  const feedContent=root.querySelector('[data-feed-content]');
