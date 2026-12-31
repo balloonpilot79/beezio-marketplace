@@ -1,9 +1,11 @@
 import {describe,it,expect} from 'vitest';
 import {existsSync} from 'node:fs';
-import {currentSavings,savingsCatalog,townSavings,savingsQuickFacts} from './savingsCatalog';
+import {currentSavings,savingsCatalog,townSavings,savingsQuickFacts,scheduledNationalShareOffers} from './savingsCatalog';
 import {realChainPhoto} from '../src/utils/reviewedDealPhoto';
 import evidence from '../../../scripts/local-offers/national-offer-sources.json';
 import {currentNationalCoupons} from './legacyNationalCoupons.js';
+import {nationalDealSitemapUrls} from './nationalDealSeoPaths';
+import {dealCardAsset} from './dealShareCards';
 
 const ids=['muse-dec30-6','muse-dec30-8','muse-dec30-20','muse-dec30-23','muse-dec30-34','muse-dec30-38','wendys-frosty-key-tag-2027','dunkin-jan2027-munchkins-three-free'];
 const date=(s:string)=>Date.parse(s);
@@ -51,6 +53,18 @@ describe('January national savings: one verified campaign, all eligible towns',(
   const noMerchantDeadline=current('muse-dec30-6',tonight)!;
   expect(noMerchantDeadline.reviewBy).toBeTruthy();
   expect(savingsQuickFacts(noMerchantDeadline).some(f=>/^Ends |^Reported end /.test(f))).toBe(false);
+ });
+ it('prepares bounded future share assets without exposing the offer in active routes or sitemap',()=>{
+  const now=date('2026-12-31T20:40:00Z');
+  const future=scheduledNationalShareOffers(now);
+  expect(future.map(row=>row.id).sort()).toEqual(['muse-dec30-34','dunkin-jan2027-munchkins-three-free'].sort());
+  for(const row of future){
+    const link='/national-deals?coupon='+row.id;
+    expect(dealCardAsset(link)).toBe('/share/daily/national/'+row.id+'.jpg');
+    expect(currentSavings(undefined,now,true).some(active=>active.id===row.id)).toBe(false);
+    expect(nationalDealSitemapUrls(now).some(url=>url.endsWith(link))).toBe(false);
+  }
+  expect(scheduledNationalShareOffers(date('2027-01-08T10:00:00Z'))).toHaveLength(0);
  });
  it('does not show a future offer prematurely or renew an expired coupon',()=>{
   expect(current('dunkin-jan2027-munchkins-three-free','2027-01-08T09:59:59Z')).toBeUndefined();
