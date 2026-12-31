@@ -3,7 +3,7 @@ import { PassThrough } from 'node:stream';
 import { Route, Routes, StaticRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import FrontDoorPage, { BeezioHomeEntry, EntryHeader } from './FrontDoorPage';
-import { localFrontDoorCategoryPath, localFrontDoorOptions, localFrontDoorScopePath } from '../utils/localFrontDoorRouting';
+import { localFrontDoorCategoryPath, localFrontDoorOptions, localFrontDoorScopePath, localFrontDoorSignupPath } from '../utils/localFrontDoorRouting';
 import { SEARCH_APP_ROUTES } from '../../shared/searchMetadata';
 
 vi.mock('../contexts/AuthContextMultiRole', () => ({ useAuth: () => ({ user: null }) }));
@@ -64,6 +64,13 @@ describe('Beezio public entry', () => {
     expect(html).toContain('Open a free store');
     expect(html).toContain('Earn on Beezio');
     for (const path of ['marketplace', 'sell', 'earn']) expect(html).toContain('href="/' + path + '"');
+  });
+  it('preserves recruitment and community account paths in the bright homepage', () => {
+    const html = render('/?recruit=example&ambassador=ABC123');
+    expect(html).toContain('href="/signup?intent=sell&amp;ambassador=ABC123&amp;recruit=example"');
+    expect(html).toContain('href="/signup?intent=community&amp;ambassador=ABC123&amp;recruit=example"');
+    expect(localFrontDoorSignupPath('sell', { city: 'Ottumwa', state: 'IA', zip: '52501' }, 'recruit=example'))
+      .toBe('/signup?intent=sell&recruit=example&city=Ottumwa&state=IA&zip=52501');
   });
   it('uses compact discovery navigation and keeps each local category destination', () => {
     local.area = { city: 'Ottumwa', state: 'IA', zip: '52501' };

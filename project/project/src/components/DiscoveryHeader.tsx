@@ -4,7 +4,7 @@ import { MapPin, Search } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 import { useCart } from '../contexts/CartContext';
-import { localFrontDoorScopePath, localFrontDoorCategoryPath } from '../utils/localFrontDoorRouting';
+import { localFrontDoorScopePath, localFrontDoorCategoryPath, localFrontDoorSignupPath } from '../utils/localFrontDoorRouting';
 import { withDirectoryLocation, type DirectoryLocation } from '../utils/directoryLocation';
 import '../styles/beezio-discovery.css';
 
@@ -38,7 +38,7 @@ export default function DiscoveryHeader({ area = null, showSearch = true, showAr
       <div className="discovery-header-actions">
         {paymentsAvailable && <Link className="discovery-cart-link" aria-label={count ? `Cart, ${count} items` : 'Cart'} to="/cart">Cart ({count})</Link>}
         <Link className="main-street-login" to={user ? '/account' : signIn}>{user ? 'My account' : 'Sign in'}</Link>
-        <Link className="main-street-sell" to="/sell">Sell free</Link>
+        <Link className="main-street-sell" to={user ? '/sell' : localFrontDoorSignupPath('sell', area, search)}>Sell free</Link>
       </div>
       <div className="discovery-header-links main-street-navlinks" aria-label="Shop and discover">
         <Link to={dealsPath}>Daily Deals</Link>

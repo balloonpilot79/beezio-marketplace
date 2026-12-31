@@ -13,7 +13,7 @@ import PublicLayout from '../components/layout/PublicLayout';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 import { useResolvedShoppingArea } from '../hooks/useResolvedShoppingArea';
 import { getNormalizedAccountRoles } from '../utils/accountRoles';
-import { localFrontDoorLinks, localFrontDoorScopePath, localFrontDoorCategoryPath } from '../utils/localFrontDoorRouting';
+import { localFrontDoorLinks, localFrontDoorScopePath, localFrontDoorCategoryPath, localFrontDoorSignupPath } from '../utils/localFrontDoorRouting';
 
 import { resolvePilotTown } from '../utils/pilotTowns';
 import DiscoveryHeader from '../components/DiscoveryHeader';
@@ -164,12 +164,12 @@ function TownFrontDoor() {
       <section className="main-street-home-section" aria-labelledby="front-things">
         <div className="hm-section-heading"><h2 id="front-things">Explore your town</h2></div>
         <div className="main-street-guide-grid">
-          {[[ 'Restaurants', 'restaurants', 'Find a new favorite nearby' ],[ 'Things to Do','things','Explore local attractions' ],[ 'Events','events','See what’s happening' ],[ 'Local services','services','Meet local professionals' ]].map(([label,key,desc])=><Link key={key} to={key === 'things' ? '/national-deals#travel-deals' : localFrontDoorCategoryPath(key, area, search) || local.town}><strong>{label}</strong><small>{desc}</small></Link>)}
+          {[[ 'Restaurants', 'restaurants', 'Find a new favorite nearby' ],[ 'Things to Do','things','Explore local attractions' ],[ 'Events','events','See what’s happening' ],[ 'Local services','services','Meet local professionals' ],[ 'Business directory','directory','Find businesses near you' ]].map(([label,key,desc])=><Link key={key} to={key === 'things' ? '/national-deals#travel-deals' : localFrontDoorCategoryPath(key, area, search) || local.town}><strong>{label}</strong><small>{desc}</small></Link>)}
         </div>
       </section>
       <footer className="main-street-home-footer" aria-label="Beezio information">
         <div><strong>Shop Local. Sell Everywhere.</strong><p>Give your Main Street business a free online storefront.</p></div>
-        <nav aria-label="Business and partner resources"><Link to="/sell">Open a free store</Link><Link to="/earn">Earn on Beezio</Link><Link to="/about#chambers">Chamber partnerships</Link><Link to="/about">About Beezio</Link></nav>
+        <nav aria-label="Business and partner resources"><Link to={localFrontDoorSignupPath('sell', area, search)}>Open a free store</Link><Link to={localFrontDoorSignupPath('community', area, search)}>List your business free</Link><Link to="/earn">Earn on Beezio</Link><Link to="/about#chambers">Chamber partnerships</Link><Link to="/about">About Beezio</Link></nav>
       </footer>
     </div>
   </div>;

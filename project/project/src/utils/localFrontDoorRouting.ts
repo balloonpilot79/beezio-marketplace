@@ -25,6 +25,10 @@ function carryFrontDoorReferral(path: string, search: string) {
   return route + (params.size ? '?' + params : '');
 }
 
+export function localFrontDoorSignupPath(intent: 'community' | 'sell', area: DirectoryLocation | null, search = '') {
+  return withDirectoryLocation(carryFrontDoorReferral('/signup?intent=' + intent, search), area);
+}
+
 export function localFrontDoorLinks(area: DirectoryLocation | null, search = '') {
   const areaPath = (path: string) => withDirectoryLocation(carryFrontDoorReferral(path, search), area);
   const choose = areaPath('/?changeLocation=1');
