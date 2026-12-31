@@ -42,7 +42,7 @@ jobs:
 
       - name: Verify free editorial spotlight never grants paid placement
         working-directory: project/project
-        run: npm test -- --maxWorkers=2 src/components/TownEditorialSpotlight.test.tsx src/components/TownFeaturedShowcase.test.tsx src/components/daytonaMarket.runtime.test.ts
+        run: npm test -- --maxWorkers=2 src/components/TownEditorialSpotlight.test.tsx src/components/TownFeaturedShowcase.test.tsx src/components/daytonaMarket.runtime.test.ts src/components/TownLocalBusinesses.test.tsx src/utils/openStreetMapDirectory.test.ts
 
       - name: Verify actual national/local offer photography and credit placement
         working-directory: project/project
