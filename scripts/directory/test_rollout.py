@@ -22,6 +22,23 @@ class DirectoryRolloutTests(unittest.TestCase):
             checkpoint["markets"][city] = {"next_attempt": 200}
         self.assertEqual(select_batch(places, checkpoint, 3, 100), ["0100001", "1960465"])
 
+    def test_coverage_first_selects_one_town_per_missing_state(self):
+        places = {
+            "0200001": {"population": 15_000}, "0200002": {"population": 80_000},
+            "1000001": {"population": 20_000}, "1000002": {"population": 140_000},
+            "1900001": {"population": 25_000}, "3100001": {"population": 50_000},
+            "1200001": {"population": 12_000},
+        }
+        checkpoint = {"markets": {}, "runs": 0}
+        covered = {"IA", "FL"}
+        self.assertEqual(select_batch(places, checkpoint, 3, 100, covered),
+                         ["0200002", "1000001", "3100001"])
+        checkpoint["markets"]["0200002"] = {"next_attempt": 200}
+        self.assertEqual(select_batch(places, checkpoint, 3, 100, covered)[0], "0200001")
+        self.assertEqual(select_batch(places, checkpoint, 3, 100, covered | {"AK"})[:2],
+                         ["1000001", "3100001"])
+        self.assertEqual(len(select_batch(places, checkpoint, 2, 100, covered)), 2)
+
     @patch("extract.osmium.io.Reader")
     @patch("extract.subprocess.run")
     def test_florida_archive_download_falls_back_and_records_provenance(self, curl, reader):

@@ -10,7 +10,7 @@ from pathlib import Path
 from urllib.error import HTTPError
 
 from ingest import CATEGORIES, DirectoryStorage, STORAGE_SETTINGS, build_snapshot, encode, fetch_overpass, publish, request, storage_missing
-from markets import ESTIMATES, FIRST_PULL, PILOT, VINTAGE, eligible_places, load_place
+from markets import ESTIMATES, FIRST_PULL, PILOT, VINTAGE, STATE_ABBREVIATIONS, eligible_places, load_place
 from powerhouse_spotlight import attach_spotlight, refresh_spotlights
 from indexnow import configured_key, PENDING
 
@@ -31,7 +31,7 @@ RETRY_AFTER_SECONDS = 7 * 24 * 3600
 REFRESH_AFTER_SECONDS = 180 * 24 * 3600
 
 
-def select_batch(places, checkpoint, size, now):
+def select_batch(places, checkpoint, size, now, covered_states=None):
     states = checkpoint["markets"]
     priority = {key: index for index, key in enumerate(FLORIDA_PRIORITY)}
     unseen = []
@@ -44,6 +44,29 @@ def select_batch(places, checkpoint, size, now):
             due.append(geoid)
     unseen.sort(key=lambda key: (priority.get(key, len(priority)), places[key]["population"], key))
     due.sort(key=lambda key: (priority.get(key, len(priority)), states[key]["next_attempt"], key))
+    if covered_states is not None:
+        # Cover all 50 states before concentrating more towns in one state.
+        # Use the verified published site index, not attempted checkpoint rows.
+        # At most one municipality per missing state per bounded batch. Prefer
+        # mid-size communities, avoiding very large extractions when possible.
+        missing = {}
+        for key in unseen + due:
+            state = STATE_ABBREVIATIONS.get(key[:2])
+            if not state or state in covered_states:
+                continue
+            missing.setdefault(state, []).append(key)
+        first = []
+        for state in sorted(missing):
+            choices = missing[state]
+            first.append(min(choices, key=lambda key: (
+                key not in unseen, not 10_000 <= places[key]["population"] <= 100_000,
+                -places[key]["population"] if places[key]["population"] <= 100_000 else places[key]["population"], key)))
+            if len(first) == size:
+                return first
+        if first:
+            # Complete the batch with ordinary first-time and due candidates.
+            remaining = [key for key in unseen + due if key not in first]
+            return (first + remaining)[:size]
     florida_unseen = [key for key in unseen if key.startswith("12")]
     if florida_unseen:
         # Finish the first pass through Florida before picking another state.
@@ -93,8 +116,22 @@ def run(size, output, storage=None, delay=20, refresh_geoids=()):
     indexnow_options = {"indexnow_pending": checkpoint.setdefault(PENDING, [])} if storage and configured_key() else {}
     if len(refresh_geoids) > 16 or any(geoid not in places for geoid in refresh_geoids):
         raise ValueError("A targeted refresh needs up to 16 eligible Census GEOIDs")
+    covered_states = None
+    if storage is not None and not refresh_geoids:
+        try:
+            index = json.loads(storage.read("directory-public", "v1/site-index/manifest.json", fresh=True))
+            counts = index.get("states")
+            if index.get("schema") == 1 and isinstance(counts, dict) and all(
+                key in STATE_ABBREVIATIONS.values() and type(value) is int and value > 0
+                for key, value in counts.items()
+            ):
+                covered_states = set(counts)
+                print(f"Coverage-first rollout: {len(covered_states)} states currently published", flush=True)
+        except (OSError, ValueError, RuntimeError):
+            # Keep the proven rollout behavior if verified inventory is unavailable.
+            print("::warning::Verified state inventory unavailable; using existing town order", flush=True)
     selected = list(dict.fromkeys(refresh_geoids)) if refresh_geoids else select_batch(
-        places, checkpoint, size, time.time()
+        places, checkpoint, size, time.time(), covered_states=covered_states
     )
     print("Selected municipality IDs: " + (", ".join(selected) or "none"), flush=True)
     pilot_slugs = {geoid: slug for slug, (geoid, _) in PILOT.items()}
