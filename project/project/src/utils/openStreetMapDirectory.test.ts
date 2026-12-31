@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { publishedDirectoryMarket } from '../../shared/directoryPilot';
-import { removeKnownBusinesses, decodeTownHighlights, readLegacyTownHighlights, type MapBusiness, type MapPage } from './openStreetMapDirectory';
+import { removeKnownBusinesses, decodeTownHighlights, readLegacyTownHighlights, readMapBusinesses, type MapBusiness, type MapPage } from './openStreetMapDirectory';
 
 const mapBusiness = (id: string, name: string, line1?: string, phone?: string): MapBusiness => ({
   id, name, address: { line1 }, phone, category: 'restaurants', page: 1,
@@ -65,4 +65,23 @@ it('legacy snapshots request at most two immutable pages, cache successful reads
     expect(await readLegacyTownHighlights(pages,'Ottumwa','IA',new AbortController().signal)).toEqual(first);
     expect(fetcher).toHaveBeenCalledTimes(2);
   } finally { vi.unstubAllGlobals(); }
+});
+
+
+it('shares the quota-safe immutable browser cache between highlight and directory pages', async () => {
+  const base='https://jzciypbdqkuwrepbfipx.supabase.co/storage/v1/object/public/directory-public/v1/ottumwa-ia/'+'c'.repeat(24);
+  const page:MapPage={url:base+'/retail/1.json',category:'retail',page:1};
+  const reader=vi.fn(async (_url:string,_init?:RequestInit)=>Response.json([
+    {id:'node-787878',name:'Real Shop',address:{city:'Ottumwa',region:'IA'}},
+  ]));
+  vi.stubGlobal('fetch',reader);
+  vi.stubEnv('VITE_DIRECTORY_EDGE_PROXY_ENABLED','false');
+  try {
+    const signal=new AbortController().signal;
+    expect((await readLegacyTownHighlights([page],'Ottumwa','IA',signal)).map(x=>x.id)).toEqual(['node-787878']);
+    expect((await readMapBusinesses(page,signal)).map(x=>x.id)).toEqual(['node-787878']);
+    expect(reader).toHaveBeenCalledTimes(1);
+    expect(reader.mock.calls[0][0]).toBe(page.url);
+    expect(reader.mock.calls[0][1]).toMatchObject({credentials:'omit',redirect:'error'});
+  } finally {vi.unstubAllGlobals();vi.unstubAllEnvs();}
 });
