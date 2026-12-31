@@ -1,5 +1,6 @@
 """Verify the same raw HTML a crawler receives; no JS or private data."""
 import argparse
+import json
 import re
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
@@ -35,6 +36,29 @@ def check(base, preview=False):
     assert '<article' in deal, 'Deal HTML missing real offers'
     html('/directory/ca/sonoma/node-2854386382','Cafe Scooteria','Sonoma')
     html('/national-deals','Daily Deals','Vacation, hotel &amp; attraction savings','View official attraction offer')
+    # Match an exact current share route to its static JPEG; no rendering service
+    # or generic marketplace image may stand in for the distinct offer.
+    manifest_text,_=read('/share/daily/manifest.json')
+    cards=json.loads(manifest_text); assert 0<len(cards)<=5000, 'Missing/oversized deal share manifest'
+    for kind in ('national','local'):
+        eligible=[card for card in cards if ('/national/' in card)==(kind=='national')]
+        matched=False
+        for card in eligible[:30]:
+            if kind=='national': route='/national-deals?coupon='+card.split('/')[-1][:-4]
+            else:
+                state,city,dealid=card.split('/')[-3:];route='/directory/'+state+'/'+city+'/deals/'+dealid[:-4]
+            try:
+                content=html(route,'Local businesses, come join us for FREE!')
+            except AssertionError as err:
+                if 'got 404' in str(err): continue
+                raise
+            assert ('https://beezio.co'+card) in content, f'{route}: missing individual social card'
+            with urlopen(Request(base+card,method='HEAD',headers={'User-Agent':'Beezio share readiness verification/1.0'}),timeout=20) as res:
+                assert res.status==200 and res.headers.get('Content-Type','').startswith('image/jpeg'), f'{card}: invalid JPEG'
+            matched=True;break
+        if eligible: assert matched, f'No current {kind} share card passed'
+    body,robots=read('/national-deals?coupon=not-a-real-deal',404)
+    assert 'noindex' in robots.lower(), 'Invalid selected national deal must not be indexed'
     html('/site-index?state=IA','Town directories in Iowa','/directory/ia/ottumwa')
     html('/store/christiansicecream','Christian','Ice Cream')
     body,robots=read('/directory/ia/ottumwa/deals/not-a-real-deal',404);assert 'noindex' in robots.lower() and 'Offer no longer listed' in body
