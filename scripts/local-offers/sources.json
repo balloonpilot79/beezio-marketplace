@@ -2084,6 +2084,7 @@
       ],
       "reviewCandidate": {
         "id": "new-smyrna-beach-marine-discovery-free-grounds",
+        "permanentFreeAccess": true,
         "city": "New Smyrna Beach",
         "state": "FL",
         "merchant": "Marine Discovery Center",
@@ -2237,6 +2238,7 @@
       ],
       "reviewCandidate": {
         "id": "fernandina-egans-creek-free-trails",
+        "permanentFreeAccess": true,
         "city": "Fernandina Beach",
         "state": "FL",
         "merchant": "Egans Creek Greenway",
@@ -2545,6 +2547,7 @@
       ],
       "reviewCandidate": {
         "id": "new-smyrna-beach-sugar-mill-free-entry",
+        "permanentFreeAccess": true,
         "city": "New Smyrna Beach",
         "state": "FL",
         "merchant": "Sugar Mill Ruins",
