@@ -2,7 +2,7 @@ import { describe,it,expect,vi,afterEach } from 'vitest';
 import {directoryCacheTarget,MAX_DIRECTORY_JSON,boundedDirectoryJson} from '../shared/publicDirectoryRead';
 import {publicDirectoryCachedFetch,publicDirectoryProxy,allowDirectoryProxyMiss} from './public-directory-cache';
 import {freePages} from './free-pages';
-import {browserDirectoryUrl,readPublicDirectory} from '../src/utils/publicDirectoryBrowserCache';
+import {browserDirectoryUrl,readPublicDirectory,reportDirectoryDiagnostic} from '../src/utils/publicDirectoryBrowserCache';
 import {shouldRefreshPublicActivity,currentPublicActivity} from '../src/utils/publicActivityRefresh';
 const root='https://jzciypbdqkuwrepbfipx.supabase.co/storage/v1/object/public/directory-public/v1/';
 const path='ottumwa-ia/'+'a'.repeat(24)+'/restaurants/1.json';
@@ -61,6 +61,40 @@ describe('public directory cache isolation',()=>{
   expect(f).not.toHaveBeenCalled();
   const out=await publicDirectoryProxy(new Request(proxy+path),true,f as typeof fetch,cache);expect(out?.status).toBe(200);expect(out?.headers.get('access-control-allow-origin')).toBe('*');expect(f).toHaveBeenCalledTimes(1);
   const miss=await publicDirectoryProxy(new Request(proxy+mutable),true,vi.fn(async()=>Response.json({statusCode:'404'},{status:400})) as typeof fetch,cache);expect(miss?.status).toBe(404);expect(miss?.headers.get('cache-control')).toBe('no-store');
+ });
+ it('isolated diagnostic returns only fixed non-sensitive reason enums; never forwards rejected requests',async()=>{
+  const cache=fake(),f=vi.fn(async()=>Response.json({schema:1}));
+  for(const [header,reason] of [['authorization','authorization-present'],['cookie','cookie-present'],['apikey','apikey-present'],['range','range-present']]){
+   const req=new Request(proxy+path,{headers:{[header]:'secret-fixture-never-output'}});
+   const normal=await publicDirectoryProxy(req,true,f as typeof fetch,cache);
+   expect(normal?.status).toBe(400);expect(await normal?.text()).toBe('');
+   const d=await publicDirectoryProxy(req,true,f as typeof fetch,cache,true);
+   expect(d?.status).toBe(400);expect(await d?.json()).toEqual({reason});
+   expect(d?.headers.get('cache-control')).toBe('no-store');expect(d?.headers.get('x-robots-tag')).toContain('noindex');
+  }
+  const denied=await publicDirectoryProxy(new Request(proxy+path+'?x=private'),true,f as typeof fetch,cache,true);
+  expect(await denied?.json()).toEqual({reason:'search'});
+  expect(f).not.toHaveBeenCalled();expect(cache.put).not.toHaveBeenCalled();
+  const fresh=await publicDirectoryProxy(new Request(proxy+path),true,f as typeof fetch,cache,true);
+  expect(fresh?.headers.get('x-beezio-directory-diagnostic')).toBe('miss');
+  const repeated=await publicDirectoryProxy(new Request(proxy+path),true,f as typeof fetch,cache,true);
+  expect(repeated?.headers.get('x-beezio-directory-diagnostic')).toBe('hit');expect(f).toHaveBeenCalledTimes(1);
+  const normal=await publicDirectoryProxy(new Request(proxy+path),true,f as typeof fetch,cache);
+  expect(normal?.headers.has('x-beezio-directory-diagnostic')).toBe(false);
+  const bad=await publicDirectoryProxy(new Request(proxy+mutable),true,vi.fn(async()=>Response.json({secret:'never output'},{status:403})) as typeof fetch,cache,true);
+  expect(bad?.status).toBe(503);expect(await bad?.json()).toEqual({reason:'upstream-status'});
+  const invalid=await publicDirectoryProxy(new Request(proxy+mutable),true,vi.fn(async()=>new Response('invalid body secret')) as typeof fetch,cache,true);
+  expect(await invalid?.json()).toEqual({reason:'invalid-body'});
+ });
+ it('client diagnostics report only status and an allowlisted enum, never arbitrary upstream text',async()=>{
+  const warn=vi.spyOn(console,'warn').mockImplementation(()=>{}), info=vi.spyOn(console,'info').mockImplementation(()=>{});
+  try{
+   await reportDirectoryDiagnostic(Response.json({reason:'cookie-present',value:'secret'},{status:400}));
+   await reportDirectoryDiagnostic(Response.json({reason:'arbitrary-secret'},{status:503}));
+   await reportDirectoryDiagnostic(Response.json({anything:'private'},{headers:{'x-beezio-directory-diagnostic':'hit'}}));
+   expect(warn.mock.calls).toEqual([['[Beezio directory diagnostic]',400,'cookie-present'],['[Beezio directory diagnostic]',503,'unclassified']]);
+   expect(info.mock.calls).toEqual([['[Beezio directory diagnostic]',200,'hit']]);
+  }finally{warn.mockRestore();info.mockRestore();}
  });
  it('free Pages routes proxy only with paired flag; browser URL conversion stays disabled by default',async()=>{
   const f=vi.fn(async()=>Response.json({schema:1}));

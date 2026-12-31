@@ -20,16 +20,18 @@ const primaryHost=(host:string)=>host==='beezio.co'||host==='www.beezio.co';
 const json=(status:number,body:unknown)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 type Env={ASSETS:{fetch(request:Request):Promise<Response>};DIRECTORY_EDGE_PROXY_ENABLED?:string;BEEZIO_READ_ONLY_PREVIEW?:string};
 declare const __BEEZIO_ISOLATED_CACHE_PREVIEW__:boolean;
+declare const __BEEZIO_ISOLATED_CACHE_DIAGNOSTIC__:boolean;
 export async function freePages(request:Request,env:Env,fetcher:typeof fetch=fetch){
  const url=new URL(request.url),path=url.pathname;
  const isolated=typeof __BEEZIO_ISOLATED_CACHE_PREVIEW__!=='undefined'&&__BEEZIO_ISOLATED_CACHE_PREVIEW__;
  if(isolated&&!/^[a-z0-9-]+\.beezio-coupon-review\.pages\.dev$/.test(url.hostname))return json(403,{error:'Isolated review host required'});
+ const diagnostic=isolated&&typeof __BEEZIO_ISOLATED_CACHE_DIAGNOSTIC__!=='undefined'&&__BEEZIO_ISOLATED_CACHE_DIAGNOSTIC__;
  const readOnlyPreview=isolated||env.BEEZIO_READ_ONLY_PREVIEW==='true';
  // Unlike client preview UI, this is a server-enforced gate. No provider
  // call can occur for a mutation (including unusual methods) in review mode.
  if(readOnlyPreview&&!['GET','HEAD'].includes(request.method))return json(405,{error:'Read-only release preview'});
 
- const directory=await publicDirectoryProxy(request,isolated||env.DIRECTORY_EDGE_PROXY_ENABLED==='true',fetcher);if(directory)return directory;
+ const directory=await publicDirectoryProxy(request,isolated||env.DIRECTORY_EDGE_PROXY_ENABLED==='true',fetcher,undefined,diagnostic);if(directory)return directory;
  if(path==='/__beezio/health')return json(200,{ok:true,host:'cloudflare',mode:'free-no-payment'});
  if(path.startsWith('/api/placeholder/'))return Response.redirect(new URL('/bumblebee.svg',url),302);
  if(path==='/api/health')return json(200,{ok:true,host:'cloudflare'});
