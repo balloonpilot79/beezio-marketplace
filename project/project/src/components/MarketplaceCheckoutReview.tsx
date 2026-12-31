@@ -22,7 +22,7 @@ export default function MarketplaceCheckoutReview({ fulfillment, estimate, quote
       : [['Listed items (fees included in this amount)', Math.round((quote.total - quote.shipping - quote.tax) * 100) / 100]]
     : [['Listed item prices', estimate.subtotal]];
   amountRows.push([
-    fulfillment === 'shipping' ? (quote ? 'Shipping' : 'Estimated shipping') : 'Shipping (not required)',
+    fulfillment === 'shipping' || totals.shipping > 0 ? (quote ? 'Shipping' : 'Estimated shipping') : 'Shipping (not required)',
     totals.shipping,
   ], [quote ? 'Tax' : 'Estimated tax', totals.tax]);
   return (
