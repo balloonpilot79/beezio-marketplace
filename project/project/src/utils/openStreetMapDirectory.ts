@@ -149,7 +149,7 @@ export function validateTownHighlights(rows: readonly unknown[], city: string, s
           typeof row.name !== 'string' || !row.name.trim() || row.name.length > 200 ||
           !townKey(city) || townKey(row.address?.city) !== townKey(city) ||
           row.address?.region !== state) continue;
-      const line1 = typeof row.address.line1 === 'string' ? row.address.line1.slice(0, 180) : null;
+      const line1 = typeof row.address?.line1 === 'string' ? row.address.line1.slice(0, 180) : null;
       const phone = typeof row.phone === 'string' ? row.phone : null;
       seen.add(row.id);
       accepted.push({ id: row.id, name: row.name.trim(), address: { city, region: state, line1 },
