@@ -1,7 +1,8 @@
 import {describe,it,expect} from 'vitest';
-import {dealCardAsset,dealShareSvg,DEAL_SHARE_INVITE,DEAL_SHARE_RETURN,shareTextWidth,wrapShareText} from './dealShareCards';
+import {dealCardAsset,dealShareSvg,DEAL_SHARE_PHOTO,DEAL_SHARE_INVITE,DEAL_SHARE_RETURN,shareTextWidth,wrapShareText} from './dealShareCards';
 import sharp from 'sharp';
 import {readFileSync} from 'node:fs';
+import postcss from 'postcss';
 import {selectedNationalDeal} from '../hosting-cloudflare/public-search';
 describe('individual daily deal share cards',()=>{
  it('gives each deal its own static card and validates paths',()=>{
@@ -33,6 +34,43 @@ describe('individual daily deal share cards',()=>{
   }
   const wide=wrapShareText('WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW',515,36,3);
   expect(wide.lines.every(line=>shareTextWidth(line,36)<=515)).toBe(true);
+ });
+ it('leaves the entire share photograph uncovered and prints the small credit outside it',async()=>{
+  const photo=DEAL_SHARE_PHOTO;
+  expect(photo.top+photo.height).toBe(photo.creditTop);
+  const realSource='public/deal-art/verified-local/blank-park-animal.webp';
+  const metadata=await sharp(realSource).metadata();
+  expect([metadata.width,metadata.height]).toEqual([1000,672]);
+  const svg=dealShareSvg({title:'Zoo membership savings',merchant:'Blank Park Zoo',terms:'See source for terms',location:'Des Moines, IA',hasPhoto:true,credit:'Carl Wycoff from Nevada, USA · archival venue · resized · CC BY 2.0'});
+  expect(svg).toContain('Carl Wycoff');
+  expect(svg).toContain('CC BY 2.0');
+  const {data,info}=await sharp(Buffer.from(svg)).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+  for(const [x,y] of [[photo.left+2,photo.top+2],[photo.left+200,photo.creditTop-2],[photo.left+photo.width-2,photo.creditTop-2]])expect(data[(y*info.width+x)*info.channels+3]).toBe(0);
+  const band=(photo.creditTop+2)*info.width*info.channels+(photo.left+2)*info.channels;
+  expect(data[band+3]).toBe(255);
+  expect(data[band]).toBeGreaterThan(240);
+ });
+ it('uses compact photo credits in normal flow on shadow-root, direct and national savings cards',()=>{
+  const get=(path:string,selector:string,property:string)=>{
+   const declarations:string[]=[];
+   postcss.parse(readFileSync(path,'utf8')).walkRules(rule=>{
+    if(rule.selectors?.includes(selector))rule.walkDecls(property,decl=>{declarations.push(decl.value);});
+   });
+   return declarations.at(-1);
+  };
+  const shadow='src/components/mainStreetApproved.css',shadowCaption='.market.town-main-street .deal-flyer .post-media figcaption';
+  const direct='src/components/localDealVisual.css',directCaption='.bz-deal-photo figcaption';
+  const savings='src/components/townSavings.css',savingsCaption='.town-savings-visual figcaption';
+  for(const [path,selector] of [[shadow,shadowCaption],[direct,directCaption],[savings,savingsCaption]]){
+   expect(get(path,selector,'position')).toBe('static');
+   expect(get(path,selector,'font-size')).toBe('11px');
+   expect(get(path,selector,'background')).toBe('#fff');
+  }
+  expect(get(shadow,'.market.town-main-street .deal-flyer-main','grid-template-columns')).toBe('minmax(0,1fr)');
+  expect(get(shadow,'.market.town-main-street .deal-flyer .post-media img','position')).toBe('static');
+  expect(get(savings,savingsCaption,'grid-row')).toBe('2');
+  expect(get(direct,'.bz-offer-visual','grid-template-columns')).toBe('minmax(0,1fr)');
+  expect(get(shadow,'.share-poster [data-share-photo] figure.post-media figcaption','position')).toBe('static');
  });
  it('keeps public shopper pages light and modal headings legible on white',()=>{
   const css=readFileSync('src/styles/beezio-discovery.css','utf8');

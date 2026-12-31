@@ -23,9 +23,12 @@ function mountTown(city:string, slug:string, state:string, now:number) {
   const dialog = makeNode(), control = makeNode();
   dialog.querySelector = () => control;
   const root = makeNode();
+  const attractionSection = makeNode();
+  const attractions = Object.assign(makeNode(), { closest: () => attractionSection });
   const elements: Record<string, ReturnType<typeof makeNode>> = {
     '[data-feed-content]': feed, '[data-feed-title]': heading, '[data-town-savings]': savings,
     '[data-town-search]': search, '.share-dialog': dialog,
+    '[data-attraction-coupon-cards]': attractions,
   };
   const shadow = {
     ...root, querySelector: (selector:string) => elements[selector] || null, getElementById: () => null,
@@ -33,7 +36,7 @@ function mountTown(city:string, slug:string, state:string, now:number) {
   mountDaytona({ shadowRoot: shadow } as unknown as HTMLElement, {
     town: slug, identity: { city, state, zip: '' }, now, assetBase: '/daytona-market/',
   });
-  return { html: shadow.innerHTML + feed.innerHTML, feed: feed.innerHTML, localCount: savings.dataset.localCount };
+  return { html: shadow.innerHTML + feed.innerHTML, feed: feed.innerHTML, attractions: attractions.innerHTML, localCount: savings.dataset.localCount };
 }
 
 describe('town page with active offers', () => {
@@ -55,6 +58,14 @@ describe('town page with active offers', () => {
     expect(page.feed).toContain(actual!.url.replaceAll('&','&amp;'));
     expect(page.feed).not.toContain('href="javascript:');
     expect(Number(page.localCount)).toBeGreaterThan(0);
+  });
+  it('mounts the real Blank Park Zoo regional offer with source and license below the image in DOM order', () => {
+    const page = mountTown('Ottumwa','ottumwa','IA',now);
+    const card = page.attractions.match(/<article[^>]+data-feed-photo-id="des-moines-blank-park-zoo-kidfind"[^>]*>[\s\S]*?<\/article>/)?.[0] || '';
+    expect(card).toContain('/deal-art/verified-local/blank-park-animal.webp');
+    expect(card).toContain('Carl Wycoff');
+    expect(card).toContain('https://creativecommons.org/licenses/by/2.0/');
+    expect(card.indexOf('/deal-art/verified-local/blank-park-animal.webp')).toBeLessThan(card.indexOf('<figcaption>'));
   });
   it('mounts a different Iowa town without leaking Ottumwa deal links or Christian’s listing', () => {
     const page = mountTown('Pella','pella','IA',now);

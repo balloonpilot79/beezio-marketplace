@@ -291,7 +291,7 @@
 :is(.discovery-front,.main-street-location-page) .town-savings{margin:0;border:0;width:100%;background:#fff;padding:clamp(12px,2vw,20px);color:#102c48}
 :is(.discovery-front,.main-street-location-page) .town-savings-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 :is(.discovery-front,.main-street-location-page) .town-savings-card h3{color:#102c48!important;font-size:clamp(1rem,2.4vw,1.35rem)}
-:is(.discovery-front,.main-street-location-page) .real-savings-card .town-savings-visual{aspect-ratio:16/9;min-height:0}
+:is(.discovery-front,.main-street-location-page) .real-savings-card .town-savings-visual{aspect-ratio:auto;min-height:0}
 :is(.discovery-front,.main-street-location-page) .real-savings-copy{padding:12px}
 .main-street-all-savings{display:inline-flex;align-items:center;min-height:44px;margin-top:8px}
 .main-street-home-section p{color:#49576a;margin-bottom:10px}

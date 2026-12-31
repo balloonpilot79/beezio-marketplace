@@ -9,7 +9,7 @@ import { nationalTravelSpecials } from '../src/utils/townSpecials';
 import { mergeCampaigns } from '../shared/corporateCampaigns';
 import { corporateCouponFeed } from '../shared/corporateCouponPolicy';
 import feed from '../public/data/local-specials.json';
-import {dealCardAsset,dealShareSvg} from '../shared/dealShareCards';
+import {DEAL_SHARE_PHOTO,dealCardAsset,dealShareSvg} from '../shared/dealShareCards';
 
 type Entry={url:string;title:string;merchant:string;terms:string;location:string;photo?:{url:string;credit?:string;licenseLabel?:string;identity?:boolean}|null};
 const now=Date.now();
@@ -27,12 +27,12 @@ if(cards.size>5000)throw Error('Share image count exceeds free-hosting budget');
 for(const [target,entry] of cards){
  let photo:Buffer|undefined;
  if(entry.photo?.url.startsWith('/')&&!entry.photo.url.includes('..') && entry.photo.credit){
-  try {const original=await readFile(path.join('dist',entry.photo.url));photo=await sharp(original,{limitInputPixels:16000000}).resize(570,498,{fit:'contain',background:'#fff8ec'}).jpeg({quality:83}).toBuffer();}catch{}
+  try {const original=await readFile(path.join('dist',entry.photo.url));photo=await sharp(original,{limitInputPixels:16000000}).resize(DEAL_SHARE_PHOTO.width,DEAL_SHARE_PHOTO.height,{fit:'contain',background:'#fff8ec'}).jpeg({quality:83}).toBuffer();}catch{}
  }
  const svg=Buffer.from(dealShareSvg({...entry,hasPhoto:Boolean(photo),credit:[entry.photo?.credit,entry.photo?.licenseLabel].filter(Boolean).join(' · '),representative:!entry.photo?.identity}));
  const output=path.join('dist',target);
  await mkdir(path.dirname(output),{recursive:true});
- await sharp({create:{width:1200,height:630,channels:3,background:'#172c43'}}).composite([...(photo?[{input:photo,left:20,top:20}]:[]),{input:svg,left:0,top:0}]).jpeg({quality:82}).toFile(output);
+ await sharp({create:{width:1200,height:630,channels:3,background:'#172c43'}}).composite([...(photo?[{input:photo,left:DEAL_SHARE_PHOTO.left,top:DEAL_SHARE_PHOTO.top}]:[]),{input:svg,left:0,top:0}]).jpeg({quality:82}).toFile(output);
 }
 await writeFile('dist/share/daily/manifest.json',JSON.stringify([...cards.keys()].sort()));
 console.log('Built',cards.size,'specific daily deal share images; no runtime image-generation charges.');
