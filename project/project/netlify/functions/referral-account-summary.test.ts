@@ -30,8 +30,9 @@ const dataset = {
     record('7', 'one', 'profile-b', 'INFLUENCER', 'PAID', 99),
     record('8', 'one', owner.id, 'SELLER', 'PAID', 500),
     record('9', 'five', owner.id, 'INFLUENCER', 'READY_TO_PAY', 8),
+    record('10', 'six', owner.id, 'INFLUENCER', 'ON_HOLD_DISPUTE', 3),
   ],
-  orders: [paidOrder('one'), paidOrder('two'), paidOrder('three'), paidOrder('four', 'refunded'), paidOrder('five', 'pending')],
+  orders: [paidOrder('one'), paidOrder('two'), paidOrder('three'), paidOrder('four', 'refunded'), paidOrder('five', 'pending'), { ...paidOrder('six', 'refund_pending'), dispute_status:'OPEN' }],
 };
 const Db = (failedTable?: string) => ({
   from: vi.fn((table: keyof typeof dataset) => {
@@ -58,10 +59,10 @@ describe('referral account safe read-only endpoint', () => {
     const { status, body, headers } = await request();
     expect(status).toBe(200);
     expect(headers?.['Cache-Control']).toBe('no-store');
-    expect(body).toMatchObject({ referredShoppers: 1, referredBusinesses: 1, qualifyingOrders: 3,
-      balances: { pending:100, disputed:50, ready:50, paid:100, review:2100 }, paidBeforeReviewCents:900 });
+    expect(body).toMatchObject({ referredShoppers: 1, referredBusinesses: 1, qualifyingOrders: 2,
+      balances: { pending:100, disputed:350, ready:50, paid:100, review:2100 }, paidBeforeReviewCents:900 });
     expect(JSON.stringify(body)).not.toMatch(/private|profile-b|profile-a|auth-a|shopper-x|biz-x|capture/);
-    expect(body.recentActivity).toHaveLength(7);
+    expect(body.recentActivity).toHaveLength(8);
   });
   it('rejects attempts to pay, supply a victim ID or omit a verified JWT', async () => {
     expect((await request('POST')).status).toBe(405);
