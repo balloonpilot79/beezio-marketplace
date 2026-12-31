@@ -27,7 +27,7 @@ export function selectEditorialSpotlight(location: DirectoryLocation, stores: Pu
   if (!entry) return null;
   const path = '/store/' + entry.slug;
   const store = stores.find(row => row.slug === entry.slug && row.storePath === path &&
-    row.businessOwnerId === entry.owner && !row.directoryOnly && row.directory?.enabled === true &&
+    row.businessOwnerId === entry.owner && row.directory?.enabled === true &&
     cityKey(row.directory.city) === entry.city && row.directory.state === entry.state &&
     [row.cover, ...(row.gallery || [])].includes(entry.photo));
   return store ? { ...entry, store, path } : null;
