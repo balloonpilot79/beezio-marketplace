@@ -12,7 +12,7 @@ vi.mock('../../netlify/functions/_lib/paypal',()=>({
 }));
 vi.mock('../../netlify/functions/_lib/supabase',()=>({createSupabaseAdmin:fx.db}));
 import { handler } from '../../netlify/functions/business-ad-checkout';
-import { handleAdPayPalWebhook, readAdReceipt } from '../../netlify/functions/_lib/business-ad-payment';
+import { adPayPal, handleAdPayPalWebhook, readAdReceipt } from '../../netlify/functions/_lib/business-ad-payment';
 
 const id='00000000-0000-4000-8000-000000000002', other='00000000-0000-4000-8000-000000000003';
 const merchant='SYNTHETICMERCHANT1', orderId='ORDER', captureId='CAPTURE';
@@ -81,6 +81,15 @@ beforeEach(()=>{
 });
 afterEach(()=>{vi.unstubAllGlobals();vi.unstubAllEnvs();});
 describe('legacy ad checkout: closed-network provider and immutable quote guards',()=>{
+ it('rejects invalid provider method or idempotency key and never submits a refund',async()=>{
+   for(const [path,options] of [
+     ['/v2/payments/refunds/REFUND1',{requestId:id+'-2',body:{}}],
+     ['/v2/checkout/orders',{requestId:'random',body:{}}],
+     ['/v2/checkout/orders/ORDER/capture',{requestId:id+'-1',body:{}}],
+     ['/v2/checkout/orders/ORDER/capture',undefined],
+   ] as const)await expect(adPayPal('sandbox',path,options)).rejects.toThrow();
+   expect(fx.paypal).not.toHaveBeenCalled();
+ });
  it('denies raw/anonymous auth, invalid caller, and preserves pause before provider',async()=>{
    for(const header of ['', 'raw-token','Bearer'])expect((await call({...body,access_token:'body-token'},header)).status).toBe(401);
    expect(fx.db).not.toHaveBeenCalled();
