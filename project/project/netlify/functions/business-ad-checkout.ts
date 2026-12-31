@@ -179,10 +179,17 @@ export const handler: Handler = async event => {
     }
 
     if (Date.parse(checkout.expires_at) <= Date.now()) fail('This quote expired. Start a new checkout.', 409);
-    if (checkout.approval_url) {
-      if(!adProviderId(checkout.paypal_order_id) || !validAdApproval(checkout.approval_url,env,checkout.paypal_order_id)) fail('Stored approval link is not verified.',409);
-      return json(200,{approval_url:checkout.approval_url});
+    async function verifiedApproval(existing: AdCheckout) {
+      if(!adProviderId(existing.paypal_order_id) || !validAdApproval(existing.approval_url,env,existing.paypal_order_id)) fail('Stored approval link is not verified.',409);
+      // Historical rows predate full provider binding. Verify the existing
+      // order against its exact quote before exposing its approval link again.
+      const order=await adPayPal<PayPalOrder>(env,'/v2/checkout/orders/'+encodeURIComponent(existing.paypal_order_id));
+      const bound=verifiedAdUnit(existing,order,merchant);
+      if(!['CREATED','PAYER_ACTION_REQUIRED','APPROVED'].includes(String(order.status)) ||
+          bound.payments?.captures?.length || bound.payments?.refunds?.length) fail('This advertising order is awaiting reconciliation. Keep this checkout reference.',409);
+      return json(200,{approval_url:existing.approval_url});
     }
+    if (checkout.approval_url) return await verifiedApproval(checkout);
     if(checkout.paypal_order_id) fail('Advertising order already exists; its approval link is awaiting reconciliation.',409);
 
     const order = await adPayPal<PayPalOrder>(env,'/v2/checkout/orders', {
@@ -218,7 +225,7 @@ export const handler: Handler = async event => {
     const stored = await lookup();
     if (stored.error) throw stored.error;
     if (!stored.data?.approval_url || !adProviderId(stored.data.paypal_order_id) || !validAdApproval(stored.data.approval_url,env,stored.data.paypal_order_id)) fail('The PayPal checkout is still being prepared. Try again.', 409);
-    return json(200, { approval_url: stored.data.approval_url });
+    return await verifiedApproval(stored.data as AdCheckout);
   } catch (error) {
     if (error instanceof SyntaxError) return json(400, { error: 'Invalid advertising checkout request.' });
     const status = Number((error as { statusCode?: number })?.statusCode || 500);
