@@ -131,7 +131,7 @@ const photos=[
  ['South Beach Street','https://commons.wikimedia.org/wiki/File:Sbeachst3.jpg','Recury','https://creativecommons.org/licenses/by/2.5/','CC BY 2.5']
 ];
 const safe=(v)=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const here=(u,ref)=>{const url=new URL(u);if(url.host==='beezio.co'&&ref)for(const k of ['ref','ambassador','recruit','influencer','ic']){const v=ref.get(k);if(v&&/^[A-Za-z0-9_-]{1,64}$/.test(v))url.searchParams.set(k,v)}return safe(url.toString());};
+const here=(u,ref)=>{let url;try{if(typeof u!=='string')return '#';url=/^\/(?![\/\\])/.test(u)?new URL(u,'https://beezio.co'):new URL(u);if(!['https:','http:'].includes(url.protocol)||url.username||url.password)return '#';}catch{return '#';}if(url.host==='beezio.co'&&ref)for(const k of ['ref','ambassador','recruit','influencer','ic']){const v=ref.get(k);if(v&&/^[A-Za-z0-9_-]{1,64}$/.test(v))url.searchParams.set(k,v)}return safe(url.toString());};
 const townEventPhotos = {
 
  'boat-parade': {file:'events/granada-bridge',alt:'Granada Bridge over the Halifax River',credit:'Ebyabe · parade route photo · resized',source:'https://commons.wikimedia.org/wiki/File:Halifax_River_bridge_west_bank_Ormond_Beach_over01.jpg',license:'https://creativecommons.org/licenses/by-sa/3.0/',licenseLabel:'CC BY-SA 3.0'},
