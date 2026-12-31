@@ -62,6 +62,20 @@ production auth, and the flag is off by default for existing approved
 production releases. No private store/payment/account provider request is
 necessary to preview public deals and directory pages.
 
+The review build also gives its direct Supabase SDK an ephemeral auth
+configuration: no persisted sessions, refresh or URL token detection.
+Its SDK fetch transport permits only GET/HEAD through the exact project
+origin with the configured public anon key, reviewed public promotion/media/
+published events/menu/product collection projections and known public
+directory JSON. It denies all RPC, auth, writes, arbitrary table/column
+reads, private Storage and other credentials locally before provider calls.
+Existing public published activity/menu and core marketplace read endpoints
+remain available. RPC-powered classified/source discovery may intentionally
+be unavailable in this strictly read-only review; production transport
+remains unchanged. The SDK guard constrains the preview app, not Supabase's
+actual anonymous RLS or outside clients. No realtime/admin path is needed
+for the public preview.
+
 ## Review before activation
 
 Run focused `npx vitest run hosting-cloudflare/public-directory-cache.test.ts
