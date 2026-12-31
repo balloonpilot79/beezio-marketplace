@@ -1,3 +1,4 @@
+import { publicDirectoryCachedFetch } from './public-directory-cache';
 import { dealCardAsset,DEAL_SHARE_INVITE,DEAL_SHARE_RETURN } from '../shared/dealShareCards';
 import { currentNationalCoupons } from '../shared/legacyNationalCoupons.js';
 // Preserve the already-tested public directory search renderers on Cloudflare.
@@ -59,8 +60,8 @@ export async function publicSearch(request:Request,env:Env,fetcher:typeof fetch=
     if(selected?.asset){const result=await env.ASSETS.fetch(new Request(new URL(selected.asset,url.origin),{method:'HEAD'}));if(result.ok&&result.headers.get('content-type')?.startsWith('image/'))page.image=SEARCH_ORIGIN+selected.asset;}
     if(preview||page.noindex||Boolean(requested&&!selected))headers.set('x-robots-tag',preview?'noindex, nofollow':'noindex, follow');
     response=new Response(injectSearchPage(await shell.text(),{...page,noindex:preview||page.noindex||Boolean(requested&&!selected)}),{status:requested&&!selected?404:200,headers});
-  }else if(town) response=await townSearch(get,{next});
-  else if(siteIndex) response=await siteIndexSearch(get,{next});
+  }else if(town) response=await townSearch(get,{next},publicDirectoryCachedFetch(url.origin,fetcher));
+  else if(siteIndex) response=await siteIndexSearch(get,{next},publicDirectoryCachedFetch(url.origin,fetcher));
   else if(store){
     // Call only known read-only catalog endpoints on the fixed existing backend.
     const publicFetch:typeof fetch=async(input,init)=>{

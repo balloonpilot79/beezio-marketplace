@@ -1,3 +1,4 @@
+import { publicDirectoryProxy } from './public-directory-cache';
 import { aliases } from './aliases';
 import { couponSeo } from '../cloudflare/coupon-seo';
 import { publicSearch } from './public-search';
@@ -11,9 +12,10 @@ export const allowedFreeApiNames = new Set([
 const fixedApiRoot = 'https://jzciypbdqkuwrepbfipx.supabase.co/functions/v1/beezio-free-api/';
 const primaryHost=(host:string)=>host==='beezio.co'||host==='www.beezio.co';
 const json=(status:number,body:unknown)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
-type Env={ASSETS:{fetch(request:Request):Promise<Response>}};
+type Env={ASSETS:{fetch(request:Request):Promise<Response>};DIRECTORY_EDGE_PROXY_ENABLED?:string};
 export async function freePages(request:Request,env:Env,fetcher:typeof fetch=fetch){
  const url=new URL(request.url),path=url.pathname;
+ const directory=await publicDirectoryProxy(request,env.DIRECTORY_EDGE_PROXY_ENABLED==='true',fetcher);if(directory)return directory;
  if(path==='/__beezio/health')return json(200,{ok:true,host:'cloudflare',mode:'free-no-payment'});
  if(path.startsWith('/api/placeholder/'))return Response.redirect(new URL('/bumblebee.svg',url),302);
  if(path==='/api/health')return json(200,{ok:true,host:'cloudflare'});

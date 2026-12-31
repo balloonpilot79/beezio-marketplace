@@ -1,3 +1,4 @@
+import { readPublicDirectory } from './publicDirectoryBrowserCache';
 import { directoryCategories, type DirectoryCategory, type DirectoryMarket } from '../../shared/directoryPilot';
 import { isSavingsBrand } from '../../shared/savingsCatalog';
 import type { PublicStore } from '../hooks/usePublicStores';
@@ -72,14 +73,14 @@ export function identitiesInTown(stores: readonly PublicStore[], city: string, s
 }
 
 async function readJson(url: string, signal: AbortSignal): Promise<unknown> {
-  const response = await fetch(url, { signal });
+  const response = await readPublicDirectory(url, signal);
   if (!response.ok) throw new Error('Directory listings unavailable');
   return response.json();
 }
 
 export async function readTownDirectorySnapshot(base: string, market: DirectoryMarket, signal: AbortSignal) {
   const root = `${base.replace(/\/$/, '')}/storage/v1/object/public/directory-public/v1/${market}/`;
-  const response = await fetch(root + 'manifest.json', { signal });
+  const response = await readPublicDirectory(root + 'manifest.json', signal);
   if (response.status === 404) return;
   if (response.status === 400) {
     const detail = await response.json().catch(() => null);
