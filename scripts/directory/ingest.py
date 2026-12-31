@@ -310,21 +310,10 @@ def make_artifacts(market, records, fetched_at):
         paths.append(f"{version}/{category}/{len(paths) + 1}.json")
         artifacts[paths[-1]] = encode(page)
         categories[category] = {"pages": paths, "count": len(cards)}
-    # Include a small preview from exact rows on the first published category page.
-    # This adds no browser storage reads for new/refreshed directory snapshots.
-    highlights = []
-    for category in ("retail", "restaurants"):
-        first_path = f"{version}/{category}/1.json"
-        if first_path not in artifacts:
-            continue
-        for card in json.loads(artifacts[first_path])[:12]:
-            highlights.append({key: card[key] for key in ("id", "name", "address", "phone")} |
-                              {"category": category, "page": 1})
     manifest = {
         "schema_version": 1,
         "version": version,
         "market": market,
-        "homepage_highlights": {"schema": 1, "market": market["slug"], "version": version, "rows": highlights},
         "listing_count": len(records),
         "fetched_at": fetched_at,
         "attribution": "© OpenStreetMap contributors",
