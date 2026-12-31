@@ -44,6 +44,14 @@ jobs:
           for name in beezio-weekly-validated-release beezio-weekly-candidate-feed beezio-weekly-preview-receipt; do
             gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIEW_RUN/artifacts?name=$name" | jq -e --arg name "$name" '[.artifacts[]|select(.name==$name and .expired==false)]|length==1' >/dev/null
           done
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.preview_sha }}
+          path: reviewed-source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -87,6 +95,11 @@ jobs:
           cmp -s publish-state/local-specials.json dist/data/local-specials.json
           curl -fsS --max-time 20 "$url/__beezio/health" | jq -e '.ok and .host=="cloudflare" and .mode=="free-no-payment"'
           curl -fsS --max-time 20 "$url/api/paypal/status" | jq -e '.enabled==false'
+          if [[ -f reviewed-source/project/project/hosting-cloudflare/verify-search-response.py ]]; then
+            python reviewed-source/project/project/hosting-cloudflare/verify-search-response.py --base "$url" --preview
+          else
+            echo '::warning::Crawler smoke script not present in this exact commit.'
+          fi
           curl -fsS --max-time 20 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/beezio-main" | jq -e '.success and .result.name=="beezio-main" and .result.production_branch=="main" and (.result.domains|index("beezio.co")!=null)' >/dev/null
           curl -fsS --max-time 20 https://beezio.co/__beezio/health | jq -e '.ok and .host=="cloudflare" and .mode=="free-no-payment"'
           curl -fsS --max-time 20 https://beezio.co/api/paypal/status | jq -e '.enabled==false'
@@ -107,6 +120,9 @@ jobs:
           curl -fsS --max-time 20 https://beezio.co/api/paypal/status | jq -e '.enabled==false'
           curl -fsS --max-time 20 https://beezio.co/data/local-specials.json -o observed-feed.json
           cmp -s observed-feed.json dist/data/local-specials.json
+          if [[ -f reviewed-source/project/project/hosting-cloudflare/verify-search-response.py ]]; then
+            python reviewed-source/project/project/hosting-cloudflare/verify-search-response.py --base https://beezio.co
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: beezio-verified-published-feed
