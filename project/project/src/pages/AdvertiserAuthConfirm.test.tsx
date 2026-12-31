@@ -3,7 +3,7 @@ import {act,create,type ReactTestRenderer} from 'react-test-renderer';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 const fx=vi.hoisted(()=>{
   vi.stubEnv('VITE_FREE_HOSTING_SIGNUP','true');
-  return {verify:vi.fn(),session:vi.fn(),getUser:vi.fn(),navigate:vi.fn(),role:'seller',profileOwner:'fixture-user',values:new Map<string,string>()};
+  return {verify:vi.fn(),session:vi.fn(),getUser:vi.fn(),navigate:vi.fn(),resend:vi.fn(),role:'seller',profileOwner:'fixture-user',values:new Map<string,string>()};
 });
 vi.mock('../lib/supabase',()=>({supabase:{
   auth:{verifyOtp:fx.verify,getSession:fx.session,getUser:fx.getUser},
@@ -13,7 +13,7 @@ vi.mock('../lib/supabase',()=>({supabase:{
     return q;
   }
 }}));
-vi.mock('../contexts/AuthContextMultiRole',()=>({useAuth:()=>({user:null,profile:null,resendVerificationEmail:vi.fn()})}));
+vi.mock('../contexts/AuthContextMultiRole',()=>({useAuth:()=>({user:null,profile:null,resendVerificationEmail:fx.resend})}));
 vi.mock('../services/transactionalEmailClient',()=>({sendWelcomeEmail:vi.fn()}));
 vi.mock('../services/signupVerificationClient',()=>({confirmSignupEmail:vi.fn()}));
 vi.mock('react-router-dom',()=>({useNavigate:()=>fx.navigate,Link:({children}:any)=><a>{children}</a>}));
