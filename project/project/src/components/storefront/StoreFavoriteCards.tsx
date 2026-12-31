@@ -1,5 +1,5 @@
 import '../giveawayDiscovery.css';
-import {useRef,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {Share2} from 'lucide-react';
 import {favoriteUrl,FAVORITE_SHARE_FACT,type StorefrontFavorite} from '../../../shared/storefrontFavorites';
 import {copyTextToClipboard} from '../../utils/clipboard';
@@ -32,6 +32,7 @@ function FavoriteShare({item,slug,name}:{item:StorefrontFavorite;slug:string;nam
    </>}</dialog></div>
 }
 export default function StoreFavoriteCards({items,slug,name,selected}:{items:StorefrontFavorite[];slug:string;name:string;selected?:string|null}){
+  useEffect(()=>{if(selected&&items.some(item=>item.id===selected)){document.getElementById('favorite-'+selected)?.scrollIntoView?.({block:'center'});}},[selected,items.length]);
   if(!items.length)return null;
   const visible=selected?items.find(x=>x.id===selected):undefined;
   const ordered=visible?[visible,...items.filter(x=>x.id!==visible.id)]:items;
