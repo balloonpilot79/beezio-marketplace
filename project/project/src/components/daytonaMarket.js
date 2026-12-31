@@ -1,4 +1,4 @@
-import { currentNationalCoupons } from '../../shared/legacyNationalCoupons.js';
+import { currentNationalCoupons, nationalOfferKind } from '../../shared/legacyNationalCoupons.js';
 export { currentNationalCoupons } from '../../shared/legacyNationalCoupons.js';
 import { paymentsAvailable } from '../utils/freeHostingSignup';
 import { isCorporateCouponMerchant } from '../../shared/corporateCouponPolicy';
