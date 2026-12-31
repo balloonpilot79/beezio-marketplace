@@ -47,7 +47,15 @@ describe('advertising inquiry API privacy and no-charge guard',()=>{
   it('derives identity from verified auth and discards caller status, ownership, and email',async()=>{
     const result=await invoke('submit','POST',{...body,owner_user_id:'other',contact_email:'spoof@evil.com',status:'closed',charged:true});
     expect(result.statusCode).toBe(201);
-    expect(state.rpc).toHaveBeenCalledExactlyOnceWith('submit_business_advertising_inquiry',{p_id:id,p_owner:'owner-id',p_email:'verified@example.com',p_details:{business_name:'A business',website:'https://example.com',scope:'national',city:null,state:null,radius_miles:null,starts_on:day,ends_on:day,budget:'undecided',notes:'private'}});
+    expect(state.rpc).toHaveBeenCalledExactlyOnceWith('submit_business_advertising_inquiry',{p_id:id,p_owner:'owner-id',p_email:'verified@example.com',p_details:{business_name:'A business',website:'https://example.com',scope:'national',city:null,state:null,radius_miles:null,starts_on:day,ends_on:day,budget:'undecided',notes:'private',package_key:'undecided',repeat_interest:'one_time'}});
+  });
+  it('preserves an optional payment-window preference but not client price or automatic renewal',async()=>{
+    const result=await invoke('submit','POST',{...body,package_key:'daily_deal',repeat_interest:'monthly_interest',price_cents:1,auto_renew:true,paypal:'untrusted'});
+    expect(result.statusCode).toBe(201);
+    const details=state.rpc.mock.calls[0][1].p_details;
+    expect(details).toMatchObject({package_key:'daily_deal',repeat_interest:'monthly_interest'});
+    expect(details).not.toHaveProperty('price_cents'); expect(details).not.toHaveProperty('auto_renew'); expect(details).not.toHaveProperty('paypal');
+    expect((await invoke('submit','POST',{...body,package_key:'monthly_business_plan'})).statusCode).toBe(400);
   });
   it('returned owner history is scoped and not contact-email exposed; admin queue is paginated',async()=>{
     state.records=Array.from({length:26},()=>({id}));

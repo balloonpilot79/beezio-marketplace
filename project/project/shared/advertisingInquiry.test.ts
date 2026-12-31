@@ -5,7 +5,7 @@ const today='2027-01-01';
 describe('non-binding advertiser inquiry',()=>{
   it('validates exact town and strips unrelated sensitive/financial fields',()=>{
     const result=validateInquiry({...base,owner_user_id:'spoof',charged:true,status:'closed',paypal:'untrusted'},today);
-    expect(result).toEqual({...base,state:'IA',radius_miles:25});
+    expect(result).toEqual({...base,state:'IA',radius_miles:25,package_key:'undecided',repeat_interest:'one_time'});
     expect(inquiryArea(result)).toBe('Ottumwa, IA • 25 miles');
   });
   it('national and state inquiries discard hidden location fields',()=>{
@@ -15,6 +15,12 @@ describe('non-binding advertiser inquiry',()=>{
   it('rejects fake geography, invalid dates, excessive dates, injected links and unknown budget',()=>{
     for(const patch of [{state:'ZZ'},{scope:'planet'},{city:'http://fake.com'},{radius_miles:1000},{starts_on:'2026-12-31'},{ends_on:'2027-05-02'},{ends_on:'2027-02-31'},{website:'javascript:alert(1)'},{website:'https://user:pass@example.com'},{budget:'paid'}])
       expect(()=>validateInquiry({...base,...patch},today)).toThrow();
+  });
+  it('keeps package and repeat preference non-binding and enforces window',()=>{
+    const result=validateInquiry({...base,scope:'town',package_key:'daily_deal_week',repeat_interest:'monthly_interest',ends_on:'2027-01-08',price_cents:1,charge_now:true,auto_renew:true},today);
+    expect(result).toMatchObject({package_key:'daily_deal_week',repeat_interest:'monthly_interest'});
+    expect(result).not.toHaveProperty('price_cents'); expect(result).not.toHaveProperty('charge_now'); expect(result).not.toHaveProperty('auto_renew');
+    for(const patch of [{package_key:'fake'},{repeat_interest:'auto_renew'},{package_key:'daily_deal'}])expect(()=>validateInquiry({...base,...patch},today)).toThrow();
   });
   it('permits only review/closed transitions, not publishing or reopening',()=>{
     expect(inquiryTransition('submitted','reviewing')).toBe(true);

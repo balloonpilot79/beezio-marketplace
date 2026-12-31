@@ -2,7 +2,7 @@ import {useEffect,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {useAuth} from '../contexts/AuthContextMultiRole';
 import {advertiserInquiryRequest,type InquiryPage} from '../utils/advertisingInquiryClient';
-import {inquiryArea,inquiryBudgetLabels,inquiryStatusLabels,inquiryStatuses,type InquiryRecord,type InquiryStatus} from '../../shared/advertisingInquiry';
+import {inquiryArea,inquiryBudgetLabels,inquiryStatusLabels,inquiryStatuses,packageLabel,cadenceLabel,type InquiryRecord,type InquiryStatus} from '../../shared/advertisingInquiry';
 
 export default function AdminAdvertisingInquiries(){
   const {user}=useAuth();
@@ -35,7 +35,7 @@ function AdminInquiryQueue(){
     {status&&<p role="status">{status}</p>}
     {!data&&!error?<p role="status">Loading inquiries…</p>:data?.inquiries.length===0?<p>No requests in this queue.</p>:data?.inquiries.map(row=><article className="space-y-2 rounded-xl border p-4 break-words" key={row.id}>
       <h2 className="font-semibold text-lg">{row.business_name}</h2>
-      <p>{inquiryArea(row)} · {row.starts_on} – {row.ends_on}</p><p>Estimated budget: {inquiryBudgetLabels[row.budget]}</p>
+      <p>{inquiryArea(row)} · {row.starts_on} – {row.ends_on}</p><p>{packageLabel(row.package_key)} · {cadenceLabel(row.repeat_interest)}</p><p>Estimated budget: {inquiryBudgetLabels[row.budget]} (not a contracted price).</p>
       <p>Verified account email: {row.contact_email}</p>{row.website&&<p>Business website (as supplied): {row.website}</p>}
       {row.notes&&<p>{row.notes}</p>}
       <p>Received: {new Date(row.created_at).toLocaleString()} · {inquiryStatusLabels[row.status]}</p>
