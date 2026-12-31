@@ -187,7 +187,7 @@ export const handler: Handler = async (event) => {
     // order ID is not a credential. Authenticate before order or provider access.
     const authHeader = String(event.headers?.authorization || event.headers?.Authorization || '').trim();
     if (!/^Bearer\s+\S+$/i.test(authHeader)) return json(401, { error: 'Sign in to verify your PayPal order.' });
-    let user: Awaited<ReturnType<typeof getAuthedUser>>['user'];
+    let user: NonNullable<Awaited<ReturnType<typeof getAuthedUser>>['user']>;
     try {
       const auth = await getAuthedUser(authHeader);
       if (auth.error || !auth.user?.id) return json(401, { error: 'Sign in again to verify your PayPal order.' });
