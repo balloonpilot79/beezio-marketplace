@@ -274,10 +274,10 @@ ${approvedStyles}</style>`}
  <div id="main-street-deals" tabindex="-1" class="daytona-first-deals town-home-board" data-daytona-first-deals hidden></div>
  <section id="main-street-featured" class="main-street-featured" tabindex="-1"><div data-town-featured-mount></div></section>
   ${unifiedTown?`<div data-town-marketplace-anchor></div><div data-town-marketplace-section>${marketDoor}</div>`:''}
- <section class="main-street-shops" id="main-street-shops" tabindex="-1"><div class="orlando-section-head"><h2>Local stores in ${safe(city)}</h2><a class="text-link" href="${live(PATHS.town)}">See all stores →</a></div>
+ <section class="main-street-shops" id="main-street-shops" tabindex="-1"><div class="orlando-section-head"><h2>Local stores in ${safe(city)}</h2><a class="text-link" href="${live(publicTown+'?view=directory&category=retail#businesses')}">See all stores →</a></div>
 
- <p class="main-street-subtitle">Find a local store and shop online.</p><div data-town-local-storefronts></div><a class="main-street-list-link" href="${live(PATHS.list)}">Add your business free →</a></section>
- <section id="main-street-dining" tabindex="-1" class="main-street-dining"><div class="orlando-section-head"><h2>Restaurants in ${safe(city)}</h2><a class="text-link" href="${live('https://beezio.co/stores?scope=local&directoryCategory=restaurants&'+area)}">Browse restaurants →</a></div><p class="main-street-subtitle">Find local favorites, menus and dining specials.</p><div data-town-local-restaurants></div></section>
+ <p class="main-street-subtitle">Discover nearby shops and independent storefronts.</p><div data-town-local-storefronts></div><a class="main-street-list-link" href="${live(PATHS.list)}">Add your business free →</a></section>
+ <section id="main-street-dining" tabindex="-1" class="main-street-dining"><div class="orlando-section-head"><h2>Restaurants in ${safe(city)}</h2><a class="text-link" href="${live(publicTown+'?view=directory&category=restaurants#businesses')}">Browse restaurants →</a></div><p class="main-street-subtitle">Find local favorites, menus and dining specials.</p><div data-town-local-restaurants></div></section>
 
  <section class="main-street-around" id="main-street-around" tabindex="-1"><h2>Local Guide</h2><p>Discover things to do and the people who make ${safe(city)} feel like home.</p><div class="main-street-around-grid">${[
  ['Events',"See what’s happening",4,PATHS.events],
