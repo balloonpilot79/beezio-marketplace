@@ -1,6 +1,8 @@
 import { escapeHtml, SEARCH_ORIGIN } from './searchMetadata.ts';
 export const DEAL_SHARE_INVITE='Local businesses, come join us for FREE! Create your free store.';
 export const DEAL_SHARE_RETURN='Check back daily for new deals.';
+// The picture is physically composited above its own credit band, never underneath it.
+export const DEAL_SHARE_PHOTO={left:20,top:20,width:570,height:430,creditTop:450,creditHeight:68} as const;
 export function dealCardAsset(path:string):string|null{
   const url=new URL(path,SEARCH_ORIGIN);
   if(url.origin!==SEARCH_ORIGIN)return null;
@@ -54,7 +56,7 @@ export function dealShareSvg({title,merchant,terms,location,hasPhoto,credit='',r
  const creditSegments=credit.split(' · ');
  const lastCredit=creditSegments[creditSegments.length-1]||'';
  const hasLicense=/^(CC(?:0| BY(?:-SA)? [0-9.]+)|Public domain)$/i.test(lastCredit);
- const creditLayout=fitted(hasLicense?creditSegments.slice(0,-1).join(' · '):credit,535,13,10,hasLicense?1:2);
+ const creditLayout=fitted(hasLicense?creditSegments.slice(0,-1).join(' · '):credit,535,12,10,hasLicense?2:3);
  const creditLines=hasLicense?[...creditLayout.lines,lastCredit]:creditLayout.lines;
  const txt=(str:string,y:number,size:number,weight=700,color='#172c43',px=x)=>`<text x="${px}" y="${y}" font-family="DejaVu Sans, Arial, sans-serif" font-size="${size}" font-weight="${weight}" fill="${color}">${escapeHtml(str)}</text>`;
  return '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630">'+
@@ -65,7 +67,7 @@ export function dealShareSvg({title,merchant,terms,location,hasPhoto,credit='',r
  wrapShareText(location,width,21,1).lines.map(v=>txt(v,329,21,700,'#536273')).join('')+
  wrapShareText(terms,width,18,3).lines.map((v,i)=>txt(v,365+i*26,18,400,'#536273')).join('')+
  txt('Check terms & participation before buying.',487,18,700,'#c9282f')+
- (hasPhoto?'<rect x="20" y="450" width="570" height="68" rx="8" fill="#172c43"/>'+txt(representative?'Representative photo • See source on deal page':'Photo • See source on deal page',468,15,700,'#fff',30)+creditLines.map((v,i)=>txt(v,488+15*i,i===1&&hasLicense?12:creditLayout.size,400,'#fff',30)).join(''):'')+
+ (hasPhoto?'\x3crect x="'+DEAL_SHARE_PHOTO.left+'" y="'+DEAL_SHARE_PHOTO.creditTop+'" width="'+DEAL_SHARE_PHOTO.width+'" height="'+DEAL_SHARE_PHOTO.creditHeight+'" fill="#fff8ec"/>'+txt(representative?'Representative photo • See source on deal page':'Photo • See source on deal page',465,12,700,'#475569',30)+creditLines.map((v,i)=>txt(v,480+13*i,hasLicense&&i===creditLines.length-1?11:creditLayout.size,400,'#475569',30)).join(''):'')+
  '<rect y="532" width="1200" height="98" fill="#f9cb3d"/>'+
  txt('beezio.  |  Shop Local. Sell Everywhere.',563,28,800,'#172c43',25)+txt(DEAL_SHARE_INVITE,594,21,700,'#172c43',25)+txt(DEAL_SHARE_RETURN,618,17,700,'#172c43',25)+'</svg>';
 }
