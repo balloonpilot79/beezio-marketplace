@@ -1484,6 +1484,204 @@
         "nationalTravel": true,
         "expiryKind": "review"
       }
+    },
+    {
+      "city": "Key West",
+      "state": "FL",
+      "merchant": "Fury Water Adventures",
+      "timezone": "America/New_York",
+      "url": "https://www.furycat.com/key-west/things-to-do-for-birthdays",
+      "sourceType": "official-merchant",
+      "approvedForScout": true,
+      "adapter": "reviewed-attraction-v1",
+      "evidenceTerms": [
+        "birthday ticket free",
+        "minimum of one ticket",
+        "excludes jet ski tours",
+        "reserve in advance"
+      ],
+      "reviewCandidate": {
+        "id": "key-west-fury-birthday-free",
+        "city": "Key West",
+        "state": "FL",
+        "merchant": "Fury Water Adventures",
+        "title": "Free birthday admission with one paid ticket",
+        "description": "On your actual birthday, reserve directly by phone in advance with at least one paid ticket. Present valid age/identity documentation at check-in. Jet ski tours excluded; seasonal restrictions and availability apply.",
+        "priceLabel": "Free birthday ticket",
+        "timezone": "America/New_York",
+        "sourceUrl": "https://www.furycat.com/key-west/things-to-do-for-birthdays",
+        "availabilityLabel": "Birthday guest only; paid companion, advance booking and ID required",
+        "startsAt": "2026-12-31T04:00:00Z",
+        "endsAt": "2027-01-14T04:00:00Z",
+        "verifiedAt": "2026-12-31T04:00:00Z",
+        "category": "attraction",
+        "regionalStates": [
+          "FL"
+        ],
+        "statewideTravel": true,
+        "nationalTravel": true,
+        "expiryKind": "review"
+      }
+    },
+    {
+      "city": "Albuquerque",
+      "state": "NM",
+      "merchant": "Anderson Abruzzo Albuquerque International Balloon Museum",
+      "timezone": "America/Denver",
+      "url": "https://www.cabq.gov/artsculture/balloonmuseum/about/visitor-info/admission-online-ticketings",
+      "sourceType": "official-merchant",
+      "approvedForScout": true,
+      "adapter": "reviewed-attraction-v1",
+      "evidenceTerms": [
+        "free days",
+        "first friday of every month",
+        "sundays, 9 am to 1 pm",
+        "not including balloon fiesta"
+      ],
+      "reviewCandidate": {
+        "id": "albuquerque-balloon-museum-free-admission",
+        "city": "Albuquerque",
+        "state": "NM",
+        "merchant": "Anderson Abruzzo Albuquerque International Balloon Museum",
+        "title": "Free museum admission on Sunday mornings and first Fridays",
+        "description": "General admission is free Sundays 9 a.m.–1 p.m. and the first Friday of each month during opening hours, except Balloon Fiesta. Holiday closures still apply (including New Year's Day); check the museum's current schedule before visiting.",
+        "priceLabel": "Free admission",
+        "timezone": "America/Denver",
+        "sourceUrl": "https://www.cabq.gov/artsculture/balloonmuseum/about/visitor-info/admission-online-ticketings",
+        "availabilityLabel": "Recurring free hours; holidays and Balloon Fiesta excluded",
+        "startsAt": "2026-12-31T04:00:00Z",
+        "endsAt": "2027-01-14T04:00:00Z",
+        "verifiedAt": "2026-12-31T04:00:00Z",
+        "category": "attraction",
+        "regionalStates": [
+          "NM"
+        ],
+        "statewideTravel": true,
+        "nationalTravel": true,
+        "expiryKind": "review"
+      }
+    },
+    {
+      "city": "Chicago",
+      "state": "IL",
+      "merchant": "Field Museum",
+      "timezone": "America/Chicago",
+      "url": "https://www.fieldmuseum.org/tickets-and-pricing",
+      "sourceType": "official-merchant",
+      "approvedForScout": true,
+      "adapter": "reviewed-attraction-v1",
+      "evidenceTerms": [
+        "museums for all",
+        "$3-per-person",
+        "up to six people",
+        "not available online"
+      ],
+      "reviewCandidate": {
+        "id": "chicago-field-museum-museums-for-all",
+        "city": "Chicago",
+        "state": "IL",
+        "merchant": "Field Museum",
+        "title": "$3 general admission for eligible EBT/WIC families",
+        "description": "Families holding valid EBT or WIC cards from any state may get general admission at $3 per person for up to six visitors. Present the card at the museum; this discount is not sold online. Special exhibitions may cost extra.",
+        "priceLabel": "$3 per person",
+        "timezone": "America/Chicago",
+        "sourceUrl": "https://www.fieldmuseum.org/tickets-and-pricing",
+        "availabilityLabel": "Valid EBT/WIC card; up to six guests; in-person only",
+        "startsAt": "2026-12-31T04:00:00Z",
+        "endsAt": "2027-01-14T04:00:00Z",
+        "verifiedAt": "2026-12-31T04:00:00Z",
+        "category": "attraction",
+        "regionalStates": [
+          "IL"
+        ],
+        "statewideTravel": true,
+        "nationalTravel": true,
+        "expiryKind": "review"
+      }
+    },
+    {
+      "city": "Myrtle Beach",
+      "state": "SC",
+      "merchant": "SkyWheel Myrtle Beach",
+      "timezone": "America/New_York",
+      "url": "https://skywheelmb.com/",
+      "sourceType": "official-merchant",
+      "approvedForScout": true,
+      "adapter": "reviewed-attraction-v1",
+      "evidenceTerms": [
+        "v.i.p. package",
+        "$109.00",
+        "up to 4 people",
+        "save 40%",
+        "annual maintenance closure",
+        "january 11th"
+      ],
+      "reviewCandidate": {
+        "id": "myrtle-beach-skywheel-vip-savings",
+        "city": "Myrtle Beach",
+        "state": "SC",
+        "merchant": "SkyWheel Myrtle Beach",
+        "title": "$109 VIP SkyWheel group package for up to four",
+        "description": "The operator advertises 40% savings on its $109 VIP package for one group of up to four. Purchase through the official site and confirm inclusions, dates and availability. Scheduled annual maintenance closure January 11–15.",
+        "priceLabel": "$109 / up to 4",
+        "timezone": "America/New_York",
+        "sourceUrl": "https://skywheelmb.com/",
+        "availabilityLabel": "VIP group of up to four; closed Jan 11–15",
+        "startsAt": "2026-12-31T04:00:00Z",
+        "endsAt": "2027-01-14T04:00:00Z",
+        "verifiedAt": "2026-12-31T04:00:00Z",
+        "category": "attraction",
+        "regionalStates": [
+          "SC"
+        ],
+        "statewideTravel": true,
+        "nationalTravel": true,
+        "expiryKind": "review"
+      }
+    },
+    {
+      "city": "Daytona Beach",
+      "state": "FL",
+      "merchant": "Daytona International Speedway",
+      "timezone": "America/New_York",
+      "url": "https://www.daytonainternationalspeedway.com/special-offers-rolex-24/",
+      "sourceType": "official-merchant",
+      "approvedForScout": true,
+      "adapter": "reviewed-attraction-v1",
+      "evidenceTerms": [
+        "january 30-31",
+        "15% off 2-day admission",
+        "first responders",
+        "healthcare",
+        "verify your eligibility"
+      ],
+      "dateEvidenceUrl": "https://www.daytonainternationalspeedway.com/2026/01/13/daytona-international-speedway-announces-2027-rolex-24-date/",
+      "dateEvidenceTerms": [
+        "2027",
+        "january 28-31",
+        "rolex 24"
+      ],
+      "reviewCandidate": {
+        "id": "daytona-rolex-24-2027-govx",
+        "city": "Daytona Beach",
+        "state": "FL",
+        "merchant": "Daytona International Speedway",
+        "title": "Up to 15% off Rolex 24 two-day grandstand admission",
+        "description": "Eligible military, educators, first responders and healthcare workers can verify eligibility with GOVX for ticket savings on January 30–31, 2027. Grandstand ticket availability varies; infield and garage admission has sold out. Check the official offer before purchasing.",
+        "priceLabel": "Up to 15% off",
+        "timezone": "America/New_York",
+        "sourceUrl": "https://www.daytonainternationalspeedway.com/special-offers-rolex-24/",
+        "availabilityLabel": "Military, teachers, first responders & healthcare; GOVX; Jan 30–31, 2027",
+        "startsAt": "2026-12-31T04:00:00Z",
+        "endsAt": "2027-02-01T00:00:00-05:00",
+        "verifiedAt": "2026-12-31T04:00:00Z",
+        "category": "attraction",
+        "regionalStates": [
+          "FL"
+        ],
+        "statewideTravel": true,
+        "nationalTravel": true
+      }
     }
   ]
 }

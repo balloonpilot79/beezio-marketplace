@@ -1,0 +1,51 @@
+name: Verify Hawaii directory candidate (read-only)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/beezio-hawaii-directory-validation.yml'
+      - 'scripts/directory/hawaii_cdp.py'
+      - 'scripts/directory/markets.py'
+      - 'scripts/directory/verify_hawaii_sources.py'
+      - 'scripts/directory/test_hawaii_cdp.py'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: scripts/directory/requirements.txt
+      - run: python -m pip install -r scripts/directory/requirements.txt
+      - name: Test default-off gate and existing directory regressions
+        run: python -m unittest discover -s scripts/directory
+      - name: Verify actual Census population archive and every matching TIGER boundary
+        run: python scripts/directory/verify_hawaii_sources.py
+      - name: Build real East Honolulu candidate using existing rollout, never publish
+        env:
+          DIRECTORY_HAWAII_CDP_ENABLED: 'true'
+        run: |
+          python scripts/directory/rollout.py --size 1 --refresh-geoid 1506290 --output hawaii-review
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path("hawaii-review/public/v1/east-honolulu-hi/manifest.json").read_text())
+          assert manifest["market"]["state"] == "HI"
+          assert manifest["market"]["geoid"] == "1506290"
+          assert manifest["market"]["population_vintage"] == 2020
+          assert manifest["market"]["boundary_vintage"] == 2020
+          assert manifest["listing_count"] > 0
+          print("Read-only East Honolulu review snapshot:", manifest["listing_count"], "actual business listings")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hawaii-directory-review
+          path: hawaii-review/public/
+          retention-days: 7
+          if-no-files-found: error

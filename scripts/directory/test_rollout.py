@@ -101,7 +101,7 @@ class DirectoryRolloutTests(unittest.TestCase):
         checkpoint = {"markets": {}, "runs": 0}
         entries = [({"geoid": key, "slug": f"town-{i}-ia", "state": "IA"}, object()) for i, key in enumerate(ids)]
         with TemporaryDirectory() as directory, patch("rollout.request"), \
-             patch("rollout.eligible_places", return_value={**places, **{f"05{i:05d}": {"population": 20000} for i in range(1000)}}), \
+             patch("rollout.load_national_places", return_value={**places, **{f"05{i:05d}": {"population": 20000} for i in range(1000)}}), \
              patch("rollout.read_checkpoint", return_value=checkpoint), \
              patch("rollout.select_batch", return_value=ids), \
              patch("rollout.load_place", side_effect=entries), \

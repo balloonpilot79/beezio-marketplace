@@ -1,5 +1,6 @@
 import {describe,it,expect} from 'vitest';
-import {dealCardAsset,dealShareSvg,DEAL_SHARE_INVITE,DEAL_SHARE_RETURN} from './dealShareCards';
+import {dealCardAsset,dealShareSvg,DEAL_SHARE_INVITE,DEAL_SHARE_RETURN,shareTextWidth,wrapShareText} from './dealShareCards';
+import sharp from 'sharp';
 import {selectedNationalDeal} from '../hosting-cloudflare/public-search';
 describe('individual daily deal share cards',()=>{
  it('gives each deal its own static card and validates paths',()=>{
@@ -12,6 +13,25 @@ describe('individual daily deal share cards',()=>{
   const svg=dealShareSvg({title:'Footlong from $6.99',merchant:'Subway',terms:'Reported online code; confirm your cart.',location:'Nationwide',hasPhoto:true});
   expect(svg).toContain('Subway'); expect(svg).toContain(DEAL_SHARE_INVITE); expect(svg).toContain(DEAL_SHARE_RETURN); expect(svg).toContain('Reported online code');
   expect(svg.match(/beezio\./gi)).toHaveLength(1);
+ });
+ it('fits long attraction headlines inside the card, including large bold glyphs',async()=>{
+  const titles=['Free birthday admission with one paid ticket','Free museum admission on Sunday mornings and first Fridays','$3 general admission for eligible EBT/WIC families','$109 VIP SkyWheel group package for up to four','Up to 15% off Rolex 24 two-day grandstand admission'];
+  for(const title of titles){
+   const svg=dealShareSvg({title,merchant:'Anderson Abruzzo Albuquerque International Balloon Museum',terms:'Offer valid on the date, with all eligibility restrictions. See official terms.',location:'Albuquerque, NM',hasPhoto:true,credit:'Dallas Krentzel · archival exhibit (2013) · resized · CC BY 2.0'});
+   const heading=[...svg.matchAll(/<text x="635" y="(\d+)"[^>]*>(.*?)<\/text>/g)].filter(m=>+m[1]>=188&&+m[1]<320).map(m=>m[2]).join(' ');
+   expect(heading).toBe(title);
+   expect(svg).toContain('CC BY 2.0');
+   const {data,info}=await sharp(Buffer.from(svg)).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+   let clearMargin=true;
+   for(let y=151;y<317;y++)for(let x=1157;x<1178;x++){
+    const i=(y*info.width+x)*info.channels;
+    // The right margin inside the cream panel must remain free of dark text.
+    if(!(data[i]>170&&data[i+1]>170&&data[i+2]>170))clearMargin=false;
+   }
+   expect(clearMargin).toBe(true);
+  }
+  const wide=wrapShareText('WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW',515,36,3);
+  expect(wide.lines.every(line=>shareTextWidth(line,36)<=515)).toBe(true);
  });
  it('returns one exact current national deal and rejects a stale or unknown id',()=>{
   const now=Date.parse('2026-12-30T23:00:00Z');

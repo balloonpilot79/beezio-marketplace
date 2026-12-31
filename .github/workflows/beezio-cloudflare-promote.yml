@@ -103,6 +103,15 @@ jobs:
           curl -fsS --max-time 20 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/beezio-main" | jq -e '.success and .result.name=="beezio-main" and .result.production_branch=="main" and (.result.domains|index("beezio.co")!=null)' >/dev/null
           curl -fsS --max-time 20 https://beezio.co/__beezio/health | jq -e '.ok and .host=="cloudflare" and .mode=="free-no-payment"'
           curl -fsS --max-time 20 https://beezio.co/api/paypal/status | jq -e '.enabled==false'
+      # The public ownership TXT is a production protocol file, not reviewed shopper
+      # content. Add it only after immutable preview verification, never to a preview.
+      - name: Stage production-only IndexNow ownership file
+        if: vars.INDEXNOW_ENABLED == 'true'
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+        run: |
+          python -m unittest discover -s reviewed-source/project/project/hosting-cloudflare -p test_indexnow_ownership.py
+          python reviewed-source/project/project/hosting-cloudflare/indexnow_ownership.py stage --dist dist
       - name: Promote exact approved artifact, without rebuilding or altering payment settings
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -123,6 +132,21 @@ jobs:
           if [[ -f reviewed-source/project/project/hosting-cloudflare/verify-search-response.py ]]; then
             python reviewed-source/project/project/hosting-cloudflare/verify-search-response.py --base https://beezio.co
           fi
+      - name: Verify production-only IndexNow ownership (no submission)
+        if: vars.INDEXNOW_ENABLED == 'true'
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if python reviewed-source/project/project/hosting-cloudflare/indexnow_ownership.py verify; then
+              printf 'IndexNow: verified one production-only ownership sidecar; approved preview receipt unchanged. No submission made.\n' >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            if [[ "$attempt" != 3 ]]; then sleep 15; fi
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: beezio-verified-published-feed
