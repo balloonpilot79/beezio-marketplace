@@ -1969,6 +1969,57 @@
       "statewideTravel": true,
       "nationalTravel": true,
       "expiryKind": "review"
+    },
+    {
+      "id": "grand-forks-pizza-ranch-funzone-mondays",
+      "city": "Grand Forks",
+      "state": "ND",
+      "merchant": "Pizza Ranch",
+      "title": "Half-price arcade games on Mondays",
+      "description": "The Grand Forks FunZone Arcade at 3750 32nd Ave S, Unit 100 advertises half-price play on Mondays during its opening hours. A buffet purchase may be required for access; check the location for current hours and restrictions.",
+      "priceLabel": "50% off arcade play",
+      "timezone": "America/Chicago",
+      "sourceUrl": "https://www.pizzaranchfunzone.com/locations/grand-forks",
+      "availabilityLabel": "Mondays only · buffet purchase may be required",
+      "startsAt": "2026-12-31T15:38:00Z",
+      "endsAt": "2027-01-14T15:38:00Z",
+      "verifiedAt": "2026-12-31T15:38:00Z",
+      "category": "attraction",
+      "expiryKind": "review"
+    },
+    {
+      "id": "grand-island-pizza-ranch-kids-tuesday",
+      "city": "Grand Island",
+      "state": "NE",
+      "merchant": "Pizza Ranch",
+      "title": "Kids eat free on Tuesdays with adult buffet",
+      "description": "At 1016 N Diers Ave., Grand Island, one child age 12 or younger receives a free buffet with each regular-price adult buffet on Tuesdays. The restaurant advertises Tuesday kids-eat-free all day; check their current buffet hours and any exclusions.",
+      "priceLabel": "Free child buffet",
+      "timezone": "America/Chicago",
+      "sourceUrl": "https://pizzaranch.com/locations/ne/grand-island/1016-n-diers-ave",
+      "availabilityLabel": "Tuesday buffet hours · one child 12 or younger per regular-price adult buffet",
+      "startsAt": "2026-12-31T15:38:00Z",
+      "endsAt": "2027-01-14T15:38:00Z",
+      "verifiedAt": "2026-12-31T15:38:00Z",
+      "category": "restaurant",
+      "expiryKind": "review"
+    },
+    {
+      "id": "concord-papa-ginos-first-app-cheese-pizza",
+      "city": "Concord",
+      "state": "NH",
+      "merchant": "Papa Gino's",
+      "title": "Free small cheese pizza with beverage purchase",
+      "description": "Papa Gino’s at 129 Loudon Road advertises a free small cheese pizza with purchase of a beverage when you download its mobile app. Treat this as a first-download-only offer; confirm your eligibility and the available reward in the app before ordering.",
+      "priceLabel": "Free small cheese pizza",
+      "timezone": "America/New_York",
+      "sourceUrl": "https://locations.papaginos.com/nh/concord/129-loudon-road.html",
+      "availabilityLabel": "First app download · beverage purchase required · confirm reward in app",
+      "startsAt": "2026-12-31T15:38:00Z",
+      "endsAt": "2027-01-14T15:38:00Z",
+      "verifiedAt": "2026-12-31T15:38:00Z",
+      "category": "restaurant",
+      "expiryKind": "review"
     }
   ]
 }

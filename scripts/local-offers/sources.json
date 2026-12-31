@@ -1913,6 +1913,156 @@
         "nationalTravel": true,
         "expiryKind": "review"
       }
+    },
+    {
+      "city": "Grand Forks",
+      "state": "ND",
+      "merchant": "Pizza Ranch",
+      "timezone": "America/Chicago",
+      "url": "https://www.pizzaranchfunzone.com/locations/grand-forks",
+      "sourceType": "official-merchant",
+      "approvedForScout": true,
+      "adapter": "reviewed-location-v1",
+      "evidenceTerms": [
+        "3750 32nd ave s",
+        "grand forks, nd 58201",
+        "half price play mondays",
+        "1/2 price all day long on mondays",
+        "buffet purchase may be required"
+      ],
+      "reviewCandidate": {
+        "id": "grand-forks-pizza-ranch-funzone-mondays",
+        "city": "Grand Forks",
+        "state": "ND",
+        "merchant": "Pizza Ranch",
+        "title": "Half-price arcade games on Mondays",
+        "description": "The Grand Forks FunZone Arcade at 3750 32nd Ave S, Unit 100 advertises half-price play on Mondays during its opening hours. A buffet purchase may be required for access; check the location for current hours and restrictions.",
+        "priceLabel": "50% off arcade play",
+        "timezone": "America/Chicago",
+        "sourceUrl": "https://www.pizzaranchfunzone.com/locations/grand-forks",
+        "availabilityLabel": "Mondays only · buffet purchase may be required",
+        "startsAt": "2026-12-31T15:38:00Z",
+        "endsAt": "2027-01-14T15:38:00Z",
+        "verifiedAt": "2026-12-31T15:38:00Z",
+        "category": "attraction",
+        "expiryKind": "review"
+      }
+    },
+    {
+      "city": "Grand Island",
+      "state": "NE",
+      "merchant": "Pizza Ranch",
+      "timezone": "America/Chicago",
+      "url": "https://pizzaranch.com/locations/ne/grand-island/1016-n-diers-ave",
+      "sourceType": "official-merchant",
+      "approvedForScout": true,
+      "adapter": "reviewed-location-v1",
+      "evidenceTerms": [
+        "1016 n diers ave",
+        "grand island",
+        "68803",
+        "every tuesday, kids eat free all day",
+        "kids pricing",
+        "9-12"
+      ],
+      "reviewCandidate": {
+        "id": "grand-island-pizza-ranch-kids-tuesday",
+        "city": "Grand Island",
+        "state": "NE",
+        "merchant": "Pizza Ranch",
+        "title": "Kids eat free on Tuesdays with adult buffet",
+        "description": "At 1016 N Diers Ave., Grand Island, one child age 12 or younger receives a free buffet with each regular-price adult buffet on Tuesdays. The restaurant advertises Tuesday kids-eat-free all day; check their current buffet hours and any exclusions.",
+        "priceLabel": "Free child buffet",
+        "timezone": "America/Chicago",
+        "sourceUrl": "https://pizzaranch.com/locations/ne/grand-island/1016-n-diers-ave",
+        "availabilityLabel": "Tuesday buffet hours · one child 12 or younger per regular-price adult buffet",
+        "startsAt": "2026-12-31T15:38:00Z",
+        "endsAt": "2027-01-14T15:38:00Z",
+        "verifiedAt": "2026-12-31T15:38:00Z",
+        "category": "restaurant",
+        "expiryKind": "review"
+      },
+      "dateEvidenceUrl": "https://pizzaranch.com/deals-and-coupons/kids-eat-free",
+      "dateEvidenceTerms": [
+        "kids eat free on tuesday nights",
+        "each purchase of an adult buffet at regular price",
+        "availability and hours vary by location"
+      ]
+    },
+    {
+      "city": "Concord",
+      "state": "NH",
+      "merchant": "Papa Gino's",
+      "timezone": "America/New_York",
+      "url": "https://locations.papaginos.com/nh/concord/129-loudon-road.html",
+      "sourceType": "official-merchant",
+      "approvedForScout": true,
+      "adapter": "reviewed-location-v1",
+      "evidenceTerms": [
+        "129 loudon road",
+        "concord, nh 03301",
+        "free small cheese pizza with beverage purchase",
+        "when you download the app"
+      ],
+      "reviewCandidate": {
+        "id": "concord-papa-ginos-first-app-cheese-pizza",
+        "city": "Concord",
+        "state": "NH",
+        "merchant": "Papa Gino's",
+        "title": "Free small cheese pizza with beverage purchase",
+        "description": "Papa Gino’s at 129 Loudon Road advertises a free small cheese pizza with purchase of a beverage when you download its mobile app. Treat this as a first-download-only offer; confirm your eligibility and the available reward in the app before ordering.",
+        "priceLabel": "Free small cheese pizza",
+        "timezone": "America/New_York",
+        "sourceUrl": "https://locations.papaginos.com/nh/concord/129-loudon-road.html",
+        "availabilityLabel": "First app download · beverage purchase required · confirm reward in app",
+        "startsAt": "2026-12-31T15:38:00Z",
+        "endsAt": "2027-01-14T15:38:00Z",
+        "verifiedAt": "2026-12-31T15:38:00Z",
+        "category": "restaurant",
+        "expiryKind": "review"
+      }
+    },
+    {
+      "city": "Grand Forks",
+      "state": "ND",
+      "merchant": "Pizza Ranch",
+      "timezone": "America/Chicago",
+      "url": "https://pizzaranch.com/locations/nd/grand-forks/3750-32nd-ave-s",
+      "sourceType": "official-merchant",
+      "approvedForScout": true,
+      "adapter": "reviewed-location-v1",
+      "evidenceTerms": [
+        "3750 32nd ave s",
+        "grand forks",
+        "58201",
+        "kids eat free",
+        "11am-8pm",
+        "one child 12 & under per full-priced paying adult"
+      ],
+      "reviewCandidate": {
+        "id": "grand-forks-pizza-ranch-kids-tuesday",
+        "city": "Grand Forks",
+        "state": "ND",
+        "merchant": "Pizza Ranch",
+        "title": "Kids eat free on Tuesdays with adult buffet",
+        "description": "At 3750 32nd Ave S, Unit 100, one child age 12 or younger receives a free buffet with each regular-price adult buffet on Tuesdays between 11 a.m. and 8 p.m. Confirm hours and any exclusions before visiting.",
+        "priceLabel": "Free child buffet",
+        "timezone": "America/Chicago",
+        "sourceUrl": "https://pizzaranch.com/locations/nd/grand-forks/3750-32nd-ave-s",
+        "availabilityLabel": "Tuesdays 11 a.m.–8 p.m. · one child 12 or younger per regular-price adult buffet",
+        "startsAt": "2026-12-31T15:38:00Z",
+        "endsAt": "2027-01-14T15:38:00Z",
+        "verifiedAt": "2026-12-31T15:38:00Z",
+        "category": "restaurant",
+        "expiryKind": "review"
+      },
+      "dateEvidenceUrl": "https://pizzaranch.com/deals-and-coupons/kids-eat-free",
+      "dateEvidenceTerms": [
+        "kids eat free on tuesday nights",
+        "each purchase of an adult buffet at regular price",
+        "availability and hours vary by location"
+      ],
+      "holdReason": "Not in public feed: current branch page omitted the offer. Scout may surface a fresh exact-match candidate only; never auto-insert."
     }
   ]
 }

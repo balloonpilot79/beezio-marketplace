@@ -81,7 +81,7 @@ class VisibleText(HTMLParser):
 
 def dated_local_adapter(html,source,now):
     """Fail closed if the exact verified merchant/source facts change."""
-    if source.get('adapter') in ('reviewed-tourism-v1','reviewed-publix-v1','reviewed-attraction-v1'):
+    if source.get('adapter') in ('reviewed-tourism-v1','reviewed-publix-v1','reviewed-attraction-v1','reviewed-location-v1'):
         parser=VisibleText();parser.feed(html);content=' '.join(' '.join(parser.parts).split()).casefold()
         evidence=source.get('evidenceTerms',[])
         offer=source.get('reviewCandidate',{})
