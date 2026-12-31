@@ -14,6 +14,7 @@ import { useLocation } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import TownTodaySpotlight, { type TownTodayListings } from './TownTodaySpotlight';
 import { TownFeaturedShowcase } from './TownFeaturedShowcase';
+import TownEditorialSpotlight, { useTownEditorialSpotlight } from './TownEditorialSpotlight';
 import TownLocalBusinesses from './TownLocalBusinesses';
 import { usePublicStores } from '../hooks/usePublicStores';
 import { townHomepageBusinesses } from '../utils/townHomepageMedia';
@@ -49,6 +50,8 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
   const eventShareOpen = useRef(eventShare.open);
   eventShareOpen.current = eventShare.open;
   const area = useMemo(() => ({ city: name, state, zip }), [name, state, zip]);
+  const [editorialClock,setEditorialClock]=useState(Date.now);
+  const { spotlight: editorialSpotlight, onPhotoError: hideEditorialPhoto }=useTownEditorialSpotlight(area,stores,editorialClock);
   const media = useTownHomepageMedia(area);
   const [editorialBusinessMounts,setEditorialBusinessMounts]=useState<EditorialBusinessMount[]>([]);
   const [christianShareTarget,setChristianShareTarget]=useState<Element|null>(null);
@@ -87,7 +90,7 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
     setClassifiedTarget?.(root.querySelector('[data-town-classified-picks]'));
   }, [town, area, deals, setMarketplaceTarget, setClassifiedTarget]);
   useEffect(() => {
-    const refresh=()=>ref.current?.shadowRoot?.dispatchEvent(new CustomEvent('beezio:coupon-clock',{detail:Date.now()}));
+    const refresh=()=>{const now=Date.now(); setEditorialClock(now); ref.current?.shadowRoot?.dispatchEvent(new CustomEvent('beezio:coupon-clock',{detail:now}));};
     const timer=window.setInterval(refresh,30_000);
     return ()=>window.clearInterval(timer);
   },[town,state]);
@@ -153,8 +156,9 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
       <TownSourcedListings rows={sourcedCards} stays photosOnly directoryPath={directoryPath} />
     </>, staysTarget)}
     {sourcedTarget && createPortal(<TownSourcedListings rows={sourcedCards} photosOnly directoryPath={directoryPath} />, sourcedTarget)}
-    {featuredTarget && createPortal(<TownFeaturedShowcase location={area} stores={stores} showEmpty />, featuredTarget)}
-    {storefrontTarget && createPortal(<TownLocalBusinesses location={area} stores={stores} exclude={town === 'ottumwa' && state === 'IA' ? ['christiansicecream'] : []} limit={6} photosOnly />, storefrontTarget)}
+    {featuredTarget && createPortal(<TownFeaturedShowcase location={area} stores={stores} showEmpty editorialOwnerId={editorialSpotlight?.store.businessOwnerId}
+      editorialSlot={editorialSpotlight && <TownEditorialSpotlight spotlight={editorialSpotlight} location={area} onPhotoError={hideEditorialPhoto} />} />, featuredTarget)}
+    {storefrontTarget && createPortal(<TownLocalBusinesses location={area} stores={stores} exclude={editorialSpotlight ? [editorialSpotlight.slug] : []} limit={6} photosOnly />, storefrontTarget)}
     {restaurantTarget && createPortal(<TownLocalBusinesses location={area} stores={stores} category="restaurants" limit={4} photosOnly />, restaurantTarget)}
     <h1>{name}, {state}</h1>
     <a href={browsePath}>Browse the local business directory</a>
