@@ -1,4 +1,6 @@
 import type { ServiceAddress } from '../../shared/serviceBookings';
+import MarketplaceCheckoutReview from './MarketplaceCheckoutReview';
+import { checkoutPayPalConfigured, checkoutPayPalRuntime, isCheckoutQuoteAccepted, isVerifiedPayPalOrder, readServerCheckoutQuote, type CheckoutQuote } from '../utils/checkoutReview';
 import { getCombinedShippingTotal, shippingChannelKey } from '../../shared/combinedShipping';
 import { getCartUnitPrice as getOrderCartUnitPrice } from '../../shared/orderPricing';
 import { paymentRecoveryMessage, safePayPalApprovalUrl } from '../utils/paymentRecovery';
@@ -42,22 +44,23 @@ const requireSignedInBuyer = (userId: string | null | undefined) => {
   throw new Error('You must sign in before checkout so your order, receipt, and buyer dashboard stay linked.');
 };
 
-const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPickup = false, restaurantSpecial = false, serviceBooking }) => {
+const CheckoutForm: React.FC<CheckoutFormProps> = ({ amount, onSuccess, onError, localPickup = false, restaurantSpecial = false, serviceBooking }) => {
   const serviceBookingRef = useRef(serviceBooking);
   useEffect(() => { serviceBookingRef.current = serviceBooking; }, [serviceBooking]);
   const localPickupRef = useRef(localPickup);
   useEffect(() => { localPickupRef.current = localPickup; }, [localPickup]);
-  const paymentsEnabled = String((import.meta as any)?.env?.VITE_PAYMENTS_ENABLED || 'true').toLowerCase() === 'true';
-  const paypalClientId = String((import.meta as any)?.env?.VITE_PAYPAL_CLIENT_ID || '').trim();
-  const paymentProvider = String((import.meta as any)?.env?.VITE_PAYMENT_PROVIDER || 'paypal').trim().toLowerCase();
+  const paymentProvider = String(import.meta.env.VITE_PAYMENT_PROVIDER || 'paypal').trim().toLowerCase();
+  const paymentsConfigured = checkoutPayPalConfigured(import.meta.env.VITE_PAYMENTS_ENABLED, paymentProvider);
+  const [runtimeReady, setRuntimeReady] = useState(false);
+  const paymentsEnabled = paymentsConfigured && runtimeReady;
   const showPayPalDiagnostics =
     Boolean((import.meta as any)?.env?.DEV) ||
     String((import.meta as any)?.env?.VITE_SHOW_PAYPAL_DIAGNOSTICS || '').toLowerCase() === 'true';
-  const [resolvedPayPalClientId, setResolvedPayPalClientId] = useState<string>(paypalClientId);
+  const [resolvedPayPalClientId, setResolvedPayPalClientId] = useState<string>('');
   const [paypalEnv, setPaypalEnv] = useState<'sandbox' | 'live'>('sandbox');
   const [paypalClientToken, setPaypalClientToken] = useState<string>('');
   const [paypalConfigError, setPaypalConfigError] = useState<string | null>(null);
-  const [paypalStatusChecked, setPaypalStatusChecked] = useState<boolean>(Boolean(paypalClientId));
+  const [paypalStatusChecked, setPaypalStatusChecked] = useState<boolean>(false);
   const [paypalStatusLoading, setPaypalStatusLoading] = useState(false);
   const { items, shippingOption, setShippingOption, clearCart, getShippingTotal } = useCart();
   const { user, profile } = useAuth();
@@ -113,68 +116,32 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
     });
   };
 
-  // Resolve PayPal client id at runtime to avoid mismatch between client build env and server env.
+  // The client build flag and current server status must both permit PayPal.
+  // Never load an SDK or use a bundled ID as a fallback after a disabled status,
+  // failed status request, or a missing server configuration.
   useEffect(() => {
-    if (!paymentsEnabled) return;
-    if (paymentProvider !== 'paypal') return;
-
-    if (paypalClientId) setResolvedPayPalClientId(paypalClientId);
-
+    if (!paymentsConfigured) return;
     let cancelled = false;
+    setRuntimeReady(false);
+    setResolvedPayPalClientId('');
+    setPaypalStatusLoading(true);
+    setPaypalStatusChecked(false);
     (async () => {
-      setPaypalStatusLoading(true);
-      setPaypalStatusChecked(false);
       try {
-        let lastError = 'Unable to check PayPal configuration.';
-        for (let attempt = 0; attempt < 3; attempt += 1) {
-          try {
-            const res = await fetch('/api/paypal/status', { method: 'GET' });
-            const data = await res.json().catch(() => ({}));
-            const publicClientId = String((data as any)?.publicClientId || '').trim();
-            const envRaw = String((data as any)?.env || '').trim().toLowerCase();
-            setPaypalEnv(envRaw === 'live' ? 'live' : 'sandbox');
-            if (cancelled) return;
-
-            if (!res.ok) {
-              lastError = 'PayPal status check failed.';
-              throw new Error(lastError);
-            }
-
-            if (publicClientId) {
-              setResolvedPayPalClientId(publicClientId);
-              setPaypalConfigError(null);
-              setPaypalStatusChecked(true);
-              setPaypalStatusLoading(false);
-              return;
-            }
-
-            if (paypalClientId) {
-              setResolvedPayPalClientId(paypalClientId);
-              setPaypalConfigError(null);
-              setPaypalStatusChecked(true);
-              setPaypalStatusLoading(false);
-              return;
-            }
-
-            const configured = Boolean((data as any)?.configured?.clientId && (data as any)?.configured?.clientSecret);
-            setResolvedPayPalClientId('');
-            setPaypalConfigError(
-              configured ? 'PayPal client id is missing.' : 'PayPal checkout is not configured yet.'
-            );
-            setPaypalStatusChecked(true);
-            setPaypalStatusLoading(false);
-            return;
-          } catch {
-            if (attempt < 2) {
-              await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
-              continue;
-            }
-          }
+        const res = await fetch('/api/paypal/status', { method: 'GET' });
+        const status = await res.json().catch(() => null);
+        if (cancelled) return;
+        const runtime = res.ok ? checkoutPayPalRuntime(status) : null;
+        if (!runtime) {
+          setPaypalConfigError('PayPal checkout cannot be verified right now. No payment can be started.');
+          return;
         }
-        if (!cancelled) {
-          setResolvedPayPalClientId(paypalClientId || '');
-          setPaypalConfigError(lastError);
-        }
+        setPaypalEnv(runtime.env);
+        setResolvedPayPalClientId(runtime.clientId);
+        setPaypalConfigError(null);
+        setRuntimeReady(true);
+      } catch {
+        if (!cancelled) setPaypalConfigError('Unable to verify PayPal checkout. Please check back later.');
       } finally {
         if (!cancelled) {
           setPaypalStatusChecked(true);
@@ -182,12 +149,8 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
         }
       }
     })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [paymentsEnabled, paymentProvider, paypalClientId]);
-
+    return () => { cancelled = true; };
+  }, [paymentsConfigured]);
   const [availableShippingOptions, setAvailableShippingOptions] = useState<CheckoutShippingOption[]>([]);
   const [shippingLoading, setShippingLoading] = useState(false);
   const [shippingError, setShippingError] = useState<string | null>(null);
@@ -674,17 +637,26 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
     }
   };
 
-  const [marketplaceQuote, setMarketplaceQuote] = useState<{
-    fingerprint: string; shipping: number; tax: number; total: number; currency: string;
-    subtotal?: number; platformFee?: number; processing?: number;
-  } | null>(null);
+  const [marketplaceQuote, setMarketplaceQuote] = useState<CheckoutQuote | null>(null);
+  const [acceptedQuote, setAcceptedQuote] = useState<CheckoutQuote | null>(null);
   const marketplaceQuoteRef = useRef(marketplaceQuote);
-  const reviewMarketplaceQuote = (quote: typeof marketplaceQuote) => {
+  const acceptedQuoteRef = useRef<CheckoutQuote | null>(null);
+  const reviewMarketplaceQuote = (quote: CheckoutQuote | null) => {
     marketplaceQuoteRef.current = quote;
+    acceptedQuoteRef.current = null;
     setMarketplaceQuote(quote);
+    setAcceptedQuote(null);
   };
 
+  // Discard old displayed totals on edits. The server payload fingerprint is also
+  // checked at the moment of payment, protecting even before this effect runs.
+  useEffect(() => {
+    reviewMarketplaceQuote(null);
+  }, [items, billingDetails, shippingDetails, useDifferentShippingAddress, shippingOption,
+    localPickup, restaurantSpecial, serviceBooking, digitalConsent]);
+
   const createPayPalOrder = async (paymentMethod: 'paypal' | 'card') => {
+    if (!paymentsEnabled) throw new Error('Payments are temporarily unavailable. No payment was started.');
     let pendingPayment = recoveryOrderId;
     try { pendingPayment = localStorage.getItem('beezio-pending-paypal-payment') || pendingPayment; } catch { /* use in-memory state */ }
     if (pendingPayment) throw new Error('A previous payment needs verification. Use Check existing payment before starting another purchase.');
@@ -694,12 +666,18 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
       const payload = await buildOrderPayload();
       const fingerprint = JSON.stringify(payload);
       const reviewed = marketplaceQuoteRef.current;
-      const reviewedOrderTotal = reviewed?.fingerprint === fingerprint && reviewed.platformFee !== undefined
-        ? reviewed.total : undefined;
+      let reviewedOrderTotal: number | undefined;
       if (reviewed?.fingerprint === fingerprint) {
+        if (!isCheckoutQuoteAccepted(reviewed, acceptedQuoteRef.current, fingerprint)) {
+          throw new Error('Review and confirm the updated total before choosing a payment method.');
+        }
+        reviewedOrderTotal = reviewed.platformFee !== undefined ? reviewed.total : undefined;
         payload.cart.shipping_amount = reviewed.shipping;
         payload.cart.tax_amount = reviewed.tax;
-      } else if (reviewed) reviewMarketplaceQuote(null);
+      } else if (reviewed) {
+        reviewMarketplaceQuote(null);
+        throw new Error('Your order changed. Review the current details before starting payment again.');
+      }
 
       const {data: sessionData} = await supabase.auth.getSession();
       const response = await fetch('/api/paypal/create-order', {
@@ -711,14 +689,14 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
         const code = String((data as any)?.code || '').trim();
-        if (code === 'REVIEW_MARKETPLACE_TOTAL' && data.quote &&
-            [data.quote.shipping, data.quote.tax, data.quote.total].every(value => Number.isFinite(value) && value >= 0)) {
-          reviewMarketplaceQuote({ fingerprint, shipping: data.quote.shipping, tax: data.quote.tax, total: data.quote.total,
-            currency: payload.cart.currency,
-            ...(Number.isFinite(data.quote.subtotal) && Number.isFinite(data.quote.platform_fee) && Number.isFinite(data.quote.processing)
-              ? { subtotal: data.quote.subtotal, platformFee: data.quote.platform_fee, processing: data.quote.processing } : {}),
-          });
-          throw new Error('Review the order breakdown below and choose your payment method again to accept it.');
+        if (code === 'REVIEW_MARKETPLACE_TOTAL') {
+          const quote = readServerCheckoutQuote(data.quote, payload.cart.currency, fingerprint);
+          if (!quote) {
+            reviewMarketplaceQuote(null);
+            throw new Error('Beezio could not verify the order breakdown. No payment was started. Please check back later.');
+          }
+          reviewMarketplaceQuote(quote);
+          throw new Error('Review and confirm the updated total, then choose PayPal or card again.');
         }
         if (code === 'PAYMENTS_PAUSED') {
           throw new Error('Payments are temporarily unavailable. Please check back soon.');
@@ -748,6 +726,7 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
   };
 
   const capturePayPalOrder = async (approvedOrderId: string) => {
+    if (!paymentsEnabled) throw new Error('Payment verification is unavailable. Keep your reference and contact support before ordering again.');
     if (captureInFlight.current) return;
     captureInFlight.current = true;
     setRecoveringPayment(true);
@@ -777,12 +756,22 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
 
       const beezioOrderId = String((captureData as any)?.order_id || '').trim();
       if (!beezioOrderId) throw new Error('Payment confirmation is incomplete. Check existing payment before ordering again.');
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = String(sessionData.session?.access_token || '').trim();
+      if (!accessToken) throw new Error('Sign in to verify this payment before placing another order.');
+      const verification = await fetch(`/api/order-details?providerOrderId=${encodeURIComponent(approvedOrderId)}`, {
+        method: 'GET', headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      const orderReadback = await verification.json().catch(() => null);
+      if (!verification.ok || !isVerifiedPayPalOrder(orderReadback, beezioOrderId, approvedOrderId)) {
+        throw new Error('Order verification is incomplete. Keep this checkout reference and check your existing payment before placing another order.');
+      }
       try { localStorage.removeItem('beezio-pending-paypal-payment'); } catch { /* non-fatal */ }
       setRecoveryOrderId('');
       clearReferralData();
       clearCart();
-      onSuccessRef.current(beezioOrderId || 'paid');
-      window.location.href = beezioOrderId ? `/order-confirmation?order=${encodeURIComponent(beezioOrderId)}&review=1` : '/';
+      onSuccessRef.current(beezioOrderId);
+      window.location.href = `/order-confirmation?order=${encodeURIComponent(beezioOrderId)}&review=1`;
     } catch (err) {
       const message = err instanceof Error ? err.message : 'PayPal checkout failed';
       setError(message);
@@ -1248,7 +1237,7 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
   }, [paymentProvider, paymentsEnabled, paypalCurrency, paypalReady, resolvedPayPalClientId]);
 
   const handleCardPayment = async () => {
-    if (cardPaymentProcessing) return;
+    if (!paymentsEnabled || cardPaymentProcessing) return;
     try {
       setError(null);
       setCardFieldsStatus(null);
@@ -1379,8 +1368,8 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
         `}
       </style>
 
-      {!paymentsEnabled && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+      {(!paymentsConfigured || (paypalStatusChecked && !paymentsEnabled)) && (
+        <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
           <div className="font-semibold">Payments are temporarily unavailable.</div>
           <div className="mt-1 opacity-90">You can still review totals and shipping, but checkout is paused.</div>
         </div>
@@ -1392,36 +1381,26 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
           <p className="mt-1">Your cart is saved. Check this existing payment before placing another order.</p>
           <p className="mt-2 break-all">Checkout reference: {recoveryOrderId}</p>
           <div className="mt-3 flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-            <button type="button" disabled={recoveringPayment} onClick={() => { void capturePayPalOrder(recoveryOrderId).catch(() => {}); }} className="rounded-lg bg-amber-600 px-4 py-2 font-semibold text-white disabled:opacity-50">
+            <button type="button" disabled={!paymentsEnabled || recoveringPayment} onClick={() => { void capturePayPalOrder(recoveryOrderId).catch(() => {}); }} className="rounded-lg bg-amber-600 px-4 py-2 font-semibold text-white disabled:opacity-50">
               {recoveringPayment ? 'Checking payment…' : 'Check existing payment'}
             </button>
-            {recoveryApprovalUrl && <a className="rounded-lg bg-slate-900 px-4 py-3 text-center font-semibold text-white" href={recoveryApprovalUrl}>Continue existing checkout with PayPal</a>}
-            <a className="px-2 py-2 text-center underline" href={`/checkout/success?token=${encodeURIComponent(recoveryOrderId)}`}>Open payment recovery</a>
+            {paymentsEnabled && recoveryApprovalUrl && <a className="rounded-lg bg-slate-900 px-4 py-3 text-center font-semibold text-white" href={recoveryApprovalUrl}>Continue existing checkout with PayPal</a>}
+            {paymentsEnabled && <a className="px-2 py-2 text-center underline" href={`/checkout/success?token=${encodeURIComponent(recoveryOrderId)}`}>Open payment recovery</a>}
             <a className="px-2 py-2 text-center underline" href={`mailto:support@beezio.co?subject=${encodeURIComponent(`Payment verification: ${recoveryOrderId}`)}`}>Contact support</a>
           </div>
         </div>
       )}
-      {marketplaceQuote && (
-        <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
-          <p className="font-semibold">Review updated total: {marketplaceQuote.currency} {marketplaceQuote.total.toFixed(2)}</p>
-          {marketplaceQuote.platformFee !== undefined && <p>
-            Merchandise {marketplaceQuote.subtotal?.toFixed(2)} · Beezio order fee {marketplaceQuote.platformFee.toFixed(2)}
-            {' · '}Processing {marketplaceQuote.processing?.toFixed(2)}
-          </p>}
-          <p>Shipping {marketplaceQuote.shipping.toFixed(2)} · Tax {marketplaceQuote.tax.toFixed(2)}. No payment has been submitted for this quote.</p>
-        </div>
-      )}
-      {error && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900">{error}</div>}
+      {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900">{error}</div>}
 
-      {paymentsEnabled && paymentProvider === 'paypal' && !resolvedPayPalClientId && paypalStatusChecked && !paypalStatusLoading && (
+      {paymentsConfigured && !paymentsEnabled && paypalStatusChecked && !paypalStatusLoading && (
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
           <div className="font-semibold">PayPal checkout is not ready yet.</div>
           <div className="mt-1 opacity-90">
-            {paypalConfigError || 'Missing PayPal configuration. Add the Beezio PayPal credentials and try again.'}
+            {paypalConfigError || 'Checkout configuration is unavailable. Please check back later.'}
           </div>
         </div>
       )}
-      {paymentsEnabled && paymentProvider === 'paypal' && !resolvedPayPalClientId && !paypalStatusChecked && (
+      {paymentsConfigured && !paypalStatusChecked && (
         <div className="rounded-lg border border-gray-200 bg-gray-50 p-3 text-sm text-gray-700">
           Checking PayPal configuration...
         </div>
@@ -1430,106 +1409,106 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
       <div className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
         <div className="flex flex-col gap-3">
           <div>
-            <div className="text-base font-semibold text-gray-900">1. Contact And Shipping</div>
+            <div className="text-base font-semibold text-gray-900">1. Contact and fulfillment</div>
             <div className="mt-0.5 text-sm text-gray-600">
-              Enter the basics first so payment and review stay easy to find.
+              Enter your details, then review the order before paying.
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">Name</label>
+              <label htmlFor="checkout-name" className="mb-1 block text-sm font-medium text-gray-700">Name</label>
               <input
                 type="text"
                 value={billingDetails.name}
                 onChange={(e) => handleInputChange('name', e.target.value)}
                 autoComplete="name"
-                name="name"
+                id="checkout-name" name="name"
                 required
-                className="w-full rounded-md border border-gray-300 px-3 py-1.5"
+                className="min-h-11 w-full rounded-md border border-gray-300 px-3 py-2"
               />
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">Email</label>
+              <label htmlFor="checkout-email" className="mb-1 block text-sm font-medium text-gray-700">Email</label>
               <input
                 type="email"
                 value={billingDetails.email}
                 onChange={(e) => handleInputChange('email', e.target.value)}
                 autoComplete="email"
-                name="email"
+                id="checkout-email" name="email"
                 required
-                className="w-full rounded-md border border-gray-300 px-3 py-1.5"
+                className="min-h-11 w-full rounded-md border border-gray-300 px-3 py-2"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-2.5 md:grid-cols-4">
             <div className="md:col-span-4">
-              <label className="mb-1 block text-sm font-medium text-gray-700">Address Line 1</label>
+              <label htmlFor="checkout-address-line1" className="mb-1 block text-sm font-medium text-gray-700">Address Line 1</label>
               <input
                 type="text"
                 value={billingDetails.address.line1}
                 onChange={(e) => handleInputChange('address.line1', e.target.value)}
                 autoComplete="address-line1"
-                name="address-line1"
+                id="checkout-address-line1" name="address-line1"
                 required
-                className="w-full rounded-md border border-gray-300 px-3 py-1.5"
+                className="min-h-11 w-full rounded-md border border-gray-300 px-3 py-2"
               />
             </div>
             <div className="md:col-span-4">
-              <label className="mb-1 block text-sm font-medium text-gray-700">Address Line 2</label>
+              <label htmlFor="checkout-address-line2" className="mb-1 block text-sm font-medium text-gray-700">Address Line 2</label>
               <input
                 type="text"
                 value={billingDetails.address.line2}
                 onChange={(e) => handleInputChange('address.line2', e.target.value)}
                 autoComplete="address-line2"
-                name="address-line2"
-                className="w-full rounded-md border border-gray-300 px-3 py-1.5"
+                id="checkout-address-line2" name="address-line2"
+                className="min-h-11 w-full rounded-md border border-gray-300 px-3 py-2"
               />
             </div>
             <div className="md:col-span-2">
-              <label className="mb-1 block text-sm font-medium text-gray-700">City</label>
+              <label htmlFor="checkout-address-level2" className="mb-1 block text-sm font-medium text-gray-700">City</label>
               <input
                 type="text"
                 value={billingDetails.address.city}
                 onChange={(e) => handleInputChange('address.city', e.target.value)}
                 autoComplete="address-level2"
-                name="address-level2"
+                id="checkout-address-level2" name="address-level2"
                 required
-                className="w-full rounded-md border border-gray-300 px-3 py-1.5"
+                className="min-h-11 w-full rounded-md border border-gray-300 px-3 py-2"
               />
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">State</label>
+              <label htmlFor="checkout-address-level1" className="mb-1 block text-sm font-medium text-gray-700">State</label>
               <input
                 type="text"
                 value={billingDetails.address.state}
                 onChange={(e) => handleInputChange('address.state', e.target.value)}
                 autoComplete="address-level1"
-                name="address-level1"
+                id="checkout-address-level1" name="address-level1"
                 required
-                className="w-full rounded-md border border-gray-300 px-3 py-1.5"
+                className="min-h-11 w-full rounded-md border border-gray-300 px-3 py-2"
               />
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">ZIP / Postal Code</label>
+              <label htmlFor="checkout-postal-code" className="mb-1 block text-sm font-medium text-gray-700">ZIP / Postal Code</label>
               <input
                 type="text"
                 value={billingDetails.address.postal_code}
                 onChange={(e) => handleInputChange('address.postal_code', e.target.value)}
                 autoComplete="postal-code"
-                name="postal-code"
+                id="checkout-postal-code" name="postal-code"
                 required
-                className="w-full rounded-md border border-gray-300 px-3 py-1.5"
+                className="min-h-11 w-full rounded-md border border-gray-300 px-3 py-2"
               />
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">Country</label>
-              <select
+              <label htmlFor="checkout-billing-country" className="mb-1 block text-sm font-medium text-gray-700">Country</label>
+              <select id="checkout-billing-country" name="billing-country"
                 value={billingDetails.address.country}
                 onChange={(e) => handleInputChange('address.country', e.target.value)}
                 required
-                className="w-full rounded-md border border-gray-300 px-3 py-1.5"
+                className="min-h-11 w-full rounded-md border border-gray-300 px-3 py-2"
               >
                 <option value="US">US</option>
                 <option value="CA">Canada</option>
@@ -1544,14 +1523,186 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
         <p className="mb-3 text-sm">{DIGITAL_RETURN_POLICY}</p>
         <label className="flex items-start gap-3 text-sm font-semibold"><input type="checkbox" checked={digitalConsent} onChange={e => {setDigitalConsent(e.target.checked);digitalConsentRef.current=e.target.checked;}} className="mt-1" />I agree to the digital download policy. Access is tied to my buyer account.</label>
       </div>}
-      {paymentProvider === 'paypal' && resolvedPayPalClientId && (
+      <div hidden={restaurantSpecial} className="rounded-lg border border-gray-200 bg-white p-2.5">
+        <label className="flex items-center gap-3 text-sm font-medium text-gray-900">
+          <input
+            type="checkbox"
+            disabled={localPickup}
+            checked={!localPickup && useDifferentShippingAddress}
+            onChange={(e) => setUseDifferentShippingAddress(e.target.checked)}
+            className="h-4 w-4"
+          />
+          {serviceBooking ? 'Billing address for payment' : localPickup ? 'Billing address only · local pickup selected' : 'Ship to a different address'}
+        </label>
+
+        {!localPickup && useDifferentShippingAddress && (
+          <div className="mt-3 space-y-3">
+            <div>
+              <label htmlFor="checkout-shipping-name" className="mb-1 block text-sm font-medium text-gray-700">Ship To Name</label>
+              <input
+                type="text"
+                value={shippingDetails.name}
+                onChange={(e) => handleShippingInputChange('name', e.target.value)}
+                autoComplete="shipping name"
+                id="checkout-shipping-name" name="shipping-name"
+                required={useDifferentShippingAddress}
+                className="min-h-11 w-full rounded-md border border-gray-300 px-3 py-2"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+              <div className="md:col-span-2">
+                <label htmlFor="checkout-shipping-address-line1" className="mb-1 block text-sm font-medium text-gray-700">Ship To Address Line 1</label>
+                <input
+                  type="text"
+                  value={shippingDetails.address.line1}
+                  onChange={(e) => handleShippingInputChange('address.line1', e.target.value)}
+                  autoComplete="shipping address-line1"
+                  id="checkout-shipping-address-line1" name="shipping-address-line1"
+                  required={useDifferentShippingAddress}
+                  className="min-h-11 w-full rounded-md border border-gray-300 px-3 py-2"
+                />
+              </div>
+              <div className="md:col-span-2">
+                <label htmlFor="checkout-shipping-address-line2" className="mb-1 block text-sm font-medium text-gray-700">Ship To Address Line 2</label>
+                <input
+                  type="text"
+                  value={shippingDetails.address.line2}
+                  onChange={(e) => handleShippingInputChange('address.line2', e.target.value)}
+                  autoComplete="shipping address-line2"
+                  id="checkout-shipping-address-line2" name="shipping-address-line2"
+                  className="min-h-11 w-full rounded-md border border-gray-300 px-3 py-2"
+                />
+              </div>
+              <div>
+                <label htmlFor="checkout-shipping-address-level2" className="mb-1 block text-sm font-medium text-gray-700">Ship To City</label>
+                <input
+                  type="text"
+                  value={shippingDetails.address.city}
+                  onChange={(e) => handleShippingInputChange('address.city', e.target.value)}
+                  autoComplete="shipping address-level2"
+                  id="checkout-shipping-address-level2" name="shipping-address-level2"
+                  required={useDifferentShippingAddress}
+                  className="min-h-11 w-full rounded-md border border-gray-300 px-3 py-2"
+                />
+              </div>
+              <div>
+                <label htmlFor="checkout-shipping-address-level1" className="mb-1 block text-sm font-medium text-gray-700">Ship To State</label>
+                <input
+                  type="text"
+                  value={shippingDetails.address.state}
+                  onChange={(e) => handleShippingInputChange('address.state', e.target.value)}
+                  autoComplete="shipping address-level1"
+                  id="checkout-shipping-address-level1" name="shipping-address-level1"
+                  required={useDifferentShippingAddress}
+                  className="min-h-11 w-full rounded-md border border-gray-300 px-3 py-2"
+                />
+              </div>
+              <div>
+                <label htmlFor="checkout-shipping-postal-code" className="mb-1 block text-sm font-medium text-gray-700">Ship To ZIP / Postal Code</label>
+                <input
+                  type="text"
+                  value={shippingDetails.address.postal_code}
+                  onChange={(e) => handleShippingInputChange('address.postal_code', e.target.value)}
+                  autoComplete="shipping postal-code"
+                  id="checkout-shipping-postal-code" name="shipping-postal-code"
+                  required={useDifferentShippingAddress}
+                  className="min-h-11 w-full rounded-md border border-gray-300 px-3 py-2"
+                />
+              </div>
+              <div>
+                <label htmlFor="checkout-shipping-country" className="mb-1 block text-sm font-medium text-gray-700">Ship To Country</label>
+                <select id="checkout-shipping-country" name="shipping-country"
+                  value={shippingDetails.address.country}
+                  onChange={(e) => handleShippingInputChange('address.country', e.target.value)}
+                  required={useDifferentShippingAddress}
+                  className="min-h-11 w-full rounded-md border border-gray-300 px-3 py-2"
+                >
+                  <option value="US">US</option>
+                  <option value="CA">Canada</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div hidden={restaurantSpecial} className="space-y-2">
+        <div>
+          <div className="text-sm font-medium text-gray-900">Shipping at checkout</div>
+          <div className="mt-0.5 text-xs text-gray-600">
+            {serviceBooking ? 'No shipping charge for on-site services.' : localPickup ? 'No shipping charge for local pickup.' : 'Shipping is charged separately per item and shown in your order summary.'}
+          </div>
+        </div>
+        {!localPickup && shippingLoading && <div className="text-sm text-gray-600">Loading seller shipping...</div>}
+        {!localPickup && shippingError && <div role="alert" className="text-sm text-amber-700">{shippingError}</div>}
+
+        {!localPickup && availableShippingOptions.length > 0 && (
+          <div className="space-y-2">
+            {availableShippingOptions.map((opt) => {
+              const selected = opt.id === shippingOption?.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => handleShippingSelection(opt)}
+                  aria-pressed={selected}
+                  className={`w-full rounded-md border p-3 text-left ${
+                    selected ? 'border-amber-500 bg-amber-50' : 'border-gray-200 bg-white'
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="font-medium text-gray-900">{opt.methodName}</div>
+                    <div className="text-gray-900">${getShippingTotal().toFixed(2)}</div>
+                  </div>
+                  {opt.minDays != null && opt.maxDays != null && (
+                    <div className="text-xs text-gray-600 mt-1">
+                      {opt.minDays}–{opt.maxDays} days
+                    </div>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {!localPickup && !shippingLoading && availableShippingOptions.length === 0 && hasFreeOnlyShipping && (
+          <div className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
+            Shipping is shown in the order summary before payment.
+          </div>
+        )}
+        {!localPickup && !shippingLoading && availableShippingOptions.length === 0 && !shippingError && !hasFreeOnlyShipping && (
+          <div className="text-sm text-gray-600">
+            Shipping is shown in the order summary before payment.
+          </div>
+        )}
+      </div>
+
+      <MarketplaceCheckoutReview
+        fulfillment={serviceBooking ? 'service' : restaurantSpecial ? 'restaurant' : localPickup ? 'pickup' : 'shipping'}
+        estimate={{
+          subtotal: payPalListingSubtotal,
+          shipping: localPickup || restaurantSpecial ? 0 : getShippingTotal(),
+          tax: Math.max(0, Math.round((amount - payPalListingSubtotal - (localPickup || restaurantSpecial ? 0 : getShippingTotal())) * 100) / 100),
+          total: amount,
+          currency: paypalCurrency,
+        }}
+        quote={marketplaceQuote}
+        accepted={Boolean(marketplaceQuote && acceptedQuote === marketplaceQuote)}
+        onAccept={checked => {
+          const accepted = checked ? marketplaceQuoteRef.current : null;
+          acceptedQuoteRef.current = accepted;
+          setAcceptedQuote(accepted);
+        }}
+        paymentsReady={paymentsEnabled}
+      />
+      {paymentsEnabled && paymentProvider === 'paypal' && resolvedPayPalClientId && (
         <div className={`rounded-xl border border-gray-200 bg-white p-3 shadow-sm ${recoveryOrderId ? 'hidden' : ''}`} aria-hidden={Boolean(recoveryOrderId)}>
           <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <div className="text-base font-semibold text-gray-900">2. Payment Method</div>
+                <div className="text-base font-semibold text-gray-900">3. Pay with PayPal</div>
                 <div className="mt-0.5 text-sm text-gray-600">
-                  Choose PayPal or pay with a card. This section is kept compact on purpose.
+                  Choose PayPal or an eligible card payment handled by PayPal. Your order is only complete after verified payment.
                 </div>
               </div>
               <div className="text-xs font-medium uppercase tracking-[0.2em] text-gray-500">Secure checkout</div>
@@ -1560,9 +1711,10 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
             <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-2.5">
               <div className="text-sm font-semibold text-gray-900">PayPal</div>
               <div className="mt-1 text-xs text-gray-700">
-                Sign in with PayPal or use guest card checkout below.
+                Sign in with PayPal or, if available, use guest card checkout below.
               </div>
-              <div className="mt-3" ref={paypalContainerTopRef}>
+              {marketplaceQuote && acceptedQuote !== marketplaceQuote && <p className="mt-3 text-sm font-medium text-slate-800">Confirm the reviewed total above to use PayPal.</p>}
+              <div className={`mt-3 ${marketplaceQuote && acceptedQuote !== marketplaceQuote ? 'hidden' : ''}`} aria-hidden={Boolean(marketplaceQuote && acceptedQuote !== marketplaceQuote)} ref={paypalContainerTopRef}>
                 {!paypalReady && (
                   <div className="text-sm text-gray-600">Loading PayPal...</div>
                 )}
@@ -1609,169 +1761,16 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onSuccess, onError, localPi
                 <button
                   type="button"
                   onClick={handleCardPayment}
-                  disabled={!cardFieldsReady || cardPaymentProcessing}
+                  disabled={!cardFieldsReady || cardPaymentProcessing || Boolean(marketplaceQuote && acceptedQuote !== marketplaceQuote)}
                   className="w-full rounded-md bg-gray-900 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {cardPaymentProcessing ? 'Processing payment...' : cardFieldsReady ? 'Pay with card' : 'Loading card fields...'}
+                  {cardPaymentProcessing ? 'Processing payment...' : cardFieldsReady ? marketplaceQuote && acceptedQuote !== marketplaceQuote ? 'Confirm reviewed total first' : 'Pay with card' : 'Loading card fields...'}
                 </button>
               </div>
             </div>
           </div>
         </div>
       )}
-
-      <div hidden={restaurantSpecial} className="rounded-lg border border-gray-200 bg-white p-2.5">
-        <label className="flex items-center gap-3 text-sm font-medium text-gray-900">
-          <input
-            type="checkbox"
-            disabled={localPickup}
-            checked={!localPickup && useDifferentShippingAddress}
-            onChange={(e) => setUseDifferentShippingAddress(e.target.checked)}
-            className="h-4 w-4"
-          />
-          {serviceBooking ? 'Billing address for payment' : localPickup ? 'Billing address only · local pickup selected' : 'Ship to a different address'}
-        </label>
-
-        {!localPickup && useDifferentShippingAddress && (
-          <div className="mt-3 space-y-3">
-            <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">Ship To Name</label>
-              <input
-                type="text"
-                value={shippingDetails.name}
-                onChange={(e) => handleShippingInputChange('name', e.target.value)}
-                autoComplete="shipping name"
-                name="shipping-name"
-                required={useDifferentShippingAddress}
-                className="w-full rounded-md border border-gray-300 px-3 py-1.5"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
-              <div className="md:col-span-2">
-                <label className="mb-1 block text-sm font-medium text-gray-700">Ship To Address Line 1</label>
-                <input
-                  type="text"
-                  value={shippingDetails.address.line1}
-                  onChange={(e) => handleShippingInputChange('address.line1', e.target.value)}
-                  autoComplete="shipping address-line1"
-                  name="shipping-address-line1"
-                  required={useDifferentShippingAddress}
-                  className="w-full rounded-md border border-gray-300 px-3 py-1.5"
-                />
-              </div>
-              <div className="md:col-span-2">
-                <label className="mb-1 block text-sm font-medium text-gray-700">Ship To Address Line 2</label>
-                <input
-                  type="text"
-                  value={shippingDetails.address.line2}
-                  onChange={(e) => handleShippingInputChange('address.line2', e.target.value)}
-                  autoComplete="shipping address-line2"
-                  name="shipping-address-line2"
-                  className="w-full rounded-md border border-gray-300 px-3 py-1.5"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700">Ship To City</label>
-                <input
-                  type="text"
-                  value={shippingDetails.address.city}
-                  onChange={(e) => handleShippingInputChange('address.city', e.target.value)}
-                  autoComplete="shipping address-level2"
-                  name="shipping-address-level2"
-                  required={useDifferentShippingAddress}
-                  className="w-full rounded-md border border-gray-300 px-3 py-1.5"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700">Ship To State</label>
-                <input
-                  type="text"
-                  value={shippingDetails.address.state}
-                  onChange={(e) => handleShippingInputChange('address.state', e.target.value)}
-                  autoComplete="shipping address-level1"
-                  name="shipping-address-level1"
-                  required={useDifferentShippingAddress}
-                  className="w-full rounded-md border border-gray-300 px-3 py-1.5"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700">Ship To ZIP / Postal Code</label>
-                <input
-                  type="text"
-                  value={shippingDetails.address.postal_code}
-                  onChange={(e) => handleShippingInputChange('address.postal_code', e.target.value)}
-                  autoComplete="shipping postal-code"
-                  name="shipping-postal-code"
-                  required={useDifferentShippingAddress}
-                  className="w-full rounded-md border border-gray-300 px-3 py-1.5"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700">Ship To Country</label>
-                <select
-                  value={shippingDetails.address.country}
-                  onChange={(e) => handleShippingInputChange('address.country', e.target.value)}
-                  required={useDifferentShippingAddress}
-                  className="w-full rounded-md border border-gray-300 px-3 py-1.5"
-                >
-                  <option value="US">US</option>
-                  <option value="CA">Canada</option>
-                </select>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-
-      <div hidden={restaurantSpecial} className="space-y-2">
-        <div>
-          <div className="text-sm font-medium text-gray-900">Shipping at checkout</div>
-          <div className="mt-0.5 text-xs text-gray-600">
-            {serviceBooking ? 'No shipping charge for on-site services.' : localPickup ? 'No shipping charge for local pickup.' : 'Shipping is charged separately per item and shown in your order summary.'}
-          </div>
-        </div>
-        {shippingLoading && <div className="text-sm text-gray-600">Loading seller shipping...</div>}
-        {shippingError && <div className="text-sm text-amber-700">{shippingError}</div>}
-
-        {!localPickup && availableShippingOptions.length > 0 && (
-          <div className="space-y-2">
-            {availableShippingOptions.map((opt) => {
-              const selected = opt.id === shippingOption?.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => handleShippingSelection(opt)}
-                  className={`w-full rounded-md border p-3 text-left ${
-                    selected ? 'border-amber-500 bg-amber-50' : 'border-gray-200 bg-white'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="font-medium text-gray-900">{opt.methodName}</div>
-                    <div className="text-gray-900">${getShippingTotal().toFixed(2)}</div>
-                  </div>
-                  {opt.minDays != null && opt.maxDays != null && (
-                    <div className="text-xs text-gray-600 mt-1">
-                      {opt.minDays}–{opt.maxDays} days
-                    </div>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        )}
-        {!localPickup && !shippingLoading && availableShippingOptions.length === 0 && hasFreeOnlyShipping && (
-          <div className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
-            Shipping is shown in the order summary before payment.
-          </div>
-        )}
-        {!localPickup && !shippingLoading && availableShippingOptions.length === 0 && !shippingError && !hasFreeOnlyShipping && (
-          <div className="text-sm text-gray-600">
-            Shipping is shown in the order summary before payment.
-          </div>
-        )}
-      </div>
 
     </form>
   );
