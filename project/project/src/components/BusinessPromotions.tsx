@@ -48,7 +48,8 @@ function FeaturedStorePhoto({ src }: { src: string }) {
 export function LocalPromotions({ featured }: { featured: ReturnType<typeof useFeaturedBusinesses> }) {
   return <FeaturedBusinessCards compactSingle entries={featured.map(({ store, path }) => ({
     id: store.slug, name: store.name, path,
-    image: store.image || store.cover ? <FeaturedStorePhoto key={store.image || store.cover} src={store.image || store.cover || ''} /> : undefined,
+    image: store.cover || store.image ? <FeaturedStorePhoto key={store.cover || store.image} src={store.cover || store.image || ''} /> : undefined,
+    logo: store.cover && store.image && store.cover!==store.image ? <img src={store.image} className="hm-featured-merchant-logo" alt={store.name+' logo'} loading="lazy" decoding="async"/> : undefined,
     caption: store.directory ? `${store.directory.category} · ${store.directory.city}, ${store.directory.state}` : undefined,
   }))} />;
 }
