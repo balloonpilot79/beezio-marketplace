@@ -133,7 +133,7 @@ const photos=[
 ];
 const safe=(v)=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const previewNavigation=(url,reviewOrigin)=>{
- if(typeof reviewOrigin==='string'&&/^https:\/\/(?:[a-z0-9-]+\.)?beezio-coupon-review\.pages\.dev$/.test(reviewOrigin)&&
+ if(typeof reviewOrigin==='string'&&/^https:\/\/[a-z0-9-]+\.beezio-coupon-review\.pages\.dev$/.test(reviewOrigin)&&
    url.protocol==='https:'&&['beezio.co','www.beezio.co'].includes(url.host)){
   const target=new URL(reviewOrigin);target.pathname=url.pathname;target.search=url.search;target.hash=url.hash;return target;
  }
