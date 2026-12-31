@@ -6,6 +6,7 @@ vi.mock('react-router-dom',()=>({useNavigate:()=>fx.navigate,useSearchParams:()=
 vi.mock('../contexts/AuthContextMultiRole',()=>({useAuth:()=>({user:null,profile:null,userRoles:[],currentRole:'buyer',loading:false,signUp:fx.signUp,signIn:vi.fn(),signOut:vi.fn(),resendVerificationEmail:vi.fn()})}));
 vi.mock('../lib/supabase',()=>({supabase:{rpc:fx.rpc,from:()=>{const q={select:()=>q,eq:()=>q,maybeSingle:async()=>({data:null,error:null})};return q;}}}));
 vi.mock('../components/RecruitInviteNotice',()=>({default:()=>null,useRecruitInvite:()=>null,requireRecruitInviter:async()=>''}));
+vi.mock('../utils/freeHostingSignup',()=>({paymentsAvailable:false}));
 vi.mock('../lib/visitorConversionAnalytics',()=>({trackVisitorAction:vi.fn()}));
 vi.mock('./JoinPage',()=>({default:()=>null}));
 vi.mock('../utils/influencerReferrals',()=>({assignInfluencerReferral:vi.fn()}));
