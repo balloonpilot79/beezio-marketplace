@@ -38,7 +38,7 @@ export const handler: Handler = async event => {
     const orders: ReferralOrderState[] = [];
     for (let offset = 0; offset < orderIds.length; offset += 100) {
       orders.push(...await readAccountingPages<ReferralOrderState>((from, to) => db.from('orders')
-        .select('id,status,payment_status,provider_capture_id,paid_at').in('id', orderIds.slice(offset, offset + 100)).order('id').range(from, to)));
+        .select('id,status,payment_status,dispute_status,provider_capture_id,paid_at').in('id', orderIds.slice(offset, offset + 100)).order('id').range(from, to)));
     }
     return json(200, buildReferralAccountSummary(assignments, snapshots, orders));
   } catch (error) {
