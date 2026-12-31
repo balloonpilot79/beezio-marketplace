@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SHOWCASE_ONLY_TAG } from '../../shared/productListingMode';
 import CanonicalProductCard from './ProductCardCanonical';
 
-const account = vi.hoisted(() => ({ role: 'buyer' }));
+const account = vi.hoisted(() => ({ role: 'buyer', payments: true }));
+vi.mock('../utils/freeHostingSignup', () => ({ get paymentsAvailable() { return account.payments; } }));
 vi.mock('../contexts/AuthContextMultiRole', () => ({
   useAuth: () => ({
     user: { id: 'account-id' },
@@ -40,6 +41,7 @@ function renderCard(businessView: boolean, overrides = {}, viewMode: 'grid' | 'l
 describe('marketplace card account views', () => {
   beforeEach(() => {
     account.role = 'buyer';
+    account.payments = true;
     vi.stubGlobal('window', { location: { origin: 'https://beezio.co' } });
   });
   afterEach(() => vi.unstubAllGlobals());
@@ -51,6 +53,13 @@ describe('marketplace card account views', () => {
     expect(markup).not.toContain('per sale');
     expect(markup).not.toContain('Promote this product');
     expect(markup).not.toContain('Add to affiliate store');
+  });
+
+  it('keeps product discovery but removes purchase actions while payments are disabled', () => {
+    account.payments = false;
+    const html = renderCard(false);
+    expect(html).toContain('Vintage lamp');
+    expect(html).not.toMatch(/Add to Cart|Buy Now/);
   });
 
   it('shows affiliate tools only when the affiliate opens the business view', () => {

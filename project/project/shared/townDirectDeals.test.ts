@@ -8,7 +8,7 @@ const next = () => Promise.resolve(new Response(html, { headers: { 'content-type
 
 describe('crawlable town Direct Deals', () => {
   it.each([
-    ['fl', 'daytona-beach', 'Three-course pier dinner', 'Cannot combine with other offers', 'sunglow-pier.webp'],
+    ['fl', 'orlando', '10% off your purchase', '8145 International Dr', 'cold-stone.webp'],
     ['tn', 'pigeon-forge', '$2 off tickets online', 'merchant’s form', 'wonderworks.webp'],
   ])('serves %s/%s real offer, terms, credited photo and canonical in first HTML', async (state, city, offer, terms, image) => {
     vi.useFakeTimers();

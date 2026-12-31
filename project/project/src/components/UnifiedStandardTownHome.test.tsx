@@ -51,7 +51,7 @@ describe('standard town entry', () => {
     expect(page).toMatch(/href="\/directory\/ia\/pella\/deals\?ref=demo123"[^>]*>See all daily deals/);
     expect(page).toContain('href="/national-deals?ref=demo123"');
     expect(page).not.toContain('McDonald’s');
-    const ordered = ['>Daily Deals<','National coupons','>Lodging<','Places to stay','Homes, Land, Cars, Trucks &amp; Rentals','Classified listing slot','Around Pella','>Upcoming Events<','>Shop Local Storefronts<','Sample picks slot','For everyday sellers','For local businesses'];
+    const ordered = ['>Daily Deals<','National Daily Deals','Featured local businesses','>Shop Local Storefronts<','Sample picks slot','Around Pella','>Upcoming Events<','More local listings &amp; places to stay','>Lodging<','Places to stay','Homes, Land, Cars, Trucks &amp; Rentals','Classified listing slot','For everyday sellers','For local businesses'];
     let cursor = page.indexOf('town-home-board');
     for(const marker of ordered) {
       const next = page.indexOf(marker,cursor+1);

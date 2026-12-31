@@ -2,7 +2,7 @@ name: Beezio directory pilot
 
 on:
   schedule:
-    - cron: '13 * * * *'
+    - cron: '13 */2 * * *'
   push:
     branches: [main]
     paths:

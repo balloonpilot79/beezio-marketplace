@@ -55,6 +55,13 @@ export function validateLocalSpecials(input) {
     if (row.availabilityLabel !== undefined && (typeof row.availabilityLabel !== 'string' || !row.availabilityLabel.trim() || row.availabilityLabel.length > 110 || /[<>\x00-\x1f]/.test(row.availabilityLabel))) {
       errors.push(`${label}.availabilityLabel must be plain text of 1–110 characters`);
     }
+    if (row.category !== undefined && !['restaurant','grocery','fuel','retail','event','attraction','lodging','other'].includes(row.category)) errors.push(`${label}.category must be a known coupon category`);
+    if (row.regionalStates !== undefined && (row.category !== 'attraction' || !Array.isArray(row.regionalStates) || row.regionalStates.length === 0 || row.regionalStates.length > 8 || row.regionalStates.some(state => !STATES.has(state)) || new Set(row.regionalStates).size !== row.regionalStates.length)) errors.push(`${label}.regionalStates requires an attraction and unique verified states`);
+    if (row.regionalTownKeys !== undefined && (row.category !== 'attraction' || !Array.isArray(row.regionalStates) || !Array.isArray(row.regionalTownKeys) || row.regionalTownKeys.length > 500 || row.regionalTownKeys.some(key => typeof key !== 'string' || !/^[a-z]{2}\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(key) || !row.regionalStates.includes(key.slice(0,2).toUpperCase())) || new Set(row.regionalTownKeys).size !== row.regionalTownKeys.length)) errors.push(`${label}.regionalTownKeys requires unique state-scoped attraction destinations`);
+    if (row.statewideTravel !== undefined && (row.statewideTravel!==true || row.category!=='attraction' || !Array.isArray(row.regionalStates) || !row.regionalStates.includes(row.state))) errors.push(`${label}.statewideTravel requires explicitly state-scoped attraction discovery`);
+    if (row.expiryKind !== undefined && row.expiryKind!=='review') errors.push(`${label}.expiryKind must be review or omitted`);
+    if (row.nationalTravel !== undefined && (row.nationalTravel !== true || !['attraction','lodging'].includes(row.category))) errors.push(`${label}.nationalTravel is only valid for attractions or lodging`);
+    if (row.travelOnly !== undefined && (row.travelOnly !== true || row.nationalTravel !== true)) errors.push(`${label}.travelOnly requires nationalTravel`);
     if (row.audience !== undefined && row.audience !== 'resident-only') {
       errors.push(`${label}.audience must be omitted or resident-only`);
     }
@@ -62,6 +69,7 @@ export function validateLocalSpecials(input) {
     for (const field of bad) errors.push(`${label}.${field} must be a valid ISO timestamp with an explicit offset`);
     if (bad.length) continue;
     const start = Date.parse(row.startsAt), end = Date.parse(row.endsAt), verified = Date.parse(row.verifiedAt);
+    if (row.expiryKind==='review' && end-verified>14*86400_000) errors.push(`${label} freshness deadline must be within 14 days of verification`);
     if (start >= end || verified >= end) errors.push(`${label} must end after both its start and verification`);
     const key = [row.city, row.state, row.merchant, row.title].map(keyPart).join('|');
     const windows = schedules.get(key) ?? [];

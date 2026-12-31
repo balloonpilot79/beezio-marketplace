@@ -22,3 +22,9 @@
  .store-editorial-cover{grid-row:1;max-height:235px}
  .store-editorial-heading{padding:18px 14px}
 }
+
+/* Cream storefront panels must not inherit the dark town-page text palette. */
+.storefront-editorial.discovery-page :is(.store-editorial-hero,.store-editorial-visit,.store-editorial-gallery,#store-menu,.discovery-store-intro>nav){color:#201c18!important}
+.storefront-editorial.discovery-page :is(.store-editorial-heading,.store-editorial-visit,.store-editorial-gallery,#store-menu) :is(h1,h2,h3,h4){color:#201c18!important}
+.storefront-editorial.discovery-page .store-editorial-heading h1,.storefront-editorial.discovery-page :is(.store-editorial-visit,.store-editorial-gallery) h2{font-family:Georgia,serif}
+.storefront-editorial.discovery-page :is(.store-editorial-heading,.store-editorial-visit,.discovery-store-intro>nav) :is(.discovery-text-link,.bz-text-link){color:#102c48!important}

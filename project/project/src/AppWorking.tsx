@@ -1,3 +1,4 @@
+import { paymentsAvailable } from './utils/freeHostingSignup';
 import DiscoverGiveawayPage from './pages/DiscoverGiveawayPage';
 import AdminDiscoverGiveawayPage from './pages/AdminDiscoverGiveawayPage';
 import { legacyNationalCouponTarget } from './utils/nationalDealLinks';
@@ -84,7 +85,19 @@ const RedeemRestaurantSpecialPage = lazy(() => import('./pages/RedeemRestaurantS
 const LocalServicesPage = lazy(() => import('./pages/LocalServicesPage'));
 const ManageServicesPage = lazy(() => import('./pages/ManageServicesPage'));
 const ServiceJobPage = lazy(() => import('./pages/ServiceJobPage'));
-const paidServicesEnabled = import.meta.env.VITE_BEEZIO_SERVICE_BOOKINGS === 'true';
+const CheckoutUnavailable = () => <section className="mx-auto max-w-xl space-y-4 p-8">
+  <h1 className="text-2xl font-bold">Online checkout is not available right now</h1>
+  <p>Explore current deals and local businesses. Free storefronts remain available.</p>
+  <Link className="bz-button" to="/deals">Browse current deals</Link>
+</section>;
+
+const AdvertisingInquiry = () => <section className="mx-auto max-w-xl space-y-4 p-8">
+  <h1 className="text-2xl font-bold">Advertise with Beezio</h1>
+  <p>Tell us about your business and where you would like to reach shoppers. No payment is required to inquire.</p>
+  <a className="bz-button" href="mailto:support@beezio.co?subject=Beezio%20advertising%20inquiry">Contact Beezio</a>
+</section>;
+
+const paidServicesEnabled = paymentsAvailable && import.meta.env.VITE_BEEZIO_SERVICE_BOOKINGS === 'true';
 const OrderConfirmationPage = lazy(() => import('./pages/OrderConfirmationPage'));
 const EarningsDashboard = lazy(() => import('./components/EarningsDashboard'));
 const PlatformAdminDashboard = lazy(() => import('./components/PlatformAdminDashboard'));
@@ -646,7 +659,7 @@ const AppWorking: React.FC = () => {
         )}
 
         {/* Payment Modal */}
-        {paymentModal.isOpen && paymentModal.product && (
+        {paymentsAvailable && paymentModal.isOpen && paymentModal.product && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
             <div className="bg-white rounded-lg shadow-xl w-full max-w-6xl max-h-[90vh] overflow-y-auto">
               <div className="flex items-center justify-between p-6 border-b">
@@ -694,7 +707,7 @@ const AppWorking: React.FC = () => {
 <Route path="/events" element={<EventsPage />} />
                     <Route path="/events/local/:id" element={<CuratedEventPage />} />
                     <Route path="/events/:id" element={<BusinessActivityPage kind="events" />} />
-<Route path="/business/promotions" element={<BusinessRoute><BusinessPromotions /></BusinessRoute>} />
+<Route path="/business/promotions" element={<BusinessRoute>{paymentsAvailable ? <BusinessPromotions /> : <AdvertisingInquiry />}</BusinessRoute>} />
 <Route path="/business/menu" element={<BusinessRoute><ManageMenu /></BusinessRoute>} />
 <Route path="/business/events" element={<BusinessRoute><ManageEventsPage /></BusinessRoute>} />
                     <Route path="/business/listings" element={<BusinessRoute><ManageClassifiedListings /></BusinessRoute>} />
@@ -733,9 +746,9 @@ const AppWorking: React.FC = () => {
                     <Route path="/directory/:state/:city/events/:id" element={<TownReviewedEventsPage />} />
                     <Route path="/directory/:state/:city/:businessSlug" element={<DirectoryClaimPage />} />
                     <Route path="/local-business/:id" element={<B2BLocalBusinessPage />} />
-                    <Route path="/pricing" element={<PricingPage />} />
+                    <Route path="/pricing" element={paymentsAvailable ? <PricingPage /> : <AdvertisingInquiry />} />
                     <Route path="/plans" element={<Navigate to="/pricing" replace />} />
-                    <Route path="/join-business" element={<JoinBusinessBillingPage />} />
+                    <Route path="/join-business" element={paymentsAvailable ? <JoinBusinessBillingPage /> : <Navigate to="/signup?intent=sell" replace />} />
                     <Route path="/business/claims" element={<DirectoryClaimsDashboard />} />
                     <Route path="/admin/directory-claims" element={<AdminRoute><AdminDirectoryClaims /></AdminRoute>} />
                     <Route path="/business/community" element={<BusinessRoute><BusinessCommunityPage /></BusinessRoute>} />
@@ -770,7 +783,7 @@ const AppWorking: React.FC = () => {
                     <Route path="/account/login" element={<StorefrontAuthPage mode="login" />} />
                     <Route path="/account/register" element={<StorefrontAuthPage mode="register" />} />
                     <Route path="/account/signup" element={<StorefrontAuthPage mode="register" />} />
-                    <Route path="/onboarding" element={<OnboardingPage />} />
+                    <Route path="/onboarding" element={paymentsAvailable ? <OnboardingPage /> : <Navigate to="/business" replace />} />
                     <Route path="/paypal/connect/callback" element={<PayPalConnectCallbackPage />} />
                     <Route path="/start-earning" element={<BusinessLandingPage audience="influencer" />} />
                     <Route path="/sellers" element={<BusinessLandingPage audience="seller" />} />
@@ -878,10 +891,10 @@ const AppWorking: React.FC = () => {
                     <Route path="/get-started" element={<SignUpPage />} />
                     <Route path="/auth/verify" element={<AuthConfirmPage />} />
                     <Route path="/auth/confirm" element={<AuthConfirmPage />} />
-                    <Route path="/cart" element={<StorefrontShoppingPage><CartPage /></StorefrontShoppingPage>} />
-                    <Route path="/checkout" element={<StorefrontShoppingPage><CheckoutPage /></StorefrontShoppingPage>} />
-                    <Route path="/checkout/success" element={<StorefrontShoppingPage><CheckoutSuccessPage /></StorefrontShoppingPage>} />
-                    <Route path="/checkout/cancel" element={<StorefrontShoppingPage><CheckoutCancelPage /></StorefrontShoppingPage>} />
+                    <Route path="/cart" element={paymentsAvailable ? <StorefrontShoppingPage><CartPage /></StorefrontShoppingPage> : <CheckoutUnavailable />} />
+                    <Route path="/checkout" element={paymentsAvailable ? <StorefrontShoppingPage><CheckoutPage /></StorefrontShoppingPage> : <CheckoutUnavailable />} />
+                    <Route path="/checkout/success" element={paymentsAvailable ? <StorefrontShoppingPage><CheckoutSuccessPage /></StorefrontShoppingPage> : <CheckoutUnavailable />} />
+                    <Route path="/checkout/cancel" element={paymentsAvailable ? <StorefrontShoppingPage><CheckoutCancelPage /></StorefrontShoppingPage> : <CheckoutUnavailable />} />
                     <Route path="/reset-password" element={<ResetPasswordPage />} />
                     <Route path="/change-password" element={<ChangePasswordPage />} />
                     <Route path="/orders" element={<BusinessRoute><OrderManagement /></BusinessRoute>} />

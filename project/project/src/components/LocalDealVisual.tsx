@@ -1,4 +1,4 @@
-import { Gift, Tag, Utensils } from 'lucide-react';
+import { couponIllustration } from '../../shared/couponIllustration';
 import type { ReactNode } from 'react';
 import { reviewedDealPhoto } from '../utils/reviewedDealPhoto';
 import PhotoFirstTownEntry from './PhotoFirstTownEntry';
@@ -8,9 +8,12 @@ import './localDealVisual.css';
 export function LocalDealIllustration({ label, kind }: { label: string; kind?: string }) {
   const gifts = /gift/i.test(kind ?? '');
   const food = /food|restaurant/i.test(kind ?? '');
-  const Icon = gifts ? Gift : food ? Utensils : Tag;
-  return <div className={`bz-deal-art ${gifts ? 'bz-deal-art-gift' : food ? 'bz-deal-art-food' : ''}`} aria-hidden="true">
-    <Icon size={35} /><b>{label || 'Local offer'}</b><small>Beezio offer graphic</small>
+  const fuel = /fuel|gas station/i.test(kind ?? '');
+  const grocery = /grocery|groceries/i.test(kind ?? '');
+  const attraction = /attraction|tourism/i.test(kind ?? '');
+  const lodging = /lodging|hotel|motel/i.test(kind ?? '');
+  return <div className={`bz-deal-art ${lodging ? 'bz-deal-art-lodging' : gifts ? 'bz-deal-art-gift' : fuel ? 'bz-deal-art-fuel' : grocery ? 'bz-deal-art-grocery' : attraction ? 'bz-deal-art-attraction' : food ? 'bz-deal-art-food' : ''}`} aria-hidden="true">
+    <span className="bz-coupon-illustration" dangerouslySetInnerHTML={{__html:couponIllustration(kind)}} /><b>{label || 'Local offer'}</b><small>Beezio offer graphic</small>
   </div>;
 }
 
@@ -18,7 +21,7 @@ export function DealCardVisual({ photo, label, kind, href, title }: {
   photo: ReturnType<typeof reviewedDealPhoto>; label: string; kind?: string; href: string; title: string;
 }) {
   const link = (child: ReactNode) => <a className="bz-deal-image-link" href={href} target="_blank" rel="noreferrer" aria-label={title}>{child}</a>;
-  return <PhotoFirstTownEntry photos={[photo?.url]} fallback={link(<LocalDealIllustration label={label} kind={kind} />)}>
+  return <PhotoFirstTownEntry photos={[photo?.url]} fallback={null}>
     {(source, onError) => <figure className="bz-deal-photo">
       {link(<img src={source} alt={photo?.alt || ''} width={640} height={360} loading="lazy" decoding="async" onError={onError} />)}
       {photo?.source && <figcaption><a href={photo.source} rel="noreferrer">Photo: {photo.credit}</a>

@@ -32,7 +32,7 @@ describe('crawler-safe rotating promotional card',()=>{
  it('plain event and deal URLs expose precisely the same first variant as the share button',async()=>{
   vi.useFakeTimers();vi.setSystemTime(new Date('2026-12-18T20:04:00Z'));
   vi.stubGlobal('fetch',vi.fn(async()=>new Response(JSON.stringify({activity:{id,title:'Jingle Bell Bash',city:'Ottumwa',state:'IA',venue:'Christian’s Ice Cream',description:'Christmas event',image_url:img}}))));
-  for(const [edge,path] of [[activityEdge,url],[townEdge,'https://beezio.co/directory/fl/daytona-beach/deals/mcks-burger']] as const){
+  for(const [edge,path] of [[activityEdge,url],[townEdge,'https://beezio.co/directory/fl/orlando/deals/orlando-cold-stone-2027']] as const){
    const direct=await (await edge(new Request(path),context))!.text();
    const button=await (await edge(new Request(localShareUrl(path,0)),context))!.text();
    expect(readLocalCardMeta(direct,'og:image')).toBe(readLocalCardMeta(button,'og:image'));
@@ -89,12 +89,12 @@ describe('crawler-safe rotating promotional card',()=>{
   const raw=await (await storeEdge(new Request(path+'?bzcard=1'),context))!.text();
   expect(readLocalCardMeta(raw,'og:image')).toBe(img);
  });
- it('gives Daytona restaurant deals and local events independent photo cards',async()=>{
+ it('gives corporate deals and local events independent photo cards',async()=>{
   vi.useFakeTimers();vi.setSystemTime(new Date('2026-12-18T20:04:00Z'));
-  const p='https://beezio.co/directory/fl/daytona-beach/deals/mcks-burger';
+  const p='https://beezio.co/directory/fl/orlando/deals/orlando-cold-stone-2027';
   const r=await townEdge(new Request(localShareUrl(p,4)),context);const html=await r!.text();
-  expect(readLocalCardMeta(html,'og:title')).toContain('McK’s Tavern');
-  expect(readLocalCardMeta(html,'beezio:listing-label')).toBe('Local business: McK’s Tavern');
+  expect(readLocalCardMeta(html,'og:title')).toContain('Cold Stone Creamery');
+  expect(readLocalCardMeta(html,'beezio:listing-label')).toBe('Local business: Cold Stone Creamery');
   expect(readLocalCardMeta(html,'og:image')).toBe(localShareImageUrl(p,4));
   expect(readLocalCardMeta(html,'og:description')).toContain('independently owned businesses');
   const e='https://beezio.co/directory/fl/daytona-beach/events/nyes-main-street';

@@ -1,4 +1,4 @@
-name: Beezio live Netlify smoke
+name: Beezio live Cloudflare smoke
 
 on:
   workflow_dispatch:
@@ -15,11 +15,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          health_url="https://beezio.co/.netlify/functions/health"
+          health_url="https://www.beezio.co/__beezio/health"
           for attempt in $(seq 1 6); do
             health_code=$(curl -sS -o /tmp/health.out -w "%{http_code}" "$health_url" || true)
             echo "attempt=$attempt health=$health_code"
-            if [ "$health_code" = "200" ]; then
+            if [ "$health_code" = "200" ] && jq -e '.ok and .host == "cloudflare" and .mode == "free-no-payment"' /tmp/health.out >/dev/null; then
               echo "Beezio production health endpoint is responding."
               exit 0
             fi

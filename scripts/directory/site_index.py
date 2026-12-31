@@ -46,7 +46,8 @@ def list_market_folders(storage):
         for item in items:
             slug = item.get("name", "")
             if (item.get("id") is None and isinstance(slug, str)
-                    and not slug.startswith((STATE_FOLDER, "town-seo-preview-", "town-seo-nearby-"))
+                    and not slug.startswith((STATE_FOLDER, "town-seo-preview-", "town-seo-nearby-",
+                                             "business-seo-sitemap-"))
                     and CITY.fullmatch(slug) and slug[-3:-2] == "-"
                     and slug[-2:].upper() in US_CODES):
                 found.add(slug)

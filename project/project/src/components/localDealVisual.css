@@ -10,3 +10,39 @@
 .bz-deal-art small{flex-basis:100%;line-height:1;text-align:center;font-size:.7rem}
 .bz-deal-art-food{background:linear-gradient(125deg,#ffe8c7,#ffc780)}
 .bz-deal-art-gift{background:linear-gradient(125deg,#efe3ff,#cfc1ff);color:#312359}
+
+.bz-deal-art-fuel{background:linear-gradient(125deg,#d9edf8,#8ac6e7);color:#143f57}
+.bz-deal-art-grocery{background:linear-gradient(125deg,#e2f3db,#b5df9f);color:#244820}
+.bz-deal-art-attraction{background:linear-gradient(125deg,#ffeddf,#ffd1ab);color:#6b3a19}
+.bz-deal-art-lodging{background:linear-gradient(125deg,#e2ebff,#b8c9ec);color:#263c69}
+
+.bz-flyer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.bz-flyer-tile{display:grid;grid-template-columns:minmax(0,35%) minmax(0,1fr);align-items:center;gap:8px;background:#fff;border:1px solid #ddd7ca;border-radius:14px;padding:10px}
+.bz-flyer-tile .bz-deal-photo,.bz-flyer-tile .bz-deal-art{border-radius:8px;overflow:hidden;min-width:0}
+.bz-flyer-tile .bz-deal-photo img{aspect-ratio:1/1;object-fit:contain;background:#fffaf0}
+.bz-flyer-tile .bz-deal-art{min-height:110px;flex-direction:column;padding:8px}
+.bz-flyer-tile .bz-deal-art b{font-size:clamp(1rem,2.2vw,1.6rem);text-align:center}
+.bz-flyer-tile h2,.bz-flyer-tile h3{color:#142842;font-size:clamp(1.1rem,2vw,1.5rem);line-height:1.2;font-weight:900}
+.bz-flyer-tile .bz-flyer-summary{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.bz-flyer-redeem{border-radius:999px;min-height:44px}
+.bz-flyer-detail .bz-deal-photo img{object-fit:contain}
+@media(max-width:720px){.bz-flyer-grid{grid-template-columns:minmax(0,1fr)}}
+.bz-coupon-illustration{display:block;width:min(100%,112px);line-height:0}
+.bz-coupon-illustration svg{display:block;width:100%;height:auto}
+
+/* Photo-first source-backed offers, mobile like retail chain reward cards. */
+.bz-offer-visual,.bz-flyer-tile{grid-template-columns:minmax(0,60%) minmax(0,40%);gap:0;padding:0;align-items:stretch;background:#fff;border:1px solid #e3ded2;border-radius:16px;box-shadow:0 2px 9px #172a3b09}
+.bz-flyer-content{padding:16px 12px 16px 16px;min-width:0}
+.bz-offer-brand{font-size:.76rem;font-weight:800;letter-spacing:.02em;text-transform:uppercase;color:#516579;margin:0 0 7px}
+.bz-offer-visual h2,.bz-offer-visual h3{font-size:clamp(1.12rem,3.9vw,1.65rem);font-weight:900;line-height:1.12;letter-spacing:-.02em;color:#122b43;margin:0 0 8px}
+.bz-offer-visual .bz-flyer-summary{font-size:.8rem;line-height:1.35;-webkit-line-clamp:2;margin:7px 0 9px}
+.bz-offer-visual .bz-deal-photo{display:flex;flex-direction:column;justify-content:center;background:#faf9f6;margin:9px 9px 9px 0;min-width:0}
+.bz-offer-visual .bz-deal-photo img{aspect-ratio:1/1;object-fit:cover;border-radius:10px;background:#fff}
+.bz-offer-visual .bz-deal-photo figcaption{font-size:.58rem;line-height:1.2;padding:4px;color:#667085}
+.bz-offer-visual .bz-flyer-redeem{display:inline-flex;justify-content:center;align-items:center;width:100%;max-width:185px;height:44px;font-size:.9rem;font-weight:800;background:#ffd02c;color:#102c48;border-radius:999px}
+.bz-offer-visual .bz-text-link{font-size:.76rem}
+.bz-source-list{border:1px solid #e6e2d7;border-radius:12px;background:#fff;padding:11px 14px;font-size:.9rem}
+.bz-source-list summary{cursor:pointer;font-weight:800;color:#102c48}
+.bz-source-list li{padding:9px 0;border-bottom:1px solid #ece9e3}
+.bz-source-list a{color:#102c48;font-weight:700;text-decoration:underline}
+.bz-source-list small{display:block;color:#64748b}

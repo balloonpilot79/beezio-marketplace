@@ -1,3 +1,4 @@
+import FrontDoorPage from './FrontDoorPage';
 import TownSavingsFallback from '../components/TownSavingsFallback';
 import TownHomeShelf from '../components/TownHomeShelf';
 import TownHomeProductRail from '../components/TownHomeProductRail';
@@ -119,12 +120,13 @@ export default function HomePageBZO({giveawayEmbed = false}:{giveawayEmbed?:bool
   if (location?.city && location.state && !showAreaEditor && hash !== '#site-index') return <Suspense fallback={<p className="p-4" role="status">Loading local highlights…</p>}>
     <TownDirectoryPage key={location.state + ':' + location.city} homeLocation={location} giveawayEmbed={giveawayEmbed} />
   </Suspense>;
-  return <div className="hm-page discovery-page discovery-town-page">
+  if (!location?.city && !showAreaEditor && !giveawayEmbed) return <FrontDoorPage />;
+  return <div className="hm-page discovery-page discovery-town-page main-street-location-page">
     <DiscoveryHeader area={location} showSectionLinks={false}
       locationControl={<button type="button" ref={locationButton} className="discovery-header-area"
         onClick={toggleLocation} aria-expanded={showAreaEditor} aria-controls={showAreaEditor ? 'hm-area-editor' : undefined}
         aria-label={location?.city ? `Change location: ${place}` : 'Choose your town or ZIP'}>
-        <MapPin size={16} aria-hidden="true" /><span>{location?.city ? place : 'Choose location'}</span>
+        <MapPin size={16} aria-hidden="true" /><span>{location?.city ? place : 'Choose town or ZIP'}</span>
       </button>} />
     <div className="hm-wrap town-compact-wrap">
       {showAreaEditor && <form id="hm-area-editor" className="hm-area-editor town-location-editor"
@@ -167,8 +169,8 @@ export default function HomePageBZO({giveawayEmbed = false}:{giveawayEmbed?:bool
       <TownDiscoveryHeading place={place} changePath="/home?changeLocation=1"
         locationControl={<button className="town-change-link" type="button" onClick={toggleLocation}>Change location</button>} />
       {location?.city && <TownHomePreview key={`${location.state}:${location.city}`} location={location} />}
+      {!giveawayEmbed && <TownSavingsFallback area={location} home/>}
       {!giveawayEmbed && <TownHomeProductRail area={location} marketplacePath={localFrontDoorScopePath('nationwide', location, params.toString())} />}
-      {!giveawayEmbed && <TownSavingsFallback area={location}/>}
       {!giveawayEmbed && <TownGiveawayBanner area={location}/>}
       <TownHomeShelf area={location} />
       <TownLinks area={location} productRail={giveawayEmbed} />

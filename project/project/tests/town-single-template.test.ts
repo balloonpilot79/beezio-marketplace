@@ -10,7 +10,7 @@ describe('one Daytona town standard',()=>{
   expect(m.city).toBe('Homestead');expect(m.state).toBe('FL');expect(m.key).toBe('homestead');
   expect(m.upcoming.some(x=>/Daytona|Halifax/.test(x.place))).toBe(false);expect(m.townBusinesses.some(x=>/Daytona/.test(x.where))).toBe(false);
   const same=townHomeModel('knoxville',{city:'Knoxville',state:'TN'},now);
-  expect(same.cfg.state).toBe('TN');expect(same.visitor?.photo).toBe('sunsphere');expect(same.localDeals.some(x=>x.merchant==='Sunsphere')).toBe(true);
+  expect(same.cfg.state).toBe('TN');expect(same.visitor?.photo).toBe('sunsphere');expect(same.localDeals.some(x=>x.merchant==='Sunsphere')).toBe(false);
   const other=townHomeModel('orlando',{city:'Orlando',state:'OK'},now);
   expect(other.cfg.photo).toBeNull();expect(other.localDeals).toEqual([]);expect(other.upcoming).toEqual([]);
  });
@@ -20,9 +20,9 @@ describe('one Daytona town standard',()=>{
   expect(m.localDeals.find(d=>d.id==='visitor-wonderworks')?.photo?.url).toBe('/tourism/wonderworks.webp');
   expect(m.localDeals.find(d=>d.id==='visitor-wonderworks')?.url).toContain('wonderworksonline.com');
  });
- it('keeps Daytona deals but removes only the cancelled Daytona parade',()=>{
+ it('reserves automatic coupons for corporate brands while keeping town events',()=>{
   const d=townHomeModel('daytona-beach',{city:'Daytona Beach',state:'FL'},now);
-  expect(d.localDeals.some(x=>x.id==='mcks-burger')).toBe(true);
+  expect(d.localDeals.some(x=>x.id==='mcks-burger')).toBe(false);
   expect(d.upcoming.some(x=>x.id==='boat-parade')).toBe(false);
   const t=townHomeModel('tampa',{city:'Tampa',state:'FL'},now);
   expect(t.upcoming.some(x=>x.id==='boat-parade')).toBe(true);
@@ -52,8 +52,8 @@ it('keeps the Main Street mission and both local and nationwide shopping routes 
 it('provides distinct local and nationwide shopping paths and affordable merchant onboarding on the common town template',()=>{
  const template=readFileSync('src/components/daytonaMarket.js','utf8');
  const head=template.split('<header class="feed-mast">')[1].split('</header>')[0];
- expect(head).toContain('href="${live(PATHS.local)}">Shop local');
- expect(head).toContain('href="${live(PATHS.nationwide)}">Shop nationwide');
+ expect(head).toContain('href="${live(PATHS.local)}">Shop Local');
+ expect(template).toContain("['Marketplace','',PATHS.nationwide]");
  expect(head).toContain('List or claim your business');
  expect(template).toContain('Find &amp; claim your business');
  expect(template).toContain('Optional local promotional upgrades are separate.');
@@ -85,22 +85,22 @@ it('provides distinct local and nationwide shopping paths and affordable merchan
     expect(source).not.toContain('Every Main Street.');
   }
   const body=page.split('root.innerHTML=')[1];
-  const order=['data-town-home-shelf','data-town-marketplace-section','data-town-local-storefronts','data-daytona-first-deals','data-town-featured-mount','data-town-local-restaurants','data-town-national-products'];
+  const order=['data-daytona-first-deals','data-town-featured-mount','data-town-marketplace-section','data-town-local-storefronts','data-town-local-restaurants','main-street-around-grid','data-town-national-products'];
   for(let i=1;i<order.length;i++) expect(body.indexOf(order[i])).toBeGreaterThan(body.indexOf(order[i-1]));
   expect(body).not.toContain('data-town-giveaway-banner');
   const onboarding=readFileSync('src/pages/OnboardingPage.tsx','utf8');
   for(const path of ['/business/community','/store-builder','/business/products/add']) expect(onboarding).toContain(path);
  });
 
-it('locks the original dark Main Street visual standard for desktop and narrow screens',()=>{
+it('preserves Main Street branding with a bright shopper layout on desktop and narrow screens',()=>{
  const page=readFileSync('src/components/daytonaMarket.js','utf8');
  const css=readFileSync('src/components/mainStreetApproved.css','utf8');
- expect(css).toContain('--ms-canvas:#121c28;--ms-surface:#1d2937;--ms-ink:#f0f3f6;--ms-muted:#b5c1cc;--ms-border:#3a4857');
+ expect(css).toContain('--ms-canvas:#f8f5ef;--ms-surface:#fff;--ms-ink:#102c48;--ms-muted:#46566a;--ms-border:#dbdedf');
  expect(css).toContain('grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)!important');
  expect(css).toContain('grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)!important');
  expect(page).toContain('main-street-topnav');
  expect(page).toContain('Main Street illustration');
- const sectionOrder=['data-town-marketplace-section','data-town-local-storefronts','data-daytona-first-deals','data-town-featured-mount','data-town-local-restaurants','main-street-explore','main-street-around-grid','main-street-national-row','main-street-merchant-card'];
+ const sectionOrder=['data-daytona-first-deals','data-town-featured-mount','data-town-marketplace-section','data-town-local-storefronts','data-town-local-restaurants','main-street-around-grid','main-street-national-row','class="main-street-secondary"','class="daytona-lodging"'];
  const body=page.split('root.innerHTML=')[1];
  let previous=-1;
  for(const marker of sectionOrder){const next=body.indexOf(marker); expect(next).toBeGreaterThan(previous);previous=next;}

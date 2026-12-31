@@ -66,8 +66,11 @@ class SiteIndexTests(unittest.TestCase):
             storage.town(f"town-{i}-fl", "FL", f"Town {i}")
         storage.objects[ROOT] = {}
         storage.objects[state_path("FL")] = {}
+        storage.objects["v1/business-seo-sitemap-fl/manifest.json"] = {}
+        storage.objects["v1/town-seo-preview-fl/manifest.json"] = {}
+        storage.objects["v1/town-seo-nearby-fl/manifest.json"] = {}
         with patch("site_index.request", storage.list_request):
-            self.assertEqual(len(list_market_folders(storage)), 105)
+            self.assertEqual(list_market_folders(storage), {f"town-{i}-fl" for i in range(105)})
 
     def test_invalid_manifest_never_produces_a_city(self):
         storage = FakeStorage()

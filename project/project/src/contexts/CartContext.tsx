@@ -1,3 +1,4 @@
+import { paymentsAvailable } from '../utils/freeHostingSignup';
 import { isShowcaseOnlyProduct } from '../../shared/productListingMode';
 import { getCombinedShippingTotal, getCombinedShippingPolicy, type CombinedShippingPolicy } from '../../shared/combinedShipping';
 import { getCartUnitPrice as getOrderCartUnitPrice } from '../../shared/orderPricing';
@@ -285,6 +286,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [shippingOption, currentUserId, storeScope, isCartHydrated]);
 
   const addToCart = (newItem: Omit<CartItem, 'id'>) => {
+    if (!paymentsAvailable) return;
     // Persist origin with the item before navigation or sign-in changes browser scope.
     newItem = { ...newItem, storefrontScope: newItem.storefrontScope || localStorage.getItem(STORE_SCOPE_KEY) || undefined };
     const hasMaxQuantity = typeof newItem.maxQuantity === 'number' && Number.isFinite(newItem.maxQuantity);

@@ -1,3 +1,4 @@
+import { paymentsAvailable } from '../utils/freeHostingSignup';
 import { businessSetupContinuation } from '../utils/businessSetup';
 import {SIGNUP_DRAFT_KEY,safeSignupDraft} from '../utils/signupDraft';
 import {trackVisitorAction} from '../lib/visitorConversionAnalytics';
@@ -352,7 +353,7 @@ function BusinessSignupForm({ intent, recruit, area, claimPath, shareReturn }: {
       return;
     }
 
-    if (!isCommunitySignup && !skipPayoutSetup) {
+    if (paymentsAvailable && !isCommunitySignup && !skipPayoutSetup) {
       const trimmed = paypalEmail.trim();
       if (!trimmed || !trimmed.includes("@")) {
         setError(
@@ -394,8 +395,8 @@ function BusinessSignupForm({ intent, recruit, area, claimPath, shareReturn }: {
         localSeller: isLocalSignup,
         communityBusiness: isCommunitySignup,
         directoryClaimReturn: verifiedClaimReturn,
-        paypalEmail: isCommunitySignup ? "" : paypalEmail.trim(),
-        paypalConfirmed: !isCommunitySignup && paypalConfirmed,
+        paypalEmail: !paymentsAvailable || isCommunitySignup ? "" : paypalEmail.trim(),
+        paypalConfirmed: paymentsAvailable && !isCommunitySignup && paypalConfirmed,
         referrerProfileId,
         independentContractorAcknowledged: acceptedIndependentContractor,
         taxDeliveryAcknowledged: acceptedTaxDelivery,
@@ -513,7 +514,7 @@ function BusinessSignupForm({ intent, recruit, area, claimPath, shareReturn }: {
               navigate("/sell-local");
             } else if (isCommunitySignup) {
               navigate(communityPath);
-            } else if (skipPayoutSetup) {
+            } else if (paymentsAvailable && skipPayoutSetup) {
               navigate("/onboarding");
             } else {
               navigate("/business");
@@ -568,7 +569,7 @@ function BusinessSignupForm({ intent, recruit, area, claimPath, shareReturn }: {
     const effectiveRole = String(
       (profile as any)?.primary_role || (profile as any)?.role || "buyer",
     );
-    const shouldOnboard = effectiveRole !== "buyer";
+    const shouldOnboard = paymentsAvailable && effectiveRole !== "buyer";
     const normalizedRoles = getNormalizedAccountRoles(
       userRoles,
       (profile as any)?.primary_role,
@@ -961,7 +962,7 @@ function BusinessSignupForm({ intent, recruit, area, claimPath, shareReturn }: {
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
             />
           </div>
-          {!isCommunitySignup && <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
+          {paymentsAvailable && !isCommunitySignup && <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-full bg-amber-100 text-amber-800 flex items-center justify-center font-semibold">
                 $

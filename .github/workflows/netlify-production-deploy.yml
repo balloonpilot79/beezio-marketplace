@@ -18,6 +18,8 @@ defaults:
 
 jobs:
   deploy:
+    # Cloudflare is the primary host. Retain this only for an explicit rollback.
+    if: github.event_name == 'workflow_dispatch' && vars.BEEZIO_LEGACY_NETLIFY_DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:

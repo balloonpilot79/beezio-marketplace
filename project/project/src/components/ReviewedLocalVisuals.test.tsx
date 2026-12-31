@@ -21,10 +21,11 @@ describe('shared town deal and event visuals', () => {
       if (id==='mcks-burger'||id==='caribbean-jacks-apps') expect(html).toContain('representative food photo');
     }
   });
-  it('shows an honest offer graphic instead of a blank or text-only deal', () => {
+  it('does not invent a product graphic when a real offer photo is missing', () => {
     const offer={id:'unknown',merchant:'Local shop',offer:'Friday discount',sub:'Friday only',terms:'In store',url:'https://example.org/offer',art:'10% off'};
     const html=renderToStaticMarkup(<MemoryRouter><ReviewedLocalDealCard offer={offer} sharePath="/deals"/></MemoryRouter>);
-    expect(html).toContain('Beezio offer graphic');
+    expect(html).not.toContain('Beezio offer graphic');
+    expect(html).not.toContain('<img');
     expect(html).toContain('https://example.org/offer');
   });
   it('brings home events onto the same-town Events page and filters expired or duplicate rows', () => {

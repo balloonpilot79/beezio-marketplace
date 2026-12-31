@@ -3,7 +3,7 @@ import { PassThrough } from 'node:stream';
 import { Route, Routes, StaticRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import FrontDoorPage, { BeezioHomeEntry, EntryHeader } from './FrontDoorPage';
-import { localFrontDoorCategoryPath, localFrontDoorOptions, localFrontDoorScopePath } from '../utils/localFrontDoorRouting';
+import { localFrontDoorCategoryPath, localFrontDoorOptions, localFrontDoorScopePath, localFrontDoorSignupPath } from '../utils/localFrontDoorRouting';
 import { SEARCH_APP_ROUTES } from '../../shared/searchMetadata';
 
 vi.mock('../contexts/AuthContextMultiRole', () => ({ useAuth: () => ({ user: null }) }));
@@ -58,12 +58,19 @@ const render = (location: string) => renderToStaticMarkup(
 describe('Beezio public entry', () => {
   it('links to the three separate doors, keeping the existing community page available', () => {
     const html = render('/');
-    expect(html).toContain('Shop Marketplace');
+    expect(html).toContain('Marketplace');
     expect(html).toContain('Bringing Business Back to Main Street.');
     expect(html).toContain('Shop Local. Sell Everywhere.');
-    expect(html).toContain('List your business free');
+    expect(html).toContain('Open a free store');
     expect(html).toContain('Earn on Beezio');
     for (const path of ['marketplace', 'sell', 'earn']) expect(html).toContain('href="/' + path + '"');
+  });
+  it('preserves recruitment and community account paths in the bright homepage', () => {
+    const html = render('/?recruit=example&ambassador=ABC123');
+    expect(html).toContain('href="/signup?intent=sell&amp;ambassador=ABC123&amp;recruit=example"');
+    expect(html).toContain('href="/signup?intent=community&amp;ambassador=ABC123&amp;recruit=example"');
+    expect(localFrontDoorSignupPath('sell', { city: 'Ottumwa', state: 'IA', zip: '52501' }, 'recruit=example'))
+      .toBe('/signup?intent=sell&recruit=example&city=Ottumwa&state=IA&zip=52501');
   });
   it('uses compact discovery navigation and keeps each local category destination', () => {
     local.area = { city: 'Ottumwa', state: 'IA', zip: '52501' };
@@ -71,13 +78,14 @@ describe('Beezio public entry', () => {
     expect(html).toContain('discovery-header');
     expect(html).toContain('aria-label="Search Beezio products"');
     expect(html).toContain('id="discovery-home-title"');
-    const grid = html.match(/<nav[^>]*aria-label="Explore the town"[^>]*>(.*?)<\/nav>/)?.[1] || '';
-    expect(grid).toContain('<details');
-    expect(grid).toContain('More around town');
-    for (const [id] of localFrontDoorOptions) {
-      const href = localFrontDoorCategoryPath(id, local.area)?.replaceAll('&', '&amp;');
-      expect(grid).toContain(`href="${href}"`);
-    }
+    const grid = html.match(/<div[^>]*aria-label="Shop and discover"[^>]*>(.*?)<\/div>/)?.[1] || '';
+    expect(grid).toContain('Daily Deals');
+    expect(grid).toContain('Shop Local');
+    expect(grid).toContain('Marketplace');
+    expect(grid).toContain('Things to Do');
+    expect(grid).toContain('href="/national-deals#travel-deals"');
+    expect(grid).not.toContain('Earn');
+    expect(html).not.toContain('Explore the town');
     expect(localFrontDoorScopePath('local', local.area, 'ref=Partner_1', 'ice cream'))
       .toBe('/marketplace?area=local&town_shop=1&q=ice+cream&ref=Partner_1&city=Ottumwa&state=IA&zip=52501');
     expect(localFrontDoorScopePath('nationwide', local.area, 'ref=Partner_1'))
@@ -104,13 +112,13 @@ describe('Beezio public entry', () => {
   it('retains local highlights in the site-index fallback', async () => {
     local.area = { city: 'Ottumwa', state: 'IA', zip: '52501' };
     const html = await renderWithHighlights("/#site-index");
-    for (const text of ['Shop Marketplace', 'Local Deals &amp; Specials', 'Christmas Tree Cake Blitz',
+    for (const text of ['Marketplace', 'Daily Deals', 'Christmas Tree Cake Blitz',
       'Upcoming Events', 'Ottumwa WinterFest', 'Godfrey’s Ale House', 'Local businesses',
-      "Christian&#x27;s Ice Cream", 'Business directory']) {
+      "Christian&#x27;s Ice Cream", 'Find local stores']) {
       expect(html).toContain(text);
     }
-    const shop = html.indexOf('Shop Marketplace');
-    const deals = html.indexOf('Local Deals &amp; Specials');
+    const shop = html.indexOf('discovery-home-title');
+    const deals = html.indexOf('front-daily-deals');
     const featured = html.indexOf('featured-business-heading');
     const events = html.indexOf('Upcoming Events');
     expect(shop).toBeLessThan(deals);
@@ -120,7 +128,7 @@ describe('Beezio public entry', () => {
     expect(html).not.toContain('Jingle Bell Bash'); // Already started, even with an incorrectly late end.
     expect(html).not.toContain('Out-of-town shop');
     expect(html).not.toContain('Not an Ottumwa event');
-    expect(html).toContain('href="/stores?scope=local&amp;city=Ottumwa&amp;state=IA&amp;zip=52501"');
+    expect(html).toContain('href="/marketplace?area=local&amp;town_shop=1&amp;city=Ottumwa&amp;state=IA&amp;zip=52501"');
   });
   it('retains verified Des Moines highlights in the site-index fallback', async () => {
     local.area = { city: 'Des Moines', state: 'IA', zip: '50309' };
@@ -183,7 +191,7 @@ it.each(['/', '/?ref=Beezio_1', '/?city=Ottumwa&state=IA', '/?changeLocation=1',
       <Route path="/directory/:state/:city" element={<p>Featured Town Offers</p>} />
     </Routes></StaticRouter>);
     const expected = location.startsWith('/directory/') ? 'Featured Town Offers'
-      : location.includes('city=') || location.includes('changeLocation=') ? 'Town home' : 'Shop Marketplace';
+      : location.includes('city=') || location.includes('changeLocation=') ? 'Town home' : 'Marketplace';
     expect(html).toContain(expected);
   },
 );

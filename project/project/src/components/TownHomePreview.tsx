@@ -72,15 +72,9 @@ export default function TownHomePreview({ location, fallbackDeals }: {
     { ...offers, products: offers.products.slice(0,1) };
   const hasNative = native.deals.length + native.products.length > 0;
   return <div className="discovery-town-preview" aria-label={`Local highlights in ${location.city}`}>
-    {!nearbyEnabled && <section className="hm-shop" aria-labelledby="town-local-homes">
-      <div className="hm-section-heading">
-        <h2 id="town-local-homes">Homes &amp; land in {location.city}</h2>
-        <Link className="hm-all-link" to={withDirectoryLocation('/real-estate', location)}>Browse local properties</Link>
-      </div>
-    </section>}
     {reviewed && reviewed.localDeals.length > 0 && <section className="hm-shop" aria-labelledby="reviewed-local-deals">
       <div className="hm-section-heading">
-        <h2 id="reviewed-local-deals">Local Deals &amp; Specials</h2>
+        <h2 id="reviewed-local-deals">Daily Deals</h2>
         <Link className="hm-all-link" to={dealsPath}>See more deals</Link>
       </div>
       <div className={gridStyle}>
@@ -102,7 +96,6 @@ export default function TownHomePreview({ location, fallbackDeals }: {
       native={hasNative ? <HomeLocalOffers location={location} stores={stores} offers={native} bare /> : fallbackDeals}
       more={<Link className="hm-all-link" to={dealsPath}>See more deals</Link>} />}
     {nearbyEnabled && !reviewed?.localDeals.length && !specials.active.length && !specials.next && !specialsLoading && !hasNative && !fallbackDeals && !offers.loading && <TownNearbyEditorial location={location} geo={nearbyGeo} now={now} kind="localDeals" nearbyGroups={nearbyGroups} />}
-    {nearbyEnabled && <TownNearbyInventory location={location} geo={nearbyGeo} />}
     <LocalPromotions featured={featured.slice(0, 2)} />
     {localStores.length + localBusinesses.length > 0 && <section className="hm-shop" aria-labelledby="town-local-businesses">
       <div className="hm-section-heading">

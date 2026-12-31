@@ -1,3 +1,4 @@
+import { freeHostingSignup, verifyTriggeredFreeSignup } from '../utils/freeHostingSignup';
 import { communityPartnerContinuationPath } from '../utils/communityPartner';
 import { clearSignupShareReturn, directoryClaimContinuationPath, pendingSignupShareReturn, signupContinuationPath } from '../utils/shareAndEarnLinks';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -197,17 +198,14 @@ const AuthConfirmPage: React.FC = () => {
         ),
       };
 
-      const bootstrapResponse = await fetch('/api/signup/bootstrap', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      if (!bootstrapResponse.ok) {
-        const bootstrapError = await bootstrapResponse.json().catch(() => ({}));
-        throw new Error(String(bootstrapError?.details || bootstrapError?.error || 'Account setup could not be completed after email confirmation.'));
-      }
-
-      const bootstrapData = await bootstrapResponse.json().catch(() => ({}));
+      const bootstrapData = freeHostingSignup
+        ? await verifyTriggeredFreeSignup(supabase, payload.userId, payload.email)
+        : await (async () => {
+          const response = await fetch('/api/signup/bootstrap', {method:'POST',headers:{'Content-Type':'application/json'},body: JSON.stringify(payload)});
+          const data=await response.json().catch(()=>({}));
+          if(!response.ok)throw new Error(String(data?.details || data?.error || 'Account setup could not be completed after email confirmation.'));
+          return data;
+        })();
       if (bootstrapData?.createdProfile && !bootstrapData?.usesSignupWelcomeGuide && !isBusinessSignupPayload(payload)) {
         try {
           await sendWelcomeEmail(
@@ -291,6 +289,10 @@ const AuthConfirmPage: React.FC = () => {
         // Custom signup verification links return directly to Beezio. Confirm
         // the signed token server-side, then bootstrap the account from the
         // verified auth user's metadata without requiring a Supabase session.
+        if (freeHostingSignup && verifyToken && !hasTokenPayload) {
+          finalizeError('Please request a fresh email confirmation link or sign in if your email is already verified.');
+          return;
+        }
         if (verifyToken && !hasTokenPayload) {
           const confirmation = await confirmSignupEmail(verifyToken);
           if (!confirmation?.user) {
@@ -341,7 +343,7 @@ const AuthConfirmPage: React.FC = () => {
         }
 
         if (data.session?.user) {
-          if (verifyToken) {
+          if (verifyToken && !freeHostingSignup) {
             await confirmSignupEmail(verifyToken);
           }
           await completeConfirmedSignup(data.session.user);
@@ -354,7 +356,7 @@ const AuthConfirmPage: React.FC = () => {
             authListener.subscription.unsubscribe();
             void (async () => {
               try {
-                if (verifyToken) {
+                if (verifyToken && !freeHostingSignup) {
                   await confirmSignupEmail(verifyToken);
                 }
                 await completeConfirmedSignup(session.user);
@@ -384,7 +386,7 @@ const AuthConfirmPage: React.FC = () => {
 
   useEffect(() => {
     const savedEmail = String(storedPayload?.email || '').trim().toLowerCase();
-    if (state !== 'pending' || !pendingUserId || !savedEmail || pendingEmail.trim().toLowerCase() !== savedEmail) return;
+    if (freeHostingSignup || state !== 'pending' || !pendingUserId || !savedEmail || pendingEmail.trim().toLowerCase() !== savedEmail) return;
 
     const controller = new AbortController();
     let timer: ReturnType<typeof window.setTimeout> | undefined;

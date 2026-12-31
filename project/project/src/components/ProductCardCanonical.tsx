@@ -1,3 +1,4 @@
+import { paymentsAvailable } from '../utils/freeHostingSignup';
 import { townCardPhoto } from '../utils/townCardPhoto';
 import type { OfferFulfillment } from '../../shared/marketplaceOffers';
 import { getCombinedShippingPolicy } from '../../shared/combinedShipping';
@@ -164,7 +165,7 @@ const CanonicalProductCard: React.FC<Props> = ({
     fromDiscovery: ['/marketplace', '/products'].includes(location.pathname.replace(/\/$/, '')),
   };
   const showcaseOnly = isShowcaseOnlyProduct(product);
-  const purchaseVisible = !showcaseOnly && (forcePurchaseCtas || ctaMode === 'storefront' || product.is_active === true || product.is_promotable === true || String(product.status || '').toLowerCase() === 'active');
+  const purchaseVisible = paymentsAvailable && !showcaseOnly && (forcePurchaseCtas || ctaMode === 'storefront' || product.is_active === true || product.is_promotable === true || String(product.status || '').toLowerCase() === 'active');
   const hasVariants = Boolean(product.has_variants) || (Array.isArray(product.product_variants) && product.product_variants.length > 0) || (Array.isArray(product.variants) && product.variants.length > 0);
   const requiresProductDetails = shouldOpenProductDetailsBeforePurchase(product);
   const shippingCost = getProductShipping(product);

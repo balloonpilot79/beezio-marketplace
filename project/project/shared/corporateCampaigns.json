@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "campaigns": [
+    {
+      "id": "publix-club-welcome-2026-12",
+      "enabled": true,
+      "merchant": "Publix",
+      "title": "Join Club Publix: $5 off a $20+ purchase",
+      "description": "New Club Publix members: save $5 on your next qualifying in-store purchase of $20 or more. Register by Dec 31, verify your phone number and check the applicable redemption deadline and terms in your Club Publix account.",
+      "priceLabel": "$5 off $20+",
+      "availabilityLabel": "Sign up by Dec 31 \u00b7 new members \u00b7 in-store only",
+      "category": "grocery",
+      "endLocal": "2027-01-01T00:00:00",
+      "locations": [
+        {
+          "id": "daytona-beach-publix-1664-club-welcome-2026",
+          "city": "Daytona Beach",
+          "state": "FL",
+          "timezone": "America/New_York",
+          "endsAt": "2027-01-01T00:00:00-05:00",
+          "sourceUrl": "https://www.publix.com/?setstorenumber=1664",
+          "verifiedAt": "2026-12-30T03:16:26+00:00",
+          "address": "2630 LPGA Blvd",
+          "enabled": true
+        },
+        {
+          "id": "kissimmee-publix-707-club-welcome-2026",
+          "city": "Kissimmee",
+          "state": "FL",
+          "timezone": "America/New_York",
+          "endsAt": "2027-01-01T00:00:00-05:00",
+          "sourceUrl": "https://www.publix.com/?setstorenumber=707",
+          "verifiedAt": "2026-12-30T03:16:26+00:00",
+          "address": "1910 N John Young Pkwy",
+          "enabled": true
+        },
+        {
+          "id": "fort-lauderdale-publix-1094-club-welcome-2026",
+          "city": "Fort Lauderdale",
+          "state": "FL",
+          "timezone": "America/New_York",
+          "endsAt": "2027-01-01T00:00:00-05:00",
+          "sourceUrl": "https://www.publix.com/?setstorenumber=1094",
+          "verifiedAt": "2026-12-30T03:16:26+00:00",
+          "address": "1415 E Sunrise Blvd",
+          "enabled": true
+        },
+        {
+          "id": "orlando-publix-1131-club-welcome-2026",
+          "city": "Orlando",
+          "state": "FL",
+          "timezone": "America/New_York",
+          "endsAt": "2027-01-01T00:00:00-05:00",
+          "sourceUrl": "https://www.publix.com/?setstorenumber=1131",
+          "verifiedAt": "2026-12-30T03:16:26+00:00",
+          "address": "400 E Central Blvd",
+          "enabled": true
+        },
+        {
+          "id": "pensacola-publix-1316-club-welcome-2026-12-31",
+          "city": "Pensacola",
+          "state": "FL",
+          "timezone": "America/Chicago",
+          "endsAt": "2027-01-01T00:00:00-06:00",
+          "sourceUrl": "https://www.publix.com/?setstorenumber=1316",
+          "verifiedAt": "2026-12-30T04:01:10+00:00",
+          "address": "5055 N 9th Ave",
+          "enabled": true
+        },
+        {
+          "id": "seminole-publix-1320-club-welcome-2026-12-31",
+          "city": "Seminole",
+          "state": "FL",
+          "timezone": "America/New_York",
+          "endsAt": "2027-01-01T00:00:00-05:00",
+          "sourceUrl": "https://www.publix.com/?setstorenumber=1320",
+          "verifiedAt": "2026-12-30T04:01:10+00:00",
+          "address": "7880 113th St",
+          "enabled": true
+        },
+        {
+          "id": "st-petersburg-publix-2094-club-welcome-2026-12-31",
+          "city": "St. Petersburg",
+          "state": "FL",
+          "timezone": "America/New_York",
+          "endsAt": "2027-01-01T00:00:00-05:00",
+          "sourceUrl": "https://www.publix.com/?setstorenumber=2094",
+          "verifiedAt": "2026-12-30T04:01:10+00:00",
+          "address": "6605 38th Ave N",
+          "enabled": true
+        }
+      ],
+      "officialHosts": [
+        "www.publix.com"
+      ]
+    }
+  ]
+}
