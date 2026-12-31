@@ -10,7 +10,7 @@ from pathlib import Path
 from urllib.error import HTTPError
 
 from ingest import CATEGORIES, DirectoryStorage, STORAGE_SETTINGS, build_snapshot, encode, fetch_overpass, publish, request, storage_missing
-from markets import ESTIMATES, FIRST_PULL, PILOT, VINTAGE, STATE_ABBREVIATIONS, eligible_places, load_place
+from markets import FIRST_PULL, PILOT, VINTAGE, STATE_ABBREVIATIONS, load_national_places, load_place
 from powerhouse_spotlight import attach_spotlight, refresh_spotlights
 from indexnow import configured_key, PENDING
 
@@ -109,7 +109,7 @@ def read_checkpoint(storage):
 
 
 def run(size, output, storage=None, delay=20, refresh_geoids=()):
-    places = eligible_places(request(f"{ESTIMATES}/sub-est{VINTAGE}.csv"))
+    places = load_national_places(request)
     if len(places) < 1000:
         raise ValueError("Incomplete national Census registry")
     checkpoint = read_checkpoint(storage)
