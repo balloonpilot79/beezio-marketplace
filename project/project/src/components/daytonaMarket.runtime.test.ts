@@ -17,7 +17,7 @@ function makeNode(): LookupNode {
   };
 }
 function mountTown(city:string, slug:string, state:string, now:number) {
-  vi.stubGlobal('location', { search: '', hash: '' });
+  vi.stubGlobal('location', { search: '?ref=regression123', hash: '' });
   vi.stubGlobal('navigator', {});
   const feed = makeNode(), heading = makeNode(), savings = makeNode(), search = makeNode();
   const dialog = makeNode(), control = makeNode();
@@ -51,6 +51,9 @@ describe('town page with active offers', () => {
     expect(page.feed).toContain('Daily Deals');
     expect(page.feed).toContain('data-feed-photo-id="' + actual!.id + '"');
     expect(page.feed).toContain('/directory/ia/ottumwa/deals');
+    expect(page.feed).toContain('href="https://beezio.co' + actual!.sharePath + '?ref=regression123">Terms &amp; details');
+    expect(page.feed).toContain(actual!.url.replaceAll('&','&amp;'));
+    expect(page.feed).not.toContain('href="javascript:');
     expect(Number(page.localCount)).toBeGreaterThan(0);
   });
   it('mounts a different Iowa town without leaking Ottumwa deal links or Christian’s listing', () => {
