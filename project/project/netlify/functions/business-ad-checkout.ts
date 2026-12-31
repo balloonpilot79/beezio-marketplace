@@ -79,9 +79,8 @@ export const handler: Handler = async event => {
     if (!isPayPalEnabled()) return json(503, { error: 'PayPal is temporarily unavailable.' });
     const env = await getPayPalEnv();
     if (checkout && checkout.paypal_env !== env) return json(409, { error: 'This checkout requires its original PayPal environment.' });
-    const merchant = advertisingMerchant(env);
-
     if (body.action === 'capture') {
+      const merchant = advertisingMerchant(env);
       if (!adProviderId(checkout?.paypal_order_id)) return json(404, { error: 'Advertising checkout was not found.' });
       const path = '/v2/checkout/orders/' + encodeURIComponent(checkout.paypal_order_id);
       const order = await adPayPal<PayPalOrder>(env,path);
@@ -119,6 +118,7 @@ export const handler: Handler = async event => {
       .eq('placement', placement).single();
     if (rateError) throw rateError;
     if (rate.fees_waived) return json(409, { error: 'This placement is currently free. Refresh and schedule it free of charge.' });
+    const merchant = advertisingMerchant(env);
 
     {
       const count = body.count;
