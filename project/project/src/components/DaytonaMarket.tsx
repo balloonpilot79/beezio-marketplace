@@ -29,11 +29,15 @@ import { isUpcomingBusinessEvent } from '../utils/upcomingBusinessEvents';
 import { publicActivityPhoto } from '../utils/localActivity';
 import { activityPath, isActivityId } from '../../shared/publicBusinessActivity';
 import type { SpotlightCard } from '../utils/townPowerhouseSpotlight';
+import { canonicalCampaignEdition } from '../../shared/campaignObservation';
 
 
 export default function DaytonaMarket({ town, location, deals, setMarketplaceTarget, setClassifiedTarget, spotlight, savingsBrands, giveawayEmbed = false }: { town: string; location: DirectoryLocation; deals: SpotlightCard[]; spotlight?: TownTodayListings; savingsBrands?: string[]; giveawayEmbed?: boolean; setMarketplaceTarget?: (target: Element | null) => void; setClassifiedTarget?: (target: Element | null) => void }) {
   const { city: name, state, zip } = location;
-  const { search } = useLocation();
+  const { search, pathname } = useLocation();
+  const observedEdition = canonicalCampaignEdition(pathname);
+  const campaignMarkers = import.meta.env.VITE_BEEZIO_CAMPAIGN_COLLECTOR_ENABLED === 'true' &&
+    !giveawayEmbed && observedEdition?.state === state && observedEdition?.townKey === town;
   const directoryParams = new URLSearchParams({view:'directory'});
   const incoming = new URLSearchParams(search);
   for(const key of ['ref','ambassador','recruit','influencer','ic']) {
@@ -71,7 +75,7 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
   useEffect(() => {
     const host = ref.current;
     if (!host) return;
-    const root = host.shadowRoot || mountDaytona(host, { town, identity:area, assetBase: '/daytona-market/', platformDeals: deals, findTowns: findShoppingAreas, onEventShare: target => void eventShareOpen.current(target), onEditorialBusinessMounts:setEditorialBusinessMounts });
+    const root = host.shadowRoot || mountDaytona(host, { town, identity:area, assetBase: '/daytona-market/', platformDeals: deals, findTowns: findShoppingAreas, onEventShare: target => void eventShareOpen.current(target), onEditorialBusinessMounts:setEditorialBusinessMounts, campaignMarkers });
     setGiveawayTarget(root.querySelector('[data-town-giveaway-banner]'));
     setVisitorTarget(root.querySelector('[data-town-visitor-guide]'));
     setBrowseTarget(root.querySelector('[data-town-home-shelf]'));
@@ -86,7 +90,7 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
     setFeaturedTarget(root.querySelector('[data-town-featured-mount]'));
     setMarketplaceTarget?.(root.querySelector('[data-town-marketplace-picks]'));
     setClassifiedTarget?.(root.querySelector('[data-town-classified-picks]'));
-  }, [town, area, deals, setMarketplaceTarget, setClassifiedTarget]);
+  }, [town, area, deals, setMarketplaceTarget, setClassifiedTarget, campaignMarkers]);
   useEffect(() => {
     const refresh=()=>{const now=Date.now(); setEditorialClock(now); ref.current?.shadowRoot?.dispatchEvent(new CustomEvent('beezio:coupon-clock',{detail:now}));};
     const timer=window.setInterval(refresh,30_000);
@@ -106,9 +110,9 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
     if (photo) ref.current?.shadowRoot?.dispatchEvent(new CustomEvent('beezio:town-hero-photo', { detail: {url:photo,alt:media?.photo_alt||name,caption:media?.photo_alt||name} }));
   }, [media, name, town, area, deals]);
   useEffect(() => {
-    const rows=publishedDeals.filter(row=>row.city?.trim().toLowerCase()===name.toLowerCase()&&row.state===state&&isActivityId(row.id)&&Date.parse(row.starts_at)<=Date.now()&&Date.parse(row.ends_at)>Date.now()&&townCardPhoto(publicActivityPhoto(row.image_url))).map(row=>({id:'beezio-'+row.id,merchant:stores.find(store=>store.businessOwnerId===row.owner_user_id)?.name||name+' local business',offer:row.title,kind:'On Beezio',theme:'gold',merchArt:'tag',sub:name+' · On Beezio',terms:row.description||'See the Beezio listing for terms and availability.',url:'https://beezio.co'+activityPath('deals',row.id),image:publicActivityPhoto(row.image_url),endsAt:row.ends_at,native:true}));
+    const rows=publishedDeals.filter(row=>row.city?.trim().toLowerCase()===name.toLowerCase()&&row.state===state&&isActivityId(row.id)&&Date.parse(row.starts_at)<=Date.now()&&Date.parse(row.ends_at)>Date.now()&&townCardPhoto(publicActivityPhoto(row.image_url))).map(row=>({id:'beezio-'+row.id,merchant:stores.find(store=>store.businessOwnerId===row.owner_user_id)?.name||name+' local business',offer:row.title,kind:'On Beezio',theme:'gold',merchArt:'tag',sub:name+' · On Beezio',terms:row.description||'See the Beezio listing for terms and availability.',url:'https://beezio.co'+activityPath('deals',row.id),image:publicActivityPhoto(row.image_url),endsAt:row.ends_at,native:true,...(campaignMarkers&&row.placement==='daily_deal'?{measurementPromotionId:row.id}:{})}));
     ref.current?.shadowRoot?.dispatchEvent(new CustomEvent('beezio:published-town-deals',{detail:rows}));
-  }, [name,state,publishedDeals,stores]);
+  }, [name,state,publishedDeals,stores,campaignMarkers]);
   useEffect(() => {
     const root = ref.current?.shadowRoot;
     if (!root) return;
