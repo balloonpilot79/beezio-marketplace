@@ -3,7 +3,7 @@
  * order ledger, not an invite, click, browser amount or client-supplied ID. */
 export type ReferralAssignment = { id: string; recruited_profile_id: string; recruited_role: string };
 export type ReferralSnapshot = { id: string; order_id?: string | null; status: string; amount: number | string; created_at: string; hold_release_at?: string | null; paid_at?: string | null };
-export type ReferralOrderState = { id: string; status?: string | null; payment_status?: string | null; provider_capture_id?: string | null; paid_at?: string | null };
+export type ReferralOrderState = { id: string; status?: string | null; payment_status?: string | null; dispute_status?: string | null; provider_capture_id?: string | null; paid_at?: string | null };
 type Bucket = 'pending' | 'disputed' | 'ready' | 'paid' | 'review';
 const cents = (value: number | string): number => {
   if ((typeof value === 'string' && !value.trim()) || !Number.isFinite(Number(value)) || Number(value) < 0) throw new Error('Invalid persisted referral amount');
@@ -12,11 +12,15 @@ const cents = (value: number | string): number => {
   return amount;
 };
 const lower = (value: unknown) => String(value ?? '').trim().toLowerCase();
+const captureRecorded = (order: ReferralOrderState | undefined) => Boolean(order?.provider_capture_id?.trim() && order.paid_at && Number.isFinite(Date.parse(order.paid_at)));
 const currentConfirmedOrder = (order: ReferralOrderState | undefined) =>
-  Boolean(order && ['paid', 'completed', 'succeeded'].includes(lower(order.payment_status)) &&
-    order.provider_capture_id?.trim() && order.paid_at &&
-    Number.isFinite(Date.parse(order.paid_at)) &&
+  Boolean(order && captureRecorded(order) && ['paid', 'completed', 'succeeded'].includes(lower(order.payment_status)) &&
+    !['open','lost'].includes(lower(order.dispute_status)) &&
     !/refund|revers|cancel|fail|denied/.test(lower(order.status)));
+const disputeOpen = (order: ReferralOrderState | undefined) => Boolean(order && captureRecorded(order) &&
+  ['paid','completed','succeeded','refund_pending'].includes(lower(order.payment_status)) &&
+  !['lost'].includes(lower(order.dispute_status)) && !/cancel|fail|denied|revers/.test(lower(order.status)) &&
+  (lower(order.dispute_status) === 'open' || lower(order.payment_status) === 'refund_pending'));
 const uniqueRows = <T extends { id: string }>(rows: T[]): T[] => {
   const seen = new Set<string>();
   return rows.filter(row => {
@@ -41,12 +45,15 @@ export function buildReferralAccountSummary(assignments: ReferralAssignment[], s
     const amountCents = cents(row.amount);
     const normalized = lower(row.status);
     let bucket: Bucket = 'review';
-    if (row.order_id && currentConfirmedOrder(orderById.get(row.order_id))) {
+    const order = row.order_id ? orderById.get(row.order_id) : undefined;
+    if (row.order_id && currentConfirmedOrder(order)) {
       if (normalized === 'pending_hold') bucket = 'pending';
       if (normalized === 'on_hold_dispute') bucket = 'disputed';
       if (normalized === 'ready_to_pay') bucket = 'ready';
       if (normalized === 'paid') bucket = 'paid';
-      if (bucket !== 'review' && amountCents > 0) qualified.add(row.order_id);
+      if (bucket !== 'review' && bucket !== 'disputed' && amountCents > 0) qualified.add(row.order_id);
+    } else if (disputeOpen(order) && ['pending_hold','ready_to_pay','on_hold_dispute'].includes(normalized)) {
+      bucket = 'disputed';
     }
     if (bucket === 'review' && normalized === 'paid') paidBeforeReviewCents += amountCents;
     balances[bucket] += amountCents;
