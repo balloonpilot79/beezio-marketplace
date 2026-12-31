@@ -6,6 +6,11 @@ cd "$(dirname "$0")/.."
 export VITE_PAYMENTS_ENABLED=false VITE_BEEZIO_SERVICE_BOOKINGS=false VITE_BEEZIO_LOCAL_PICKUP=false
 # An isolated review explicitly pairs this build flag with the Worker runtime
 # BEEZIO_READ_ONLY_PREVIEW=true binding. Existing release defaults unchanged.
+isolated_define=false
+if [[ "${BEEZIO_ISOLATED_CACHE_PREVIEW:-false}" == true ]]; then
+  isolated_define=true
+  export BEEZIO_READ_ONLY_PREVIEW=true VITE_DIRECTORY_EDGE_PROXY_ENABLED=true
+fi
 if [[ "${BEEZIO_READ_ONLY_PREVIEW:-false}" == true ]]; then
   export VITE_FREE_HOSTING_SIGNUP=false VITE_RELEASE_PREVIEW=true
 else
@@ -34,5 +39,5 @@ cat > dist/_routes.json <<'ROUTEJSON'
 {"version":1,"include":["/api/*","/.netlify/functions/*","/directory/*","/national-deals","/national-deals/","/site-index","/site-index/","/stores","/stores/","/store/*","/seller/*","/coupon-sitemap.xml","/sitemap.xml","/business-sitemap.xml","/__beezio/health","/__beezio/directory-public/*"],"exclude":[]}
 ROUTEJSON
 printf '\nSitemap: https://beezio.co/coupon-sitemap.xml\nSitemap: https://beezio.co/business-sitemap.xml\n' >> dist/robots.txt
-./node_modules/.bin/esbuild hosting-cloudflare/free-pages.ts --bundle --platform=browser --format=esm --target=es2022 --minify --outfile=dist/_worker.js
+./node_modules/.bin/esbuild hosting-cloudflare/free-pages.ts --bundle --platform=browser --format=esm --target=es2022 --minify --define:__BEEZIO_ISOLATED_CACHE_PREVIEW__="$isolated_define" --outfile=dist/_worker.js
 test -f dist/index.html && test -f dist/home-entry.html && test -s dist/_worker.js
