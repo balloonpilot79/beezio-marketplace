@@ -12,6 +12,7 @@ import TownTodaySpotlight, { type TownTodayListings } from './TownTodaySpotlight
 import ActivityShareButton from './ActivityShareButton';
 import BusinessActivityCards from './BusinessActivityCards';
 import { TownFeaturedShowcase } from './TownFeaturedShowcase';
+import TownEditorialSpotlight, { useTownEditorialSpotlight } from './TownEditorialSpotlight';
 import PhotoFirstTownEntry from './PhotoFirstTownEntry';
 import TownLocalBusinesses from './TownLocalBusinesses';
 import TownVisitorGuide from './TownVisitorGuide';
@@ -80,6 +81,7 @@ export default function UnifiedStandardTownHome({
   const needsClassifieds = children === undefined;
   const geo = useTownNearbyGeo(needsMarketplace || needsClassifieds);
   const { stores } = usePublicStores();
+  const { spotlight: editorialSpotlight, onPhotoError: hideEditorialPhoto } = useTownEditorialSpotlight(location, stores, now);
   const fulfillment = useLocalFulfillment(location.zip);
   const offers = useHomeLocalOffers(location, fulfillment, true);
   const { specials, loading: specialsLoading } = useTownDiscoverySpecials(location);
@@ -207,12 +209,13 @@ export default function UnifiedStandardTownHome({
         {!merchant && native}
         {!hasLocalDeals && !specialsLoading && !offers.loading && <p>No photo-backed specials are featured yet. Use See all daily deals to browse local offers in {location.city}.</p>}
       </section>
-      <TownFeaturedShowcase location={location} stores={stores} showEmpty />
+      <TownFeaturedShowcase location={location} stores={stores} showEmpty editorialOwnerId={editorialSpotlight?.store.businessOwnerId}
+        editorialSlot={editorialSpotlight && <TownEditorialSpotlight spotlight={editorialSpotlight} location={location} pathFor={scoped} onPhotoError={hideEditorialPhoto} />} />
       <section className="unified-town-section town-main-street" aria-labelledby={uid + '-businesses'}>
         <div className="hm-section-heading"><h2 id={uid + '-businesses'}>Shop Local Storefronts</h2>
           <Link className="hm-all-link" to={inheritReferral(directoryPath, search)}>Browse businesses</Link></div>
         <p className="town-main-street-note">Browse {location.city} before you head out. Find a shop, a place to eat, or your next local favorite.</p>
-        <TownLocalBusinesses location={location} stores={stores} limit={6} pathFor={scoped} photosOnly />
+        <TownLocalBusinesses location={location} stores={stores} exclude={editorialSpotlight ? [editorialSpotlight.slug] : []} limit={6} pathFor={scoped} photosOnly />
         <Link className="bz-text-link" to={scoped('/signup?intent=community')}>Add your business free</Link>
       </section>
 
