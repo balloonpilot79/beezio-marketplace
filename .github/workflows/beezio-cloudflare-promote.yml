@@ -1,0 +1,115 @@
+# Manual approval of the immutable preview is mandatory; this workflow never rebuilds.
+name: Beezio promote reviewed Cloudflare preview
+on:
+  workflow_dispatch:
+    inputs:
+      preview_run_id:
+        description: Approved successful weekly preview run ID
+        required: true
+        type: string
+      preview_sha:
+        description: Exact full commit SHA shown with the reviewed preview
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: beezio-cloudflare-production-release
+  cancel-in-progress: false
+jobs:
+  promote:
+    if: github.ref == 'refs/heads/main' && vars.BEEZIO_CLOUDFLARE_RELEASE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: beezio-cloudflare-production
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      PREVIEW_RUN: ${{ inputs.preview_run_id }}
+      PREVIEW_SHA: ${{ inputs.preview_sha }}
+    steps:
+      - name: Validate approved same-repository main preview run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$PREVIEW_RUN" =~ ^[0-9]+$ ]]
+          [[ "$PREVIEW_SHA" =~ ^[a-f0-9]{40}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIEW_RUN" | jq -e --arg sha "$PREVIEW_SHA" --arg repo "$GITHUB_REPOSITORY" '
+            .status=="completed" and .conclusion=="success" and .head_branch=="main" and .head_sha==$sha and
+            .head_repository.full_name==$repo and (.path|split("@")[0])==".github/workflows/beezio-cloudflare-weekly-release.yml" and
+            (.event=="schedule" or .event=="workflow_dispatch")
+          ' >/dev/null
+          for name in beezio-weekly-validated-release beezio-weekly-candidate-feed beezio-weekly-preview-receipt; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIEW_RUN/artifacts?name=$name" | jq -e --arg name "$name" '[.artifacts[]|select(.name==$name and .expired==false)]|length==1' >/dev/null
+          done
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: beezio-weekly-validated-release
+          path: dist
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.preview_run_id }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: beezio-weekly-candidate-feed
+          path: publish-state
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.preview_run_id }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: beezio-weekly-preview-receipt
+          path: receipt
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.preview_run_id }}
+      - name: Verify immutable preview, complete artifact and current production before changing it
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_ACCOUNT_ID" && test -n "$CLOUDFLARE_API_TOKEN"
+          test -s dist/_worker.js && test -s dist/index.html && test -s dist/data/weekly-release.json
+          find dist -type f -print0 | sort -z | xargs -0 sha256sum > actual-dist.sha256
+          cmp -s actual-dist.sha256 receipt/approved-dist.sha256
+          hash=$(sha256sum dist/data/local-specials.json | cut -d ' ' -f1)
+          jq -e --arg sha "$PREVIEW_SHA" --arg run "$PREVIEW_RUN" --arg hash "$hash" '.sha==$sha and .run==$run and .feed==$hash' dist/data/weekly-release.json >/dev/null
+          jq -e --arg sha "$PREVIEW_SHA" --arg run "$PREVIEW_RUN" '.sha==$sha and .run==$run' receipt/preview-receipt.json >/dev/null
+          url=$(jq -er '.url' receipt/preview-receipt.json)
+          [[ "$url" =~ ^https://[a-z0-9-]+\.beezio-coupon-review\.pages\.dev$ ]]
+          curl -fsS --max-time 20 "$url/data/weekly-release.json?run=$PREVIEW_RUN" -o preview-observed.json
+          cmp -s preview-observed.json dist/data/weekly-release.json
+          curl -fsS --max-time 20 "$url/data/local-specials.json" -o preview-feed.json
+          cmp -s preview-feed.json dist/data/local-specials.json
+          cmp -s publish-state/local-specials.json dist/data/local-specials.json
+          curl -fsS --max-time 20 "$url/__beezio/health" | jq -e '.ok and .host=="cloudflare" and .mode=="free-no-payment"'
+          curl -fsS --max-time 20 "$url/api/paypal/status" | jq -e '.enabled==false'
+          curl -fsS --max-time 20 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/beezio-main" | jq -e '.success and .result.name=="beezio-main" and .result.production_branch=="main" and (.result.domains|index("beezio.co")!=null)' >/dev/null
+          curl -fsS --max-time 20 https://beezio.co/__beezio/health | jq -e '.ok and .host=="cloudflare" and .mode=="free-no-payment"'
+          curl -fsS --max-time 20 https://beezio.co/api/paypal/status | jq -e '.enabled==false'
+      - name: Promote exact approved artifact, without rebuilding or altering payment settings
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx --yes wrangler@4.177.0 pages deploy dist --project-name beezio-main --branch main --commit-hash "$PREVIEW_SHA"
+      - name: Verify public live release and payment lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4 5 6; do
+            if curl -fsS --max-time 20 "https://beezio.co/data/weekly-release.json?run=$PREVIEW_RUN" -o observed.json && cmp -s observed.json dist/data/weekly-release.json; then break; fi
+            sleep 10
+          done
+          cmp -s observed.json dist/data/weekly-release.json
+          curl -fsS --max-time 20 https://beezio.co/__beezio/health | jq -e '.ok and .host=="cloudflare" and .mode=="free-no-payment"'
+          curl -fsS --max-time 20 https://beezio.co/api/paypal/status | jq -e '.enabled==false'
+          curl -fsS --max-time 20 https://beezio.co/data/local-specials.json -o observed-feed.json
+          cmp -s observed-feed.json dist/data/local-specials.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beezio-verified-published-feed
+          path: publish-state/
+          retention-days: 21
+          if-no-files-found: error
