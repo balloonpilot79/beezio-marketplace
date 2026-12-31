@@ -20,10 +20,11 @@ describe('free editorial storefront spotlight', () => {
       expect(selectEditorialSpotlight(town,[store],now)).toBeNull();
   });
   it('requires a matching currently public storefront, owner, town and authorized photo', () => {
-    for (const invalid of [{ ...store, directoryOnly:true },{ ...store, businessOwnerId:'other' },{ ...store, storePath:'/store/other' },
+    for (const invalid of [{ ...store, directoryOnly:true, storePath:undefined },{ ...store, businessOwnerId:'other' },{ ...store, storePath:'/store/other' },
       {...store, cover:'https://example.com/replacement.jpg'}, {...store,directory:{...store.directory!,enabled:false}}, {...store,directory:{...store.directory!,city:'Ankeny'}}])
       expect(selectEditorialSpotlight(ottumwa,[invalid],now)).toBeNull();
     expect(selectEditorialSpotlight(ottumwa,[],now)).toBeNull();
+    expect(selectEditorialSpotlight(ottumwa,[{ ...store, directoryOnly:true }],now)).not.toBeNull();
     expect(selectEditorialSpotlight(ottumwa,[store],Date.parse('2027-01-14T06:00:00Z'))).toBeNull();
     expect(selectEditorialSpotlight(ottumwa,[{...store,cover:undefined,gallery:[photo]}],now)).not.toBeNull();
   });
