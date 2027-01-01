@@ -1,4 +1,5 @@
 import {boundedDirectoryJson,directoryCacheTarget} from '../../shared/publicDirectoryRead';
+import {createDirectoryMirrorReader} from '../../shared/publicDirectoryMirror';
 type Entry={text:string;expires:number};
 const MAX_ENTRIES=64;
 // OFF unless a paired Pages environment variable and release build flag
@@ -22,7 +23,19 @@ function withAbort<T>(promise:Promise<T>,signal?:AbortSignal):Promise<T>{
   promise.then(v=>{cleanup();resolve(v)},e=>{cleanup();reject(e)});
  });
 }
-export async function readPublicDirectory(url:string,signal?:AbortSignal):Promise<Response>{
+const diagnosticReasons=new Set(['disabled','method','search','hash','authorization-present','cookie-present','apikey-present','range-present','invalid-path','cache-unavailable','origin-cap','not-found','upstream-status','invalid-body','upstream-exception','payload-status','payload-content-type','payload-length-invalid','payload-size','payload-no-body','payload-stream-error','payload-invalid-json','payload-invalid-shape']);
+// Local console only, compile disabled in production. Never include URL, header
+// values, upstream text or user data. Diagnostic has no extra fetch or sink.
+export async function reportDirectoryDiagnostic(response:Response){
+ if(response.ok){
+   const hit=response.headers.get('x-beezio-directory-diagnostic');
+   console.info('[Beezio directory diagnostic]',response.status,hit==='hit'||hit==='miss'||hit==='uncached-set-cookie'||hit==='uncached-cache-control'||hit==='uncached-vary'?hit:'unknown-cache');
+ }else{
+   const body=await response.clone().json().catch(()=>null);
+   console.warn('[Beezio directory diagnostic]',response.status,typeof body?.reason==='string'&&diagnosticReasons.has(body.reason)?body.reason:'unclassified');
+ }
+}
+async function readRemoteDirectory(url:string,signal?:AbortSignal):Promise<Response>{
  const target=directoryCacheTarget(url);
  if(!target)return fetch(url,{signal}); // test/custom provider or non-directory: retain behavior.
  if(signal?.aborted)throw signal.reason||new DOMException('Aborted','AbortError');
@@ -38,6 +51,7 @@ export async function readPublicDirectory(url:string,signal?:AbortSignal):Promis
   if(pending.size>=16)return fetch(fetchUrl(target.url),{signal,credentials:'omit',redirect:'error'});
   request=(async()=>{
    const response=await fetch(fetchUrl(target.url),{signal:AbortSignal.timeout(8000),credentials:'omit',redirect:'error'});
+   if(import.meta.env.VITE_DIRECTORY_DIAGNOSTICS==='true'&&fetchUrl(target.url).startsWith('/__beezio/directory-public/'))await reportDirectoryDiagnostic(response);
    const text=await boundedDirectoryJson(response.clone());
    if(text!==undefined){
     void response.body?.cancel().catch(()=>{});
@@ -52,4 +66,9 @@ export async function readPublicDirectory(url:string,signal?:AbortSignal):Promis
   void request.then(remove,remove);
  }
  return withAbort(request.then(r=>r.clone()),signal);
+}
+
+const mirrorReader=createDirectoryMirrorReader(path=>fetch(path,{credentials:'omit',redirect:'error'}),(input,init)=>readRemoteDirectory(input instanceof Request?input.url:String(input),init?.signal||undefined));
+export async function readPublicDirectory(url:string,signal?:AbortSignal):Promise<Response>{
+ return import.meta.env.VITE_DIRECTORY_STATIC_MIRROR==='true'?mirrorReader(url,{signal}):readRemoteDirectory(url,signal);
 }

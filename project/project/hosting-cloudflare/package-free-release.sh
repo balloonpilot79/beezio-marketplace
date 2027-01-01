@@ -12,9 +12,22 @@ export VITE_DIRECTORY_EDGE_PROXY_ENABLED="${VITE_DIRECTORY_EDGE_PROXY_ENABLED:-f
 # cannot reopen writes. Optional cache proxy is still explicitly gated.
 isolated_define=false
 readonly_define=false
+diagnostic_define=false
+mirror_define=false
+export VITE_DIRECTORY_DIAGNOSTICS=false VITE_DIRECTORY_STATIC_MIRROR=false
 if [[ "${BEEZIO_ISOLATED_CACHE_PREVIEW:-false}" == true ]]; then
   isolated_define=true
+  if [[ "${BEEZIO_DIRECTORY_STATIC_MIRROR:-false}" == true ]]; then
+    : "${BEEZIO_DIRECTORY_MIRROR_DIR:?Select reviewed offline mirror asset directory}"
+    test -s "$BEEZIO_DIRECTORY_MIRROR_DIR/index.json"
+    mirror_define=true
+    export VITE_DIRECTORY_STATIC_MIRROR=true
+  fi
   export BEEZIO_READ_ONLY_PREVIEW=true VITE_DIRECTORY_EDGE_PROXY_ENABLED=true
+  if [[ "${BEEZIO_ISOLATED_CACHE_DIAGNOSTIC:-false}" == true ]]; then
+    diagnostic_define=true
+    export VITE_DIRECTORY_DIAGNOSTICS=true
+  fi
 fi
 if [[ "${BEEZIO_READ_ONLY_PREVIEW:-false}" == true ]]; then
   readonly_define=true
@@ -23,6 +36,11 @@ else
   export VITE_FREE_HOSTING_SIGNUP=true VITE_RELEASE_PREVIEW=false
 fi
 npm run build
+# Explicit isolated proof only; no network, auto-publish or production enable.
+if [[ "$mirror_define" == true ]]; then
+  cp -a "$BEEZIO_DIRECTORY_MIRROR_DIR" dist/__beezio-directory-mirror
+  test "$(find dist -type f | wc -l)" -le 20000
+fi
 # Generate one static, item-specific social card for each current deal. No request-time image rendering.
 ./node_modules/.bin/esbuild scripts/build-free-deal-share-cards.ts --bundle --platform=node --format=esm --packages=external --outfile=.tmp-deal-share-build.mjs
 node .tmp-deal-share-build.mjs
@@ -41,9 +59,20 @@ cat > dist/_headers <<'HEADERS'
 https://:project.pages.dev/*
   X-Robots-Tag: noindex, nofollow
 HEADERS
+if [[ "$mirror_define" == true ]]; then
+  cat >> dist/_headers <<'MIRROR_HEADERS'
+/__beezio-directory-mirror/index.json
+  Cache-Control: public, max-age=30, must-revalidate
+/__beezio-directory-mirror/:scope/index.json
+  Cache-Control: public, max-age=30, must-revalidate
+/__beezio-directory-mirror/:scope/:shard.json
+  Cache-Control: public, max-age=30, must-revalidate
+MIRROR_HEADERS
+fi
 cat > dist/_routes.json <<'ROUTEJSON'
 {"version":1,"include":["/api/*","/.netlify/functions/*","/directory/*","/national-deals","/national-deals/","/site-index","/site-index/","/stores","/stores/","/store/*","/seller/*","/coupon-sitemap.xml","/sitemap.xml","/business-sitemap.xml","/__beezio/health","/__beezio/directory-public/*"],"exclude":[]}
 ROUTEJSON
 printf '\nSitemap: https://beezio.co/coupon-sitemap.xml\nSitemap: https://beezio.co/business-sitemap.xml\n' >> dist/robots.txt
-./node_modules/.bin/esbuild hosting-cloudflare/free-pages.ts --bundle --platform=browser --format=esm --target=es2022 --minify --define:__BEEZIO_ISOLATED_CACHE_PREVIEW__="$isolated_define" --define:__BEEZIO_READ_ONLY_BUILD_PREVIEW__="$readonly_define" --outfile=dist/_worker.js
+./node_modules/.bin/esbuild hosting-cloudflare/free-pages.ts --bundle --platform=browser --format=esm --target=es2022 --minify --define:__BEEZIO_ISOLATED_CACHE_PREVIEW__="$isolated_define" --define:__BEEZIO_READ_ONLY_BUILD_PREVIEW__="$readonly_define" --define:__BEEZIO_ISOLATED_CACHE_DIAGNOSTIC__="$diagnostic_define" --define:__BEEZIO_DIRECTORY_STATIC_MIRROR__="$mirror_define" --outfile=dist/_worker.js
 test -f dist/index.html && test -f dist/home-entry.html && test -s dist/_worker.js
+if [[ "$mirror_define" == true ]]; then test "$(find dist -type f | wc -l)" -le 20000; fi
