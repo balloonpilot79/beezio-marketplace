@@ -10,6 +10,8 @@ import ActivityShareButton from './ActivityShareButton';
 import DailyDealShareButton from './DailyDealShareButton';
 import { townCardPhoto } from '../utils/townCardPhoto';
 import { DealCardVisual } from './LocalDealVisual';
+import AttractionSourceLinks from './AttractionSourceLinks';
+import { isAttractionPhotoHeld } from '../utils/attractionPhotoReview';
 import { reviewedDealPhoto } from '../utils/reviewedDealPhoto';
 
 type Area = { city: string; state: string };
@@ -73,15 +75,16 @@ const artwork: Record<string, string> = {
 
 export function SpecialCard({ deal, upcoming, city, state, compact = false, photosOnly = false }: { deal: TownSpecial; upcoming: boolean; city: string; state: string; compact?: boolean; photosOnly?: boolean }) {
   const [broken, setBroken] = useState(false);
-  const photo = reviewedDealPhoto({ id: deal.id, offer: deal.title });
+  const photo = reviewedDealPhoto({ id: deal.id, offer: deal.title, merchant:deal.merchant,category:deal.category });
   if (photosOnly && (broken || !townCardPhoto(photo?.url))) return null;
   const when = upcoming ? deal.starts : deal.ends;
   const sharePath = (!upcoming && townContentPath({city, state}, 'deals', deal.id)) || townSpecialPath(deal.id, {city, state});
+  if(isAttractionPhotoHeld(deal.id)) return <AttractionSourceLinks rows={[{id:deal.id,title:deal.title,merchant:deal.merchant,sourceUrl:deal.sourceUrl,detailsPath:sharePath,terms:deal.availabilityLabel}]}/>;
   const dailySharePath = !upcoming && deal.audience!=='resident-only' && (deal.category==='attraction'||deal.category==='lodging') ? '/national-deals?coupon='+encodeURIComponent(deal.id) : sharePath;
+  if (!photo && !upcoming) return <div className="min-w-0 border-b border-slate-200 py-2"><a href={deal.sourceUrl} className="bz-text-link inline-flex min-h-11 items-center">{deal.title} · {deal.merchant}</a><details><summary>Eligibility &amp; terms</summary><p>{deal.availabilityLabel} · {deal.description}</p></details><CopyOfferCode id={deal.id} url={deal.sourceUrl}/><DailyDealShareButton path={dailySharePath} title={deal.title+' at '+deal.merchant}/></div>;
   if (compact) return <article className="discovery-special">
-    <div className={`discovery-special-art ${artwork[deal.id] || ''}`} aria-hidden="true">
-      {!artwork[deal.id] && <Tag size={25} />}
-    </div>
+    {photo&&<DealCardVisual photo={photo} label={deal.priceLabel} kind={deal.category} href={deal.sourceUrl} title={deal.title}/>}
+
     <a className="discovery-special-body" href={deal.sourceUrl}
       target="_blank" rel="noreferrer" aria-label={`See official offer: ${deal.title} at ${deal.merchant}`}
       onClick={() => trackSpecialOutbound(deal.id, city, state)}>
@@ -96,9 +99,9 @@ export function SpecialCard({ deal, upcoming, city, state, compact = false, phot
     </a>
     <div className="discovery-special-share">{!upcoming?<DailyDealShareButton path={dailySharePath} title={deal.title+' at '+deal.merchant} ariaLabel={'Share '+deal.title}/>:<ActivityShareButton compact path={sharePath} title={deal.title} />}</div>
   </article>;
-  return <article className={`bz-deal-card ${deal.category==='attraction'||deal.category==='lodging'?'bz-travel-card':'bz-flyer-tile'} min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900`} onErrorCapture={photosOnly ? () => setBroken(true) : undefined}>
+  return <article className={`bz-deal-card bz-mobile-compact ${deal.category==='attraction'||deal.category==='lodging'?'bz-travel-card':'bz-flyer-tile'} min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900`} onErrorCapture={photosOnly ? () => setBroken(true) : undefined}>
     {photo || deal.category!=='attraction' ? <DealCardVisual photo={photo} label={deal.priceLabel} kind={deal.category} href={deal.sourceUrl} title={deal.title} /> : null}
-    <div className="p-3 sm:p-4">
+    <div className="p-3 sm:p-4 bz-mobile-copy">
     <h3 className="break-words font-bold">{deal.title}</h3>
     <p className="break-words text-sm font-semibold text-slate-600">{deal.merchant}</p>
     <p className="text-xs text-slate-600">Public offer · Redeem with the business</p>
@@ -108,7 +111,7 @@ export function SpecialCard({ deal, upcoming, city, state, compact = false, phot
       <time dateTime={upcoming ? deal.startsAt : deal.endsAt}>{specialTime(when, deal.timezone)}</time></p>
     {deal.expiryKind==='review'&&deal.merchantEndsAt&&<p className="text-sm text-slate-600">Merchant offer ends {specialTime(Date.parse(deal.merchantEndsAt)-1,deal.timezone)}</p>}
     {deal.availabilityLabel && <p className="text-sm text-slate-600">{deal.availabilityLabel}</p>}
-    <p className="mt-2 break-words text-sm">{deal.description}</p>
+    <p className="mt-2 break-words text-sm bz-desktop-terms">{deal.description}</p><details className="bz-phone-terms"><summary>Eligibility &amp; terms</summary><p>{deal.description}</p></details>
     <CopyOfferCode id={deal.id} url={deal.sourceUrl}/><div className="mt-2 flex flex-wrap items-start gap-x-4 gap-y-2">
     <a className="bz-button bz-button-gold bz-flyer-redeem inline-flex min-h-11 items-center text-sm font-semibold"
       href={deal.sourceUrl} target="_blank" rel="noreferrer"
@@ -142,8 +145,9 @@ export function TownSpecials({ city, state, specials, native, more, home = false
       {more}
     </div>
     {shown.length > 0 && <div className={`grid gap-2 sm:gap-4 ${shown.length > 1 ? 'sm:grid-cols-2' : ''}`}>
-      {shown.map(deal => <SpecialCard key={deal.id} deal={deal} upcoming={isUpcoming} city={city} state={state} compact={home} />)}
+      {shown.filter(deal=>!isAttractionPhotoHeld(deal.id)).map(deal => <SpecialCard key={deal.id} deal={deal} upcoming={isUpcoming} city={city} state={state} compact={home} />)}
     </div>}
+    <AttractionSourceLinks rows={shown.filter(deal=>isAttractionPhotoHeld(deal.id)).map(deal=>({id:deal.id,title:deal.title,merchant:deal.merchant,sourceUrl:deal.sourceUrl,terms:deal.availabilityLabel}))}/>
     {native && <div className={shown.length > 0 ? 'mt-3' : undefined}>
       {shown.length > 0 && <p className="mb-2 text-sm font-semibold text-slate-600">Deals posted on Beezio</p>}{native}
     </div>}

@@ -276,6 +276,18 @@ describe('candidate order-fee snapshots', () => {
     expect(buildPayPalLedgerPlan(order)).toEqual(plan);
   });
 
+  it('with no prior referral retains the actual fee without a referral payee, regardless of cart size or waiver', () => {
+    for (const fee of [0,300]) {
+      const direct = { ...order, sellerInfluencerId:null, buyerReferrerId:null, orderPlatformFeeCents:fee, subtotalListing:72.25+fee/100 };
+      const plan = buildPayPalLedgerPlan(direct);
+      expect(plan.aggregate).toMatchObject({sellerEarnings:64,partnerEarnings:6,influencerEarnings:0,
+        beezioFeeGross:fee/100,beezioFeeNet:fee/100,beezioProfit:fee/100});
+      expect(plan.payees.filter(p=>p.payeeRole==='INFLUENCER')).toEqual([]);
+      expect(plan.moneyEntries.filter(e=>e.payeeType==='influencer')).toEqual([]);
+      expect(plan.moneyEntries.reduce((sum,e)=>sum+Math.round(e.netAmount*100),0)).toBe(7225+fee);
+      expect(buildPayPalLedgerPlan(direct)).toEqual(plan);
+    }
+  });
   it('settles an immutable fee waiver without taking referral money from the seller', () => {
     const waived = { ...order, orderPlatformFeeCents: 0, subtotalListing: 72.25 };
     const plan = buildPayPalLedgerPlan(waived);

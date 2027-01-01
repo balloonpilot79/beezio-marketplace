@@ -1,3 +1,4 @@
+import { publicReviewRead } from '../utils/publicReviewRead';
 import ShareAndEarn from '../components/ShareAndEarn';
 import ActivityShareButton from '../components/ActivityShareButton';
 import FollowBusinessButton from '../components/FollowBusinessButton';
@@ -84,7 +85,7 @@ const AffiliateStorePage: React.FC<AffiliateStorePageProps> = ({ affiliateId: pr
         // Primary source: public Netlify API backed by Supabase service role.
         // This avoids client-side RLS hiding newly added affiliate products.
         try {
-          const resp = await fetch(`/api/public/affiliate/store/get?affiliate=${encodeURIComponent(String(affiliateId || ''))}&_ts=${Date.now()}`);
+          const resp = await fetch(`/api/public/affiliate/store/get?affiliate=${encodeURIComponent(String(affiliateId || ''))}&_ts=${Date.now()}`,publicReviewRead());
           if (resp.ok) {
             const payload: any = await resp.json().catch(() => ({}));
             if (payload?.ok) {

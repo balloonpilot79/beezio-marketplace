@@ -318,7 +318,7 @@
 .marketplace-more-directories nav{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:8px}
 @media(max-width:900px){:is(.discovery-front,.main-street-location-page) .town-savings-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.discovery-front .discovery-home-hero{grid-template-columns:minmax(0,1fr) minmax(0,.6fr)!important}.discovery-front .discovery-home-hero .main-street-front-photo{min-height:0}.discovery-front .discovery-cta-row a{font-size:.75rem;padding:6px 8px}.main-street-guide-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:430px){:is(.discovery-front,.main-street-location-page) .town-savings-grid{grid-template-columns:minmax(0,1fr)}.discovery-front .discovery-home-hero{grid-template-columns:minmax(0,1fr)!important}.discovery-front .discovery-home-hero .main-street-front-photo{display:none}.discovery-front .discovery-home-hero h1{font-size:1.5rem!important}}
+@media(max-width:430px){:is(.discovery-front,.main-street-location-page) .town-savings-grid{grid-template-columns:minmax(0,1fr)}.discovery-front .discovery-home-hero{grid-template-columns:minmax(0,1fr)!important}.discovery-front .discovery-home-hero .main-street-front-photo{display:block;min-height:clamp(100px,30vw,148px)}.discovery-front .discovery-home-hero h1{font-size:1.5rem!important}}
 
 /* Keep the town picker, sign-in and seller actions usable even at 320px.
    On the narrowest phones, do not squeeze these beside the wordmark. */
@@ -331,3 +331,11 @@
  .discovery-header .main-street-navlinks{grid-row:4;gap:14px}
  .discovery-header .main-street-navlinks a{min-height:44px}
 }
+
+/* A device location is explicit, private and does not hide the manual chooser. */
+.discovery-front .front-device-location{display:inline-flex;align-items:center;justify-content:center;min-height:44px;text-align:center;white-space:normal}
+.discovery-front .front-location-status{font-size:.85rem;line-height:1.4;margin:.5rem 0 0}
+.discovery-front .main-street-front-photo figcaption a{color:inherit;text-decoration:underline}
+
+.discovery-front .discovery-home-hero .main-street-front-photo{display:flex;flex-direction:column}.discovery-front .discovery-home-hero .main-street-front-photo img{position:relative;flex:1;min-height:0;height:auto;aspect-ratio:16/10;object-fit:cover}.discovery-front .discovery-home-hero .main-street-front-photo figcaption{position:static;background:#fff;color:#475569;line-height:1.2;padding:3px 6px;border-radius:0;font-size:11px}
+@media(max-width:430px){.discovery-front .discovery-home-hero .main-street-front-photo img{height:clamp(100px,30vw,148px);width:100%;flex:none;aspect-ratio:auto}}

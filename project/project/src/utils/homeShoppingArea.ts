@@ -1,12 +1,32 @@
 import { directoryDistanceMiles, loadDirectoryCoordinates, readDirectoryLocation, type DirectoryLocation } from './directoryLocation';
 import { normalizeUsState } from './locationMatching';
+import { publicReviewRead } from './publicReviewRead';
+import { townDirectoryIdentity } from './townPowerhouseSpotlight';
 
 export function loadApproximateShoppingArea(signal: AbortSignal) {
-  return fetch('/.netlify/functions/shopping-area', { signal }).then(async response => {
-    if (!response.ok) return null;
-    const area = await response.json();
-    return area ? readDirectoryLocation(new URLSearchParams(area)) : null;
-  });
+  return fetch('/.netlify/functions/shopping-area', publicReviewRead({ signal })).then(async response => {
+    if (!response.ok || signal.aborted) return null;
+    const raw = await response.json();
+    const area = raw ? readDirectoryLocation(new URLSearchParams(raw)) : null;
+    if (!area?.city || signal.aborted) return null;
+    // Server hints can be imprecise; confirm it is a real US postal city
+    // from the bundled static index before auto-selecting. Never persist it.
+    const exact = (await loadCityIndex()).get(cityKey(area.city))?.find(choice => choice.state === area.state);
+    if (!exact || signal.aborted) return null;
+    return confirmedPublishedArea({...exact,zip:''},signal);
+  }).catch(() => null);
+}
+
+// A postal city does not prove it has a published local edition. Share the
+// existing bounded directory manifest read between coarse and device hints.
+async function confirmedPublishedArea(exact:DirectoryLocation,signal:AbortSignal) {
+  if(signal.aborted||!import.meta.env.VITE_SUPABASE_URL)return null;
+  const slug=exact.city.toLowerCase().normalize('NFKD').replace(/[\p{M}'’]/gu,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  const town=townDirectoryIdentity(exact.state,slug);
+  if(!town)return null;
+  const {readTownDirectorySnapshot}=await import('./openStreetMapDirectory');
+  const snapshot=await readTownDirectorySnapshot(import.meta.env.VITE_SUPABASE_URL,town.market,signal);
+  return !signal.aborted&&snapshot?.market.state===exact.state&&cityKey(snapshot.market.name||'')===cityKey(exact.city)&&snapshot.pages.length>0?exact:null;
 }
 
 async function resolvePostalShoppingArea(input: string) {
@@ -28,6 +48,7 @@ function cityKey(city: string) {
 
 type CityIndex = Map<string, DirectoryLocation[]>;
 let cityIndex: Promise<CityIndex> | undefined;
+let postalIndex = new Map<string,Map<string,DirectoryLocation>>();
 
 function loadCityIndex() {
   cityIndex ??= fetch('/data/us-postal-cities.tsv', { signal: AbortSignal.timeout(6000) })
@@ -39,6 +60,8 @@ function loadCityIndex() {
         const state = normalizeUsState(rawState);
         const key = cityKey(city);
         if (!key || !state || (zip && !/^\d{5}$/.test(zip))) continue;
+        if(zip){const matches=postalIndex.get(zip)||new Map<string,DirectoryLocation>();
+          matches.set(state+':'+key,{city,state,zip});postalIndex.set(zip,matches);}
         const sameName = cities.get(key) || new Map<string, DirectoryLocation>();
         const existing = sameName.get(state);
         sameName.set(state, { city: existing?.city || city, state, zip: !existing || existing.zip === zip ? zip : '' });
@@ -47,7 +70,7 @@ function loadCityIndex() {
       if (!cities.size) throw new Error('City lookup unavailable');
       return new Map(Array.from(cities, ([key, matches]) => [key,
         [...matches.values()].sort((a, b) => a.state.localeCompare(b.state))]));
-    }).catch(error => { cityIndex = undefined; throw error; });
+    }).catch(error => { cityIndex = undefined; postalIndex=new Map(); throw error; });
   return cityIndex;
 }
 
@@ -114,9 +137,11 @@ export async function getDeviceShoppingArea() {
   if (!navigator.geolocation) return null;
   const { coords } = await new Promise<GeolocationPosition>((resolve, reject) =>
     navigator.geolocation.getCurrentPosition(resolve, reject, { maximumAge: 60000, timeout: 8000 }));
-  const coordinates = await loadDirectoryCoordinates();
+  const [coordinates]=await Promise.all([loadDirectoryCoordinates(),loadCityIndex()]);
   let nearestZip = '';
-  let nearestDistance = 50;
+  // These are approximate ZIP centroids, not exact boundaries. Do not assign
+  // a town from a distant center; let the visitor choose manually instead.
+  let nearestDistance = 15;
   for (const [zip, point] of coordinates) {
     const distance = directoryDistanceMiles([coords.latitude, coords.longitude], point);
     if (distance < nearestDistance) {
@@ -124,5 +149,10 @@ export async function getDeviceShoppingArea() {
       nearestDistance = distance;
     }
   }
-  return nearestZip ? resolveShoppingArea(nearestZip) : null;
+  if(!nearestZip)return null;
+  // Use bundled postal and ZCTA data only. No device coordinates or derived
+  // ZIP are sent to a geolocation/ZIP vendor. Ambiguous ZIPs are not guessed.
+  const matches=[...(postalIndex.get(nearestZip)?.values()||[])];
+  if(matches.length!==1)return null;
+  return confirmedPublishedArea(matches[0],AbortSignal.timeout(3500));
 }

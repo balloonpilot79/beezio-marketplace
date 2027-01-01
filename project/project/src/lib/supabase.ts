@@ -1,4 +1,6 @@
+import { isReadOnlyReleasePreview } from '../utils/releasePreviewHost';
 import { createClient } from '@supabase/supabase-js';
+import { previewSupabaseOptions } from './previewSupabase';
 
 export const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://placeholder.supabase.co';
 export const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'placeholder-key';
@@ -13,7 +15,8 @@ export const isSupabaseConfigured = (
   supabaseAnonKey !== 'placeholder-key'
 );
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+export const supabase = createClient(supabaseUrl, supabaseAnonKey,
+  isReadOnlyReleasePreview() ? previewSupabaseOptions(supabaseUrl, supabaseAnonKey) : undefined);
 
 export type Database = {
   public: {

@@ -1,0 +1,139 @@
+{
+  "status": "draft-incomplete-runtime-review",
+  "merchants": {
+    "mcdonalds": {
+      "name": "McDonald's",
+      "official": "https://corporate.mcdonalds.com/corpmcd/our-stories/media-assets-library/media-article/golden_arches_logo.html",
+      "source": "https://upload.wikimedia.org/wikipedia/commons/3/36/McDonald%27s_Golden_Arches.svg",
+      "bytes": 389,
+      "url": "/deal-art/approved-merchants/mcdonalds.png",
+      "record": "https://commons.wikimedia.org/wiki/File:McDonald%27s_Golden_Arches.svg",
+      "license": "Public domain textlogo (Commons designation), trademark rights separate",
+      "usage": "Independent merchant identification only; not valid merchant partnership or sponsorship or permission for advertising use",
+      "originalSha256": "f7f34c46de7ce20ec8427bdf3a14d8df2c8703aa807e877497ee96f5eac1fe1d",
+      "assetSha256": "edd50cd5a9db198c9355f067044ecfc733950a1706fc47db650904908d068a03",
+      "verifiedAt": "2027-01-01"
+    },
+    "burger-king": {
+      "name": "Burger King",
+      "official": "https://www.nasdaq.com/press-release/burger-kingr-evolves-visual-brand-identity-marking-the-first-complete-rebrand-in-over",
+      "source": "https://upload.wikimedia.org/wikipedia/commons/c/cc/Burger_King_2020.svg",
+      "bytes": 6730,
+      "url": "/deal-art/approved-merchants/burger-king.png",
+      "record": "https://commons.wikimedia.org/wiki/File:Burger_King_2020.svg",
+      "license": "Public domain textlogo (Commons designation), trademark rights separate",
+      "usage": "Independent merchant identification only; not valid merchant partnership or sponsorship or permission for advertising use",
+      "originalSha256": "bebb99faebfa09fa803cc611979ef8a019ef730dec69ed46b9a07488874d9b89",
+      "assetSha256": "d499be49fb92b46a3b7c5c2fe221d23e2e2a1d8fb99acfd30011829ea36418ee",
+      "verifiedAt": "2027-01-01"
+    },
+    "dominos": {
+      "name": "Domino's",
+      "official": "https://ir.dominos.com/node/24031",
+      "source": "https://upload.wikimedia.org/wikipedia/commons/9/91/Domino%27s_2025_%28symbol%29.svg",
+      "bytes": 2574,
+      "url": "/deal-art/approved-merchants/dominos.png",
+      "record": "https://commons.wikimedia.org/wiki/File:Domino%27s_2025_(symbol).svg",
+      "license": "Public domain textlogo (Commons designation), trademark rights separate",
+      "usage": "Independent merchant identification only; not valid merchant partnership or sponsorship or permission for advertising use",
+      "originalSha256": "7faf29da731000c737fbfa49e317cf5fec24c76952f35124a087362890a5a31a",
+      "assetSha256": "558559a650dc459ddd80aca43846e370e6304d4c8fe0ce4b512825c50502e90a",
+      "verifiedAt": "2027-01-01"
+    },
+    "papa-johns": {
+      "name": "Papa Johns",
+      "official": "https://ir.papajohns.com/news-events/news-releases/detail/65/papa-johns-delivers-new-brand-experience-to-match-its-premium-products",
+      "source": "https://upload.wikimedia.org/wikipedia/commons/9/92/Papa_Johns_logo.svg",
+      "bytes": 1989,
+      "url": "/deal-art/approved-merchants/papa-johns.png",
+      "record": "https://commons.wikimedia.org/wiki/File:Papa_Johns_logo.svg",
+      "license": "Public domain textlogo (Commons designation), trademark rights separate",
+      "usage": "Independent merchant identification only; not valid merchant partnership or sponsorship or permission for advertising use",
+      "originalSha256": "b7d3c861677d06c45016dfb5987a314af174d15320580b13a374a61fdae6a267",
+      "assetSha256": "d0a0b618987f2b47eebf0f318e9bbe9b9381b4eee2d4df15d27af3508c9d7fd2",
+      "verifiedAt": "2027-01-01"
+    },
+    "applebees": {
+      "name": "Applebee's",
+      "official": "https://www.applebees.com/en/-/media/1d39bcf300444b548e6a5b5830382d83.ashx",
+      "source": "https://upload.wikimedia.org/wikipedia/commons/8/82/AB_Brand_Refresh_Logo_R.png",
+      "bytes": 188900,
+      "credit": "Applebees Restaurant LLC \u00b7 resized and white-padded \u00b7 CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "license": "CC BY-SA 4.0 (record identifies owner uploader), trademark rights separate",
+      "derivativeNotice": "For any display or share use preserve creator, license URL and modifications; derivative remains CC BY-SA 4.0. Do not imply endorsement. No activation.",
+      "url": "/deal-art/approved-merchants/applebees.png",
+      "record": "https://commons.wikimedia.org/wiki/File:AB_Brand_Refresh_Logo_R.png",
+      "usage": "Independent merchant identification only; not merchant sponsorship or permission for advertising use",
+      "originalSha256": "435c09f00188a1c4f5cc5fae5db38d396ba29085eba363f2a5c4f6ab589065f1",
+      "assetSha256": "965ef96abf69e31731e9c94e2c374ed6ca9eb72370be9e77acc3428124751e21",
+      "verifiedAt": "2027-01-01"
+    },
+    "dennys": {
+      "name": "Denny's",
+      "official": "https://dennys.com/news-and-media",
+      "source": "https://upload.wikimedia.org/wikipedia/commons/b/b4/Denny%27s_Logo_06.2022.svg",
+      "bytes": 12468,
+      "currentMarkEvidence": "https://dennys.com/sites/default/files/2021-09/Press-Kit.pdf",
+      "url": "/deal-art/approved-merchants/dennys.png",
+      "record": "https://commons.wikimedia.org/wiki/File:Denny%27s_Logo_06.2022.svg",
+      "license": "Public domain logo (Commons designation), trademark rights separate",
+      "usage": "Independent merchant identification only; not merchant sponsorship or permission for advertising use",
+      "originalSha256": "a104505e8e0acd1064f828eab999c71a0fd6d0f464388220ad8e5c7aa5f9d14b",
+      "assetSha256": "6665cb06219473b40d61e7f0ddeaf43d92ceae852d600b5fdaeb3cfc567b7bc2",
+      "verifiedAt": "2027-01-01"
+    },
+    "chilis": {
+      "name": "Chili's",
+      "official": "https://investors.brinker.com/news/news-details/2023/Chilis-Iconic-Logo-Undergoes-Colorful-Change-Benefitting-St--Jude-Childrens-Research-Hospital-09-07-2023/default.aspx",
+      "source": "https://upload.wikimedia.org/wikipedia/commons/3/3a/Chili%27s_Logo.svg",
+      "bytes": 4671,
+      "currentMarkEvidence": "https://investors.brinker.com/news/news-details/2026/Chilis-Grill--Bar-and-Spire-Motorsports-Ride-the-Dente-Again-te/default.aspx",
+      "url": "/deal-art/approved-merchants/chilis.png",
+      "record": "https://commons.wikimedia.org/wiki/File:Chili%27s_Logo.svg",
+      "license": "Public domain logo (Commons designation), trademark rights separate",
+      "usage": "Independent merchant identification only; not merchant sponsorship or permission for advertising use",
+      "originalSha256": "4c1a0028cbb42c5facbb8424bd00a91cc129c49d42c2d8dc53b5eac47d9cc3ef",
+      "assetSha256": "dece35634a737d5fb397c20f296687abd0e4a59ba240f2cae0084d6e337fb10d",
+      "verifiedAt": "2027-01-01"
+    },
+    "ihop": {
+      "name": "IHOP",
+      "official": "https://www.ihop.com/en/about-ihop",
+      "source": "https://upload.wikimedia.org/wikipedia/commons/a/ad/IHOP_logo.svg",
+      "bytes": 2383,
+      "url": "/deal-art/approved-merchants/ihop.png",
+      "record": "https://commons.wikimedia.org/wiki/File:IHOP_logo.svg",
+      "license": "Public domain logo (Commons designation), trademark rights separate",
+      "usage": "Independent merchant identification only; not merchant sponsorship or permission for advertising use",
+      "originalSha256": "bdbe3fe2722aa5c3b6d5a68b9e916c87fb4beb0d1b2dc7f387ba591e26f9f776",
+      "assetSha256": "cd1fe12f25b22c1acc3a30bf6868caf682695b9f81167a43c53860038c81318b",
+      "verifiedAt": "2027-01-01"
+    },
+    "loves": {
+      "name": "Love's",
+      "official": "https://www.loves.com/",
+      "source": "https://upload.wikimedia.org/wikipedia/commons/a/a0/Love%27s_logo.svg",
+      "bytes": 18784,
+      "currentMarkEvidence": "https://www.uspto.gov/web/trademarks/tmog/20140211_OG.pdf#page=1094",
+      "url": "/deal-art/approved-merchants/loves.png",
+      "record": "https://commons.wikimedia.org/wiki/File:Love%27s_logo.svg",
+      "license": "Public domain textlogo (Commons designation), trademark rights separate",
+      "usage": "Independent merchant identification only; not merchant sponsorship or permission for advertising use",
+      "originalSha256": "b99ae9bebf1fb16ce480d17fd05f237a4bc9ec6501e2f41f8266d636eedceccc",
+      "assetSha256": "434ffcc393ca2cbbe1008a32e2b047c524fa6ac75be85744451e1d94dc67e82b",
+      "verifiedAt": "2027-01-01"
+    }
+  },
+  "signPhotos": {
+    "texas-roadhouse": {
+      "name": "Texas Roadhouse",
+      "url": "/deal-art/approved-merchants/texas-roadhouse-sign.png",
+      "record": "https://commons.wikimedia.org/wiki/File:Texas_Roadhouse,_Tallahassee,_Florida.jpg",
+      "credit": "The Bushranger \u00b7 2025 sign crop \u00b7 CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "assetSha256": "9a83840713a4bca59dd9dfa973d163d2506e8aa7d574c91998d3a528cb721495",
+      "usage": "Brand sign photo for identification only, not the selected branch; no affiliation."
+    }
+  }
+}

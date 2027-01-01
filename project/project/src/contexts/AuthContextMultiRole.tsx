@@ -1,3 +1,4 @@
+import { isReadOnlyReleasePreview } from '../utils/releasePreviewHost';
 import { communityPartnerContinuationPath } from '../utils/communityPartner';
 import { directoryClaimContinuationPath } from '../utils/shareAndEarnLinks';
 import { removeFollowingPushDevice } from '../lib/businessFollows';
@@ -84,13 +85,14 @@ export const useAuth = () => {
 };
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const previewReadOnly=isReadOnlyReleasePreview();
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<any>(null);
   const [userRoles, setUserRoles] = useState<string[]>([]);
   const [currentRole, setCurrentRole] = useState<string>('buyer');
   const ROLE_STORAGE_KEY = 'beezio-current-role';
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!previewReadOnly);
   const PROFILE_FETCH_TIMEOUT_MS = 5000;
   const ROLE_FETCH_TIMEOUT_MS = 4000;
   const HYDRATION_DEDUPE_MS = 8000;
@@ -164,6 +166,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Add timeout to prevent infinite loading (allow more time for profile fetch)
   useEffect(() => {
+    if(previewReadOnly)return;
     const timeout = setTimeout(() => {
       console.warn('AuthContext: Loading timeout reached (10s), setting loading to false');
       setLoading(false);
@@ -723,6 +726,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   useEffect(() => {
+    if(previewReadOnly)return; // Isolated review is always an anonymous shopper.
     const getSession = async () => {
       try {
         console.log('AuthContext: Starting session fetch...');
@@ -821,7 +825,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signUp = async (email: string, password: string, userData: any) => {
     try {
-      if (import.meta.env.VITE_RELEASE_PREVIEW === "true") throw new Error("This is a read-only release preview. Account creation is not enabled here.");
+      if (isReadOnlyReleasePreview()) throw new Error("This is a read-only release preview. Account creation is not enabled here.");
       email = email.trim();
       if (/@(?:example\.(?:com|net|org)|[^@]+\.(?:test|invalid|example|localhost))$/i.test(email)) {
         throw new Error('Enter an email address where you can receive your Beezio confirmation link.');
@@ -1141,7 +1145,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signIn = async (email: string, password: string) => {
     try {
-      if (import.meta.env.VITE_RELEASE_PREVIEW === "true") throw new Error("This is a read-only release preview. Sign-in is not enabled here.");
+      if (isReadOnlyReleasePreview()) throw new Error("This is a read-only release preview. Sign-in is not enabled here.");
       console.log('[AuthContext] Starting signIn with timeout protection...');
       
       const signInPromise = supabase.auth.signInWithPassword({

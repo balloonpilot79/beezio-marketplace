@@ -12,3 +12,18 @@ class NationalRecheck(unittest.TestCase):
   self.assertEqual(failed['offers'],{});self.assertEqual(len(held),1)
   expired,_=recheck([row],when('2027-04-01T00:00:00Z'),get=lambda _: 'free medium fries $1 weekly',previous=result)
   self.assertEqual(expired['offers'],{})
+
+ def test_shared_first_party_source_fetched_once_with_separate_exact_facts(self):
+  def row(ident,terms,expiry=None):
+   return {'id':ident,'url':'https://news.dunkindonuts.com/official-offer','title':ident,'terms':'verified campaign '+ident,'expires':expiry,'evidenceTerms':terms}
+  rows=[row('meal',['meal deal','$6','hash browns']),row('munchkins',['free 3ct','jan. 8','1/14/2027'],'2027-01-15T05:00:00Z'),row('other',['unadvertised','$1','free'])]
+  calls=[]
+  def get(url):
+   calls.append(url);return 'meal deal $6 hash browns; free 3ct Munchkins Jan. 8 through 1/14/2027'
+  result,held=recheck(rows,when('2027-01-09T12:00:00Z'),get=get)
+  self.assertEqual(len(calls),1)
+  self.assertEqual(set(result['offers']),{'meal','munchkins'})
+  self.assertEqual([x['id'] for x in held],['other'])
+  self.assertEqual(result['offers']['munchkins']['expires'],'2027-01-15T05:00:00Z')
+  result,held=recheck(rows,when('2027-01-15T05:00:00Z'),get=get,previous=result)
+  self.assertNotIn('munchkins',result['offers'])

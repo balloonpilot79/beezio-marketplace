@@ -19,6 +19,8 @@ import TownVisitorGuide from './TownVisitorGuide';
 import TownDirectStays from './TownDirectStays';
 import TownSourcedListings, { useSourcedTownCards } from './TownSourcedListings';
 import { normalizeSourcedTitle } from '../../shared/sourcedTownListings';
+import AttractionSourceLinks from './AttractionSourceLinks';
+import { isAttractionPhotoHeld } from '../utils/attractionPhotoReview';
 import { reviewedDealPhoto } from '../utils/reviewedDealPhoto';
 import { townCardPhoto } from '../utils/townCardPhoto';
 import HomeLocalOffers, { useHomeLocalOffers, useLocalFulfillment } from './HomeLocalOffers';
@@ -100,7 +102,7 @@ export default function UnifiedStandardTownHome({
   const illustrated = offers.deals.filter(deal => approvedImage(deal.image_url)).slice(0, 2);
   const native = illustrated.length ? <HomeLocalOffers location={location} stores={stores}
     offers={{ ...offers, spotlight: undefined, deals: illustrated, products: [] }} bare photosOnly /> : fallbackDeals;
-  const canShowSpecial = (deal: NonNullable<typeof specials.next>) => Boolean(deal.category || townCardPhoto(reviewedDealPhoto({ id: deal.id, offer: deal.title })?.url));
+  const canShowSpecial = (deal: NonNullable<typeof specials.next>) => Boolean(deal.category || townCardPhoto(reviewedDealPhoto({ id: deal.id, offer: deal.title,merchant:deal.merchant,category:deal.category })?.url));
   const allSpecials = (specials.active || []).filter(canShowSpecial);
   const availableSpecials = allSpecials.filter(d=>couponPlacement(d.category)==='daily');
   const nextSpecial = specials.next && couponPlacement(specials.next.category)==='daily' && canShowSpecial(specials.next) ? specials.next : undefined;
@@ -109,7 +111,8 @@ export default function UnifiedStandardTownHome({
   const directPage = townDirectDeals(location.state, contentSlug(location.city), now);
   const reviewedDeals = directPage?.deals
     .filter(deal => couponPlacement(deal.kind)==='daily' && townCardPhoto(deal.photo?.url) && !brokenPhotos.has(deal.photo?.url || '') && !availableSpecials.some(special => special.id === deal.id) && nextSpecial?.id !== deal.id) ?? [];
-  const hasLocalDeals = Boolean(availableSpecials.length || nextSpecial || native || reviewedDeals.length);
+  const otherDirectDeals=directPage?.deals.filter(deal=>couponPlacement(deal.kind)==='daily'&&!townCardPhoto(deal.photo?.url)&&!availableSpecials.some(special=>special.id===deal.id)&&nextSpecial?.id!==deal.id&&!isAttractionPhotoHeld(deal.id))??[];
+  const hasLocalDeals = Boolean(availableSpecials.length || nextSpecial || native || reviewedDeals.length || otherDirectDeals.length);
   function approvedImage(value: string | null | undefined) {
     const photo = publicActivityPhoto(value);
     return photo && !isProductPlaceholder(photo) && !brokenPhotos.has(photo) ? photo : null;
@@ -206,6 +209,7 @@ export default function UnifiedStandardTownHome({
             <p className="mt-2 text-sm">{featuredDeal.terms}</p>
             <ActivityShareButton compact path={featuredDeal.sharePath} title={featuredDeal.offer} />
           </div></article>)}</div>}
+        {!merchant&&otherDirectDeals.length>0&&<details className="bz-source-list"><summary>More official offers ({otherDirectDeals.length})</summary><ul>{otherDirectDeals.map(deal=><li key={deal.id}><Link to={inheritReferral(deal.sharePath,search)}>{deal.offer} · {deal.merchant}</Link><small>{deal.sub} · {deal.terms}</small><a className="bz-text-link" href={deal.url}>Official offer</a><ActivityShareButton compact path={deal.sharePath} title={deal.offer}/></li>)}</ul></details>}
         {!merchant && native}
         {!hasLocalDeals && !specialsLoading && !offers.loading && <p>No photo-backed specials are featured yet. Use See all daily deals to browse local offers in {location.city}.</p>}
       </section>
@@ -248,9 +252,9 @@ export default function UnifiedStandardTownHome({
         <TownSourcedListings rows={sourcedCards} stays />
       </section>
       {(allSpecials.some(d=>couponPlacement(d.category)==='attractions') || Boolean(directPage?.regionalAttractions.length)) && <section className="unified-town-section"><div className="hm-section-heading"><h2>Attractions · Deals &amp; savings</h2></div><div className="bz-flyer-grid">
-        {allSpecials.filter(d=>couponPlacement(d.category)==='attractions').map(deal=><SpecialCard key={deal.id} deal={deal} city={location.city} state={location.state} upcoming={false}/>)}
-        {directPage?.regionalAttractions.map(deal=><div key={deal.id}><p>{deal.destination.city}, {deal.destination.state}</p><SpecialCard deal={deal} city={deal.destination.city} state={deal.destination.state} upcoming={false}/></div>)}
-      </div></section>}
+        {allSpecials.filter(d=>couponPlacement(d.category)==='attractions'&&!isAttractionPhotoHeld(d.id)).map(deal=><SpecialCard key={deal.id} deal={deal} city={location.city} state={location.state} upcoming={false}/>)}
+        {directPage?.regionalAttractions.filter(deal=>!isAttractionPhotoHeld(deal.id)).map(deal=><div key={deal.id}><p>{deal.destination.city}, {deal.destination.state}</p><SpecialCard deal={deal} city={deal.destination.city} state={deal.destination.state} upcoming={false}/></div>)}
+      </div><AttractionSourceLinks rows={[...allSpecials.filter(d=>couponPlacement(d.category)==='attractions'&&isAttractionPhotoHeld(d.id)).map(deal=>({id:deal.id,title:deal.title,merchant:deal.merchant,sourceUrl:deal.sourceUrl,place:location.city+', '+location.state,terms:deal.availabilityLabel})),...(directPage?.regionalAttractions||[]).filter(deal=>isAttractionPhotoHeld(deal.id)).map(deal=>({id:deal.id,title:deal.title,merchant:deal.merchant,sourceUrl:deal.sourceUrl,place:deal.destination.city+', '+deal.destination.state,terms:deal.availabilityLabel}))]}/></section>}
       <section className="unified-town-section town-nearby-inventory" aria-label={`${location.city} homes, land, cars, trucks and rentals`}>
         <div className="hm-section-heading"><h2>Homes, Land, Cars, Trucks &amp; Rentals</h2></div>
         <nav className="unified-town-classified-links town-home-realty" aria-label={`Browse ${location.city} listings`}>

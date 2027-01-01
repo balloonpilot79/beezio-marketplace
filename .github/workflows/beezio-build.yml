@@ -42,11 +42,50 @@ jobs:
 
       - name: Verify free editorial spotlight never grants paid placement
         working-directory: project/project
-        run: npm test -- --maxWorkers=2 src/components/TownEditorialSpotlight.test.tsx src/components/TownFeaturedShowcase.test.tsx src/components/daytonaMarket.runtime.test.ts
+        run: npm test -- --maxWorkers=2 src/components/TownEditorialSpotlight.test.tsx src/components/TownFeaturedShowcase.test.tsx src/components/daytonaMarket.runtime.test.ts src/components/TownLocalBusinesses.test.tsx src/utils/openStreetMapDirectory.test.ts
+
+      - name: Verify location estimate, manual override and mobile layout rules
+        working-directory: project/project
+        run: npm test -- --maxWorkers=2 src/utils/homeShoppingArea.test.ts src/hooks/useResolvedShoppingArea.test.tsx src/components/phoneLayout.test.ts src/components/TownSavingsFallback.test.tsx src/utils/publicReviewRead.test.ts src/contexts/AuthContextPreview.test.tsx src/utils/marketplaceCatalog.test.ts src/utils/publicProductRequest.test.ts src/utils/publicProductStorePath.test.ts src/components/ProductCardCanonical.test.tsx src/pages/ProductDetailPage.test.tsx src/lib/publicStoreRequest.test.ts src/pages/StoreSlugRoute.preview.test.tsx src/pages/FrontDoorPage.test.tsx
 
       - name: Verify actual national/local offer photography and credit placement
         working-directory: project/project
-        run: npm test -- --maxWorkers=2 shared/dealShareCards.test.ts src/pages/NationalDealsPage.test.tsx src/utils/travelRegions.test.ts
+        run: npm test -- --maxWorkers=2 shared/dealShareCards.test.ts shared/reviewedMerchantLogoInventory.test.ts src/pages/NationalDealsPage.test.tsx src/pages/TownDirectDealsPage.test.tsx src/utils/travelRegions.test.ts shared/townHeroPhotos.test.ts
+
+      - name: Verify combined Florida coverage and organic discoverability
+        working-directory: project/project
+        run: npm test -- --maxWorkers=2 shared/floridaTownValue.test.ts shared/pilotLocalValue.test.ts shared/floridaTownSix.test.ts shared/nationalJanuarySavings.test.ts shared/nationalDealSeoPaths.test.ts shared/storePublicSearchText.test.ts src/lib/bootRecoveryUrl.test.ts
+      - name: Referral account, funding, shared link and free-host read-only boundary tests
+        working-directory: project/project
+        run: npm test -- --maxWorkers=2 shared/referralFundingReadiness.test.ts shared/adReferralFundingReview.test.ts server/adReferralReviewMigration.test.ts server/explicitReferralAtomicMigration.test.ts netlify/functions/_lib/new-marketplace-referrers.test.ts src/components/MarketplaceReferralRules.test.tsx server/payments/paypalPayoutLedger.test.ts shared/marketplaceOrderV3.test.ts shared/accountingStatus.test.ts netlify/functions/referral-account-summary.test.ts src/components/ReferralReadOnlyStatus.test.tsx src/utils/referralSharing.test.ts src/utils/communityPartner.test.ts hosting-cloudflare/free-api.test.ts hosting-cloudflare/free-pages.test.ts
+
+      - name: Verify marketplace review windows and disabled payment guards
+        working-directory: project/project
+        run: npm test -- --maxWorkers=2 src/components/MarketplaceCheckoutReview.test.tsx src/components/MarketplaceCheckoutMockProvider.test.tsx netlify/functions/paypal-capture-order.authorization.test.ts netlify/functions/paypal-create-order.authorization.test.ts netlify/functions/_lib/paypal-capture-order-record.test.ts netlify/functions/_lib/paypal-order-finalization.test.ts
+
+      - name: Verify optional ad campaign review and historical ad ledger
+        working-directory: project/project
+        run: npm test -- --maxWorkers=2 tests/netlify/ad-campaign-review.test.ts tests/netlify/business-ad-checkout.test.ts tests/netlify/paypal-payment-recovery.test.ts tests/business-advertising.test.ts tests/directory-powerhouse-placements.test.ts tests/netlify/approved-launch-paypal.test.ts
+
+      - name: Verify owner-only campaign measurement and bounded collector contract
+        working-directory: project/project
+        run: npm test -- --maxWorkers=2 src/components/CampaignMeasurementPanel.test.tsx src/lib/campaignMeasurement.test.ts tests/campaign-measurement-foundation.test.ts hosting-cloudflare/campaign-collector-contract.test.ts shared/campaignObservation.test.ts src/lib/attachCampaignObservation.test.ts src/components/daytonaMarket.runtime.test.ts
+
+      - name: Verify advertiser inquiry schema, effective grants and owner isolation
+        working-directory: project/project
+        run: npm test -- --maxWorkers=2 server/advertisingInquiriesMigration.test.ts shared/advertisingInquiry.test.ts src/pages/AdvertisingInquiryPage.test.tsx src/utils/advertisingInquiryEstimate.test.ts tests/netlify/business-advertising-inquiries.test.ts src/pages/AdvertiserSignupContinuation.test.tsx src/pages/AdvertiserAuthConfirm.test.tsx src/pages/AdvertiserInquiryJourney.test.tsx src/pages/AuthConfirmPage.test.tsx src/utils/freeHostingSignup.test.ts
+
+      - name: Verify private and professional classified onboarding and owner scope
+        working-directory: project/project
+        run: npm test -- --maxWorkers=2 src/utils/classifiedContinuation.test.ts src/pages/ClassifiedMarketplaceEntry.test.tsx src/pages/ClassifiedOwnerJourney.test.tsx tests/powerhouse-classified-import-ui.test.tsx tests/powerhouse-classified-inventory.test.ts tests/b2b-classified-entitlements.test.ts
+
+      - name: Verify integrated free-release routing and disabled paid surface
+        working-directory: project/project
+        run: npm test -- --maxWorkers=2 hosting-cloudflare/integrated-monetization-boundary.test.ts
+
+      - name: Verify public-directory quota cache and read-only preview guards
+        working-directory: project/project
+        run: npm test -- --maxWorkers=2 hosting-cloudflare/production-static-mirror.test.ts tests/public-business-sitemap.test.ts hosting-cloudflare/public-directory-cache.test.ts hosting-cloudflare/public-directory-mirror.test.ts hosting-cloudflare/mirror-review-scope.test.ts hosting-cloudflare/public-search.test.ts hosting-cloudflare/free-pages.test.ts src/lib/previewSupabase.test.ts tests/site-index.test.ts src/utils/openStreetMapDirectory.test.ts
 
       - name: Vite production build
         working-directory: project/project
@@ -72,3 +111,5 @@ jobs:
           cache-dependency-path: scripts/directory/requirements.txt
       - run: python -m pip install -r scripts/directory/requirements.txt
       - run: python -m unittest discover -s scripts/directory
+      - run: python -m unittest discover -s scripts/local-offers -p 'test_*.py'
+      - run: python -m py_compile project/project/hosting-cloudflare/verify-search-response.py

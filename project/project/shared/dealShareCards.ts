@@ -49,7 +49,7 @@ function fitted(text:string,width:number,large:number,small:number,count:number)
  }
  return {lines:[],truncated:false,size:small};
 }
-export function dealShareSvg({title,merchant,terms,location,hasPhoto,credit='',representative=false}:{title:string;merchant:string;terms:string;location:string;hasPhoto:boolean;credit?:string;representative?:boolean}){
+export function dealShareSvg({title,merchant,terms,location,hasPhoto,credit='',representative=false,brandMark=false,brandSign=false}:{title:string;merchant:string;terms:string;location:string;hasPhoto:boolean;credit?:string;representative?:boolean;brandMark?:boolean;brandSign?:boolean}){
  const x=hasPhoto?635:55, width=hasPhoto?515:1090;
  const titleLayout=fitted(title,width,36,28,3);
  const merchantLayout=fitted(merchant,width,27,21,2);
@@ -67,7 +67,7 @@ export function dealShareSvg({title,merchant,terms,location,hasPhoto,credit='',r
  wrapShareText(location,width,21,1).lines.map(v=>txt(v,329,21,700,'#536273')).join('')+
  wrapShareText(terms,width,18,3).lines.map((v,i)=>txt(v,365+i*26,18,400,'#536273')).join('')+
  txt('Check terms & participation before buying.',487,18,700,'#c9282f')+
- (hasPhoto?'\x3crect x="'+DEAL_SHARE_PHOTO.left+'" y="'+DEAL_SHARE_PHOTO.creditTop+'" width="'+DEAL_SHARE_PHOTO.width+'" height="'+DEAL_SHARE_PHOTO.creditHeight+'" fill="#fff8ec"/>'+txt(representative?'Representative photo • See source on deal page':'Photo • See source on deal page',465,12,700,'#475569',30)+creditLines.map((v,i)=>txt(v,480+13*i,hasLicense&&i===creditLines.length-1?11:creditLayout.size,400,'#475569',30)).join(''):'')+
+ (hasPhoto?'\x3crect x="'+DEAL_SHARE_PHOTO.left+'" y="'+DEAL_SHARE_PHOTO.creditTop+'" width="'+DEAL_SHARE_PHOTO.width+'" height="'+DEAL_SHARE_PHOTO.creditHeight+'" fill="#fff8ec"/>'+txt(brandMark?'Merchant logo • Identification only':brandSign?'Brand sign photo • Not the selected branch':representative?'Representative photo • See source on deal page':'Photo • See source on deal page',465,12,700,'#475569',30)+creditLines.map((v,i)=>txt(v,480+13*i,hasLicense&&i===creditLines.length-1?11:creditLayout.size,400,'#475569',30)).join(''):'')+
  '<rect y="532" width="1200" height="98" fill="#f9cb3d"/>'+
  txt('beezio.  |  Shop Local. Sell Everywhere.',563,28,800,'#172c43',25)+txt(DEAL_SHARE_INVITE,594,21,700,'#172c43',25)+txt(DEAL_SHARE_RETURN,618,17,700,'#172c43',25)+'</svg>';
 }

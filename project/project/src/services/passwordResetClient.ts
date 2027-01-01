@@ -1,8 +1,9 @@
+import { isReadOnlyReleasePreview } from '../utils/releasePreviewHost';
 import { freeHostingSignup } from '../utils/freeHostingSignup';
 import { supabase } from '../lib/supabase';
 
 export const requestBeezioPasswordReset = async (email: string) => {
-  if (import.meta.env.VITE_RELEASE_PREVIEW === 'true') {
+  if (isReadOnlyReleasePreview()) {
     throw new Error('Password reset is not enabled in this read-only preview.');
   }
   const normalizedEmail = String(email || '').trim().toLowerCase();

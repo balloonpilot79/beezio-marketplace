@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 UTC=dt.timezone.utc
 UA='BeezioOfferScout/1.0 (+https://beezio.co/)'
 MAX=2_000_000
-STATES=set('AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split())
+STATES=set('AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split())
 
 def slug(x): return re.sub(r'[^a-z0-9]+','-',x.casefold()).strip('-')
 def when(s):
@@ -126,33 +126,48 @@ def fetch(url):
         if len(raw)>MAX:raise ValueError('page exceeds size limit')
         return raw.decode(r.headers.get_content_charset() or 'utf-8','replace')
 
-def run(sitemap,registry,out,now,live=False,corporate_only=False,max_seconds=600):
-    towns=towns_from_sitemap(sitemap); data=json.loads(pathlib.Path(registry).read_text()); sources=data['sources']; result=[]; reports=[]; seen=set(); deadline=time.monotonic()+max_seconds
+def run(sitemap,registry,out,now,live=False,corporate_only=False,max_seconds=600,get=None,defer_ids=()):
+    get=get or fetch
+    towns=towns_from_sitemap(sitemap); data=json.loads(pathlib.Path(registry).read_text()); sources=data['sources']; result=[]; reports=[]; seen=set(); review_seen=set(); url_reviewed={}; cached={}; deadline=time.monotonic()+max_seconds
+    # Weekly specials can share a first-party URL, but every reviewed offer gets its own exact evidence checks. Failures are also cached, with no retry.
+    def fetch_once(url):
+        if url not in cached:
+            try: cached[url]=(get(url),None)
+            except Exception as exc: cached[url]=(None,exc)
+        html,error=cached[url]
+        if error:raise error
+        return html
     for src in sources:
         key=(src['state'],slug(src['city'])); url=src['url']; safe_url(url)
         rec={'town':key,'source':url,'status':'held','candidates':0}
+        review_id=src.get('reviewCandidate',{}).get('id') if src.get('adapter') in ('reviewed-tourism-v1','reviewed-publix-v1','reviewed-attraction-v1') else None
+        exact_review=bool(isinstance(review_id,str) and review_id)
         if live and time.monotonic()>deadline:rec['reason']='bounded source check budget reached; no refresh'
         elif key not in towns and not (src.get('adapter')=='reviewed-attraction-v1' and src.get('reviewCandidate',{}).get('statewideTravel') is True):rec['reason']='town absent from live sitemap'
         elif corporate_only and not __import__('corporate_policy').approved_merchant(src.get('merchant')):rec['reason']='local independent merchant; owner must post their own Beezio offer'
         elif src.get('sourceType') not in ('official-merchant','official-tourism') or src.get('approvedForScout') is not True:rec['reason']='first-party source not approved for scanning'
         elif src.get('sourceScope')=='chain' and not (src.get('locationEvidenceUrl') and src.get('storeId') and src.get('offerAppliesToStoreVerified') is True):rec['reason']='store exists or regional context only; verify offer applies at exact store first'
-        elif url in seen:rec['reason']='duplicate source'
+        elif exact_review and review_id in defer_ids:rec['reason']=defer_ids[review_id] if isinstance(defer_ids,dict) else 'review deferred'
+        elif exact_review and review_id in review_seen:rec['reason']='duplicate reviewed offer'
+        elif url in seen and not (exact_review and url_reviewed.get(url)):rec['reason']='duplicate source'
         elif not live:rec['reason']='dry run: no network'
         else:
-            seen.add(url)
+            repeated_url=url in seen
+            seen.add(url);url_reviewed.setdefault(url,exact_review)
+            if exact_review:review_seen.add(review_id)
             try:
-                html=fetch(url)
+                html=fetch_once(url)
                 if src.get('adapter')=='reviewed-publix-v1':
                     loc=src.get('locationEvidenceUrl',''); store=src.get('storeId',''); keys=src.get('locationEvidenceTerms',[])
                     if up.urlsplit(url).hostname!='www.publix.com' or up.parse_qs(up.urlsplit(url).query).get('setstorenumber')!=[store] or up.urlsplit(loc).hostname!='www.publix.com' or not up.urlsplit(loc).path.startswith('/locations/'+store+'-') or len(keys)<3:
                         raise ValueError('store selected page/location proof invalid')
-                    lp=VisibleText();lp.feed(fetch(loc));ltext=' '.join(' '.join(lp.parts).split()).casefold()
+                    lp=VisibleText();lp.feed(fetch_once(loc));ltext=' '.join(' '.join(lp.parts).split()).casefold()
                     if not all(isinstance(k,str) and k.casefold() in ltext for k in keys):raise ValueError('exact store evidence changed')
                     # Do not accept generic structured offers from a store-selected landing page.
                     candidates,held=[],[]
-                else:candidates,held=extract(html,src,now)
+                else:candidates,held=extract(html,src,now) if not repeated_url else ([],[])
                 if src.get('dateEvidenceUrl'):
-                    date_parser=VisibleText();date_parser.feed(fetch(src['dateEvidenceUrl']));date_text=' '.join(' '.join(date_parser.parts).split()).casefold()
+                    date_parser=VisibleText();date_parser.feed(fetch_once(src['dateEvidenceUrl']));date_text=' '.join(' '.join(date_parser.parts).split()).casefold()
                     date_terms=src.get('dateEvidenceTerms',[])
                     if len(date_terms)<3 or not all(isinstance(k,str) and k.casefold() in date_text for k in date_terms):raise ValueError('separate dated source terms changed')
                 extra,extra_held=dated_local_adapter(html,src,now);candidates+=extra;held+=extra_held;result.extend(candidates);rec.update(status='review',candidates=len(candidates),reason='; '.join(sorted(set(held))) or ('structured offer found' if candidates else 'no explicit dated structured offer; human source review required'))
