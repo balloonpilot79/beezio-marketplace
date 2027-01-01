@@ -1,0 +1,49 @@
+# REVIEW ONLY. Do not install on main. Existing dispatchable non-deployment
+# workflow file can be replaced on a separately approved isolated branch only.
+# Exact public-only plan.json and before.json are review inputs, no secrets.
+name: Beezio bounded public mirror export (isolated review)
+on:
+  workflow_dispatch:
+    inputs:
+      batch:
+        description: Explicit approved batch index
+        type: number
+        required: true
+      plan_sha256:
+        description: SHA256 of canonical reviewed plan
+        type: string
+        required: true
+      approval:
+        description: Exact approved public GET batch confirmation
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: beezio-public-mirror-export-review
+  cancel-in-progress: false
+jobs:
+  public-export:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/review/public-mirror-bootstrap' && inputs.approval == 'APPROVED_PUBLIC_GET_BATCH'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Bounded public-only read
+        env:
+          BATCH: ${{ inputs.batch }}
+          PLAN_SHA: ${{ inputs.plan_sha256 }}
+          APPROVAL: ${{ inputs.approval }}
+        run: |
+          set -euo pipefail
+          [[ "$BATCH" =~ ^[0-9]+$ ]]
+          [[ "$PLAN_SHA" =~ ^[a-f0-9]{64}$ ]]
+          python3 scripts/directory/fetch_public_mirror_batch.py --plan scripts/directory/review-plan.json --before scripts/directory/review-before.json --batch "$BATCH" --plan-sha256 "$PLAN_SHA" --approval "$APPROVAL" --output public-mirror-capture
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-mirror-unsealed-${{ inputs.batch }}
+          path: public-mirror-capture/
+          retention-days: 1
+          if-no-files-found: error
