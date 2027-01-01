@@ -1,3 +1,4 @@
+import { publicReviewRead } from './publicReviewRead';
 import type { OfferFulfillment } from '../../shared/marketplaceOffers';
 import { formatRestaurantWindow } from '../../shared/restaurantWindow';
 import { supabase } from '../lib/supabase';
@@ -25,7 +26,7 @@ export async function loadMarketplaceOffers(view: 'affiliate' | 'direct-deals', 
   }
   const products: MarketplaceOffer[] = [];
   for (let offset = 0; ;) {
-    const response = await fetch(`/api/public/marketplace/products?view=${view}&offset=${offset}`, { headers, signal });
+    const response = await fetch(`/api/public/marketplace/products?view=${view}&offset=${offset}`, view === 'direct-deals' ? publicReviewRead({headers,signal}) : {headers,signal});
     const page = await response.json();
     if (!response.ok || !page.ok || !Array.isArray(page.products)) {
       throw new Error(page.error || 'Could not load marketplace offers.');

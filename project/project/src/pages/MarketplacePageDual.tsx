@@ -1,3 +1,5 @@
+import { paymentsAvailable } from '../utils/freeHostingSignup';
+import { localFrontDoorSignupPath, localFrontDoorCategoryPath } from '../utils/localFrontDoorRouting';
 import DiscoveryHeader from '../components/DiscoveryHeader';
 import { DIGITAL_COMMERCE_ENABLED } from '../../shared/digitalCommerce';
 import LocalTaggedDeals from '../components/LocalTaggedDeals';
@@ -139,7 +141,7 @@ const fetchMarketplaceRows = async (signal: AbortSignal) => {
   try {
     return await fetchMarketplaceCatalog(signal, 'shopping');
   } catch (error) {
-    if (signal.aborted) throw error;
+    if (signal.aborted || import.meta.env.VITE_RELEASE_PREVIEW === 'true') throw error;
     // Keep the existing public/RLS fallback, but don't truncate it to one page.
     const rows: any[] = [];
     for (let offset = 0; ; offset += PAGE_SIZE) {
@@ -263,6 +265,8 @@ const MarketplacePageDual: React.FC = () => {
     };
 
     const fetchCategories = async () => {
+      // Reviewed catalog already contains public category labels; never query legacy tables in preview.
+      if (import.meta.env.VITE_RELEASE_PREVIEW === 'true') return;
       try {
         const { data, error } = await supabase
           .from('categories')
@@ -410,8 +414,10 @@ const MarketplacePageDual: React.FC = () => {
         <div className="mx-auto max-w-7xl">
           <h1>Marketplace</h1>
           <p className="marketplace-intro mt-3 max-w-3xl text-sm leading-6 text-slate-600 sm:text-base">
-            Shop Local. Sell Everywhere. Buy from nearby merchants first, then discover products from sellers across the country. Pickup or shipping depends on the product.
+            Shop Local. Sell Everywhere. {paymentsAvailable ? 'Buy from' : 'Browse products from'} nearby merchants first, then discover products from sellers across the country. Pickup or shipping depends on the product.
           </p>
+          {!paymentsAvailable && <p className="mt-2 text-sm text-slate-600" role="status">Checkout is paused. Explore products and storefronts; no payment is collected here.</p>}
+          <div className="mt-2 flex flex-wrap items-center gap-2"><Link className="discovery-button discovery-gold" to={localFrontDoorSignupPath('sell', area, location.search)}>Open a free store</Link><Link className="discovery-button" to={localFrontDoorCategoryPath('directory', area, location.search) || '/stores'}>Find local businesses</Link></div>
           <details className="marketplace-more-directories"><summary>More shopping directories</summary><nav className="marketplace-secondary-links" aria-label="Secondary shopping directories">{moreShoppingLinks}</nav></details>
           <div className="marketplace-scope-row mt-4 flex flex-wrap items-end gap-3">
             <label className="grid gap-1 text-sm font-semibold">Distance
@@ -646,7 +652,7 @@ const MarketplacePageDual: React.FC = () => {
             <h3 id="marketplace-no-stock" className="mb-3 text-xl font-semibold text-slate-900">Main Street is getting started.</h3>
             <p className="mx-auto mb-5 max-w-lg text-slate-600">There are no products listed for sale right now. Discover nearby businesses and Daily Deals while local shops build their free Beezio storefronts.</p>
             <div className="flex flex-wrap items-center justify-center gap-3">
-              <Link className="discovery-button discovery-gold" to="/signup?intent=sell">Open a free store</Link>
+              <Link className="discovery-button discovery-gold" to={localFrontDoorSignupPath('sell', area, location.search)}>Open a free store</Link>
               <Link className="discovery-button" to={withDirectoryLocation('/stores?scope=local', area)}>Explore local businesses</Link>
               <Link className="discovery-text-link" to="/national-deals">Browse Daily Deals</Link>
             </div>

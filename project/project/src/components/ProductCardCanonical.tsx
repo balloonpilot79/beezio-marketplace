@@ -1,3 +1,4 @@
+import { publicProductStorePath } from '../utils/publicProductStorePath';
 import { paymentsAvailable } from '../utils/freeHostingSignup';
 import { townCardPhoto } from '../utils/townCardPhoto';
 import type { OfferFulfillment } from '../../shared/marketplaceOffers';
@@ -35,6 +36,8 @@ export interface CanonicalProductCardProduct {
   local_listing_city?: string | null;
   local_seller_type?: 'individual' | 'business' | null;
   business_page_slug?: string | null;
+  storefront_slug?: string | null;
+  local_listing_standalone?: boolean;
   shipping_cost?: number | null;
   shipping_price?: number | null;
   shipping_reserve_amount?: number | null;
@@ -189,8 +192,9 @@ const CanonicalProductCard: React.FC<Props> = ({
       {product.local_listing_city && ` · ${product.local_listing_city}, ${product.pickup_state}`}
     </p>
   );
-  const businessLink = product.business_page_slug && (
-    <Link className="text-xs font-semibold underline" to={'/store/' + encodeURIComponent(product.business_page_slug)}>Visit business page</Link>
+  const sellerStorePath = publicProductStorePath(product);
+  const businessLink = sellerStorePath && (
+    <Link className="inline-flex min-h-11 items-center text-xs font-semibold underline" to={sellerStorePath}>Visit seller’s store</Link>
   );
   const shipsFrom = !product.catalog_preview && product.fulfillment?.kind === 'shipping'
     && !['cj', 'supplyline_plus', 'printify', 'supliful'].includes(shippingSource)
