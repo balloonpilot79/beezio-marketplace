@@ -44,7 +44,7 @@ def pack(source: Path, destination: Path, *, max_files=MAX_FILES):
         if not town: raise ValueError('Missing market/coverage manifest')
         doc = json.loads(town)
         if global_scope:
-            if versioned or not isinstance(doc,dict) or doc.get('schema') != 1: raise ValueError('Invalid global public index')
+            if versioned or not isinstance(doc,dict) or doc.get('schema') != (2 if group.startswith('business-seo-sitemap') else 1): raise ValueError('Invalid global public index')
             continue
         if not isinstance(doc,dict): raise ValueError('Invalid market manifest')
         seo=paths.get(f'town-seo-preview-{group}/manifest.json')
