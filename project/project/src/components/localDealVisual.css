@@ -46,3 +46,26 @@
 .bz-source-list li{padding:9px 0;border-bottom:1px solid #ece9e3}
 .bz-source-list a{color:#102c48;font-weight:700;text-decoration:underline}
 .bz-source-list small{display:block;color:#64748b}
+
+/* Smaller list cards on phones only. Full detail remains uncompressed. */
+.bz-phone-terms{display:none}
+@media(max-width:600px){
+ .bz-mobile-compact{display:grid;grid-template-columns:minmax(0,1fr) minmax(96px,34%);gap:8px;padding:9px;align-items:start}
+ .bz-mobile-compact:not(:has(>.bz-deal-photo,>.bz-deal-art)){grid-template-columns:minmax(0,1fr)}
+ .bz-mobile-compact>.bz-deal-photo,.bz-mobile-compact>.bz-deal-art{order:0;grid-column:2;grid-row:1;margin:0;border-radius:7px;min-width:0}
+ .bz-mobile-compact .bz-deal-photo img{aspect-ratio:1/1;object-fit:contain}
+ .bz-mobile-compact>.bz-deal-art{min-height:96px;padding:5px}
+ .bz-mobile-compact>.bz-deal-art b{font-size:1rem}
+ .bz-mobile-compact .bz-coupon-illustration{width:55px}
+ .bz-mobile-compact>.bz-flyer-content,.bz-mobile-compact>.bz-mobile-copy{grid-column:1;grid-row:1;padding:0;min-width:0;overflow-wrap:anywhere}
+ .bz-mobile-compact :is(h2,h3,h4){font-size:clamp(1rem,4.3vw,1.2rem);line-height:1.2;margin:0 0 5px}
+ .bz-mobile-compact .bz-desktop-terms{display:none}
+ .bz-mobile-compact .bz-phone-terms{display:block}
+ .bz-mobile-compact details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;text-decoration:underline;font-size:.78rem;font-weight:700}
+ .bz-mobile-compact details>p{font-size:.8rem}
+ .bz-mobile-compact :is(.bz-flyer-redeem,.town-giveaway-button,.bz-text-link,.bz-button){min-height:44px;max-width:100%;width:auto;overflow-wrap:anywhere}
+ .bz-mobile-compact .bz-promo-panel{padding:6px;margin:0}
+ .bz-mobile-compact .bz-promo-code-row{gap:3px;padding:2px}
+ .bz-mobile-compact .bz-promo-code-row code{font-size:.78rem}
+ .bz-mobile-compact .bz-promo-code-row button{min-width:61px;padding:4px;font-size:.74rem;min-height:44px}
+}

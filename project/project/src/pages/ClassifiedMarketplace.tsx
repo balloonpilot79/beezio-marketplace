@@ -21,6 +21,7 @@ import { useClassifiedQuery } from '../hooks/useClassifiedQuery';
 import { useSearchHead } from '../hooks/useSearchHead';
 import { supabase } from '../lib/supabase';
 import { readDirectoryLocation, withDirectoryLocation } from '../utils/directoryLocation';
+import { classifiedListingEntry } from '../utils/classifiedContinuation';
 import { normalizeUsState } from '../utils/locationMatching';
 import './classifiedTownTheme.css';
 
@@ -32,6 +33,8 @@ const marketTitle = (kind: ListingKind) => kind === 'property' ? 'Real Estate Ma
 export function ClassifiedMarketplace({ kind }: { kind: ListingKind }) {
   const [params, setParams] = useSearchParams();
   const location = readDirectoryLocation(params);
+  const { user, hasRole } = useAuth();
+  const listingEntry = classifiedListingEntry(kind, location, params.get('category') || '');
   const { stores, loading: storesLoading, error: storesError } = usePublicStores();
   const market = publishedDirectoryMarket(location, import.meta.env.VITE_DIRECTORY_PILOT_MARKETS);
   const business = params.get('business') || '';
@@ -73,9 +76,10 @@ export function ClassifiedMarketplace({ kind }: { kind: ListingKind }) {
       <header className="beezio-listing-hero">
         <p className="beezio-listing-eyebrow">BEEZIO · SHOP LOCAL</p>
       <h1 className="text-3xl font-bold sm:text-5xl">{kind === 'property' && location?.city ? `Homes & land in ${location.city}` : kind === 'vehicle' && location?.city ? `Vehicles in ${location.city}` : title}</h1>
-      {kind === 'property' && <p className="beezio-listing-summary">Browse homes, land, and other local properties listed on Beezio. Contact the listing representative directly. Standard listings are free.</p>}
-      {kind === 'vehicle' && <p className="beezio-listing-summary">Browse vehicles listed on Beezio. Contact the seller directly to ask about availability or a test drive.</p>}
-      <Link className="beezio-listing-primary" to={'/business/listings?kind=' + kind}>{kind === 'property' ? 'List a home or rental for free' : 'List a vehicle for free'}</Link>
+      {kind === 'property' && <p className="beezio-listing-summary">Browse homes, land, and other local properties listed on Beezio. Contact the listing representative directly. Standard property listings are free. Contact-only; no Beezio checkout.</p>}
+      {kind === 'vehicle' && <p className="beezio-listing-summary">Browse vehicles listed on Beezio. Contact the seller directly to ask about availability or a test drive. No Beezio checkout.</p>}
+      <Link className="beezio-listing-primary" to={user && (hasRole('seller') || hasRole('admin')) ? listingEntry : '/signup?' + new URLSearchParams({intent: 'sell', next: listingEntry})}>{kind === 'property' ? 'List a home or rental for free' : 'List a vehicle for free'}</Link>
+      {user && !hasRole('seller') && !hasRole('admin') && <p className="text-sm">A seller account is required to list. The next step explains how to sign in or register a free business account.</p>}
       </header>
       {business && <Link className="underline" to={listingRoot(kind)}>Browse all businesses</Link>}
       <form key={kind + params.toString()} onSubmit={search} className="grid grid-cols-2 gap-3 rounded-xl border bg-white p-3 sm:grid-cols-4">
@@ -126,8 +130,8 @@ function ListingContact({ item }: { item: Listing }) {
   const testDrive = item.test_drive_url || (item.contact_email
     ? `mailto:${item.contact_email}?subject=${encodeURIComponent('Test drive request: ' + item.title)}` : 'tel:' + item.contact_phone);
   return <div className="flex flex-wrap gap-2">
-    <a href={contact} className={button + ' bg-amber-400'} onClick={() => track(item.id, 'contact')}>{property ? 'Contact agent' : 'Contact seller'}</a>
-    {item.contact_email && item.contact_phone && <a className={button} href={'tel:' + item.contact_phone} onClick={() => track(item.id, 'contact')}>Call {property ? 'agent' : 'dealership'}</a>}
+    <a href={contact} className={button + ' bg-amber-400'} onClick={() => track(item.id, 'contact')}>{item.private_owner ? 'Contact owner' : property ? 'Contact agent' : 'Contact seller'}</a>
+    {item.contact_email && item.contact_phone && <a className={button} href={'tel:' + item.contact_phone} onClick={() => track(item.id, 'contact')}>Call {item.private_owner ? 'owner' : property ? 'agent' : 'dealership'}</a>}
     {!property && <a href={testDrive} className={button} onClick={() => track(item.id, 'test_drive')}>Request a test drive</a>}
     {item.external_url && <a href={item.external_url} className={button} rel="noopener noreferrer" target="_blank" onClick={() => track(item.id, 'external')}>View external listing</a>}
   </div>;

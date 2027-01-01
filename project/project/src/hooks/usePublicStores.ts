@@ -1,3 +1,4 @@
+import { publicReviewRead } from '../utils/publicReviewRead';
 import { useEffect, useState } from 'react';
 
 import type { BusinessDirectoryListing } from '../../shared/businessDirectoryListing';
@@ -18,7 +19,7 @@ export function usePublicStores(enabled = true) {
     setError(false);
     (async () => {
       try {
-        const response = await fetch('/.netlify/functions/public-stores', { signal: controller.signal });
+        const response = await fetch('/.netlify/functions/public-stores', publicReviewRead({ signal: controller.signal }));
         if (!response.ok) throw new Error('Stores unavailable');
         const payload = await response.json();
         if (!Array.isArray(payload.stores)) throw new Error('Invalid directory');
