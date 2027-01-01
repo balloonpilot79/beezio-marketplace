@@ -11,6 +11,8 @@ on:
       - 'project/project/shared/refreshedReleaseInvariants.test.ts'
       - 'project/project/shared/dealShareCards.ts'
       - 'project/project/shared/dealShareCards.test.ts'
+      - 'scripts/local-offers/weekly_deal_quality.py'
+      - 'scripts/local-offers/test_weekly_deal_quality.py'
       - 'scripts/local-offers/validate_refresh_transition.py'
       - 'scripts/local-offers/test_validate_refresh_transition.py'
       - 'scripts/local-offers/preview_route_readiness.py'
@@ -98,12 +100,16 @@ jobs:
       - name: Restore only matching recent evidence; preserve current repository switches
         run: |
           python scripts/local-offers/restore_release_state.py --feed project/project/public/data/local-specials.json --menu project/project/shared/corporateMenuCampaigns.json --prior previous --out refresh/baseline
-      - name: Recheck verified first-party offers and discover official structured candidates
+      - name: Review official sources once, rank current town gaps and hold uncertain offers
         timeout-minutes: 14
         run: |
-          python scripts/local-offers/local_offer_scout.py --sitemap refresh/sitemap.xml --registry scripts/local-offers/sources.json --out refresh/scouted.json --live --corporate-only
-          python scripts/local-offers/build_review_feed.py --existing refresh/baseline/local-specials.json --reviewed scripts/local-offers/reviewed-offers.json --scouted refresh/scouted.json --corporate-only --sitemap refresh/sitemap.xml --out refresh/refreshed-local.json --validator project/project/scripts/validate-local-specials.mjs
-          python scripts/local-offers/region_coverage.py --feed refresh/refreshed-local.json --sitemap refresh/sitemap.xml --zip-coordinates project/project/public/data/us-zcta-2024.csv --market-zips project/project/public/data/us-promotion-market-zips.tsv --output publish-state/local-specials.json
+          prior=project/project/shared/nationalSavingsFreshness.json
+          test ! -f previous/nationalSavingsFreshness.json || prior=previous/nationalSavingsFreshness.json
+          python scripts/local-offers/weekly_deal_quality.py --live --sitemap refresh/sitemap.xml --feed refresh/baseline/local-specials.json --menu refresh/baseline/corporateMenuCampaigns.json --previous-national "$prior" --out refresh/source-review
+          cp refresh/source-review/scouted.json refresh/scouted.json
+          cp refresh/source-review/local-specials.json publish-state/local-specials.json
+          cp refresh/source-review/nationalSavingsFreshness.json publish-state/nationalSavingsFreshness.json
+          python -c 'import json; r=json.load(open("refresh/source-review/deal-quality.json")); print("Exact towns at target:",r["coverage"]["meetingLocalTarget"],"/",r["coverage"]["townRoutes"]); print("Missing exact offers:",r["coverage"]["totalLocalShortfall"]); print("Reviewed source updates:",r["exactSourceRefreshes"]); print("Official URL attempts:",r["requestBudget"]["uniqueAttempts"])' >> "$GITHUB_STEP_SUMMARY"
       - name: Read the past week of same-repository daily official-source observations
         env:
           GH_TOKEN: ${{ github.token }}
@@ -117,12 +123,6 @@ jobs:
           prior=project/project/shared/nationalDiscoveredOffers.json
           test ! -f previous/nationalDiscoveredOffers.json || prior=previous/nationalDiscoveredOffers.json
           python scripts/local-offers/national_discovered.py --master scripts/local-offers/chain-sources.json --reports refresh/chain-reviews --previous "$prior" --out publish-state/nationalDiscoveredOffers.json
-      - name: Recheck exact national campaign facts, no unverifiable extensions
-        timeout-minutes: 7
-        run: |
-          prior=project/project/shared/nationalSavingsFreshness.json
-          test ! -f previous/nationalSavingsFreshness.json || prior=previous/nationalSavingsFreshness.json
-          python scripts/local-offers/national_offer_recheck.py --registry scripts/local-offers/national-offer-sources.json --previous "$prior" --out publish-state/nationalSavingsFreshness.json
       - name: Recheck existing and discover next Subway exact locations
         timeout-minutes: 8
         run: |
@@ -184,7 +184,13 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: beezio-weekly-coverage-audit
-          path: refresh/town-coverage.json
+          path: |
+            refresh/town-coverage.json
+            refresh/source-review/deal-quality.json
+            refresh/source-review/town-coverage.json
+            refresh/source-review/discovery-queue.json
+            refresh/source-review/chain-source-review.json
+            refresh/source-review/scouted.json
           retention-days: 14
   preview:
     needs: refresh-and-build
