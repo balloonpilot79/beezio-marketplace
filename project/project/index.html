@@ -230,13 +230,17 @@
           if (window.__beezioBooted || !preload) return;
 
           var url = new URL(window.location.href);
-          var tried = url.searchParams.get('boot_retry') === '1';
-
-          if (!tried) {
-            url.searchParams.set('boot_retry', '1');
-            window.location.replace(url.toString());
-            return;
-          }
+          // Retry the same address once; never auto-navigate to a new indexable
+          // query variant. Without session storage, show the manual retry instead.
+          try {
+            var retryKey = 'beezio_startup_retry_once';
+            var tried = url.searchParams.get('boot_retry') === '1' || window.sessionStorage.getItem(retryKey) === '1';
+            if (!tried) {
+              window.sessionStorage.setItem(retryKey, '1');
+              window.location.reload();
+              return;
+            }
+          } catch (_) {}
 
           updatePreloadMessage('Loading is taking longer than expected.');
 
@@ -268,6 +272,7 @@
               })
               .finally(function () {
                 var fresh = new URL(window.location.href);
+                try { window.sessionStorage.removeItem('beezio_startup_retry_once'); } catch (_) {}
                 fresh.searchParams.delete('boot_retry');
                 fresh.searchParams.set('boot_bust', String(Date.now()));
                 window.location.replace(fresh.toString());

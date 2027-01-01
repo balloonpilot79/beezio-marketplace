@@ -96,9 +96,9 @@ export function SpecialCard({ deal, upcoming, city, state, compact = false, phot
     </a>
     <div className="discovery-special-share">{!upcoming?<DailyDealShareButton path={dailySharePath} title={deal.title+' at '+deal.merchant} ariaLabel={'Share '+deal.title}/>:<ActivityShareButton compact path={sharePath} title={deal.title} />}</div>
   </article>;
-  return <article className={`bz-deal-card ${deal.category==='attraction'||deal.category==='lodging'?'bz-travel-card':'bz-flyer-tile'} min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900`} onErrorCapture={photosOnly ? () => setBroken(true) : undefined}>
+  return <article className={`bz-deal-card bz-mobile-compact ${deal.category==='attraction'||deal.category==='lodging'?'bz-travel-card':'bz-flyer-tile'} min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900`} onErrorCapture={photosOnly ? () => setBroken(true) : undefined}>
     {photo || deal.category!=='attraction' ? <DealCardVisual photo={photo} label={deal.priceLabel} kind={deal.category} href={deal.sourceUrl} title={deal.title} /> : null}
-    <div className="p-3 sm:p-4">
+    <div className="p-3 sm:p-4 bz-mobile-copy">
     <h3 className="break-words font-bold">{deal.title}</h3>
     <p className="break-words text-sm font-semibold text-slate-600">{deal.merchant}</p>
     <p className="text-xs text-slate-600">Public offer · Redeem with the business</p>
@@ -108,7 +108,7 @@ export function SpecialCard({ deal, upcoming, city, state, compact = false, phot
       <time dateTime={upcoming ? deal.startsAt : deal.endsAt}>{specialTime(when, deal.timezone)}</time></p>
     {deal.expiryKind==='review'&&deal.merchantEndsAt&&<p className="text-sm text-slate-600">Merchant offer ends {specialTime(Date.parse(deal.merchantEndsAt)-1,deal.timezone)}</p>}
     {deal.availabilityLabel && <p className="text-sm text-slate-600">{deal.availabilityLabel}</p>}
-    <p className="mt-2 break-words text-sm">{deal.description}</p>
+    <p className="mt-2 break-words text-sm bz-desktop-terms">{deal.description}</p><details className="bz-phone-terms"><summary>Eligibility &amp; terms</summary><p>{deal.description}</p></details>
     <CopyOfferCode id={deal.id} url={deal.sourceUrl}/><div className="mt-2 flex flex-wrap items-start gap-x-4 gap-y-2">
     <a className="bz-button bz-button-gold bz-flyer-redeem inline-flex min-h-11 items-center text-sm font-semibold"
       href={deal.sourceUrl} target="_blank" rel="noreferrer"

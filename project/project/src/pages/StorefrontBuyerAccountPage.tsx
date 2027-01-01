@@ -41,9 +41,9 @@ const StorefrontBuyerAccountPage: React.FC = () => {
       <StorefrontBuyerShell branding={branding}>
         <div className="mx-auto max-w-2xl rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
           <p className="text-sm font-semibold uppercase tracking-[0.24em] text-amber-700">Customer Account</p>
-          <h1 className="mt-3 text-3xl font-bold text-slate-900">Sign in to view your orders</h1>
+          <h1 className="mt-3 text-3xl font-bold text-slate-900">{activeTab === 'ambassador' ? 'Sign in for your referral tools' : 'Sign in to view your orders'}</h1>
           <p className="mt-4 text-base leading-7 text-slate-600">
-            Your customer account works across every storefront. Sign in once to review receipts, track orders, and contact sellers.
+            {activeTab === 'ambassador' ? 'Use your existing Beezio account, or create a free account, to get your personal invite link and view referral activity.' : 'Your customer account works across every storefront. Sign in once to review receipts, track orders, and contact sellers.'}
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
@@ -86,7 +86,7 @@ const StorefrontBuyerAccountPage: React.FC = () => {
           navigate({ pathname: location.pathname, search: params.toString() });
         }}
         title="Customer Account"
-        subtitle="Shop, manage your orders, and refer people to earn Beezio referral rewards."
+        subtitle="Shop, manage your orders, and share your personal Beezio referral link."
       />
     </StorefrontBuyerShell>
   );
