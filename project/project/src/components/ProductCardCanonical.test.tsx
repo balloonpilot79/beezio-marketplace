@@ -55,6 +55,12 @@ describe('marketplace card account views', () => {
     expect(markup).not.toContain('Add to affiliate store');
   });
 
+  it('shows the verified product storefront link separately from product and share controls', () => {
+    account.payments=false; const markup=renderCard(false,{storefront_slug:'verified-shop',business_page_slug:'old-account'});
+    expect(markup).toContain('href="/store/verified-shop"'); expect(markup).toContain('Visit seller’s store');
+    expect(markup).toContain('href="/product/product-id"'); expect(markup).toContain('Copy post'); expect(markup).not.toMatch(/Add to Cart|Buy Now/);
+    expect(renderCard(false,{storefront_slug:'verified-shop',local_listing_standalone:true})).not.toContain('href="/store/verified-shop"');
+  });
   it('keeps product discovery but removes purchase actions while payments are disabled', () => {
     account.payments = false;
     const html = renderCard(false);

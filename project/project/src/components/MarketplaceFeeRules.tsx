@@ -5,11 +5,17 @@ import {
   REFERRER_BONUS_THRESHOLD, REFERRER_BONUS_UNDER_THRESHOLD, REFERRER_BONUS_AT_OR_ABOVE_THRESHOLD,
 } from '../../shared/referralBonus';
 import { formatCurrency } from '../utils/pricing';
+import { paymentsAvailable } from '../utils/freeHostingSignup';
 
 export function MarketplaceReferralRules() {
   return <div className="space-y-2">
+    <p>One personal invite link. A new commission requires a real, valid referral recorded before the qualifying completed payment. No referrer means no referral commission; Beezio keeps the eligible fee after applicable costs. The buyer's price does not change because of a referral.</p>
+    <p>No reward for signing up, clicking, an unpaid or cancelled order, a refunded or reversed payment, or referring yourself. No downlines, territories or upfront fee.</p>
+    <p>Optional business advertising referrals are not yet available for earnings; no advertising commission rate has been approved. Existing earned rights and recorded payment history are unchanged.</p>
+    {!paymentsAvailable ? <p role="status">Marketplace payments are paused. No new online marketplace referral rewards are earned while checkout is paused.</p> : <>
     <p>A qualifying seller referrer and affiliate referrer each earn {formatCurrency(MICRO_REFERRAL_PER_SLOT_USD)} on asks up to ${MICRO_REFERRAL_MAX_ASK_USD}, {formatCurrency(REFERRER_BONUS_UNDER_THRESHOLD)} above ${MICRO_REFERRAL_MAX_ASK_USD} through ${REFERRER_BONUS_THRESHOLD}, and {formatCurrency(REFERRER_BONUS_AT_OR_ABOVE_THRESHOLD)} above ${REFERRER_BONUS_THRESHOLD}, per eligible item.</p>
     <p>The shopper’s referrer earns {formatCurrency(BUYER_REFERRER_REWARD_USD)} per qualifying item, funded from the Beezio fee. The shopper pays the same price.</p>
+    </>}
   </div>;
 }
 

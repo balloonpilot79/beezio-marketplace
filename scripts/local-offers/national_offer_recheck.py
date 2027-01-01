@@ -5,7 +5,7 @@ New/changed terms, login-only pages, robots-blocked pages, and uncertain matches
 import argparse,datetime as dt,json,pathlib
 from local_offer_scout import fetch,UTC,VisibleText,when,safe_url
 
-def recheck(rows,now,get=fetch,previous=None):
+def recheck(rows,now,get=fetch,previous=None,minimum_age_days=0):
     old=(previous or {}).get('offers',{});result={};cache={};held=[]
     for row in rows:
         ident=row['id'];url=row['url'];expiry=row.get('expires')
@@ -16,6 +16,7 @@ def recheck(rows,now,get=fetch,previous=None):
             seen=when(prior['verifiedAt'])
             if all(prior.get(k)==v for k,v in identity.items()) and seen<=now<seen+dt.timedelta(days=14):result[ident]=prior
         except (ValueError,KeyError,TypeError):pass
+        if ident in result and now<when(result[ident]['verifiedAt'])+dt.timedelta(days=minimum_age_days):continue
         try:
             safe_url(url)
             if url not in cache:

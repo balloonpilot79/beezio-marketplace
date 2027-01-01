@@ -51,3 +51,55 @@ only after public checks pass. Disable the repository release variable to stop
 automatic deployment. Use the existing Cloudflare deployment history to roll
 back if a release is unhealthy. No independent deploy or credential grants
 were performed by this patch.
+
+
+## Single weekly quality entrypoint (review-only until separately approved)
+The existing weekly Cloudflare workflow uses `weekly_deal_quality.py` for
+reviewed local and national sources, region generation, validation and a ranked
+gap queue. The former standalone local scout is manual-only; the daily gap
+workflow retains its one daily discovery run rather than duplicating the
+weekly exact-source refresh. No environment variables, schedules or deploy
+permissions were activated by this patch.
+
+Run it with an existing trusted published-town sitemap (not the placeholder
+sitemap in the source tree), prior exact feed and prior national timestamps:
+```sh
+python scripts/local-offers/weekly_deal_quality.py --live   --sitemap /path/to/sitemap.xml --out /path/to/new-review-directory
+```
+
+The command uses a shared limit of 96 canonical official destination URLs and
+480 seconds (only actual destination attempts; the underlying robots check
+may involve additional HTTP traffic). The national and local stages have
+shorter independent phase limits and share one cache across exact adapters
+and subsequent discovery. Access denials/robots exclusion stop that hostname
+for the run; no retries or alternative paths. URLs for different verified
+store selections retain their distinct queries. Evidence less than seven days
+old is retained without a re-fetch; expired fixed merchant campaigns and
+disabled offers are not rechecked. A rotating quarter of due sources gives
+newer and lower-priority sources a turn. Previous still-valid evidence survives
+a failed check only until its earlier merchant expiration or 14-day
+verification cap; changes do not invent a renewal.
+
+The command saves `deal-quality.json` (coverage totals, explicit holds and
+budget, refreshed count), `town-coverage.json` (six exact offers per town
+goal, distinct standing menu/nearby/attraction buckets), and
+`discovery-queue.json` / `chain-source-review.json` (official sources ranked
+by real gaps). Current verified static directory presence may prioritize a
+shared chain lead independently from store participation. Unknown-source
+findings are private candidates, not public promotions; no guessed eligibility,
+no unsupported coupons, no new copyrighted photo use. Existing independent
+release-transition and preview gates remain.
+
+The fixture entrypoint runs precisely the same logic with local HTML/lookup
+fixtures and optional fixed test time, and never makes network calls:
+```sh
+python -m unittest discover -s scripts/local-offers -p 'test_*.py'
+```
+A synthetic invocation proves cache/cap, fresh and denied-source handling,
+fixed merchant expiry, unchanged terms and switches, exact-vs-regional
+classification, and candidate-only discovery. A separate offline run against
+the previously verified compact mirror inventory reported 286 ready towns
+(out of 312 configured; 26 not ready), 3 at the six-exact-savings target,
+283 below, 271 with zero exact local promotions, and 1,682 missing exact
+campaigns. These are source coverage gaps, not a claim of current live traffic.
+The prior omission of Nevada from source sitemap parsing was also corrected.

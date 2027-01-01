@@ -65,6 +65,9 @@ describe('Beezio public entry', () => {
     expect(html).toContain('Earn on Beezio');
     for (const path of ['marketplace', 'sell', 'earn']) expect(html).toContain('href="/' + path + '"');
   });
+  it('keeps a direct national marketplace and free-store path even without location or product inventory', () => {
+    const html=render('/'); expect(html).toContain('Browse the marketplace'); expect(html).toContain('href="/marketplace?area=nationwide"'); expect(html).toContain('href="/signup?intent=sell"');
+  });
   it('preserves recruitment and community account paths in the bright homepage', () => {
     const html = render('/?recruit=example&ambassador=ABC123');
     expect(html).toContain('href="/signup?intent=sell&amp;ambassador=ABC123&amp;recruit=example"');

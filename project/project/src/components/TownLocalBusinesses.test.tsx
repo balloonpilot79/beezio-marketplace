@@ -31,3 +31,30 @@ it('renders local photos first and honest illustrated entries for shops without 
 it('does not make empty storefront cards for an empty list', () => {
   expect(renderToStaticMarkup(<MemoryRouter><TownLocalBusinesses location={location} stores={[]} /></MemoryRouter>)).toBe('');
 });
+
+it('shows claimed retail first, real directory entries only, and exact detail links', () => {
+  const first = shop('local-shop','Claimed Shop','/photos/shop.jpg');
+  first.directory!.category = 'retail';
+  const row = (id:string,name:string,city='Ottumwa',category='retail') => ({
+    id,name,address:{city,region:'IA',line1:'123 Main St'},category,page:1,
+  } as import('../utils/openStreetMapDirectory').MapBusiness);
+  const page = renderToStaticMarkup(<MemoryRouter><TownLocalBusinesses location={location} stores={[first]}
+    category="retail" photosOnly directoryPath="/directory/ia/ottumwa" limit={4}
+    directoryHighlights={[row('node-1','Claimed Shop'),row('node-2','Real Shop'),row('node-3','Other Town','Pella'),
+      row('node-4','Known Claim'),row('node-5','A restaurant','Ottumwa','restaurants'),row('node-6','Second Shop')]}
+    claimedStorePaths={new Map([['node-4',null]])}/></MemoryRouter>);
+  expect(page.indexOf('Claimed Shop')).toBeLessThan(page.indexOf('Real Shop'));
+  expect(page).toContain('/directory/ia/ottumwa/node-2?category=retail&amp;page=1');
+  expect(page).toContain('Directory listing');
+  expect(page).toContain('OpenStreetMap contributors');
+  expect(page.match(/Claimed Shop/g)?.length).toBeGreaterThan(0);
+  expect(page).not.toMatch(/Other Town|Known Claim|A restaurant|node-1\?|data-street-art/);
+  expect(page).toContain('Second Shop');
+});
+
+it('links empty dining highlights to filtered real directory', () => {
+  const page=renderToStaticMarkup(<MemoryRouter><TownLocalBusinesses location={location} stores={[]} photosOnly
+    category="restaurants" directoryPath="/directory/ia/ottumwa" directoryHighlights={[]}/></MemoryRouter>);
+  expect(page).toContain('/directory/ia/ottumwa?view=directory&amp;category=restaurants#businesses');
+  expect(page).not.toContain('data-town-directory-listing');
+});

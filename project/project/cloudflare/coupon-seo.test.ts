@@ -16,7 +16,7 @@ describe('Cloudflare local deal search response',()=>{
  });
  it('excludes preview URLs and uses only currently indexable production coupon paths',async()=>{
   const p=await couponSeo(new Request('https://review.beezio-coupon-review.pages.dev/coupon-sitemap.xml'),env,now);expect(await p.text()).not.toContain('<loc>');
-  const r=await couponSeo(new Request('https://beezio.co/coupon-sitemap.xml'),env,now);expect(await r.text()).toContain('https://beezio.co/directory/ia/ottumwa/deals');
+  const r=await couponSeo(new Request('https://beezio.co/coupon-sitemap.xml'),env,now);const xml=await r.text();expect(xml).toContain('https://beezio.co/directory/ia/ottumwa/deals');expect(xml).toContain('https://beezio.co/national-deals?coupon=mcd-fries');expect(xml).not.toContain('boot_');expect(xml).not.toContain('coupon=fuel-prices');
  });
  it('worker entry never treats execution context as an offer date',async()=>{const r=await worker.fetch(new Request('https://review.beezio-coupon-review.pages.dev/directory/ia/ottumwa/deals'),env);expect(r.status).toBe(200);expect(await r.text()).toContain('Coupons &amp; Deals in Ottumwa');});
  it('leaves unrelated routes untouched',async()=>{

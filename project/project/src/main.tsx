@@ -5,6 +5,7 @@ import './index.css';
 import App from './App';
 import { captureInitialStorePreview } from './lib/initialStorePreview';
 import AppErrorBoundary from './components/AppErrorBoundary';
+import { finishBootRecovery } from './lib/bootRecoveryUrl';
 
 clearLegacySignupPassword();
 
@@ -32,6 +33,7 @@ if (!root) throw new Error('Beezio root element was not found');
 function startApp() {
   captureInitialStorePreview();
   (window as any).__beezioBooted = true;
+  finishBootRecovery(window);
   createRoot(root!).render(
     <StrictMode>
       <AppErrorBoundary>

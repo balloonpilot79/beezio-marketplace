@@ -190,5 +190,114 @@
       "touchdown",
       "january 2"
     ]
+  },
+  {
+    "id": "muse-dec30-6",
+    "url": "https://www.bk.com/terms",
+    "title": "$5 Duo / $7 Trio",
+    "terms": "Choose two advertised featured items for $5 or three for $7 at participating U.S. restaurants. Items, price and participation vary. Excludes breakfast, delivery and U.S. territories; no substitutions, tax and upgrades extra. Confirm the selected restaurant’s menu.",
+    "expires": null,
+    "evidenceTerms": [
+      "$5 duo",
+      "$7 trio",
+      "not valid on delivery",
+      "not available during breakfast hours",
+      "not valid in u.s. territories"
+    ]
+  },
+  {
+    "id": "muse-dec30-8",
+    "url": "https://www.tacobell.com/promotions/luxe-cravings-boxes",
+    "title": "$5 Classic / $7 Supreme / $9 Discovery Luxe Boxes",
+    "terms": "Advertised U.S. value boxes include qualifying meals with a fountain drink; the $5 Classic and $7 Supreme have a burrito and taco, with additional selections varying by box. Check participating restaurants for price, menu, availability and tax.",
+    "expires": null,
+    "evidenceTerms": [
+      "$5 classic luxe box",
+      "$7 supreme luxe box",
+      "$9 discovery luxe box",
+      "participating u.s.",
+      "prices, hours & participation"
+    ]
+  },
+  {
+    "id": "muse-dec30-20",
+    "url": "https://www.dominos.com/deals",
+    "title": "$7.99 large one-topping pizza carryout",
+    "terms": "Official U.S. weeklong carryout deal includes eligible large one-topping pizza or other listed items. Select the limited-time offer at a participating store. Some locations charge more; eligible crusts, extras and tax vary. No delivery for this deal.",
+    "expires": null,
+    "evidenceTerms": [
+      "weeklong carryout",
+      "$7.99",
+      "large 1-topping pizza",
+      "carryout only"
+    ]
+  },
+  {
+    "id": "muse-dec30-23",
+    "url": "https://www.papajohns.com/coupons/",
+    "title": "Papa Pairings from $6.99 each",
+    "terms": "Order at least two qualifying items from the Papa Pairings menu; the offer includes selected medium one-topping pizzas and eligible sides, wings and desserts. Check your participating U.S. restaurant’s available items, extras, price and delivery charges.",
+    "expires": null,
+    "evidenceTerms": [
+      "papa pairings",
+      "$6.99 each",
+      "pair two or more",
+      "medium 1-topping"
+    ]
+  },
+  {
+    "id": "muse-dec30-34",
+    "url": "https://news.dunkindonuts.com/news/dunkin-new-menu-december-2026",
+    "title": "$6 Meal Deal",
+    "terms": "Dunkin’s $6 bundle continues into 2027: a bacon, egg and cheese sandwich, hash browns and a medium coffee (hot or iced). Participating U.S. restaurants only, limited time, no substitutions. Confirm menu price before ordering.",
+    "expires": null,
+    "evidenceTerms": [
+      "meal deal continues into 2027",
+      "bacon, egg & cheese sandwich",
+      "hash browns",
+      "medium hot or iced coffee",
+      "no substitutions"
+    ]
+  },
+  {
+    "id": "muse-dec30-38",
+    "url": "https://dennys.com/sns/meal-deals",
+    "title": "Triple Play Combo Meals from $6.99",
+    "terms": "Combine a qualifying drink, starter and entrée from the Triple Play menu at participating U.S. Denny’s restaurants. Advertised starting price, not every combination; confirm the selected restaurant’s prices and conditions. Limited time.",
+    "expires": null,
+    "evidenceTerms": [
+      "triple play combo meals starting at $6.99",
+      "pick a drink",
+      "participating restaurants"
+    ]
+  },
+  {
+    "id": "wendys-frosty-key-tag-2027",
+    "url": "https://www.wendys.com/adoption/frosty-key-tags",
+    "title": "Buy a $3 Frosty Key Tag for 2027 Frosty savings",
+    "terms": "Buy the $3 physical or digital 2027 tag by Jan. 31 while supplies last at participating U.S. Wendy’s. Redeem one Classic Jr. chocolate or vanilla Frosty with another purchase per visit through Dec. 31, 2027. Physical tags are in restaurant or drive-thru; digital tags can be used with mobile orders. No mix-ins or stacking with other offers.",
+    "expires": "2027-02-01T05:00:00Z",
+    "evidenceTerms": [
+      "2027 $3 frosty",
+      "through january 31, 2027",
+      "participating u.s.",
+      "free classic jr. frosty",
+      "12/31/27",
+      "one use per visit"
+    ]
+  },
+  {
+    "id": "dunkin-jan2027-munchkins-three-free",
+    "url": "https://news.dunkindonuts.com/news/dunkin-new-menu-december-2026",
+    "title": "Free 3-count MUNCHKINS for Rewards members",
+    "terms": "Jan. 8–14, 2027 at participating U.S. Dunkin’ stores, one use per Rewards member. Order ahead in the app, scan Rewards ID at checkout or use an enrolled Dunkin’ card; confirm the offer in your account. No substitutions, cash refunds or stacking.",
+    "expires": "2027-01-15T05:00:00Z",
+    "evidenceTerms": [
+      "jan. 8 – jan. 14",
+      "free 3ct munchkins",
+      "1/14/2027",
+      "single-use per member",
+      "participating us dunkin"
+    ]
   }
 ]
