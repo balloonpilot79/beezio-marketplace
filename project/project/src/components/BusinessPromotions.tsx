@@ -6,6 +6,7 @@ import ActivityShareButton from './ActivityShareButton';
 import BusinessListStatus from './BusinessListStatus';
 import { useOwnedBusinessList } from '../hooks/useOwnedBusinessList';
 import ConfirmBusinessDeletion from './ConfirmBusinessDeletion';
+import CampaignMeasurementPanel from './CampaignMeasurementPanel';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
 import { Store } from 'lucide-react';
@@ -307,6 +308,7 @@ export default function BusinessPromotions() {
       {row.cancelled && <ConfirmBusinessDeletion name={row.title} busy={busy} onDelete={() => remove(row)} />}
     </div>)}
     </section>
+    {user?.id && <CampaignMeasurementPanel key={user.id} ownerKey={user.id} promotions={rows} promotionsLoading={loading} />}
     <Link className="underline" to="/business/products/add">Sell products and services through Beezio</Link>
   </main>;
 }

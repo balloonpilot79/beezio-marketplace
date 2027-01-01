@@ -37,6 +37,7 @@ const CartPage: React.FC = () => {
   const shipping = getShippingTotal();
   const tax = Math.round(((displaySubtotal + shipping) * TAX_RATE + Number.EPSILON) * 100) / 100;
   const total = displaySubtotal + shipping + tax;
+  const currency = String(items[0]?.currency || 'USD').toUpperCase();
 
   useEffect(() => {
     // Track cart page view
@@ -119,7 +120,7 @@ const CartPage: React.FC = () => {
             const finalUnitPrice = getCartUnitPrice(item);
             return (
             <div key={item.id} className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-              <div className="flex items-center space-x-4">
+              <div className="flex flex-wrap items-center gap-4 sm:flex-nowrap">
                 {/* Product Image */}
                 <div className="flex-shrink-0">
                   <img
@@ -130,7 +131,7 @@ const CartPage: React.FC = () => {
                 </div>
 
                 {/* Product Info */}
-                <div className="flex-1 min-w-0">
+                <div className="min-w-0 flex-1 basis-[calc(100%-6rem)] sm:basis-auto">
                   <Link
                     to={`/product/${item.productId}`}
                     className="text-lg font-semibold text-gray-900 hover:text-amber-600 transition-colors"
@@ -152,11 +153,11 @@ const CartPage: React.FC = () => {
                   </p>
                   <div className="flex items-center space-x-4 mt-2">
                     <span className="text-lg font-bold text-gray-900">
-                      {formatMoneyDisplay(finalUnitPrice)}
+                      {formatMoneyDisplay(finalUnitPrice, item.currency || currency)}
                     </span>
                     {(item.shippingCost ?? 0) >= 0 && item.isDigital !== true && (
                       <span className="text-sm text-gray-600">
-                        {formatShippingDisplay(item.shippingCost || 0)}
+                        {formatShippingDisplay(item.shippingCost || 0, item.currency || currency)}
                       </span>
                     )}
                   </div>
@@ -165,8 +166,9 @@ const CartPage: React.FC = () => {
                 {/* Quantity Controls */}
                 <div className="flex items-center space-x-3">
                   <button
+                    aria-label={`Decrease quantity of ${item.title}`}
                     onClick={() => handleQuantityChange(item.id, item.quantity - 1)}
-                    className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-50"
+                    className="w-11 h-11 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-50"
                   >
                     <Minus className="w-4 h-4" />
                   </button>
@@ -176,9 +178,10 @@ const CartPage: React.FC = () => {
                   </span>
                   
                   <button
+                    aria-label={`Increase quantity of ${item.title}`}
                     onClick={() => handleQuantityChange(item.id, item.quantity + 1)}
                     disabled={item.maxQuantity ? item.quantity >= item.maxQuantity : false}
-                    className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-11 h-11 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Plus className="w-4 h-4" />
                   </button>
@@ -186,12 +189,13 @@ const CartPage: React.FC = () => {
 
                 {/* Remove Button */}
                 <button
+                  aria-label={`Remove ${item.title} from cart`}
                   onClick={() => {
                     // Track item removal
                     trackClick(item.productId, 'cart_remove');
                     removeFromCart(item.id);
                   }}
-                  className="text-red-600 hover:text-red-700 p-2"
+                  className="min-h-11 min-w-11 text-red-600 hover:text-red-700 p-2"
                 >
                   <Trash2 className="w-5 h-5" />
                 </button>
@@ -200,10 +204,10 @@ const CartPage: React.FC = () => {
               {/* Item Total */}
               <div className="mt-4 pt-4 border-t border-gray-200 flex justify-between items-center">
                 <span className="text-sm text-gray-600">
-                  {item.quantity} × {formatMoneyDisplay(finalUnitPrice)}
+                  {item.quantity} × {formatMoneyDisplay(finalUnitPrice, item.currency || currency)}
                 </span>
                 <span className="text-lg font-bold text-gray-900">
-                  {formatMoneyDisplay(finalUnitPrice * item.quantity)}
+                  {formatMoneyDisplay(finalUnitPrice * item.quantity, item.currency || currency)}
                 </span>
               </div>
             </div>
@@ -214,36 +218,36 @@ const CartPage: React.FC = () => {
         {/* Order Summary */}
         <div className="lg:col-span-1">
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 sticky top-8">
-            <h2 className="text-xl font-semibold text-gray-900 mb-4">Order Summary</h2>
+            <h2 className="text-xl font-semibold text-gray-900 mb-4">Cart estimate</h2>
             <div className="space-y-3">
               <div className="flex justify-between">
-                <span className="text-gray-600">Subtotal</span>
-                <span className="font-semibold">{formatMoneyDisplay(displaySubtotal)}</span>
+                <span className="text-gray-600">Listed item prices</span>
+                <span className="font-semibold">{formatMoneyDisplay(displaySubtotal, currency)}</span>
               </div>
               
               <div className="flex justify-between">
-                <span className="text-gray-600">Shipping</span>
-                <span className="font-semibold">{formatShippingDisplay(shipping)}</span>
+                <span className="text-gray-600">Estimated shipping</span>
+                <span className="font-semibold">{formatMoneyDisplay(shipping, currency)}</span>
               </div>
               
               <div className="flex justify-between">
-                <span className="text-gray-600">Tax</span>
-                <span className="font-semibold">{formatMoneyDisplay(tax)}</span>
+                <span className="text-gray-600">Estimated tax</span>
+                <span className="font-semibold">{formatMoneyDisplay(tax, currency)}</span>
               </div>
 
               
               
               <div className="border-t pt-3">
                 <div className="flex justify-between">
-                  <span className="text-lg font-semibold text-gray-900">Total</span>
-                  <span className="text-lg font-bold text-gray-900">{formatMoneyDisplay(total)}</span>
+                  <span className="text-lg font-semibold text-gray-900">Estimated total</span>
+                  <span className="text-lg font-bold text-gray-900">{formatMoneyDisplay(total, currency)}</span>
                 </div>
               </div>
             </div>
 
             <div className="mt-4 text-sm text-emerald-700">
               <p className="font-medium">
-                {shipping > 0 ? 'Shipping is calculated by item and quantity.' : 'There is no shipping charge for this cart.'} {getCombinedShippingSavings(items) > 0 && `Seller combined shipping saves $${getCombinedShippingSavings(items).toFixed(2)} on delivery.`}
+                {shipping > 0 ? 'Shipping estimate is based on item and quantity.' : 'Current shipping estimate is $0.00.'} {getCombinedShippingSavings(items) > 0 && `Seller combined shipping saves $${getCombinedShippingSavings(items).toFixed(2)} on delivery.`}
               </p>
             </div>
 
@@ -251,8 +255,9 @@ const CartPage: React.FC = () => {
               onClick={handleCheckout}
               className="w-full bg-amber-600 text-white py-3 px-4 rounded-lg font-semibold hover:bg-amber-700 transition-colors mt-6"
             >
-              Continue to checkout
+              Review order
             </button>
+            <p className="mt-2 text-sm text-gray-600">Item prices may already include fees. Final shipping, tax and any separately itemized fees are verified before PayPal approval.</p>
             {!user && (
               <p className="mt-2 text-center text-sm text-slate-600">A free Beezio account is required to pay.</p>
             )}
@@ -264,7 +269,7 @@ const CartPage: React.FC = () => {
                 <div className="flex justify-center space-x-4 text-xs text-gray-500">
                   <span>🔒 SSL Encrypted</span>
                   <span>💳 Secure Payments</span>
-                  <span>↩️ Easy Returns</span>
+                  <span>↩️ Check item return policy</span>
                 </div>
               </div>
             </div>

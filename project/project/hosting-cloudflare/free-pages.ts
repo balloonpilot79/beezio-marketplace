@@ -1,25 +1,63 @@
+import { publicDirectoryProxy } from './public-directory-cache';
 import { aliases } from './aliases';
 import { couponSeo } from '../cloudflare/coupon-seo';
 import { publicSearch } from './public-search';
+import { normalizeUsState } from '../src/utils/locationMatching';
 export const allowedFreeApiNames = new Set([
  'public-marketplace-products','public-product-get','public-store-resolve','public-store-get','public-stores',
  'public-business-activity','public-affiliate-store-get','public-recruit-resolve','product-variants-public',
- 'public-sitemap','public-business-sitemap','account-owned-products','seller-dashboard-sales','buyer-orders',
- 'business-follows','business-engagement','business-community','directory-claims','seller-add-product',
+ 'public-sitemap','public-business-sitemap','referral-account-summary','account-owned-products','seller-dashboard-sales','buyer-orders',
+ 'business-follows','business-engagement','business-community','business-advertising-inquiries','directory-claims','seller-add-product',
  'seller-activate-product','affiliate-products-list','affiliate-add-product','affiliate-link','store-remove-products',
+]);
+// Keep review API surface aligned with the backend's explicit public reads.
+export const readOnlyPreviewPublicApiNames=new Set([
+ 'public-marketplace-products','public-product-get','public-store-resolve','public-store-get','public-stores',
+ 'public-business-activity','public-affiliate-store-get','public-recruit-resolve','product-variants-public',
+ 'public-sitemap','public-business-sitemap',
 ]);
 const fixedApiRoot = 'https://jzciypbdqkuwrepbfipx.supabase.co/functions/v1/beezio-free-api/';
 const primaryHost=(host:string)=>host==='beezio.co'||host==='www.beezio.co';
 const json=(status:number,body:unknown)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
-type Env={ASSETS:{fetch(request:Request):Promise<Response>}};
+type Env={ASSETS:{fetch(request:Request):Promise<Response>};DIRECTORY_EDGE_PROXY_ENABLED?:string;BEEZIO_READ_ONLY_PREVIEW?:string};
+declare const __BEEZIO_ISOLATED_CACHE_PREVIEW__:boolean;
+declare const __BEEZIO_READ_ONLY_BUILD_PREVIEW__:boolean;
+declare const __BEEZIO_ISOLATED_CACHE_DIAGNOSTIC__:boolean;
+// Cloudflare-provided, coarse city metadata only: no IP, coordinates,
+ // lookup, persistence, or forwarded/request-header estimates.
+export function shoppingArea(request:Request):Response {
+ const meta=(request as Request & {cf?:{country?:unknown;city?:unknown;regionCode?:unknown}}).cf;
+ const city=typeof meta?.city==='string'?meta.city.trim():'';
+ const state=typeof meta?.regionCode==='string'?normalizeUsState(meta.regionCode):null;
+ const value=meta?.country==='US'&&state&&/^\p{L}[\p{L}\p{M} .'-]{0,79}$/u.test(city)?{city,state,zip:''}:null;
+ const headers={'Cache-Control':'private, no-store','X-Robots-Tag':'noindex, nofollow','Content-Type':'application/json'};
+ if(!['GET','HEAD'].includes(request.method))return new Response(JSON.stringify({error:'Method not allowed'}),{status:405,headers});
+ return new Response(request.method==='HEAD'?null:JSON.stringify(value),{headers});
+}
 export async function freePages(request:Request,env:Env,fetcher:typeof fetch=fetch){
  const url=new URL(request.url),path=url.pathname;
+ const isolated=typeof __BEEZIO_ISOLATED_CACHE_PREVIEW__!=='undefined'&&__BEEZIO_ISOLATED_CACHE_PREVIEW__;
+ const bakedReadOnly=typeof __BEEZIO_READ_ONLY_BUILD_PREVIEW__!=='undefined'&&__BEEZIO_READ_ONLY_BUILD_PREVIEW__;
+ if((isolated||bakedReadOnly)&&!/^[a-z0-9-]+\.beezio-coupon-review\.pages\.dev$/.test(url.hostname))return json(403,{error:'Isolated review host required'});
+ const diagnostic=isolated&&typeof __BEEZIO_ISOLATED_CACHE_DIAGNOSTIC__!=='undefined'&&__BEEZIO_ISOLATED_CACHE_DIAGNOSTIC__;
+ const readOnlyPreview=isolated||bakedReadOnly||env.BEEZIO_READ_ONLY_PREVIEW==='true';
+ // Unlike client preview UI, this is a server-enforced gate. No provider
+ // call can occur for a mutation (including unusual methods) in review mode.
+ if(readOnlyPreview&&!['GET','HEAD'].includes(request.method))return json(405,{error:'Read-only release preview'});
+
+ const directory=await publicDirectoryProxy(request,isolated||env.DIRECTORY_EDGE_PROXY_ENABLED==='true',fetcher,undefined,diagnostic);if(directory)return directory;
  if(path==='/__beezio/health')return json(200,{ok:true,host:'cloudflare',mode:'free-no-payment'});
  if(path.startsWith('/api/placeholder/'))return Response.redirect(new URL('/bumblebee.svg',url),302);
  if(path==='/api/health')return json(200,{ok:true,host:'cloudflare'});
+ if(path==='/.netlify/functions/shopping-area')return shoppingArea(request);
  if(path==='/api/paypal/status')return json(200,{enabled:false,configured:false,reason:'Payments are paused'});
  const name=aliases[path]??(/^\/\.netlify\/functions\/([a-z0-9-]+)$/.exec(path)?.[1]);
  if(name||path.startsWith('/api/')||path.startsWith('/.netlify/functions/')){
+  if(readOnlyPreview&&(!name||!readOnlyPreviewPublicApiNames.has(name)||
+    ['authorization','cookie','apikey'].some(header=>request.headers.has(header))||
+    [...url.searchParams.keys()].some(key=>/^(?:token|access_token|refresh_token|authorization|apikey|password|cookie)$/i.test(key))))
+    return json(403,{error:'Only anonymous public reads are enabled in this release preview'});
+
   if(!name||!allowedFreeApiNames.has(name))return json(503,{error:'This feature is not enabled in the free release.'});
   if(!['GET','HEAD','POST'].includes(request.method))return json(405,{error:'Method not allowed'});
   const upstream=new URL(name,fixedApiRoot);upstream.search=url.search;

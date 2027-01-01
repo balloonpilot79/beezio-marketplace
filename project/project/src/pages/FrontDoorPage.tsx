@@ -3,6 +3,7 @@ import BusinessIndustryOptions from '../components/BusinessIndustryOptions';
 import { BeezioMark } from '../components/brand/BeezioBrand';
 import { MAIN_STREET_HEADLINE, MAIN_STREET_TAGLINE } from '../../shared/mainStreetBrand';
 import TownSavingsFallback from '../components/TownSavingsFallback';
+import { NationalEditorialSpotlight } from '../components/TownEditorialSpotlight';
 import '../components/orlandoEditorialHome.css';
 import TownHomeProductRail from '../components/TownHomeProductRail';
 import { COMMUNITY_PARTNER_ACCOUNT_PATH, COMMUNITY_PARTNER_LOGIN_PATH, COMMUNITY_PARTNER_SIGNUP_PATH } from '../utils/communityPartner';
@@ -48,7 +49,8 @@ export function EntryHeader({ townStyle = false }: { townStyle?: boolean } = {})
   </header>;
 }
 
-export default function FrontDoorPage() {
+type FrontDoorResolution=ReturnType<typeof useResolvedShoppingArea>;
+export default function FrontDoorPage({resolution}: {resolution?: FrontDoorResolution} = {}) {
   const { pathname } = useLocation();
   const { user, profile, userRoles } = useAuth();
   if (pathname === '/earn' || pathname === '/earn/') {
@@ -119,21 +121,24 @@ export default function FrontDoorPage() {
       <div className="mt-6"><ChamberInvitation /></div>
     </PublicLayout>;
   }
-  return <TownFrontDoor />;
+  return <TownFrontDoor resolution={resolution} />;
 }
 
-function TownFrontDoor() {
+function TownFrontDoor({resolution}: {resolution?: FrontDoorResolution}) {
   const { user, profile } = useAuth();
   const [searchParams] = useSearchParams();
   const { hash } = useLocation();
-  const { area, approximate } = useResolvedShoppingArea(searchParams, user ? profile : null);
+  const ownResolution=useResolvedShoppingArea(searchParams, user ? profile : null, !resolution);
+  const { area, approximate, estimatePending } = resolution || ownResolution;
   const search = searchParams.toString();
   const local = localFrontDoorLinks(area, search);
   const pilot = hash === '#site-index' ? undefined : resolvePilotTown(area?.city, area?.state);
   if (pilot) return <Suspense fallback={<p className="p-4" role="status">Loading local highlights…</p>}>
+    {approximate && area?.city && <p className="discovery-location-note">Showing results near {area.city}, {area.state}. Change your location anytime.</p>}
     <TownDirectoryPage key={pilot} homeTown={pilot} homeLocation={area || undefined} />
   </Suspense>;
   if (area?.city && area.state && hash !== '#site-index') return <Suspense fallback={<p className="p-4" role="status">Loading local highlights…</p>}>
+    {approximate && <p className="discovery-location-note">Showing results near {area.city}, {area.state}. Change your location anytime.</p>}
     <TownDirectoryPage key={area.state + ':' + area.city} homeLocation={area} />
   </Suspense>;
   return <div className="hm-page discovery-page discovery-front">
@@ -152,13 +157,15 @@ function TownFrontDoor() {
         <TownSavingsFallback area={area} home/>
       </section>
       {approximate && area?.city && <p className="discovery-location-note">Showing results near {area.city}, {area.state}.</p>}
+      {!area?.city&&!estimatePending && <p className="discovery-location-note">Showing national savings. Choose your town or ZIP to explore a published local edition. <Link className="discovery-text-link" to={local.town}>Choose town</Link></p>}
       {area?.city && <Suspense fallback={<p className="mt-4 text-sm" role="status">Loading local highlights…</p>}>
         <TownHomePreview key={`${area.state}:${area.city}`} location={area} />
       </Suspense>}
-      {!area?.city && <section className="main-street-home-section" aria-labelledby="front-featured"><div className="hm-section-heading"><h2 id="front-featured">Featured Businesses</h2></div><p>Discover the shops and restaurants in your community.</p><Link className="discovery-button discovery-gold" to={local.town}>Choose your town</Link></section>}
+      {!area?.city && <section className="main-street-home-section" aria-labelledby="front-featured"><div className="hm-section-heading"><h2 id="front-featured">Featured Businesses</h2></div><NationalEditorialSpotlight waitForLocation={estimatePending}/><p>Discover the shops and restaurants in your community.</p><Link className="discovery-button discovery-gold" to={local.town}>Choose your town</Link></section>}
       <section className="main-street-home-section" aria-labelledby="front-shop-local">
         <div className="hm-section-heading"><h2 id="front-shop-local">Shop Local</h2><Link className="discovery-text-link" to={local.town}>Find local stores</Link></div>
         <p>Find independent shops close to home, or browse products from sellers across America.</p>
+        <div className="discovery-cta-row mt-2"><Link className="discovery-button discovery-gold" to={localFrontDoorScopePath('nationwide', area, search)}>Browse the marketplace</Link><Link className="discovery-button" to={localFrontDoorSignupPath('sell', area, search)}>Open a free store</Link></div>
         <TownHomeProductRail area={area} marketplacePath={localFrontDoorScopePath('nationwide', area, search)} />
       </section>
       <section className="main-street-home-section" aria-labelledby="front-things">

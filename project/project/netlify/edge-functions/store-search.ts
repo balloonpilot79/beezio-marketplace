@@ -1,3 +1,4 @@
+import { storePublicSearchText } from '../../shared/storePublicSearchText.ts';
 import { readStorefrontFavorites, favoriteShareMetadata } from '../../shared/storefrontFavorites.ts';
 import {localShareVariant} from '../../shared/localShareCard.ts';
 import { DEFAULT_PUBLIC_SHARE_IMAGE, publicSocialImage, escapeHtml, injectSearchPage, plainText, SEARCH_ORIGIN, SEARCH_APP_ROUTES, storeSearchUrl } from '../../shared/searchMetadata.ts';
@@ -57,7 +58,8 @@ export default async (request: Request, context: { next: () => Promise<Response>
       const api = new URL('/api/public/store/get', url.origin);
       api.searchParams.set('store', store.slug);
       const detail = await fetcher(api, { signal: AbortSignal.any([signal, AbortSignal.timeout(url.searchParams.has('favorite') ? 2500 : 300)]) }).then(async reply => reply.ok ? await reply.json() : null).catch(() => null);
-      const description = plainText(detail?.seller?.bio || store.description || `Explore ${store.name} on Beezio.`);
+      const seo=storePublicSearchText(store.name,detail?.seller?.bio || store.description,store.directory);
+      const description=seo.bio;
       const products = detail?.ok && Array.isArray(detail.products) ? detail.products.slice(0, 48) : [];
       const listings = products.length
         ? `<h2>Shop the collection</h2><ul>${products.map((product: any) =>
@@ -73,9 +75,9 @@ export default async (request: Request, context: { next: () => Promise<Response>
         const meta = favoriteShareMetadata({ slug:store.slug, name:store.name, location: [store.directory?.city,store.directory?.state].filter(Boolean).join(', ') },favorite);
         page = { ...meta, shareLabel: store.name, content: `<h1>${escapeHtml(favorite.name)} at ${escapeHtml(store.name)}</h1><img src="${escapeHtml(favorite.photo)}" alt="${escapeHtml(favorite.name)}" style="max-width:100%;max-height:400px"/><p>${escapeHtml(meta.description)}</p><p><a href="${escapeHtml(canonical)}">Visit the business</a></p>` };
       } else page = {
-        title: `${store.name} | Beezio`, shareLabel:`Local business: ${store.name}`, description: description.slice(0, 300), canonical,
+        title: seo.title, shareLabel:`Local business: ${store.name}`, description: seo.description, canonical,
         image: publicSocialImage(store.cover, ...(Array.isArray(store.gallery)?store.gallery:[]), store.image) || DEFAULT_PUBLIC_SHARE_IMAGE,
-        content: `<section data-beezio-store-preview="${escapeHtml(store.slug)}"><h1>${escapeHtml(store.name)}</h1><p>${escapeHtml(description)}</p></section>${listings}`,
+        content: `<section data-beezio-store-preview="${escapeHtml(store.slug)}"><h1>${escapeHtml(store.name)}</h1><p>${escapeHtml(description)}</p>${seo.locality?`<p>Listed in ${escapeHtml(seo.locality)}.</p>`:''}</section>${listings}`,
         schema: {
           '@context': 'https://schema.org',
           '@graph': [

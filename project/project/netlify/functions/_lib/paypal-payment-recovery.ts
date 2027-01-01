@@ -1,3 +1,4 @@
+import { referralPaymentBlockReason } from '../../../shared/referralPaymentState';
 import { finalizePayPalOrderPayment } from './paypal-order-finalization';
 
 // Only call with a signature-verified webhook or its private persisted event.
@@ -12,20 +13,25 @@ export async function recoverCompletedPayPalPayment({ supabaseAdmin, resource }:
   if (error) throw new Error(error.message);
   if (!order?.id) throw new Error('PayPal payment has no saved order; manual review required');
   // A late completion event must not reopen a refund or release a dispute hold.
-  if ([order.status, order.payment_status].some(value => /refund|cancel|revers/i.test(String(value || ''))) ||
-      String(order.dispute_status || '').toUpperCase() === 'OPEN') return { skipped: true };
+  const reviewReason = referralPaymentBlockReason(order);
+  if (reviewReason) return { skipped: true, review_required: true, review_reason: reviewReason };
   const amount = Number(resource?.amount?.value);
   if (!Number.isFinite(amount) || Math.round(amount * 100) !== Math.round(Number(order.total_charged) * 100) ||
       String(resource?.amount?.currency_code || '').toUpperCase() !== String(order.currency || 'USD').toUpperCase()) {
     throw new Error('PayPal payment amount does not match the saved order; manual review required');
   }
   const paidAt = order.paid_at || resource.create_time || new Date().toISOString();
-  const { error: updateError } = await supabaseAdmin.from('orders').update({
+  let recoveryUpdate = supabaseAdmin.from('orders').update({
     payment_provider: 'PAYPAL', provider_capture_id: captureId,
     payment_status: 'paid', paid_at: paidAt,
     ...(['', 'pending', 'created', 'awaiting_payment', 'payment_pending'].includes(String(order.status || '').toLowerCase()) ? { status: 'completed' } : {}),
   }).eq('id', order.id);
+  for (const field of ['status','payment_status','dispute_status'] as const) {
+    recoveryUpdate = order[field] == null ? recoveryUpdate.is(field,null) : recoveryUpdate.eq(field,order[field]);
+  }
+  const { data: updated, error: updateError } = await recoveryUpdate.select('id').maybeSingle();
   if (updateError) throw new Error(updateError.message);
+  if (!updated?.id) return { skipped: true, review_required: true, review_reason: 'order-state-changed' };
   const rawFee = resource?.seller_receivable_breakdown?.paypal_fee?.value;
   const fee = rawFee == null ? NaN : Number(rawFee);
   return finalizePayPalOrderPayment({

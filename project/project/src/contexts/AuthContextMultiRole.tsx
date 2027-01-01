@@ -84,13 +84,14 @@ export const useAuth = () => {
 };
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const previewReadOnly=import.meta.env.VITE_RELEASE_PREVIEW === 'true';
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<any>(null);
   const [userRoles, setUserRoles] = useState<string[]>([]);
   const [currentRole, setCurrentRole] = useState<string>('buyer');
   const ROLE_STORAGE_KEY = 'beezio-current-role';
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!previewReadOnly);
   const PROFILE_FETCH_TIMEOUT_MS = 5000;
   const ROLE_FETCH_TIMEOUT_MS = 4000;
   const HYDRATION_DEDUPE_MS = 8000;
@@ -164,6 +165,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Add timeout to prevent infinite loading (allow more time for profile fetch)
   useEffect(() => {
+    if(previewReadOnly)return;
     const timeout = setTimeout(() => {
       console.warn('AuthContext: Loading timeout reached (10s), setting loading to false');
       setLoading(false);
@@ -723,6 +725,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   useEffect(() => {
+    if(previewReadOnly)return; // Isolated review is always an anonymous shopper.
     const getSession = async () => {
       try {
         console.log('AuthContext: Starting session fetch...');
