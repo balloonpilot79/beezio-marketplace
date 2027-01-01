@@ -53,15 +53,16 @@ describe('town page with active offers', () => {
     expect(currentNationalCoupons(now).every(row => (row as { kind?: string }).kind === nationalOfferKind)).toBe(true);
   });
   it('mounts Ottumwa with real active local daily cards and scoped links', () => {
-    const actual = townDirectDeals('IA','ottumwa',now)?.deals.find(row => couponPlacement(row.kind) === 'daily' && row.kind !== nationalOfferKind && row.photo?.url);
-    expect(actual, 'an existing photo-backed daily coupon must exercise renderFeed').toBeDefined();
+    const actual = townDirectDeals('IA','ottumwa',now)?.deals.find(row => couponPlacement(row.kind) === 'daily' && row.kind !== nationalOfferKind);
+    expect(actual, 'an actual daily coupon must exercise renderFeed').toBeDefined();
     const page = mountTown('Ottumwa','ottumwa','IA',now);
     expect(page.feed).toContain('Daily Deals');
-    expect(page.feed).toContain('deal-flyer-phone-terms');
-    expect(page.feed).toContain('Eligibility &amp; terms');
+    expect(page.feed).toContain('More official offers');
     expect(page.html).toContain('/daytona-market/ottumwa.webp');
     expect(page.html).toContain('class="main-street-wordmark">beezio');
-    expect(page.feed).toContain('data-feed-photo-id="' + actual!.id + '"');
+    expect(page.feed).not.toContain('data-feed-photo-id="' + actual!.id + '"');
+    expect(actual!.photo).toBeFalsy();
+    expect(page.feed).not.toContain('/deal-art/real-chain/subway');
     expect(page.feed).toContain('/directory/ia/ottumwa/deals');
     expect(page.feed).toContain('href="https://beezio.co' + actual!.sharePath + '?ref=regression123">Terms &amp; details');
     expect(page.feed).toContain(actual!.url.replaceAll('&','&amp;'));
@@ -76,6 +77,14 @@ describe('town page with active offers', () => {
     expect(card).toContain('https://creativecommons.org/licenses/by/2.0/');
     expect(card.indexOf('/deal-art/verified-local/blank-park-animal.webp')).toBeLessThan(card.indexOf('<figcaption>'));
   });
+  it('keeps a wrong-location image out of the shadow-root promo feed but retains the official attraction link', () => {
+    const page=mountTown('Ottumwa','ottumwa','IA',Date.parse('2027-01-01T15:00:00Z'));
+    expect(page.attractions).toContain('data-attraction-source="west-des-moines-topgolf-daly-2027"');
+    expect(page.attractions).toContain('https://topgolf.com/us/des-moines/');
+    expect(page.attractions).not.toContain('topgolf-vegas.webp');
+    expect(page.attractions).not.toContain('data-feed-photo-id="west-des-moines-topgolf-daly-2027"');
+    expect(page.attractions).toContain('More verified attraction offers');
+  });
   it('does not portray a regional attraction freshness deadline as the merchant expiration', () => {
     const page=mountTown('Ottumwa','ottumwa','IA',now);
     const card=page.attractions.match(/<article[^>]+data-feed-photo-id="altoona-adventureland-season-pass-2027"[^>]*>[\s\S]*?<\/article>/)?.[0] || '';
@@ -89,7 +98,7 @@ describe('town page with active offers', () => {
     expect(page.html).toContain('/directory/ia/ottumwa?view=directory&amp;category=restaurants&amp;ref=regression123#businesses');
   });
   it('keeps review navigation on the exact preview host, without rewriting merchant or canonical share URLs', () => {
-    const actual=townDirectDeals('IA','ottumwa',now)?.deals.find(row=>couponPlacement(row.kind)==='daily'&&row.kind!==nationalOfferKind&&row.photo?.url)!;
+    const actual=townDirectDeals('IA','ottumwa',now)?.deals.find(row=>couponPlacement(row.kind)==='daily'&&row.kind!==nationalOfferKind)!;
     const base='https://review.beezio-coupon-review.pages.dev';
     const page=mountTown('Ottumwa','ottumwa','IA',now,false,base);
     expect(page.html).toContain('href="'+base+'/signup?intent=sell');

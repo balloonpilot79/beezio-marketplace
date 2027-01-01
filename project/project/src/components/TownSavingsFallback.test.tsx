@@ -5,12 +5,12 @@ import TownSavingsFallback from './TownSavingsFallback';
 afterEach(() => vi.restoreAllMocks());
 
 describe('shared town savings graphics', () => {
-  it('uses real licensed product photos with non-photo sources kept separate', () => {
+  it('keeps current unillustrated Casey’s offers as real official source links', () => {
     vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-30T04:24:00Z'));
     let root!: ReturnType<typeof create>;
     act(() => { root = create(<TownSavingsFallback area={{ city: 'Des Moines', state: 'IA' }} brands={['caseys','amc']} />); });
     try {
-      expect(root.root.findAllByType('img').map(image => image.props.src)).toEqual(['/deal-art/real-chain/caseys-pizza.webp']);
+      expect(root.root.findAllByType('img').map(image => image.props.src)).toEqual([]);
       expect(root.root.findAllByType('details').filter(details => details.props.open)).toHaveLength(0);
       expect(root.root.findAllByType('a').map(link => link.props.href)).toContain('https://www.gasbuddy.com/');
       expect(root.root.findAllByType('a').map(link => link.props.href)).not.toContain('https://www.subway.com/en-us/rewards');
@@ -43,13 +43,13 @@ describe('shared town savings graphics', () => {
     const root=createRoot();
     function createRoot(){let mounted!:ReturnType<typeof create>;act(()=>{mounted=create(<TownSavingsFallback all/>)});return mounted;}
     try{
-      const subway=root.root.findAllByType('article').find(article=>article.findAllByType('code').some(code=>code.children.includes('FL1299')));
+      const subway=root.root.findAllByType('li').find(article=>article.findAllByType('code').some(code=>code.children.includes('FL1299')));
       expect(subway).toBeDefined();
       const codes=subway!.findAllByType('code').map(code=>code.children.join(''));
       expect(codes).toContain('FL1299');
       expect(subway!.findAllByType('button').map(button=>button.props['aria-label'])).toEqual(expect.arrayContaining(codes.map(code=>'Copy code '+code)));
-      expect(subway!.findAllByType('div').some(div=>div.props.className==='real-savings-actions')).toBe(true);
-      expect(subway!.findAllByType('summary').some(summary=>summary.children.join('').includes('Redemption & details'))).toBe(true);
+      expect(subway!.findAllByType('a').some(a=>a.props.href==='https://www.subway.com/en-us/menunutrition/menu')).toBe(true);
+      expect(JSON.stringify(subway!.findAllByType('small').map(n=>n.children))).toContain('Confirm discount');
     }finally{act(()=>root.unmount())}
   });
   it('does not displace a full set of local deals with shared offers', () => {

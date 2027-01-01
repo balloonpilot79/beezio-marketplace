@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
-import { townDirectDeals } from './townDirectDeals';
+import { townDirectDeals, townDirectDealSearchData } from './townDirectDeals';
 import { currentTownSpecials } from '../src/utils/townSpecials';
 import { reviewedDealPhoto } from '../src/utils/reviewedDealPhoto';
 import localSpecials from '../public/data/local-specials.json';
@@ -21,14 +21,13 @@ describe('First-party Florida local value',()=>{
   const active=currentTownSpecials(localSpecials,{city,state:'FL'},now);
   for(const id of ids){
     const offer=active.find(o=>o.id===id)!;
-    const art=reviewedDealPhoto(offer)!;
+    const art=reviewedDealPhoto(offer);
     expect(offer).toBeTruthy();
     expect(offer.expiryKind).toBe('review');
     expect(offer.merchantEndsAt).toBeUndefined();
     expect(offer.sourceUrl).toMatch(/^https:\/\//);
-    expect(art.credit).toContain('resized');
-    expect(art.source).toContain('commons.wikimedia.org');
-    expect(existsSync('public'+art.url)).toBe(true);
+    if(art){expect(art.credit).toContain('resized');expect(art.source).toContain('commons.wikimedia.org');expect(existsSync('public'+art.url)).toBe(true);}
+    else {expect(page.deals.find(d=>d.id===id)?.photo).toBeNull();expect(townDirectDealSearchData('FL',slug,now,id)?.content).toContain(offer.sourceUrl.replaceAll('&','&amp;'));}
     expect(currentTownSpecials(localSpecials,{city,state:'FL'},expired).some(o=>o.id===id)).toBe(false);
   }
   console.info(city,'direct/local:',page.deals.length,'regional attraction:',page.regionalAttractions.length,'national attraction:',page.nationalAttractions.length);

@@ -50,7 +50,7 @@ jobs:
 
       - name: Verify actual national/local offer photography and credit placement
         working-directory: project/project
-        run: npm test -- --maxWorkers=2 shared/dealShareCards.test.ts src/pages/NationalDealsPage.test.tsx src/utils/travelRegions.test.ts shared/townHeroPhotos.test.ts
+        run: npm test -- --maxWorkers=2 shared/dealShareCards.test.ts shared/reviewedMerchantLogoInventory.test.ts src/pages/NationalDealsPage.test.tsx src/pages/TownDirectDealsPage.test.tsx src/utils/travelRegions.test.ts shared/townHeroPhotos.test.ts
 
       - name: Verify combined Florida coverage and organic discoverability
         working-directory: project/project

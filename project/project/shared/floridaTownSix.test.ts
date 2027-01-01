@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import {existsSync} from 'node:fs';
-import {townDirectDeals} from './townDirectDeals';
+import {townDirectDeals,townDirectDealSearchData} from './townDirectDeals';
 import {currentTownSpecials} from '../src/utils/townSpecials';
 import {reviewedDealPhoto} from '../src/utils/reviewedDealPhoto';
 import feed from '../public/data/local-specials.json';
@@ -24,10 +24,9 @@ describe('Six independently scoped Florida savings in each reviewed town',()=>{
   const expiredOffers=currentTownSpecials(feed,{city,state:'FL'},expired);
   expect(expiredOffers.some(d=>(all as readonly string[]).includes(d.id))).toBe(false);
   for(const d of local){
-   const photo=reviewedDealPhoto(d)!;
-   expect(photo.source).toContain('commons.wikimedia.org');
-   expect(photo.credit).toContain('resized');
-   expect(existsSync('public'+photo.url)).toBe(true);
+   const photo=reviewedDealPhoto(d);
+   if(photo){expect(photo.source).toContain('commons.wikimedia.org');expect(existsSync('public'+photo.url)).toBe(true);if(photo.brandMark)expect(photo.url).toContain('approved-merchants/');else expect(photo.credit).toContain('resized');}
+   else {expect(d.photo).toBeNull();expect(townDirectDealSearchData('FL',slug,now)?.content).toContain(d.sharePath);expect(townDirectDealSearchData('FL',slug,now,d.id)?.content).toContain(d.url.replaceAll('&','&amp;'));}
   }
  });
  it('keeps regional destination offers distinct and local meals local',()=>{

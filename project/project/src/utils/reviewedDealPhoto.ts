@@ -1,5 +1,16 @@
-type Photo = { identity?: true; url: string; alt: string; source?: string; credit?: string; license?: string; licenseLabel?: string };
+import { isAttractionPhotoHeld } from './attractionPhotoReview';
+import merchantLogos from "../../shared/reviewedMerchantLogoInventory.json";
+type Photo = { brandMark?: true; brandSign?: true; identity?: true; url: string; alt: string; source?: string; credit?: string; license?: string; licenseLabel?: string };
 type CouponArt = Photo & { logo: string; source: string; credit: string };
+const brandKey=(name:string)=>String(name||'').toLowerCase().normalize("NFKD").replace(/\p{M}|[^a-z0-9]/gu,"");
+const logoRows=Object.values(merchantLogos.merchants);
+/** Reviewed marks are used solely to identify the merchant; never imply a partnership. */
+export function chainDealVisual(merchant:string,_photoKey?:string):Photo|null{
+ const key=brandKey(merchant);const row=logoRows.find(item=>brandKey(item.name)===key);
+ if(row)return {brandMark:true,identity:true,url:row.url,alt:row.name+" merchant logo",source:row.record,credit:"credit" in row?row.credit:"Merchant mark · source record",license:"licenseUrl" in row?row.licenseUrl:undefined,licenseLabel:"licenseUrl" in row?"CC BY-SA 4.0":"Public domain"};
+ const sign=merchantLogos.signPhotos["texas-roadhouse"];if(key===brandKey(sign.name))return {brandSign:true,identity:true,url:sign.url,alt:sign.name+" brand sign photo (not the selected branch)",source:sign.record,credit:sign.credit,license:sign.licenseUrl,licenseLabel:"CC BY-SA 4.0"};
+ return null;
+}
 const folder = '/daytona-market/national-coupon/';
 const commons = (file: string) => 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(file);
 const couponArt: Record<string, CouponArt> = {
@@ -121,7 +132,8 @@ const localArt: Record<string, Photo> = {
   "new-smyrna-beach-dunes-annual-pass": {"url": "/deal-art/verified-local/nsb-dunes-boardwalk.webp", "alt": "Smyrna Dunes Park boardwalk, archival 2014 park photo", "source": "https://commons.wikimedia.org/wiki/File:Smyrna_Dunes_Park_Boardwalk_-_panoramio.jpg", "credit": "nick hoke · archival park · resized", "licenseLabel": "CC BY 3.0", "license": "https://creativecommons.org/licenses/by/3.0/", "identity": true},
 };
 export function nationalCouponArt(id: string): CouponArt | undefined {
-  return Object.hasOwn(couponArt, id) ? couponArt[id] : undefined;
+  const merchant=id.startsWith("mcd-")?"McDonald’s":id.startsWith("dominos-")?"Domino’s":id.startsWith("wendys-")?"Wendy’s":id.startsWith("tacobell-")?"Taco Bell":id.startsWith("dunkin-")?"Dunkin’":"";
+  const art=Object.hasOwn(couponArt,id)?chainDealVisual(merchant):null;return art?{...art,logo:art.url,source:art.source||"",credit:art.credit||""}:undefined;
 }
 export const realChainPhoto: Record<string,Photo> = {
  "taco-bell-box":{"url": "/deal-art/real-chain/taco-bell-box-representative.webp", "alt": "Actual Taco Bell food from 2018, representative selection, not the exact Luxe Box", "source": "https://commons.wikimedia.org/wiki/File:Taco-Bell-menu-items-01.jpg", "credit": "Mudwater · resized", "licenseLabel": "CC BY-SA 4.0", "license": "https://creativecommons.org/licenses/by-sa/4.0/"},
@@ -148,9 +160,14 @@ export const realChainPhoto: Record<string,Photo> = {
  'subway-single':{url:'/deal-art/real-chain/subway-single-footlong.webp',alt:'Actual Subway Footlong from 2023; representative brand sandwich, offer eligibility varies',source:commons('Subway_The_Beast_Footlong_Sub.jpg'),credit:'Gerardo Moya for Getty Images / Subway · representative · resized',license:'https://creativecommons.org/licenses/by-sa/4.0/',licenseLabel:'CC BY-SA 4.0'},
  'fuel':{url:'/deal-art/real-chain/gas-pump.webp',alt:'Actual photo of a driver refueling a vehicle; representative, not a specific station',source:commons('Gas_Pump_(54558514650).jpg'),credit:'Tony Webster · representative photo · resized',license:'https://creativecommons.org/licenses/by/2.0/',licenseLabel:'CC BY 2.0'},
 };
-export function reviewedDealPhoto(deal: { id: string; image?: string; offer?: string }): Photo | null {
+export function reviewedDealPhoto(deal: { id: string; image?: string; offer?: string; merchant?: string; category?: string; kind?: string }): Photo | null {
+  if (isAttractionPhotoHeld(deal.id)) return null;
   if (deal.image && /^https:\/\//.test(deal.image)) return { url: deal.image, alt: deal.offer || '' };
-  if(/(?:^|-)publix-/.test(deal.id))return realChainPhoto.publix;
+  if(deal.merchant){const mark=chainDealVisual(deal.merchant);if(mark)return mark;}
+  if(/(?:^|-)publix-/.test(deal.id))return null;
   if (deal.id === 'orlando-gatorland-fl-resident-2026' || deal.id === 'orlando-gatorland-online-admission') return localArt['orlando-gatorland-visit-orlando-2026'];
-  return nationalCouponArt(deal.id) ?? (Object.hasOwn(localArt, deal.id) ? localArt[deal.id] : null);
+  const item=Object.hasOwn(localArt,deal.id)?localArt[deal.id]:null;
+  // Preserve existing destination/venue media for separate attraction review. Hold unrelated food, fuel and store interiors.
+  const wrongChainPhoto=item&&!item.identity&&(/^(?:restaurant|food|grocery|groceries|fuel|fast food)$/i.test(deal.category||deal.kind||'')||/(representative (?:food|chain|product|pizza|meal|wings|cheesesteak|steak|tacos|burger|sandwich)|not (?:the exact|.*actual dish|.*specific product|.*exact dish)|actual brand food|representative branch|archival representative chain|food photo)/i.test(item.alt));
+  return nationalCouponArt(deal.id) ?? (wrongChainPhoto?null:item);
 }

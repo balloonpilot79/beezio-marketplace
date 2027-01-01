@@ -5,6 +5,7 @@ import { nationalTravelSpecials, regionalAttractionSpecials } from './townSpecia
 import {corporateCouponFeed} from '../../shared/corporateCouponPolicy';
 import {readFileSync} from 'node:fs';
 import {reviewedDealPhoto} from './reviewedDealPhoto';
+import {isAttractionPhotoHeld,heldAttractionPhotoIds} from './attractionPhotoReview';
 import sharp from 'sharp';
 const time=Date.parse('2026-12-31T13:52:00Z');
 const source=corporateCouponFeed(feed);
@@ -20,10 +21,10 @@ describe('destination regional discovery',()=>{
    expect(travel.some(d=>d.audience==='resident-only')).toBe(false);
    expect(travelRegion('IA')).toBe('Midwest');
  });
- it('covers every active travel and resident attraction with an actual readable, attributed local photo',async()=>{
+ it('covers every active travel and resident attraction with actual attributed photo or an explicit visual hold',async()=>{
    const rows=[...travel,...regionalAttractionSpecials(source,{city:'Pensacola',state:'FL'},time)];
    const checked=new Set<string>();
-   for(const deal of rows){if(checked.has(deal.id))continue;checked.add(deal.id);const photo=reviewedDealPhoto({id:deal.id,offer:deal.title});expect(photo,deal.id).toBeTruthy();expect(photo?.source,deal.id).toContain('commons.wikimedia.org');expect(photo?.credit).toBeTruthy();expect(photo?.licenseLabel).toBeTruthy();expect((await sharp(readFileSync('public'+photo!.url)).metadata()).format).toBe('webp');}
+   for(const deal of rows){if(checked.has(deal.id))continue;checked.add(deal.id);const photo=reviewedDealPhoto({id:deal.id,offer:deal.title});if(isAttractionPhotoHeld(deal.id)){expect(photo,deal.id).toBeNull();continue;}expect(photo,deal.id).toBeTruthy();expect(photo?.source,deal.id).toContain('commons.wikimedia.org');expect(photo?.credit).toBeTruthy();expect(photo?.licenseLabel).toBeTruthy();expect((await sharp(readFileSync('public'+photo!.url)).metadata()).format).toBe('webp');}
    expect(checked.size).toBeGreaterThanOrEqual(24);
  });
 });
@@ -31,7 +32,7 @@ describe('destination regional discovery',()=>{
 it('raw search pages include region and photo-backed destination cards',async()=>{
  const {nationalSearchData}=await import('../../hosting-cloudflare/public-search');
  const {townDirectDealSearchData}=await import('../../shared/townDirectDeals');
- const html=nationalSearchData(time).content;expect(html).toContain('Midwest destinations');expect(html).toContain('South destinations');expect(html).toContain('dollywood-eagle.webp');expect(html).toContain('topgolf-vegas.webp');
+ const html=nationalSearchData(time).content;expect(html).toContain('Midwest destinations');expect(html).toContain('South destinations');expect(html).toContain('dollywood-eagle.webp');expect(html).not.toContain('topgolf-vegas.webp');expect(html).toContain('data-attraction-source="west-des-moines-topgolf-daly-2027"');expect(html).toContain('https://topgolf.com/us/des-moines/');
  const ia=townDirectDealSearchData('IA','ottumwa',time)!.content;expect(ia).toContain('Destination: Chicago, IL');expect(ia).toContain('field-museum.webp');expect(ia).not.toContain('Destination: Pigeon Forge, TN');
 });
 
@@ -64,4 +65,26 @@ describe('Northeast and West regional expansion',()=>{
    expect(html).toContain(photo!.url);
   }
  });
+});
+
+it('preserves every held offer record, correct terms and direct official links without its old visual or a fallback image',async()=>{
+  const {currentTownSpecials}=await import('./townSpecials');
+  const {townDirectDeals,townDirectDealSearchData}=await import('../../shared/townDirectDeals');
+  const {selectedNationalDeal,nationalSearchData}=await import('../../hosting-cloudflare/public-search');
+  const now=Date.parse('2027-01-01T15:00:00Z');
+  const active=corporateCouponFeed(feed).offers;
+  expect(heldAttractionPhotoIds).toHaveLength(10);
+  for(const id of heldAttractionPhotoIds){
+    const raw=active.find(d=>d.id===id)!;
+    expect(raw,id).toBeTruthy();
+    expect(reviewedDealPhoto({id,image:'https://example.org/wrong-photo.webp'}),id).toBeNull();
+    expect(currentTownSpecials(corporateCouponFeed(feed),{city:raw.city,state:raw.state},now).some(d=>d.id===id),id).toBe(true);
+    const slug=raw.city.toLowerCase().replace(/[^a-z0-9]+/g,'-');
+    const detail=townDirectDeals(raw.state,slug,now)?.deals.find(d=>d.id===id);
+    if(detail){expect(detail.photo).toBeNull();expect(detail.url).toBe(raw.sourceUrl);const page=townDirectDealSearchData(raw.state,slug,now,id)!;expect(page.content).toContain(raw.sourceUrl);}
+    if(raw.nationalTravel&&raw.audience!=='resident-only'){
+      expect(nationalSearchData(now).content).toContain('data-attraction-source="'+id+'"');
+      const selected=selectedNationalDeal(id,now);expect(selected?.content).toContain(raw.sourceUrl);
+    }
+  }
 });
