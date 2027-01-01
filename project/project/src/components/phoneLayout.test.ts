@@ -18,6 +18,10 @@ function declarationsAt(name:string,selectorFragment:string,property:string,widt
 }
 describe('phone visual regression and desktop scope (stylesheet cascade, not browser pixel measurements)',()=>{
  it.each([375,390])('preserves the town photo and compact offer grid at %ipx',width=>{
+   expect(declarationsAt('../styles/beezio-discovery.css','.main-street-front-photo','display',width).at(-1)?.[0]).toBe('flex');
+   expect(declarationsAt('../styles/beezio-discovery.css','.main-street-front-photo img','height',width).at(-1)?.[0]).toMatch(/100px/);
+   expect(declarationsAt('../styles/beezio-discovery.css','.main-street-front-photo figcaption','position',width).at(-1)?.[0]).toBe('static');
+   expect(declarationsAt('../styles/beezio-discovery.css','.front-device-location','min-height',width).at(-1)?.[0]).toBe('44px');
    expect(declarationsAt('./mainStreetApproved.css','.editorial-sun-photo','display',width).at(-1)).toEqual(['block',true]);
    expect(declarationsAt('./mainStreetApproved.css','.editorial-sun-photo','min-height',width).at(-1)?.[0]).toMatch(/100px/);
    expect(declarationsAt('./mainStreetApproved.css','.main-street-wordmark','color',width).at(-1)).toEqual(['#102c48',true]);

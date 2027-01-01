@@ -33,10 +33,17 @@ describe('shopping location input', () => {
     expect(fetcher.mock.calls.filter(([url])=>url==='/data/us-postal-cities.tsv')).toHaveLength(1);
   });
   it('handles manual device permission grant, denial and timeout without defaulting to Ottumwa',async()=>{
-    vi.stubGlobal('fetch',vi.fn(async url=>String(url).includes('us-zcta')?new Response('52501,40.98,-92.43'):Response.json({places:[{'place name':'Ottumwa','state abbreviation':'IA'}]})));
+    vi.stubEnv('VITE_SUPABASE_URL','https://jzciypbdqkuwrepbfipx.supabase.co');
+    const version='b'.repeat(24);
+    const manifest={schema_version:1,market:{slug:'ottumwa-ia',name:'Ottumwa',state:'IA'},version,categories:{retail:{pages:[version+'/retail/1.json']}}};
+    const fetcher=vi.fn(async(url:string)=>url.includes('us-zcta')?new Response('52501,40.98,-92.43\n00001,41.0,-91.0'):url==='/data/us-postal-cities.tsv'?fetchCityIndex():url.endsWith('/ottumwa-ia/manifest.json')?Response.json(manifest):new Response(null,{status:404}));
+    vi.stubGlobal('fetch',fetcher);
     const {getDeviceShoppingArea}=await import('./homeShoppingArea');
     vi.stubGlobal('navigator',{geolocation:{getCurrentPosition:(success:any)=>success({coords:{latitude:40.98,longitude:-92.43}})}});
     expect(await getDeviceShoppingArea()).toEqual(ottumwa);
+    expect(fetcher.mock.calls.every(([url])=>!url.includes('zippopotam'))).toBe(true);
+    vi.stubGlobal('navigator',{geolocation:{getCurrentPosition:(success:any)=>success({coords:{latitude:41.0,longitude:-91.0}})}});
+    expect(await getDeviceShoppingArea()).toBeNull();
     for(const code of [1,3]){
       vi.stubGlobal('navigator',{geolocation:{getCurrentPosition:(_success:any,fail:any)=>fail({code})}});
       await expect(getDeviceShoppingArea()).rejects.toMatchObject({code});

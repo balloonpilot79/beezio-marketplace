@@ -3,16 +3,18 @@ import BusinessIndustryOptions from '../components/BusinessIndustryOptions';
 import { BeezioMark } from '../components/brand/BeezioBrand';
 import { MAIN_STREET_HEADLINE, MAIN_STREET_TAGLINE } from '../../shared/mainStreetBrand';
 import TownSavingsFallback from '../components/TownSavingsFallback';
-import { NationalEditorialSpotlight } from '../components/TownEditorialSpotlight';
 import '../components/orlandoEditorialHome.css';
 import TownHomeProductRail from '../components/TownHomeProductRail';
 import { COMMUNITY_PARTNER_ACCOUNT_PATH, COMMUNITY_PARTNER_LOGIN_PATH, COMMUNITY_PARTNER_SIGNUP_PATH } from '../utils/communityPartner';
 import { ArrowRight, Megaphone, Store } from 'lucide-react';
-import { lazy, Suspense, type ReactNode } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { lazy, Suspense, useState, type ReactNode } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import PublicLayout from '../components/layout/PublicLayout';
 import { useAuth } from '../contexts/AuthContextMultiRole';
 import { useResolvedShoppingArea } from '../hooks/useResolvedShoppingArea';
+import { browseShoppingArea, saveShoppingArea } from '../hooks/useShoppingArea';
+import { getDeviceShoppingArea } from '../utils/homeShoppingArea';
+import townHeroPhotos from '../../shared/townHeroPhotos.json';
 import { getNormalizedAccountRoles } from '../utils/accountRoles';
 import { localFrontDoorLinks, localFrontDoorScopePath, localFrontDoorCategoryPath, localFrontDoorSignupPath } from '../utils/localFrontDoorRouting';
 
@@ -128,6 +130,24 @@ function TownFrontDoor({resolution}: {resolution?: FrontDoorResolution}) {
   const { user, profile } = useAuth();
   const [searchParams] = useSearchParams();
   const { hash } = useLocation();
+  const navigate=useNavigate();
+  const [devicePending,setDevicePending]=useState(false);
+  const [deviceMessage,setDeviceMessage]=useState('');
+  const useDeviceLocation=async()=>{
+    if(devicePending)return;
+    setDevicePending(true);setDeviceMessage('');
+    try{
+      const chosen=await getDeviceShoppingArea();
+      if(!chosen){setDeviceMessage('Could not match your location to a published town. Choose your town or ZIP.');return;}
+      // Only remember the opted-in town, not device coordinates or ZIP.
+      const town={...chosen,zip:''};
+      browseShoppingArea(town);saveShoppingArea(town);
+      const params=new URLSearchParams(searchParams);
+      params.set('city',town.city);params.set('state',town.state);params.delete('zip');
+      navigate('/home?'+params.toString(),{replace:true});
+    }catch{setDeviceMessage('Location unavailable. You can choose your town or ZIP instead.');}
+    finally{setDevicePending(false);}
+  };
   const ownResolution=useResolvedShoppingArea(searchParams, user ? profile : null, !resolution);
   const { area, approximate, estimatePending } = resolution || ownResolution;
   const search = searchParams.toString();
@@ -151,7 +171,10 @@ function TownFrontDoor({resolution}: {resolution?: FrontDoorResolution}) {
         <div className="discovery-cta-row">
           <a className="discovery-button discovery-gold" href="#front-daily-deals">Explore Daily Deals</a>
           <Link className="discovery-button" to={local.town}>{area?.city ? 'Explore your town' : 'Choose your town'}</Link>
-        </div></div><figure className="main-street-front-photo"><img src="/main-street/main-street.jpg" alt="Illustrative Main Street storefronts"/><figcaption>Main Street illustration</figcaption></figure>
+          {!area?.city&&<button type="button" className="discovery-button front-device-location" disabled={devicePending} onClick={()=>void useDeviceLocation()}>{devicePending?'Finding your town…':'Use my location'}</button>}
+        </div>
+        {!area?.city&&<p className="front-location-status">Only your chosen town is remembered. {deviceMessage&&<span role="alert">{deviceMessage}</span>}</p>}
+        </div><figure className="main-street-front-photo"><img src={townHeroPhotos['homestead-fl'].url} alt={townHeroPhotos['homestead-fl'].alt}/><figcaption>Example Main Street · Homestead, FL · <a href={townHeroPhotos['homestead-fl'].source}>{townHeroPhotos['homestead-fl'].credit}</a> · <a href={townHeroPhotos['homestead-fl'].license}>License</a></figcaption></figure>
       </section>
       <section id="front-daily-deals" className="hm-shop main-street-front-deals" aria-label="Daily Deals">
         <TownSavingsFallback area={area} home/>
@@ -161,7 +184,7 @@ function TownFrontDoor({resolution}: {resolution?: FrontDoorResolution}) {
       {area?.city && <Suspense fallback={<p className="mt-4 text-sm" role="status">Loading local highlights…</p>}>
         <TownHomePreview key={`${area.state}:${area.city}`} location={area} />
       </Suspense>}
-      {!area?.city && <section className="main-street-home-section" aria-labelledby="front-featured"><div className="hm-section-heading"><h2 id="front-featured">Featured Businesses</h2></div><NationalEditorialSpotlight waitForLocation={estimatePending}/><p>Discover the shops and restaurants in your community.</p><Link className="discovery-button discovery-gold" to={local.town}>Choose your town</Link></section>}
+      {!area?.city && <section className="main-street-home-section" aria-labelledby="front-featured"><div className="hm-section-heading"><h2 id="front-featured">Find local businesses</h2></div><p>Choose your town to discover its shops, restaurants and local features.</p><Link className="discovery-button discovery-gold" to={local.town}>Choose your town</Link></section>}
       <section className="main-street-home-section" aria-labelledby="front-shop-local">
         <div className="hm-section-heading"><h2 id="front-shop-local">Shop Local</h2><Link className="discovery-text-link" to={local.town}>Find local stores</Link></div>
         <p>Find independent shops close to home, or browse products from sellers across America.</p>
