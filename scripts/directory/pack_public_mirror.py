@@ -12,6 +12,7 @@ MAX_FILES = 18_500  # reserve 1500 for the existing app and future static assets
 MARKET = r'[a-z0-9]+(?:-[a-z0-9]+)*-[a-z]{2}'
 CATEGORIES = r'restaurants|retail|services|automotive|vehicles|real-estate|things-to-do|lodging'
 MUTABLE = re.compile(rf'(?:{MARKET}|site-index(?:-state-[a-z]{{2}})?|town-seo-preview-{MARKET}|town-seo-nearby-[a-z]{{2}}|town-seo-sitemap|business-seo-sitemap(?:-[a-z]{{2}})?)/manifest\.json')
+GLOBAL_SCOPE = re.compile(r'site-index(?:-state-[a-z]{2})?|town-seo-nearby-[a-z]{2}|town-seo-sitemap|business-seo-sitemap(?:-[a-z]{2})?')
 IMMUTABLE = re.compile(rf'{MARKET}/[a-f0-9]{{24}}/(?:(?:{CATEGORIES})/[1-9][0-9]{{0,3}}\.json|business-index(?:-[0-9]{{1,5}})?\.json)')
 def encode(value):
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()
@@ -39,7 +40,7 @@ def pack(source: Path, destination: Path, *, max_files=MAX_FILES):
     # Only current versions are copied; every manifest-listed page must exist.
     for group, paths in objects.items():
         town = paths.get(f'{group}/manifest.json')
-        global_scope = bool(re.fullmatch(r'site-index(?:-state-[a-z]{2})?|town-seo-nearby-[a-z]{2}|town-seo-sitemap|business-seo-sitemap(?:-[a-z]{2})?',group))
+        global_scope = bool(GLOBAL_SCOPE.fullmatch(group))
         versioned = [p for p in paths if IMMUTABLE.fullmatch(p)]
         if not town: raise ValueError('Missing market/coverage manifest')
         doc = json.loads(town)
@@ -67,6 +68,17 @@ def pack(source: Path, destination: Path, *, max_files=MAX_FILES):
     # retained, so existing browser and SSR schemas are unchanged.
     files={}; coverage=[]
     for group, paths in sorted(objects.items()):
+        # A global public scope is exactly one mutable manifest. Keep the
+        # original UTF-8 bytes and their SHA in its single scope index.
+        # Older schema-1 two-file scopes remain readable by the runtime.
+        if GLOBAL_SCOPE.fullmatch(group):
+            key=f'{group}/manifest.json'
+            if set(paths)!={key}:raise ValueError('Unexpected global object')
+            body=paths[key]
+            index=encode({'schema':2,'objects':{key:{'sha256':hashlib.sha256(body.encode('utf-8')).hexdigest(),'body':body}}})
+            if len(index)>MAX_SHARD:raise ValueError('Inline global index exceeds shard budget')
+            files[f'{group}/index.json']=index;coverage.append(group)
+            continue
         chunks=[]; current={}; lookup={}
         for path, data in sorted(paths.items()):
             candidate={**current,path:data}
