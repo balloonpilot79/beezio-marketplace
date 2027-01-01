@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import curatedFeed from '../../public/data/local-specials.json';
 import { nationalTravelSpecials } from '../utils/townSpecials';
 import { DealCardVisual } from '../components/LocalDealVisual';
+import DealImageCredit from '../components/DealImageCredit';
 import { reviewedDealPhoto } from '../utils/reviewedDealPhoto';
 import { Link, useSearchParams } from 'react-router-dom';
 import DailyDealShareButton from '../components/DailyDealShareButton';
@@ -67,7 +68,7 @@ export default function NationalDealsPage() {
               </div>
               {!brokenArt.has(offer.id) && <figure className="bz-deal-photo">
                 <img src={offer.art.url} alt={offer.art.alt} width="520" height="390" loading="lazy" onError={() => markArtBroken(offer.id)} />
-                <figcaption><a href={offer.art.source}>{/logo|wordmark/i.test(offer.art.alt)?'Logo':'Photo'}: {offer.art.credit}</a>{offer.art.license && <> · <a href={offer.art.license}>{offer.art.licenseLabel}</a></>}</figcaption>
+                <DealImageCredit source={offer.art.source} credit={offer.art.credit} license={offer.art.license} licenseLabel={offer.art.licenseLabel} kind={/logo|wordmark/i.test(offer.art.alt)?'Logo':'Photo'}/>
               </figure>}
             </li>
           ))}

@@ -7,6 +7,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { currentSavings, townSavings, savingsValueRank, savingsQuickFacts, type SavingsEntry } from '../../shared/savingsCatalog';
 import { withDirectoryLocation, type DirectoryLocation } from '../utils/directoryLocation';
 import './townSavings.css';
+import DealImageCredit from './DealImageCredit';
 
 export function OfficialOfferQR({url, label, visible=false}: {url:string;label:string;visible?:boolean}) {
   return <details className="town-savings-qr" open={visible || undefined}><summary>Scan official link</summary>
@@ -17,7 +18,7 @@ export function OfficialOfferQR({url, label, visible=false}: {url:string;label:s
 
 function SavingsCardVisual({entry}:{entry:SavingsEntry}) {
  const actual=chainDealVisual(entry.merchant,entry.photoKey);if(!actual)return null;
- return <figure className="town-savings-visual real-savings-photo"><img src={actual.url} alt={actual.alt} width="540" height="540" loading="lazy" decoding="async" style={{objectFit:'contain',background:'#fff'}}/><figcaption><a href={actual.source}>{actual.brandMark?'Logo':'Brand sign photo'}: {actual.credit}</a>{actual.license&&<> · <a href={actual.license}>{actual.licenseLabel}</a></>}</figcaption></figure>;
+ return <figure className="town-savings-visual real-savings-photo"><img src={actual.url} alt={actual.alt} width="540" height="540" loading="lazy" decoding="async" style={{objectFit:'contain',background:'#fff'}}/>{actual.source && <DealImageCredit source={actual.source} credit={actual.credit} license={actual.license} licenseLabel={actual.licenseLabel} kind={actual.brandMark?'Logo':'Brand sign photo'}/>}</figure>;
 }
 
 function SavingsCard({entry}: {entry:SavingsEntry}) {
