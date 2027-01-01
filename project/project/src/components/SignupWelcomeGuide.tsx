@@ -4,6 +4,7 @@ import { useAuth } from '../contexts/AuthContextMultiRole';
 import { SIGNUP_GUIDE_LAUNCHED_AT, signupWelcomeGuides, WELCOME_SUPPORT } from '../content/signupWelcome';
 import type { SignupGuideAudience } from '../content/signupWelcome';
 import { requestBusinessWelcome } from '../services/businessWelcomeClient';
+import { freeHostingSignup } from '../utils/freeHostingSignup';
 
 const welcomeEndpoint = '/.netlify/functions/signup-welcome';
 
@@ -19,7 +20,51 @@ export default function SignupWelcomeGuide() {
     : null;
   if (pathname === '/business/community' || !eligible || !user || !session || !audience) return null;
 
-  return <GuideDialog key={user.id} accessToken={session.access_token} audience={audience} />;
+  return freeHostingSignup
+    ? <FreeGuideDialog key={user.id} userId={user.id} audience={audience} />
+    : <GuideDialog key={user.id} accessToken={session.access_token} audience={audience} />;
+}
+
+// The free host does not expose the optional legacy guide API. A
+// confirmed user's guide must not depend on that endpoint (or localStorage).
+// The device marker only dismisses educational UI; it never grants access.
+function FreeGuideDialog({ userId, audience }: { userId: string; audience: SignupGuideAudience }) {
+  const navigate = useNavigate();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const storageKey = `beezio-welcome-seen-v1:${userId}`;
+  const [visible, setVisible] = useState(() => {
+    try { return localStorage.getItem(storageKey) !== '1'; }
+    catch { return true; }
+  });
+  useEffect(() => {
+    if (visible && dialog.current && !dialog.current.open) dialog.current.showModal();
+  }, [visible]);
+  function finish(path?: string) {
+    try { localStorage.setItem(storageKey, '1'); } catch { /* Dismiss even when browser storage is denied. */ }
+    dialog.current?.close();
+    setVisible(false);
+    if (path) navigate(path);
+  }
+  if (!visible) return null;
+  const shopper = audience === 'shopper';
+  return (
+    <dialog ref={dialog} aria-labelledby="signup-welcome-title" onCancel={event => { event.preventDefault(); finish(); }}
+      className="m-auto w-[calc(100%-2rem)] max-w-lg max-h-[90dvh] overflow-auto rounded-xl bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-950/70">
+      <header className="bg-[#ffcb05] p-5">
+        <h1 id="signup-welcome-title" tabIndex={-1} autoFocus className="text-2xl font-bold">Welcome to Beezio!</h1>
+        <p className="mt-2">{shopper ? 'Discover local businesses and everyday savings.' : 'Your free business storefront starts here.'}</p>
+      </header>
+      <div className="space-y-4 p-5">
+        <p>Your email is confirmed. {shopper ? 'Choose your town to explore nearby places and deals.' : 'Open your Business Center to manage your page, or customize your free store.'}</p>
+        <button type="button" onClick={() => finish(shopper ? '/' : '/business')} className="block font-semibold underline">{shopper ? 'Choose your area' : 'Open Business Center'}</button>
+        <button type="button" onClick={() => finish(shopper ? '/national-deals' : '/store-builder')} className="block font-semibold underline">{shopper ? 'Browse everyday savings' : 'Customize My Store'}</button>
+        <p className="text-sm">Need help? Email <a className="underline" href={`mailto:${WELCOME_SUPPORT}`}>{WELCOME_SUPPORT}</a>.</p>
+      </div>
+      <footer className="border-t border-slate-200 p-5">
+        <button type="button" onClick={() => finish()} className="min-h-11 w-full rounded-lg bg-[#101820] px-4 py-2 font-bold text-white">Continue to Beezio</button>
+      </footer>
+    </dialog>
+  );
 }
 
 function GuideDialog({ accessToken, audience }: { accessToken: string; audience: SignupGuideAudience }) {
