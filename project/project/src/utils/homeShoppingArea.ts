@@ -1,8 +1,10 @@
 import { directoryDistanceMiles, loadDirectoryCoordinates, readDirectoryLocation, type DirectoryLocation } from './directoryLocation';
 import { normalizeUsState } from './locationMatching';
+import { publicReviewRead } from './publicReviewRead';
+import { townDirectoryIdentity } from './townPowerhouseSpotlight';
 
 export function loadApproximateShoppingArea(signal: AbortSignal) {
-  return fetch('/.netlify/functions/shopping-area', { signal }).then(async response => {
+  return fetch('/.netlify/functions/shopping-area', publicReviewRead({ signal })).then(async response => {
     if (!response.ok || signal.aborted) return null;
     const raw = await response.json();
     const area = raw ? readDirectoryLocation(new URLSearchParams(raw)) : null;
@@ -10,7 +12,17 @@ export function loadApproximateShoppingArea(signal: AbortSignal) {
     // Server hints can be imprecise; confirm it is a real US postal city
     // from the bundled static index before auto-selecting. Never persist it.
     const exact = (await loadCityIndex()).get(cityKey(area.city))?.find(choice => choice.state === area.state);
-    return exact && !signal.aborted ? {city:exact.city,state:exact.state,zip:''} : null;
+    if (!exact || signal.aborted || !import.meta.env.VITE_SUPABASE_URL) return null;
+    // A postal city alone does not prove Beezio has a published local edition.
+    // One shared, bounded manifest read is reused by the town page cache.
+    // Unknown, empty or unavailable markets leave national savings visible.
+    const slug=exact.city.toLowerCase().normalize('NFKD').replace(/[\p{M}'’]/gu,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+    const town=townDirectoryIdentity(exact.state,slug);
+    if(!town)return null;
+    const {readTownDirectorySnapshot}=await import('./openStreetMapDirectory');
+    const snapshot=await readTownDirectorySnapshot(import.meta.env.VITE_SUPABASE_URL,town.market,signal);
+    return !signal.aborted && snapshot?.market.state===exact.state && cityKey(snapshot.market.name||'')===cityKey(exact.city) && snapshot.pages.length>0
+      ? {city:exact.city,state:exact.state,zip:''} : null;
   }).catch(() => null);
 }
 

@@ -60,6 +60,7 @@ describe('town page with active offers', () => {
     expect(page.feed).toContain('deal-flyer-phone-terms');
     expect(page.feed).toContain('Eligibility &amp; terms');
     expect(page.html).toContain('/daytona-market/ottumwa.webp');
+    expect(page.html).toContain('class="main-street-wordmark">beezio');
     expect(page.feed).toContain('data-feed-photo-id="' + actual!.id + '"');
     expect(page.feed).toContain('/directory/ia/ottumwa/deals');
     expect(page.feed).toContain('href="https://beezio.co' + actual!.sharePath + '?ref=regression123">Terms &amp; details');

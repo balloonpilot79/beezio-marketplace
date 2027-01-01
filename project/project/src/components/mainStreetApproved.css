@@ -468,3 +468,28 @@
  .market.town-main-street .deal-flyer .town-coupon-graphic>a{min-height:90px;padding:5px!important}
  .market.town-main-street .deal-flyer .coupon-illustration{width:58px}
 }
+
+
+/* Town navigation uses the official gold mark with an explicitly navy wordmark
+   on the light masthead. Grid keeps one coherent header on phone/tablet. */
+.market.town-main-street>.bar .logo,.market.town-main-street>.bar .logo .main-street-wordmark{color:#102c48!important;-webkit-text-fill-color:#102c48!important;min-height:44px;white-space:nowrap}
+.market.town-main-street>.bar .logo .main-street-dot{color:#d29b00!important;-webkit-text-fill-color:#d29b00!important}
+.market.town-main-street>.bar .logo .main-street-wordmark{display:inline-flex;align-items:center;gap:0}
+@media(max-width:800px){
+ .market.town-main-street>.bar{display:grid!important;grid-template-columns:max-content minmax(0,1fr) max-content;grid-template-areas:"brand town account" "search search search";gap:5px 8px;padding:7px 10px!important;align-items:center;width:100%;min-width:0}
+ .market.town-main-street>.bar .logo{grid-area:brand;font-size:clamp(1.05rem,4vw,1.55rem)!important;gap:4px;min-width:0}
+ .market.town-main-street>.bar .logo svg{width:21px;height:24px;flex:none}
+ .market.town-main-street>.bar .town-tools{grid-area:town;max-width:100%;min-width:0;width:100%;padding:0;justify-content:center}
+ .market.town-main-street .main-street-area-picker,.market.town-main-street .main-street-area-picker summary{min-width:0;max-width:100%;min-height:44px;white-space:normal}
+ .market.town-main-street .main-street-area-picker summary strong{overflow-wrap:anywhere}
+ .market.town-main-street .main-street-header-links{grid-area:account;gap:4px;margin:0;justify-content:end}
+ .market.town-main-street .main-street-header-links>a{display:inline-flex!important;min-height:44px;justify-content:center;align-items:center;padding:6px 7px!important;font-size:.78rem;white-space:nowrap}
+ .market.town-main-street .main-street-header-search{grid-area:search;width:100%;min-width:0}
+ .market.town-main-street .main-street-header-search input,.market.town-main-street .main-street-header-search button{min-height:44px}
+ .market.town-main-street .main-street-topnav{overflow-x:auto;white-space:nowrap;max-width:100%;gap:16px}
+ .market.town-main-street .main-street-topnav a{min-height:44px;flex-shrink:0}
+}
+@media(max-width:340px){
+ .market.town-main-street>.bar{grid-template-columns:minmax(0,1fr) max-content;grid-template-areas:"brand account" "town town" "search search";gap:4px 6px}
+ .market.town-main-street>.bar .town-tools{justify-content:flex-start}
+}

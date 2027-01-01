@@ -20,6 +20,10 @@ describe('actual preview SDK public reader',()=>{
   expect((await client.rpc('public_sourced_town_listings',{town_name:'Ottumwa',state_code:'IA'})).error).toBeTruthy();
   expect((await client.from('business_events').insert({id})).error).toBeTruthy();
   expect((await client.from('profiles').select('id,email')).error).toBeTruthy();
+  expect((await client.from('storefronts').select('owner_id').eq('slug','christiansicecream').eq('is_active',true).maybeSingle()).error).toBeTruthy();
+  expect((await client.from('store_settings').select('seller_id').in('subdomain',['christiansicecream']).maybeSingle()).error).toBeTruthy();
+  expect((await client.from('affiliate_store_settings').select('affiliate_id').in('subdomain',['christiansicecream']).maybeSingle()).error).toBeTruthy();
+  expect((await client.from('profile_directory').select('id').eq('subdomain','christiansicecream').maybeSingle()).error).toBeTruthy();
   expect((await client.from('business_menu_items').select('*').eq('published',true).eq('owner_user_id',id)).error).toBeTruthy();
   expect(provider).not.toHaveBeenCalled();
  });

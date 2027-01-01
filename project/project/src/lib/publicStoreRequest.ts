@@ -1,7 +1,9 @@
+import { publicReviewRead } from '../utils/publicReviewRead';
 type PublicStorePayload = {
   ok: boolean;
   seller_id?: string;
   storefront_id?: string | null;
+  store_slug?: string;
   seller?: { full_name?: string; [key: string]: unknown };
   products?: any[];
   insurance_listings?: any[];
@@ -19,7 +21,7 @@ export function requestPublicStore(lookup: string): Promise<PublicStorePayload |
   if (existing) return existing;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 7500);
-  const request = fetch('/api/public/store/get?store=' + encodeURIComponent(key), { signal: controller.signal })
+  const request = fetch('/api/public/store/get?store=' + encodeURIComponent(key), publicReviewRead({ signal: controller.signal }))
     .then(async response => {
       if (!response.ok) return null;
       const payload = await response.json() as PublicStorePayload;

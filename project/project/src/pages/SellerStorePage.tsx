@@ -334,7 +334,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
           console.warn('[SellerStorePage] Public store API unavailable, falling back to Supabase client:', e);
         }
 
-        if (isProtectedBrandRequest) {
+        if (isProtectedBrandRequest || import.meta.env.VITE_RELEASE_PREVIEW === 'true') {
           setLoadError('This storefront is temporarily unavailable. Please try again.');
           setLoading(false);
           return;
@@ -934,7 +934,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
     if (sectionId === 'about' && showAboutCard) {
       return (
         <div id="about" key="about" className="mb-4 scroll-mt-28 rounded-[24px] border bg-white p-5 shadow-sm" style={{ borderColor: secondaryColor }}>
-          <div className="text-xs font-semibold uppercase tracking-[0.2em]" style={{ color: accentColor }}>Brand story</div>
+          <div id="store-about" className="scroll-mt-28 text-xs font-semibold uppercase tracking-[0.2em]" style={{ color: accentColor }}>Brand story</div>
           <p className="mt-2 text-sm leading-6" style={{ color: textColor }}>
             {aboutSummary}
           </p>

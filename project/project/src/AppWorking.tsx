@@ -631,7 +631,7 @@ const AppWorking: React.FC = () => {
         ) : null}
 
         <main className={hidePlatformChrome ? '' : showPersistentDashboardSubNav ? 'pb-16 pt-0 xl:pb-0' : (compactHeader ? '' : 'pb-20 pt-[6.375rem] xl:pb-0')}>
-          {import.meta.env.VITE_RELEASE_PREVIEW === 'true' && import.meta.env.VITE_DIRECTORY_STATIC_MIRROR === 'true' && <p data-static-pilot-review className="mx-auto max-w-7xl bg-amber-100 px-3 py-2 text-sm font-semibold text-slate-900" role="note">Read-only review: static directory pilot covers Ottumwa, IA and the Iowa nearby-lookup index only. Other towns use the existing directory route. No nationwide bandwidth savings have been verified.</p>}
+          {import.meta.env.VITE_RELEASE_PREVIEW === 'true' && import.meta.env.VITE_DIRECTORY_STATIC_MIRROR === 'true' && <details data-static-pilot-review className="mx-auto max-w-7xl bg-amber-100 px-3 text-xs font-semibold text-slate-900"><summary className="flex min-h-11 cursor-pointer items-center">Read-only preview · Ottumwa static directory pilot ⓘ</summary><p className="pb-2">Ottumwa, IA and the Iowa nearby-lookup index only. Other towns use the existing directory route. Nationwide bandwidth savings are not verified.</p></details>}
           {children}
         </main>
 

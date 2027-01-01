@@ -157,6 +157,7 @@ function TownFrontDoor({resolution}: {resolution?: FrontDoorResolution}) {
         <TownSavingsFallback area={area} home/>
       </section>
       {approximate && area?.city && <p className="discovery-location-note">Showing results near {area.city}, {area.state}.</p>}
+      {!area?.city&&!estimatePending && <p className="discovery-location-note">Showing national savings. Choose your town or ZIP to explore a published local edition. <Link className="discovery-text-link" to={local.town}>Choose town</Link></p>}
       {area?.city && <Suspense fallback={<p className="mt-4 text-sm" role="status">Loading local highlights…</p>}>
         <TownHomePreview key={`${area.state}:${area.city}`} location={area} />
       </Suspense>}
