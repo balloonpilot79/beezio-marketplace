@@ -82,14 +82,14 @@ export default function TownDirectDealsPage() {
       {!id && <h2 className="mb-3 text-2xl font-bold">{group.title}</h2>}
       <ul className={'grid gap-4 ' + (id ? 'max-w-2xl' : 'sm:grid-cols-2')}>
       {group.rows.filter(deal=>id || deal.photo || group.key==='attractions').map(deal => <li key={deal.id} id={'offer-' + deal.id} className="min-w-0">
-        <article className={'bz-panel bz-deal-card ' + (id ? 'bz-flyer-detail' : 'bz-flyer-tile bz-offer-visual')}>
+        <article className={'bz-panel bz-deal-card ' + (id ? 'bz-flyer-detail' : 'bz-flyer-tile bz-offer-visual bz-mobile-compact')}>
           {id && (deal.photo||couponPlacement(deal.kind)!=='attractions') && <DealCardVisual photo={deal.photo ?? null} href={deal.url} title={deal.offer} label={deal.art || 'Local offer'} kind={deal.kind} />}
           <div className="bz-flyer-content">
             <p className="bz-offer-brand">{deal.merchant}</p>
             {!id && <h2 className="break-words text-lg font-bold"><Link className="bz-text-link" to={deal.sharePath + carry}>{deal.offer}</Link></h2>}
             {id && deal.art && <p className="font-semibold">{deal.art}</p>}
             {deal.sub && <p className="mt-1 text-sm">{deal.sub}</p>}
-            {id ? <p className="my-2 break-words text-sm text-slate-600">{deal.terms}</p> : <p className="bz-flyer-summary">{deal.terms}</p>}
+            {id ? <p className="my-2 break-words text-sm text-slate-600">{deal.terms}</p> : <><p className="bz-flyer-summary bz-desktop-terms">{deal.terms}</p><details className="bz-phone-terms"><summary>Eligibility &amp; terms</summary><p>{deal.terms}</p></details></>}
             <CopyOfferCode id={deal.id} url={deal.url}/>
             <div className="flex flex-wrap items-center gap-3">
               <a onClick={()=>trackVisitorAction('local_offer_click',{action_kind:'official_offer',item_kind:'deal'})} className="bz-button bz-button-gold bz-flyer-redeem" href={deal.url} target="_blank" rel="noreferrer">Get the deal</a>

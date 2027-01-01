@@ -413,7 +413,7 @@
  .market.town-main-street .main-street-area-picker summary{min-height:36px;font-size:13px}
  .market.town-main-street .main-street-header-search{order:4;flex:0 0 100%}
  .market.town-main-street .town-standard-hero{grid-template-columns:minmax(0,1fr)!important}
- .market.town-main-street .editorial-sun-photo{display:none!important}
+ .market.town-main-street .editorial-sun-photo{display:block!important;min-height:clamp(100px,30vw,140px)!important}
 }
 
 .hm-featured-merchant-name{display:flex;gap:9px;align-items:center;min-width:0}.hm-featured-merchant-name .hm-featured-merchant-logo{display:block!important;width:42px!important;height:42px!important;aspect-ratio:1!important;object-fit:contain!important;border-radius:50%;flex:none}.hm-featured-merchant-name h3{overflow-wrap:anywhere}
@@ -446,3 +446,25 @@
  background:#fff;color:#475569;padding:4px 6px;overflow-wrap:anywhere
 }
 .share-poster [data-share-photo] figure.post-media figcaption a{color:inherit;text-decoration:underline}
+
+/* Phone: keep the actual town masthead image and make each deal scan quickly.
+   Credit remains a separate line underneath the uncropped photo. */
+.deal-flyer-phone-terms{display:none}
+@media(max-width:600px){
+ .market.town-main-street .editorial-sun-photo{min-height:clamp(100px,30vw,148px)!important}
+ .market.town-main-street .deal-flyer-main,.market.town-main-street .daytona-first-deals .deal-flyer-main{grid-template-columns:minmax(0,1fr) minmax(96px,34%)!important;gap:8px;padding:9px!important;align-items:start}
+ .market.town-main-street .deal-flyer .post-media,.market.town-main-street .daytona-first-deals .deal-flyer .post-media{order:0;grid-column:2;grid-row:1;align-self:start!important}
+ .market.town-main-street .deal-flyer .post-copy{grid-column:1;grid-row:1;min-width:0}
+ .market.town-main-street .deal-flyer .post-copy h3,.market.town-main-street .daytona-first-deals .deal-flyer .post-copy h3{font-size:clamp(1rem,4.3vw,1.2rem)!important;line-height:1.2!important;overflow-wrap:anywhere}
+ .market.town-main-street .deal-flyer .post-media img,.market.town-main-street .daytona-first-deals .deal-flyer .post-media img{aspect-ratio:1/1;object-fit:contain!important}
+ .market.town-main-street .deal-flyer .deal-flyer-summary{display:none!important}
+ .market.town-main-street .deal-flyer-phone-terms{display:block;font-size:.78rem;line-height:1.35}
+ .market.town-main-street .deal-flyer-phone-terms>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;text-decoration:underline;font-weight:700}
+ .market.town-main-street .deal-flyer-phone-terms>p{margin:0;white-space:normal;overflow-wrap:anywhere}
+ .market.town-main-street .deal-flyer .post-actions{padding:0 9px 9px!important;gap:6px}
+ .market.town-main-street .deal-flyer .post-actions :is(a,button){min-height:44px;max-width:100%;font-size:.8rem!important;white-space:normal}
+ .market.town-main-street .deal-flyer .post-actions>a.button{width:auto;flex:1 1 40%}
+ .market.town-main-street .deal-flyer .post-actions>a.text-link{display:inline-flex;align-items:center}
+ .market.town-main-street .deal-flyer .town-coupon-graphic>a{min-height:90px;padding:5px!important}
+ .market.town-main-street .deal-flyer .coupon-illustration{width:58px}
+}

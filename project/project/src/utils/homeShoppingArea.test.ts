@@ -8,6 +8,32 @@ const fetchCityIndex = async () => new Response(index);
 afterEach(() => { vi.unstubAllGlobals(); vi.resetModules(); });
 
 describe('shopping location input', () => {
+  it('accepts a known coarse city estimate, not unknown, state-only, denied or timed-out estimates',async()=>{
+    const fetcher=vi.fn(async (url:string)=>url==='/data/us-postal-cities.tsv'?fetchCityIndex():Response.json({city:'Ottumwa',state:'IA',zip:'52501'}));
+    vi.stubGlobal('fetch',fetcher);
+    const {loadApproximateShoppingArea}=await import('./homeShoppingArea');
+    expect(await loadApproximateShoppingArea(new AbortController().signal)).toEqual({city:'Ottumwa',state:'IA',zip:''});
+    for(const value of [{city:'NotARealTown',state:'IA'},{state:'IA'},null]){
+      fetcher.mockImplementation(async url=>url==='/data/us-postal-cities.tsv'?fetchCityIndex():Response.json(value));
+      expect(await loadApproximateShoppingArea(new AbortController().signal)).toBeNull();
+    }
+    fetcher.mockResolvedValue(new Response(null,{status:503}));
+    expect(await loadApproximateShoppingArea(new AbortController().signal)).toBeNull();
+    const aborted=new AbortController();aborted.abort();
+    expect(await loadApproximateShoppingArea(aborted.signal)).toBeNull();
+    expect(fetcher.mock.calls.filter(([url])=>url==='/data/us-postal-cities.tsv')).toHaveLength(1);
+  });
+  it('handles manual device permission grant, denial and timeout without defaulting to Ottumwa',async()=>{
+    vi.stubGlobal('fetch',vi.fn(async url=>String(url).includes('us-zcta')?new Response('52501,40.98,-92.43'):Response.json({places:[{'place name':'Ottumwa','state abbreviation':'IA'}]})));
+    const {getDeviceShoppingArea}=await import('./homeShoppingArea');
+    vi.stubGlobal('navigator',{geolocation:{getCurrentPosition:(success:any)=>success({coords:{latitude:40.98,longitude:-92.43}})}});
+    expect(await getDeviceShoppingArea()).toEqual(ottumwa);
+    for(const code of [1,3]){
+      vi.stubGlobal('navigator',{geolocation:{getCurrentPosition:(_success:any,fail:any)=>fail({code})}});
+      await expect(getDeviceShoppingArea()).rejects.toMatchObject({code});
+    }
+    vi.stubGlobal('navigator',{});expect(await getDeviceShoppingArea()).toBeNull();
+  });
   it('resolves a city name, typed state code or state name, and a ZIP to the same place', async () => {
     const fetcher = vi.fn(async (url: string) => url.endsWith('52501')
       ? new Response(JSON.stringify({ places: [{ 'place name': 'Ottumwa', 'state abbreviation': 'IA' }] }))

@@ -19,6 +19,7 @@ export const modules: Record<string,()=>Promise<any>> = {
   "aliexpress-status": () => import("../netlify/functions/aliexpress-status.ts"),
   "aliexpress-test": () => import("../netlify/functions/aliexpress-test.ts"),
   "analytics-share-click": () => import("../netlify/functions/analytics-share-click.ts"),
+  "business-advertising-inquiries": () => import("../netlify/functions/business-advertising-inquiries.ts"),
   "business-ad-checkout": () => import("../netlify/functions/business-ad-checkout.ts"),
   "business-ad-controls": () => import("../netlify/functions/business-ad-controls.ts"),
   "business-billing-checkout": () => import("../netlify/functions/business-billing-checkout.ts"),
