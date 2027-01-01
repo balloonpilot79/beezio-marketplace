@@ -53,3 +53,22 @@ describe('compact singleton global scope',()=>{
   expect(origin).not.toHaveBeenCalled();
  });
 });
+
+
+describe('optional nearby index in a complete retained state',()=>{
+ it.each([['ct','groton'],['ut','alpine']])('holds missing optional %s index only when all published towns are mirrored',async(state,town)=>{
+  const stateScope='site-index-state-'+state,key=stateScope+'/manifest.json',nearby='town-seo-nearby-'+state+'/manifest.json';
+  const complete=[stateScope,town+'-'+state];
+  async function reader(towns:string[][],scopes:string[]=complete){
+   const body=JSON.stringify({schema:1,state:state.toUpperCase(),towns});
+   const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(body))),x=>x.toString(16).padStart(2,'0')).join('');
+   const origin=vi.fn(async()=>Response.json({fallback:true}));
+   const assets=vi.fn(async(p:string)=>Response.json(p.endsWith('/'+stateScope+'/index.json')?{schema:2,objects:{[key]:{sha256:sha,body}}}:{schema:1,scopes}));
+   return {origin,read:createDirectoryMirrorReader(assets,origin as typeof fetch)};
+  }
+  const full=await reader([[town,town]]);expect((await full.read(root+nearby)).status).toBe(404);expect(full.origin).not.toHaveBeenCalled();
+  expect(await (await full.read(root+'town-seo-nearby-fl/manifest.json')).json()).toEqual({fallback:true});expect(full.origin).toHaveBeenCalledTimes(1);
+  const partial=await reader([[town,town],['other-town','Other Town']]);expect(await (await partial.read(root+nearby)).json()).toEqual({fallback:true});expect(partial.origin).toHaveBeenCalledTimes(1);
+  const noState=await reader([[town,town]],[town+'-'+state]);expect(await (await noState.read(root+nearby)).json()).toEqual({fallback:true});expect(noState.origin).toHaveBeenCalledTimes(1);
+ });
+});

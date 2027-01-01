@@ -26,7 +26,7 @@ export function createDirectoryMirrorReader(assetFetch:(path:string)=>Promise<Re
   }
   return promise;
  };
- return async(input,init)=>{
+ const read:typeof fetch=async(input,init)=>{
   const url=input instanceof Request?input.url:String(input),target=directoryCacheTarget(url);
   if(!target)return fallback(input,init);
   const headers=new Headers(input instanceof Request?input.headers:undefined);new Headers(init?.headers).forEach((v,k)=>headers.set(k,v));
@@ -36,7 +36,26 @@ export function createDirectoryMirrorReader(assetFetch:(path:string)=>Promise<Re
   try{
    const coverage=await load('index.json') as {schema?:number;scopes?:string[]};
    if(coverage.schema!==1||!Array.isArray(coverage.scopes)||coverage.scopes.some(s=>typeof s!=='string'||!SCOPE.test(s)))return unavailable();
-   if(!coverage.scopes.includes(scope))return fallback(input,init);
+   if(!coverage.scopes.includes(scope)){
+    // An optional nearby-state manifest may be absent from a complete
+    // retained state even when every published town in that state is mirrored.
+    // Prove completeness from its verified public state index before declining
+    // fallback. A partial/undeclared state keeps the existing reader.
+    const nearby=/^town-seo-nearby-([a-z]{2})$/.exec(scope);
+    if(nearby){
+     const state=nearby[1],stateScope='site-index-state-'+state;
+     const hasMirroredTown=coverage.scopes.some(s=>!GLOBAL_SCOPE.test(s)&&s.endsWith('-'+state));
+     if(hasMirroredTown&&coverage.scopes.includes(stateScope)){
+      const statePath=stateScope+'/manifest.json';
+      const stateResponse=await read(target.url.slice(0,-target.path.length)+statePath,{signal:init?.signal});
+      if(!stateResponse.ok)return unavailable();
+      const stateIndex=await stateResponse.json() as {schema?:number;state?:string;towns?:unknown[]};
+      if(stateIndex.schema!==1||stateIndex.state!==state.toUpperCase()||!Array.isArray(stateIndex.towns)||!stateIndex.towns.length||stateIndex.towns.some(t=>!Array.isArray(t)||typeof t[0]!=='string'||!SCOPE.test(t[0])))return unavailable();
+      if(stateIndex.towns.every(t=>coverage.scopes!.includes((t as string[])[0]+'-'+state)))return missing();
+     }
+    }
+    return fallback(input,init);
+   }
    const index=await load(scope+'/index.json') as {schema?:number;objects?:Record<string,unknown>};
    if(!index.objects||typeof index.objects!=='object'||Array.isArray(index.objects))return unavailable();
    let original:string;
@@ -64,4 +83,5 @@ export function createDirectoryMirrorReader(assetFetch:(path:string)=>Promise<Re
    const body=await boundedDirectoryPayload(response.clone());if(body===undefined)return unavailable();return response;
   }catch{return unavailable();}
  };
+ return read;
 }
