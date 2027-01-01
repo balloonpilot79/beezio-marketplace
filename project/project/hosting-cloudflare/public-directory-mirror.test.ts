@@ -1,0 +1,34 @@
+import {describe,it,expect,vi} from 'vitest';
+import {createDirectoryMirrorReader} from '../shared/publicDirectoryMirror';
+import townSearch from '../netlify/edge-functions/town-search';
+const root='https://jzciypbdqkuwrepbfipx.supabase.co/storage/v1/object/public/directory-public/v1/';
+const scope='ottumwa-ia',v='c21e046ede7261e90bb56e3a',sha='a'.repeat(64),manifest=scope+'/manifest.json',page=scope+'/'+v+'/restaurants/1.json',preview='town-seo-preview-'+scope+'/manifest.json';
+const rows=Array.from({length:16},(_,i)=>({id:'node-'+(i+1),name:'Fixture Business '+(i+1),address:{line1:(i+1)+' Main',city:'Ottumwa',region:'IA'}}));
+const data={schema_version:1,market:{slug:scope,name:'Ottumwa',state:'IA'},version:v,categories:{restaurants:{pages:[v+'/restaurants/1.json']}},listing_count:259};
+const indexPath='__beezio-directory-mirror';
+const fixtures:Record<string,unknown>={
+ [`/${indexPath}/index.json`]:{schema:1,scopes:[scope,'town-seo-nearby-ia']},
+ [`/${indexPath}/${scope}/index.json`]:{schema:1,objects:{[manifest]:sha,[page]:sha,[preview]:sha}},
+ [`/${indexPath}/${scope}/${sha}.json`]:{[manifest]:JSON.stringify(data),[page]:JSON.stringify(rows),[preview]:JSON.stringify({schema:1,slug:scope,name:'Ottumwa',state:'IA',rows:rows.map(x=>[x.name,'restaurants',x.address.line1])})},
+ [`/${indexPath}/town-seo-nearby-ia/index.json`]:{schema:1,objects:{'town-seo-nearby-ia/manifest.json':sha}},
+ [`/${indexPath}/town-seo-nearby-ia/${sha}.json`]:{'town-seo-nearby-ia/manifest.json':JSON.stringify({schema:1,state:'IA',towns:{}})},
+};
+const staticFetch=()=>vi.fn(async(path:string)=>fixtures[path]?Response.json(fixtures[path]):new Response('<html>',{headers:{'content-type':'text/html'}}));
+describe('bounded public directory mirror',()=>{
+ it('same town manifest, category, town SSR all use exact static assets; no origin calls',async()=>{
+ const asset=staticFetch(),origin=vi.fn(async()=>Response.json({}));const read=createDirectoryMirrorReader(asset,origin as typeof fetch);
+ expect(await (await read(root+manifest)).json()).toEqual(data);expect(await (await read(root+page)).json()).toEqual(rows);
+ const shell=()=>Promise.resolve(new Response('<html><head><title>Beezio</title></head><body><div id="root">Loading</div></body></html>',{headers:{'content-type':'text/html'}}));
+ const town=await townSearch(new Request('https://beezio.co/directory/ia/ottumwa'),{next:shell},read);
+ expect(await town?.text()).toContain('Fixture Business 16');
+ const business=await townSearch(new Request('https://beezio.co/directory/ia/ottumwa/node-1?category=restaurants&page=1'),{next:shell},read);
+ expect(await business?.text()).toContain('Fixture Business 1');expect(origin).not.toHaveBeenCalled();expect(asset.mock.calls.filter(([p])=>p.endsWith('/'+sha+'.json')).length).toBe(2);
+ });
+ it('declared mirror never falls back for missing, malformed or credentialed data; undeclared remains normal',async()=>{
+ const asset=staticFetch(),origin=vi.fn(async()=>Response.json({fallback:true}));const read=createDirectoryMirrorReader(asset,origin as typeof fetch);
+ expect((await read(root+scope+'/'+v+'/retail/1.json')).status).toBe(404);
+ expect((await read(root+page,{headers:{authorization:'Bearer secret'}})).status).toBe(503);
+ expect(origin).not.toHaveBeenCalled();expect(await (await read(root+'daytona-beach-fl/manifest.json')).json()).toEqual({fallback:true});
+ const broken=createDirectoryMirrorReader(async()=>new Response('bad'),origin as typeof fetch);expect((await broken(root+manifest)).status).toBe(503);expect(origin).toHaveBeenCalledTimes(1);
+ });
+});

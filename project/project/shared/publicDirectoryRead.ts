@@ -34,17 +34,17 @@ export async function boundedDirectoryJson(response:Response,observe?:(reason:Di
 }
 // Only the allowlisted public proxy calls this directly. It is not cache
 // eligibility; the caller may only return sanitized no-store transport.
-export async function boundedDirectoryPayload(response:Response,observe?:(reason:DirectoryPayloadRejection)=>void):Promise<string|undefined>{
+export async function boundedDirectoryPayload(response:Response,observe?:(reason:DirectoryPayloadRejection)=>void,maxBytes=MAX_DIRECTORY_JSON):Promise<string|undefined>{
  const fail=(reason:DirectoryPayloadRejection)=>{observe?.(reason);return undefined;};
  if(response.status!==200)return fail("status");
  if(!/^application\/json(?:;|$)/i.test(response.headers.get('content-type')||''))return fail("content-type");
  const length=response.headers.get('content-length');
  if(length!==null&&!/^\d+$/.test(length))return fail("length-invalid");
- if(length!==null&&Number(length)>MAX_DIRECTORY_JSON)return fail("size");
+ if(length!==null&&Number(length)>maxBytes)return fail("size");
  const reader=response.body?.getReader();if(!reader)return fail("no-body");
  const parts:Uint8Array[]=[];let total=0;
  try{
-  for(;;){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>MAX_DIRECTORY_JSON){void reader.cancel().catch(()=>{});return fail("size");}parts.push(value);}
+  for(;;){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>maxBytes){void reader.cancel().catch(()=>{});return fail("size");}parts.push(value);}
   const bytes=new Uint8Array(total);let offset=0;for(const part of parts){bytes.set(part,offset);offset+=part.byteLength;}
   let text:string,data:unknown;
   try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);data=JSON.parse(text);}catch{return fail("invalid-json");}

@@ -1,4 +1,5 @@
 import {boundedDirectoryJson,directoryCacheTarget} from '../../shared/publicDirectoryRead';
+import {createDirectoryMirrorReader} from '../../shared/publicDirectoryMirror';
 type Entry={text:string;expires:number};
 const MAX_ENTRIES=64;
 // OFF unless a paired Pages environment variable and release build flag
@@ -34,7 +35,7 @@ export async function reportDirectoryDiagnostic(response:Response){
    console.warn('[Beezio directory diagnostic]',response.status,typeof body?.reason==='string'&&diagnosticReasons.has(body.reason)?body.reason:'unclassified');
  }
 }
-export async function readPublicDirectory(url:string,signal?:AbortSignal):Promise<Response>{
+async function readRemoteDirectory(url:string,signal?:AbortSignal):Promise<Response>{
  const target=directoryCacheTarget(url);
  if(!target)return fetch(url,{signal}); // test/custom provider or non-directory: retain behavior.
  if(signal?.aborted)throw signal.reason||new DOMException('Aborted','AbortError');
@@ -65,4 +66,9 @@ export async function readPublicDirectory(url:string,signal?:AbortSignal):Promis
   void request.then(remove,remove);
  }
  return withAbort(request.then(r=>r.clone()),signal);
+}
+
+const mirrorReader=createDirectoryMirrorReader(path=>fetch(path,{credentials:'omit',redirect:'error'}),(input,init)=>readRemoteDirectory(input instanceof Request?input.url:String(input),init?.signal||undefined));
+export async function readPublicDirectory(url:string,signal?:AbortSignal):Promise<Response>{
+ return import.meta.env.VITE_DIRECTORY_STATIC_MIRROR==='true'?mirrorReader(url,{signal}):readRemoteDirectory(url,signal);
 }
