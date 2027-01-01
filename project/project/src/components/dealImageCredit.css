@@ -1,0 +1,8 @@
+/* Keep attribution small and accessible, not a long tower in a thumbnail column. */
+figure .bz-image-credit {padding:0 3px!important;margin:0!important;background:#fff!important;color:#475569!important;font-size:10px!important;font-weight:400!important;line-height:1.25!important;max-width:100%;min-width:0;overflow-wrap:anywhere}
+figure .bz-image-credit details {display:block;margin:0!important;padding:0!important;border:0!important;background:transparent!important;font-size:10px!important}
+figure .bz-image-credit details>summary {display:flex!important;align-items:center;justify-content:center;gap:3px;min-height:24px!important;height:auto!important;padding:0 1px!important;margin:0!important;font-size:10px!important;font-weight:400!important;line-height:1.25!important;text-decoration:underline;color:#475569!important;cursor:pointer;white-space:nowrap;list-style:none}
+figure .bz-image-credit summary::-webkit-details-marker {display:none}
+figure .bz-image-credit summary::before {content:'ⓘ';font-size:11px;line-height:1}
+figure .bz-image-credit .bz-credit-full {font-size:11px!important;line-height:1.35!important;padding:2px 0 5px!important;white-space:normal;overflow-wrap:anywhere}
+figure .bz-image-credit .bz-credit-full a {display:inline!important;min-height:0!important;padding:0!important;margin:0!important;font-size:inherit!important;line-height:inherit!important;font-weight:400!important;text-decoration:underline;color:inherit!important;white-space:normal!important}

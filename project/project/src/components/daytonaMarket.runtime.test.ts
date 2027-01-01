@@ -75,7 +75,9 @@ describe('town page with active offers', () => {
     expect(card).toContain('/deal-art/verified-local/blank-park-animal.webp');
     expect(card).toContain('Carl Wycoff');
     expect(card).toContain('https://creativecommons.org/licenses/by/2.0/');
-    expect(card.indexOf('/deal-art/verified-local/blank-park-animal.webp')).toBeLessThan(card.indexOf('<figcaption>'));
+    expect(card.indexOf('/deal-art/verified-local/blank-park-animal.webp')).toBeLessThan(card.indexOf('<figcaption class="bz-image-credit">'));
+    expect(card).toContain('<summary>Image credit</summary>');
+    expect(card).toContain('<div class="bz-credit-full">');
   });
   it('keeps a wrong-location image out of the shadow-root promo feed but retains the official attraction link', () => {
     const page=mountTown('Ottumwa','ottumwa','IA',Date.parse('2027-01-01T15:00:00Z'));
