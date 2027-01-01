@@ -1,0 +1,69 @@
+# INERT TEMPLATE ONLY. Never install on main or alter the prior batch0 branch.
+# Use a new isolated branch after one exact consolidated owner approval.
+# Per-run inputs/files must be independently reviewed and sealed in order.
+name: Beezio remaining public mirror export (isolated review)
+on:
+  workflow_dispatch:
+    inputs:
+      batch:
+        description: Next unsealed remaining batch index (0 through 15)
+        type: number
+        required: true
+      plan_sha256:
+        description: Exact reviewed continuation plan SHA
+        type: string
+        required: true
+      approval:
+        description: Consolidated approved public-directory export
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: beezio-public-mirror-export-review
+  cancel-in-progress: false
+jobs:
+  public-export:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/review/public-mirror-remaining' && inputs.approval == 'APPROVED_REMAINING_PUBLIC_MIRROR' && inputs.plan_sha256 == '4efd265257c06a610bfdba75ebe5c2cffce5ec159133c9ce918a2b97fea624ae' && inputs.batch >= 0 && inputs.batch <= 15
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check exact prior receipt ledger and bounded public-only read
+        env:
+          BATCH: ${{ inputs.batch }}
+          PLAN_SHA: ${{ inputs.plan_sha256 }}
+          APPROVAL: ${{ inputs.approval }}
+        run: |
+          set -euo pipefail
+          [[ "$BATCH" =~ ^[0-9]+$ ]]
+          [[ "$PLAN_SHA" =~ ^[a-f0-9]{64}$ ]]
+          test "$APPROVAL" = APPROVED_REMAINING_PUBLIC_MIRROR
+          # The operator must stage exact current batch metadata and the
+          # reviewed sealed-receipt ledger on this request's reviewed ref.
+          python3 - "$BATCH" <<'PY'
+          import json,sys
+          sys.path.insert(0,'scripts/directory')
+          from continue_public_mirror import validate_batch_metadata
+          p=json.load(open('scripts/directory/review-remaining-plan.json'))
+          l=json.load(open('scripts/directory/review-remaining-ledger.json'))
+          i=int(sys.argv[1])
+          assert l['plan_sha256']=='4efd265257c06a610bfdba75ebe5c2cffce5ec159133c9ce918a2b97fea624ae'
+          assert l['next_batch']==i and l['sealed_batches']==i
+          assert len(l['attempt_sha256'])==64 and set(l['attempt_sha256'])<=set('0123456789abcdef')
+          assert len(l['receipt_sha256'])==i and len(set(l['receipt_sha256']))==i
+          assert all(len(x)==64 and set(x)<=set('0123456789abcdef') for x in l['receipt_sha256'])
+          assert p['objects_upper']==3662 and p['payload_bytes_upper']==23781423
+          assert l['captured_calls']+p['batches'][i]['calls_upper']<=p['objects_upper']
+          assert l['captured_payload_bytes']+p['batches'][i]['bytes_upper']<=p['payload_bytes_upper']
+          validate_batch_metadata(p,i,json.load(open('scripts/directory/review-before.json')))
+          PY
+          python3 scripts/directory/fetch_public_mirror_batch.py --plan scripts/directory/review-remaining-plan.json --before scripts/directory/review-before.json --batch "$BATCH" --plan-sha256 "$PLAN_SHA" --approval APPROVED_PUBLIC_GET_BATCH --output public-mirror-capture
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-mirror-remaining-unsealed-${{ inputs.batch }}
+          path: public-mirror-capture/
+          retention-days: 1
+          if-no-files-found: error
