@@ -26,3 +26,18 @@ class TestMirror(unittest.TestCase):
   for i in range(3122):self.market(f'town-{i}-ia')
   report=pack(self.source,self.root/'mirror');self.assertEqual(report['scopes'],3122);self.assertEqual(report['files'],6245);self.assertLess(report['files'],18500)
   with self.assertRaisesRegex(ValueError,'budget'):pack(self.source,self.root/'over',max_files=50)
+ def test_compact_global_manifest_exact_and_bounded(self):
+  import hashlib
+  self.market('ottumwa-ia')
+  self.put('site-index/manifest.json',{'schema':1,'states':{'IA':1}})
+  self.put('business-seo-sitemap/manifest.json',{'schema':2,'states':{'IA':1}})
+  self.put('town-seo-nearby-ia/manifest.json',{'schema':1,'state':'IA','towns':{}})
+  report=pack(self.source,self.root/'mirror')
+  self.assertEqual(report['files'],6)
+  for scope in ['site-index','business-seo-sitemap','town-seo-nearby-ia']:
+   path=scope+'/manifest.json';raw=(self.source/path).read_bytes()
+   doc=json.loads((self.root/'mirror'/scope/'index.json').read_bytes())
+   self.assertEqual(doc['schema'],2);self.assertEqual(set(doc['objects']),{path})
+   self.assertEqual(doc['objects'][path]['body'].encode(),raw)
+   self.assertEqual(doc['objects'][path]['sha256'],hashlib.sha256(raw).hexdigest())
+   self.assertEqual(len(list((self.root/'mirror'/scope).iterdir())),1)

@@ -32,3 +32,24 @@ describe('bounded public directory mirror',()=>{
  const broken=createDirectoryMirrorReader(async()=>new Response('bad'),origin as typeof fetch);expect((await broken(root+manifest)).status).toBe(503);expect(origin).toHaveBeenCalledTimes(1);
  });
 });
+
+describe('compact singleton global scope',()=>{
+ it('delivers exact verified bytes from one index; malformed/tampered fail closed',async()=>{
+  const scope='site-index',path='site-index/manifest.json',body='{"schema":1,"states":{"IA":1}}\n';
+  const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(body))),x=>x.toString(16).padStart(2,'0')).join('');
+  const asset=vi.fn(async(p:string)=>Response.json(p.endsWith('/site-index/index.json')?{schema:2,objects:{[path]:{sha256:sha,body}}}:{schema:1,scopes:[scope]}));
+  const origin=vi.fn(async()=>Response.json({fallback:true}));const read=createDirectoryMirrorReader(asset,origin as typeof fetch);
+  const resp=await read(root+path);expect(resp.status).toBe(200);expect(await resp.text()).toBe(body);
+  expect(asset).toHaveBeenCalledTimes(2);expect(origin).not.toHaveBeenCalled();
+  expect((await read(root+path,{headers:{cookie:'x'}})).status).toBe(503);
+  for(const bad of [
+   {schema:2,objects:{[path]:{sha256:sha,body:body+' '}}},
+   {schema:2,objects:{['site-index-state-ia/manifest.json']:{sha256:sha,body}}},
+   {schema:2,objects:{[path]:{sha256:sha,body},['site-index-state-ia/manifest.json']:{sha256:sha,body}}},
+  ]){
+   const broken=createDirectoryMirrorReader(async(p:string)=>Response.json(p.endsWith('/site-index/index.json')?bad:{schema:1,scopes:[scope]}),origin as typeof fetch);
+   expect((await broken(root+path)).status).toBe(503);
+  }
+  expect(origin).not.toHaveBeenCalled();
+ });
+});

@@ -3,6 +3,7 @@ const ROOT='/__beezio-directory-mirror/';
 const MAX_MIRROR=256_000;
 const SHA=/^[a-f0-9]{64}$/;
 const SCOPE=/^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const GLOBAL_SCOPE=/^(?:site-index(?:-state-[a-z]{2})?|town-seo-nearby-[a-z]{2}|town-seo-sitemap|business-seo-sitemap(?:-[a-z]{2})?)$/;
 const unavailable=()=>new Response(null,{status:503,headers:{'cache-control':'no-store'}});
 const missing=()=>new Response(null,{status:404,headers:{'cache-control':'no-store'}});
 export function mirrorScope(path:string){return path.split('/')[0].replace(/^town-seo-preview-/,'');}
@@ -36,13 +37,30 @@ export function createDirectoryMirrorReader(assetFetch:(path:string)=>Promise<Re
    const coverage=await load('index.json') as {schema?:number;scopes?:string[]};
    if(coverage.schema!==1||!Array.isArray(coverage.scopes)||coverage.scopes.some(s=>typeof s!=='string'||!SCOPE.test(s)))return unavailable();
    if(!coverage.scopes.includes(scope))return fallback(input,init);
-   const index=await load(scope+'/index.json') as {schema?:number;objects?:Record<string,string>};
-   if(index.schema!==1||!index.objects||typeof index.objects!=='object')return unavailable();
-   const shard=Object.hasOwn(index.objects,target.path)?index.objects[target.path]:undefined;
-   if(!shard)return missing();if(!SHA.test(shard))return unavailable();
-   const data=await load(scope+'/'+shard+'.json') as Record<string,string>;
-   if(!data||!Object.hasOwn(data,target.path)||typeof data[target.path]!=='string')return unavailable();
-   const response=new Response(data[target.path],{headers:{'content-type':'application/json; charset=utf-8','cache-control':target.immutable?'public, max-age=3600':'public, max-age=30','x-beezio-directory-mirror':'1'}});
+   const index=await load(scope+'/index.json') as {schema?:number;objects?:Record<string,unknown>};
+   if(!index.objects||typeof index.objects!=='object'||Array.isArray(index.objects))return unavailable();
+   let original:string;
+   if(index.schema===2){
+    // Compact form is strictly a singleton global public manifest, never
+    // a town, immutable page, credentialed response, or cross-scope object.
+    const key=scope+'/manifest.json';
+    if(!GLOBAL_SCOPE.test(scope)||target.immutable||target.path!==key||Object.keys(index.objects).length!==1||!Object.hasOwn(index.objects,key))return unavailable();
+    const inline=index.objects[key] as {sha256?:unknown;body?:unknown};
+    if(!inline||typeof inline!=='object'||Array.isArray(inline)||Object.keys(inline).length!==2||
+       typeof inline.sha256!=='string'||!SHA.test(inline.sha256)||typeof inline.body!=='string')return unavailable();
+    const bytes=new TextEncoder().encode(inline.body);
+    // Validate content address before delivering exact original bytes.
+    const actual=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
+    if(actual!==inline.sha256)return unavailable();
+    original=inline.body;
+   }else if(index.schema===1){
+    const shard=Object.hasOwn(index.objects,target.path)?index.objects[target.path]:undefined;
+    if(!shard)return missing();if(typeof shard!=='string'||!SHA.test(shard))return unavailable();
+    const data=await load(scope+'/'+shard+'.json') as Record<string,string>;
+    if(!data||!Object.hasOwn(data,target.path)||typeof data[target.path]!=='string')return unavailable();
+    original=data[target.path];
+   }else return unavailable();
+   const response=new Response(original,{headers:{'content-type':'application/json; charset=utf-8','cache-control':target.immutable?'public, max-age=3600':'public, max-age=30','x-beezio-directory-mirror':'1'}});
    const body=await boundedDirectoryPayload(response.clone());if(body===undefined)return unavailable();return response;
   }catch{return unavailable();}
  };
