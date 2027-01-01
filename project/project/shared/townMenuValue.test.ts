@@ -15,7 +15,13 @@ describe('official localized menu deals',()=>{
   const n=Date.parse('2026-12-30T17:18:00Z');
   expect(currentTownMenuValues({city:'Carroll',state:'IA'},n)).toHaveLength(5);
   expect(currentTownMenuValues({city:'Lakeland',state:'FL'},n).map(x=>x.id)).toEqual(['lakeland-subway-menu-of-day']);
-  expect(expandSubwayMenu(subwayLocations)).toHaveLength(8);
+  // The historical Dec 30 assertion covers the original eight reviewed stores;
+  // later verified additions must not make the historical fixture fail.
+  expect(expandSubwayMenu(subwayLocations.filter(x=>Date.parse(x.checkedAt)<=n))).toHaveLength(8);
+  const pilot=['Juneau','Rainbow City','Safford','Exeter','Farmersville','Paradise','Rio Vista'];
+  expect(expandSubwayMenu(subwayLocations).filter(x=>pilot.includes(x.city)).map(x=>x.city).sort()).toEqual([...pilot].sort());
+  expect(currentTownMenuValues({city:'Juneau',state:'AK'},n)).toHaveLength(0);
+  expect(currentTownMenuValues({city:'Juneau',state:'AK'},Date.parse('2027-01-01T12:00:00Z')).map(x=>x.id)).toContain('juneau-subway-menu-of-day');
   const disabled=expandMenuCampaignRegistry({...menuCampaignRegistry,campaigns:menuCampaignRegistry.campaigns.map(c=>({...c,enabled:c.id!=='subway-menu-of-day'}))});
   expect(disabled).toHaveLength(8);expect(disabled.every(x=>x.merchant==='Taco John’s')).toBe(true);
   expect(expandSubwayMenu(subwayLocations.map(x=>({...x,enabled:x.city!=='Lakeland'}))).map(x=>x.city)).not.toContain('Lakeland');

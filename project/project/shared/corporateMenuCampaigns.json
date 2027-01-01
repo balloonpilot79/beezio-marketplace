@@ -127,6 +127,83 @@
           "checkedAt": "2026-12-30T17:17:00Z",
           "reviewBy": "2027-01-06T17:17:00Z",
           "enabled": true
+        },
+        {
+          "state": "AK",
+          "slug": "juneau",
+          "city": "Juneau",
+          "address": "8777 glacier hwy",
+          "url": "https://restaurants.subway.com/united-states/ak/juneau/8777-glacier-hwy",
+          "sourceUrl": "https://restaurants.subway.com/united-states/ak/juneau/8777-glacier-hwy",
+          "checkedAt": "2027-01-01T01:57:21+00:00",
+          "reviewBy": "2027-01-15T01:57:21+00:00",
+          "enabled": true
+        },
+        {
+          "state": "AL",
+          "slug": "rainbow-city",
+          "city": "Rainbow City",
+          "address": "3504 rainbow dr",
+          "url": "https://restaurants.subway.com/united-states/al/rainbow-city/3504-rainbow-dr",
+          "sourceUrl": "https://restaurants.subway.com/united-states/al/rainbow-city/3504-rainbow-dr",
+          "checkedAt": "2027-01-01T01:57:21+00:00",
+          "reviewBy": "2027-01-15T01:57:21+00:00",
+          "enabled": true
+        },
+        {
+          "state": "AZ",
+          "slug": "safford",
+          "city": "Safford",
+          "address": "755 south 20th ave",
+          "url": "https://restaurants.subway.com/united-states/az/safford/755-south-20th-ave",
+          "sourceUrl": "https://restaurants.subway.com/united-states/az/safford/755-south-20th-ave",
+          "checkedAt": "2027-01-01T01:57:21+00:00",
+          "reviewBy": "2027-01-15T01:57:21+00:00",
+          "enabled": true
+        },
+        {
+          "state": "CA",
+          "slug": "exeter",
+          "city": "Exeter",
+          "address": "1135 w visalia rd",
+          "url": "https://restaurants.subway.com/united-states/ca/exeter/1135-w-visalia-rd",
+          "sourceUrl": "https://restaurants.subway.com/united-states/ca/exeter/1135-w-visalia-rd",
+          "checkedAt": "2027-01-01T01:57:21+00:00",
+          "reviewBy": "2027-01-15T01:57:21+00:00",
+          "enabled": true
+        },
+        {
+          "state": "CA",
+          "slug": "farmersville",
+          "city": "Farmersville",
+          "address": "438 w noble ave",
+          "url": "https://restaurants.subway.com/united-states/ca/farmersville/438-w-noble-ave",
+          "sourceUrl": "https://restaurants.subway.com/united-states/ca/farmersville/438-w-noble-ave",
+          "checkedAt": "2027-01-01T01:57:21+00:00",
+          "reviewBy": "2027-01-15T01:57:21+00:00",
+          "enabled": true
+        },
+        {
+          "state": "CA",
+          "slug": "paradise",
+          "city": "Paradise",
+          "address": "6616 clark rd",
+          "url": "https://restaurants.subway.com/united-states/ca/paradise/6616-clark-rd",
+          "sourceUrl": "https://restaurants.subway.com/united-states/ca/paradise/6616-clark-rd",
+          "checkedAt": "2027-01-01T01:57:21+00:00",
+          "reviewBy": "2027-01-15T01:57:21+00:00",
+          "enabled": true
+        },
+        {
+          "state": "CA",
+          "slug": "rio-vista",
+          "city": "Rio Vista",
+          "address": "660 state highway 12",
+          "url": "https://restaurants.subway.com/united-states/ca/rio-vista/660-state-highway-12",
+          "sourceUrl": "https://restaurants.subway.com/united-states/ca/rio-vista/660-state-highway-12",
+          "checkedAt": "2027-01-01T01:57:21+00:00",
+          "reviewBy": "2027-01-15T01:57:21+00:00",
+          "enabled": true
         }
       ]
     }

@@ -2727,6 +2727,222 @@
         "verifiedAt": "2026-12-31T20:30:00Z",
         "expiryKind": "review"
       }
+    },
+    {
+      "city": "Juneau",
+      "state": "AK",
+      "merchant": "Safeway",
+      "timezone": "America/Juneau",
+      "url": "https://local.safeway.com/safeway/ak/juneau/3033-vintage-blvd.html",
+      "sourceType": "official-merchant",
+      "approvedForScout": true,
+      "adapter": "reviewed-tourism-v1",
+      "evidenceTerms": [
+        "3033 Vintage Blvd",
+        "Juneau",
+        "$30 off",
+        "save30",
+        "$75 or more",
+        "1 time use per household",
+        "first online pickup or delivery order"
+      ],
+      "reviewCandidate": {
+        "id": "juneau-safeway-save30-first-order",
+        "city": "Juneau",
+        "state": "AK",
+        "merchant": "Safeway",
+        "category": "grocery",
+        "title": "$30 off your first qualifying $75 online grocery order",
+        "description": "Use SAVE30 on your first qualifying online pickup or delivery order at 3033 Vintage Blvd. One use per household; order directly through Safeway, not third-party platforms. Eligible subtotal after other coupons, before fees or tax; exclusions include alcohol, tobacco and fluid dairy. Confirm the code is accepted before paying.",
+        "priceLabel": "$30 off",
+        "availabilityLabel": "Code SAVE30 · First online order · $75 qualifying subtotal",
+        "sourceUrl": "https://local.safeway.com/safeway/ak/juneau/3033-vintage-blvd.html",
+        "timezone": "America/Juneau",
+        "startsAt": "2027-01-01T01:56:59+00:00",
+        "endsAt": "2027-01-15T01:56:59+00:00",
+        "verifiedAt": "2027-01-01T01:56:59+00:00",
+        "expiryKind": "review"
+      },
+      "reviewNote": "Official exact store page manually verified; automated check timed out. No renewal without a successful exact fact match."
+    },
+    {
+      "city": "Sonoma",
+      "state": "CA",
+      "merchant": "Safeway",
+      "timezone": "America/Los_Angeles",
+      "url": "https://local.safeway.com/safeway/ca/sonoma/477-w-napa-st.html",
+      "sourceType": "official-merchant",
+      "approvedForScout": true,
+      "adapter": "reviewed-tourism-v1",
+      "evidenceTerms": [
+        "477 W Napa St",
+        "Sonoma",
+        "$30 off",
+        "save30",
+        "$75 or more",
+        "1 time use per household",
+        "first online pickup or delivery order"
+      ],
+      "reviewCandidate": {
+        "id": "sonoma-safeway-save30-first-order",
+        "city": "Sonoma",
+        "state": "CA",
+        "merchant": "Safeway",
+        "category": "grocery",
+        "title": "$30 off your first qualifying $75 online grocery order",
+        "description": "Use SAVE30 on your first qualifying online pickup or delivery order at 477 W Napa St. One use per household; order directly through Safeway, not third-party platforms. Eligible subtotal after other coupons, before fees or tax; exclusions include alcohol, tobacco and fluid dairy. Confirm the code is accepted before paying.",
+        "priceLabel": "$30 off",
+        "availabilityLabel": "Code SAVE30 · First online order · $75 qualifying subtotal",
+        "sourceUrl": "https://local.safeway.com/safeway/ca/sonoma/477-w-napa-st.html",
+        "timezone": "America/Los_Angeles",
+        "startsAt": "2027-01-01T01:56:59+00:00",
+        "endsAt": "2027-01-15T01:56:59+00:00",
+        "verifiedAt": "2027-01-01T01:56:59+00:00",
+        "expiryKind": "review"
+      },
+      "reviewNote": "Official exact store page manually verified; automated check timed out. No renewal without a successful exact fact match."
+    },
+    {
+      "city": "Sonoma",
+      "state": "CA",
+      "merchant": "Safeway",
+      "timezone": "America/Los_Angeles",
+      "url": "https://local.safeway.com/safeway/ca/sonoma/477-w-napa-st.html",
+      "sourceType": "official-merchant",
+      "approvedForScout": true,
+      "adapter": "reviewed-tourism-v1",
+      "evidenceTerms": [
+        "477 W Napa St",
+        "first wednesday",
+        "55",
+        "10%"
+      ],
+      "reviewCandidate": {
+        "id": "sonoma-safeway-senior-first-wednesday",
+        "city": "Sonoma",
+        "state": "CA",
+        "merchant": "Safeway",
+        "category": "grocery",
+        "title": "10% senior discount on the first Wednesday each month",
+        "description": "The 477 W Napa St location advertises a 10% discount for customers age 55 and older on the first Wednesday of each month. Shop in store and ask about exclusions at checkout.",
+        "priceLabel": "10% off",
+        "availabilityLabel": "Age 55+ · First Wednesday monthly · In store",
+        "sourceUrl": "https://local.safeway.com/safeway/ca/sonoma/477-w-napa-st.html",
+        "timezone": "America/Los_Angeles",
+        "startsAt": "2027-01-01T01:56:59+00:00",
+        "endsAt": "2027-01-15T01:56:59+00:00",
+        "verifiedAt": "2027-01-01T01:56:59+00:00",
+        "expiryKind": "review"
+      },
+      "reviewNote": "Official exact store page manually verified; automated check timed out. No renewal without a successful exact fact match."
+    },
+    {
+      "city": "Juneau",
+      "state": "AK",
+      "merchant": "Alaska State Museum",
+      "timezone": "America/Juneau",
+      "url": "https://museums.alaska.gov/asm/address.html",
+      "sourceType": "official-merchant",
+      "approvedForScout": false,
+      "adapter": "reviewed-attraction-v1",
+      "evidenceTerms": [
+        "18 and under",
+        "active duty military",
+        "families",
+        "free",
+        "juneau"
+      ],
+      "reviewCandidate": {
+        "id": "juneau-alaska-state-museum-eligible-free",
+        "city": "Juneau",
+        "state": "AK",
+        "merchant": "Alaska State Museum",
+        "category": "attraction",
+        "title": "Free museum admission for eligible youth and military families",
+        "description": "Youth age 18 and under and active-duty military members and their families with ID receive free admission. Winter general admission is $7 for adults and $6 for seniors. The museum reopens January 2 after New Year holiday closure; check posted hours before visiting.",
+        "priceLabel": "Free for eligible visitors",
+        "availabilityLabel": "Youth 18 and under · Active-duty military and families with ID",
+        "sourceUrl": "https://museums.alaska.gov/asm/address.html",
+        "timezone": "America/Juneau",
+        "startsAt": "2027-01-02T19:00:00Z",
+        "endsAt": "2027-01-15T01:56:59+00:00",
+        "verifiedAt": "2027-01-01T01:56:59+00:00",
+        "expiryKind": "review",
+        "regionalStates": [
+          "AK"
+        ],
+        "statewideTravel": true,
+        "nationalTravel": true
+      },
+      "reviewNote": "Official venue page manually verified; automated source returned HTTP 403. Do not retry or auto-renew. Initial offer has finite 14-day maximum; further review needed."
+    },
+    {
+      "city": "Shasta Lake",
+      "state": "CA",
+      "merchant": "Pizza Factory",
+      "timezone": "America/Los_Angeles",
+      "url": "https://www.pizzafactory.com/shastalake/rewards/",
+      "sourceType": "official-merchant",
+      "approvedForScout": true,
+      "adapter": "reviewed-tourism-v1",
+      "evidenceTerms": [
+        "shasta lake",
+        "$5",
+        "sign up",
+        "phone number"
+      ],
+      "reviewCandidate": {
+        "id": "shasta-lake-pizza-factory-rewards-five",
+        "city": "Shasta Lake",
+        "state": "CA",
+        "merchant": "Pizza Factory",
+        "category": "restaurant",
+        "title": "$5 reward when you join Pizza Factory Rewards",
+        "description": "The Shasta Lake Pizza Factory rewards page advertises a $5 sign-up reward for new members. Join in the Pizza Factory app or online; see the account for eligible purchase conditions and the issued reward’s expiration. At the store, provide your rewards phone number.",
+        "priceLabel": "$5 reward",
+        "availabilityLabel": "New rewards members · Check issued terms",
+        "sourceUrl": "https://www.pizzafactory.com/shastalake/rewards/",
+        "timezone": "America/Los_Angeles",
+        "startsAt": "2027-01-01T01:56:59+00:00",
+        "endsAt": "2027-01-15T01:56:59+00:00",
+        "verifiedAt": "2027-01-01T01:56:59+00:00",
+        "expiryKind": "review"
+      },
+      "reviewNote": "Exact source recheck passed Jan 1."
+    },
+    {
+      "city": "Exeter",
+      "state": "CA",
+      "merchant": "Straw Hat Pizza",
+      "timezone": "America/Los_Angeles",
+      "url": "https://strawhatpizza.com/menu/specials-5?location_id=3064",
+      "sourceType": "official-merchant",
+      "approvedForScout": true,
+      "adapter": "reviewed-tourism-v1",
+      "evidenceTerms": [
+        "1111 w visalia road",
+        "$2 off",
+        "pizza master",
+        "exeter"
+      ],
+      "reviewCandidate": {
+        "id": "exeter-straw-hat-pizza-master-two",
+        "city": "Exeter",
+        "state": "CA",
+        "merchant": "Straw Hat Pizza",
+        "category": "restaurant",
+        "title": "$2 off a large Pizza Master pizza",
+        "description": "Official coupon for 1111 W Visalia Road, Exeter only. Dine-in, takeout or delivery; cannot be combined with other offers. Taxes excluded. Select the participating location and confirm availability for this limited-time offer.",
+        "priceLabel": "$2 off",
+        "availabilityLabel": "Exeter branch only · Limited time",
+        "sourceUrl": "https://strawhatpizza.com/menu/specials-5?location_id=3064",
+        "timezone": "America/Los_Angeles",
+        "startsAt": "2027-01-01T01:56:59+00:00",
+        "endsAt": "2027-01-15T01:56:59+00:00",
+        "verifiedAt": "2027-01-01T01:56:59+00:00",
+        "expiryKind": "review"
+      },
+      "reviewNote": "Official exact store page manually verified; automated check timed out. No renewal without a successful exact fact match."
     }
   ]
 }

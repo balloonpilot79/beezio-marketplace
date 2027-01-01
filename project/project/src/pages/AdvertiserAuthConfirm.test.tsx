@@ -59,3 +59,9 @@ it('does not preserve inquiry return if payments are enabled or review flag is o
   vi.stubEnv('VITE_PAYMENTS_ENABLED','true');
   await confirm();expect(fx.navigate).toHaveBeenCalledWith('/dashboard',{replace:true});
 });
+
+it('returns a confirmed seller to the selected classified listing form, not a generic dashboard',async()=>{
+ const listing='/business/listings?kind=vehicle&category=trucks&state=IA&city=Ottumwa&zip=52501';
+ window.location.search='?flow=signup&token_hash=fixture-hash&share_next='+encodeURIComponent(listing);
+ await confirm();expect(fx.navigate).toHaveBeenCalledWith(listing,{replace:true});
+});

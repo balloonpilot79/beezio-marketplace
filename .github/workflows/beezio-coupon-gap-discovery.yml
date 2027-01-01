@@ -3,7 +3,6 @@ name: Beezio corporate coupon gap discovery
 on:
   schedule:
     - cron: '37 10 * * *'
-    - cron: '37 13 * * 1'
   workflow_dispatch:
     inputs:
       directory_run_id:
@@ -84,13 +83,6 @@ jobs:
         run: |
           OFFSET=$(( $(date -u +%s) / 86400 ))
           python scripts/local-offers/subway_location_menu_scout.py --sitemap coupon-review/sitemap.xml --out coupon-review/subway-menu-review.json --limit 15 --offset "$OFFSET"
-      - name: Recheck previously reviewed exact official offers weekly
-        if: vars.BEEZIO_CLOUDFLARE_RELEASE_ENABLED != 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '37 13 * * 1')
-        continue-on-error: true
-        timeout-minutes: 10
-        run: |
-          python scripts/local-offers/local_offer_scout.py --sitemap coupon-review/sitemap.xml --registry scripts/local-offers/sources.json --out coupon-review/weekly-offer-recheck.json --live --corporate-only
-          python scripts/local-offers/build_review_feed.py --existing project/project/public/data/local-specials.json --reviewed scripts/local-offers/reviewed-offers.json --sitemap coupon-review/sitemap.xml --out coupon-review/refreshed-local-specials.json --validator project/project/scripts/validate-local-specials.mjs --scouted coupon-review/weekly-offer-recheck.json --corporate-only
       - name: Compile positive chain coverage from the existing directory
         timeout-minutes: 4
         continue-on-error: true
@@ -112,6 +104,4 @@ jobs:
             coupon-review/corporateMenuCampaigns.json
             coupon-review/menuMetroCoverage.json
             coupon-review/couponChainPresence.json
-            coupon-review/weekly-offer-recheck.json
-            coupon-review/refreshed-local-specials.json
           retention-days: 8
