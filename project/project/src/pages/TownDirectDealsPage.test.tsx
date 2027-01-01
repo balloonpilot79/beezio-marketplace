@@ -9,7 +9,7 @@ vi.mock('../lib/visitorConversionAnalytics', () => ({ trackVisitorAction: vi.fn(
 vi.mock('../../shared/townDirectDeals', () => ({ townDirectDeals: (state: string, city: string) => ({
   area: { city: city === 'ottumwa' ? 'Ottumwa' : 'Daytona Beach', state: state.toUpperCase() },
   path: `/directory/${state}/${city}/deals`, townPath: `/directory/${state}/${city}`,
-  deals: (city === 'ottumwa' ? [{ id: 'fuel-test', merchant: 'Example Fuel', offer: 'Example 10 cents off', art: '10¢/gal', kind: 'fuel' }, { id: 'grocery-test', merchant: 'Example Grocery', offer: 'Example grocery coupon', art: '$2 off', kind: 'grocery' }] : [{ id: 'dinner-test', merchant: 'Example Daytona Restaurant', offer: 'Example dinner coupon', art: '$5 off', kind: 'restaurant' }]).map(row => ({ ...row, terms: 'Synthetic test fixture only.', url: 'https://example.com/offer', sharePath: `/directory/${state}/${city}/deals/${row.id}` })),
+  deals: (city === 'ottumwa' ? [{ id: 'fuel-test', merchant: 'Example Fuel', offer: 'Example 10 cents off', art: '10¢/gal', kind: 'fuel' }, { id: 'grocery-test', merchant: 'Example Grocery', offer: 'Example grocery coupon', art: '$2 off', kind: 'grocery' }] : [{ id: 'dinner-test', merchant: 'Example Daytona Restaurant', offer: 'Example dinner coupon', art: '$5 off', kind: 'restaurant' },{id:'west-des-moines-topgolf-daly-2027',merchant:'Topgolf',offer:'Example held source link',art:'$5 off',kind:'attraction'}]).map(row => ({ ...row, terms: 'Synthetic test fixture only.', url: 'https://example.com/offer', sharePath: `/directory/${state}/${city}/deals/${row.id}` })),
 }) }));
 
 const render = (path: string) => renderToStaticMarkup(<MemoryRouter initialEntries={[path]}><Routes><Route path="/directory/:state/:city/deals" element={<TownDirectDealsPage/>}/><Route path="/directory/:state/:city/deals/:id" element={<TownDirectDealsPage/>}/></Routes></MemoryRouter>);
@@ -21,6 +21,14 @@ describe('town coupon browser', () => {
     expect(ia).toContain('More verified offers'); expect(ia).not.toContain('Example grocery coupon'); expect(ia).not.toContain('Example dinner coupon');
     const fl = render('/directory/fl/daytona-beach/deals');
     expect(fl).toContain('Example dinner coupon');expect(fl).toContain('More verified offers');expect(fl).not.toContain('Example 10 cents off');
+  });
+  it('keeps held attraction offer as secondary link rather than a text-only promotional tile',()=>{
+    const html=render('/directory/fl/daytona-beach/deals?merchant=topgolf');
+    expect(html).toContain('data-attraction-source="west-des-moines-topgolf-daly-2027"');
+    expect(html).toContain('Official offer');
+    expect(html).not.toContain('id="offer-west-des-moines-topgolf-daly-2027"');
+    const detail=render('/directory/fl/daytona-beach/deals/west-des-moines-topgolf-daly-2027');
+    expect(detail).toContain('Example held source link');expect(detail).toContain('Get the deal');
   });
   it('does not fall back to other merchants when selected store has no offer', () => {
     const html = render('/directory/fl/daytona-beach/deals?merchant=example%20fuel');

@@ -24,7 +24,7 @@ export function DealCardVisual({ photo, label, kind, href, title }: {
   return <PhotoFirstTownEntry photos={[photo?.url]} fallback={null}>
     {(source, onError) => <figure className="bz-deal-photo">
       {link(<img src={source} alt={photo?.alt || ''} width={640} height={360} loading="lazy" decoding="async" onError={onError} />)}
-      {photo?.source && <figcaption><a href={photo.source} rel="noreferrer">Photo: {photo.credit}</a>
+      {photo?.source && <figcaption><a href={photo.source} rel="noreferrer">{photo.brandMark?'Logo':photo.brandSign?'Brand sign photo':'Photo'}: {photo.credit}</a>
         {photo.license && <> · <a href={photo.license} rel="noreferrer">{photo.licenseLabel || 'License'}</a></>}</figcaption>}
     </figure>}
   </PhotoFirstTownEntry>;

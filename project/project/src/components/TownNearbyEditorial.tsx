@@ -28,13 +28,13 @@ export default function TownNearbyEditorial({ location, geo, now, kind, nearbyGr
     <div className="grid gap-2 sm:grid-cols-2">
       {national.map(deal => {
         const art = nationalCouponArt(deal.id);
-        if (!art) return null;
+        if (!art) return <div key={deal.id} className="min-w-0 border-b border-slate-200 py-2"><a className="bz-text-link inline-flex min-h-11 items-center" href={deal.url}>{deal.merchant} · {deal.offer}</a><p className="text-sm">{deal.terms}</p></div>;
         return <PhotoFirstTownEntry key={deal.id} photos={[art.url]} fallback={null}>{(photo, onError) =>
           <article className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white p-3">
-            <img src={photo} width="480" height="240" alt={art.alt} className="aspect-video w-full rounded object-cover" loading="lazy" onError={onError} />
-            <p className="flex items-center gap-2 text-sm font-semibold"><img src={art.logo} width="40" height="30" alt="" className="h-8 w-10 object-contain" onError={onError} />{deal.merchant}</p>
+            <img src={photo} width="480" height="240" alt={art.alt} className="aspect-video w-full rounded object-contain" loading="lazy" onError={onError} />
+            <p className="flex items-center gap-2 text-sm font-semibold">{deal.merchant}</p>
             <p className="text-sm">National offer · Participating locations</p><h3 className="font-bold">{deal.offer}</h3><p className="text-sm">{deal.terms}</p>
-            <p className="text-xs text-slate-600"><a className="underline" href={art.source}>Photo: {art.credit}</a>
+            <p className="text-xs text-slate-600"><a className="underline" href={art.source}>Logo: {art.credit}</a>
               {art.license ? <> · <a className="underline" href={art.license}>{art.licenseLabel}</a></> : null}</p>
             <a className="bz-text-link inline-flex min-h-11 items-center" href={deal.url} target="_blank" rel="noreferrer"
               onClick={() => trackTownListingClick({ viewer: location, origin: undefined, kind: 'deal', listingId: deal.id })}>See official offer</a>

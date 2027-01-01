@@ -9,7 +9,7 @@ import { townSearchData, townSeoStorage, validTownSeoPreview } from '../../share
 import { townSeoCategoryRefresh } from '../../shared/townSeoCategoryRefresh.ts';
 import { loadLegacyTownPreview, readTownObject } from '../../shared/townSeoLegacy.ts';
 
-export default async (request: Request, context: { next: () => Promise<Response> }) => {
+export default async (request: Request, context: { next: () => Promise<Response> }, fetcher: typeof fetch = fetch) => {
   if (request.method !== 'GET') return;
   const path = new URL(request.url).pathname;
   const directDeals = /^\/directory\/([a-zA-Z]{2})\/([a-z0-9]+(?:-[a-z0-9]+)*)\/(deals|events)(?:\/([a-z0-9]+(?:-[a-z0-9]+)*))?\/?$/.exec(path);
@@ -37,7 +37,7 @@ export default async (request: Request, context: { next: () => Promise<Response>
     // functions invocation, cold start and competing timeout budgets.
     const signal = AbortSignal.timeout(6200);
     const readSnapshot = async (url: string) => {
-      const result = await fetch(url, { signal });
+      const result = await fetcher(url, { signal });
       if (!result.ok) throw new ClaimError(503, 'Directory storage unavailable.');
       return result.json();
     };
@@ -75,7 +75,7 @@ export default async (request: Request, context: { next: () => Promise<Response>
   }
   const slug = match[2] + '-' + match[1].toLowerCase();
   const signal = AbortSignal.timeout(3200);
-  const read = (name: string) => readTownObject(townSeoStorage + name, signal);
+  const read = (name: string) => readTownObject(townSeoStorage + name, signal, fetcher);
   const [response, saved, nearby] = await Promise.all([
     context.next(),
     read(`town-seo-preview-${slug}/manifest.json`),
@@ -84,7 +84,7 @@ export default async (request: Request, context: { next: () => Promise<Response>
   if (!response.ok || !response.headers.get('content-type')?.includes('text/html')) return response;
   const legacyBudget = () => {
     const legacySignal = AbortSignal.timeout(6200);
-    return loadLegacyTownPreview(slug, name => readTownObject(townSeoStorage + name, legacySignal));
+    return loadLegacyTownPreview(slug, name => readTownObject(townSeoStorage + name, legacySignal, fetcher));
   };
   const preview = validTownSeoPreview(slug, saved) ? saved : await legacyBudget();
   // undefined means incomplete/error, not empty. Keep the previous app

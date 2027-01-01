@@ -21,22 +21,24 @@ describe('national merchant coupons', () => {
     expect(legacyNationalCouponTarget('?city=Daytona+Beach&state=FL&tag=restaurants', '')).toBeNull();
     expect(legacyNationalCouponTarget('?offer=crabby-holiday-voucher', '')).toBeNull();
   });
-  it('pins an active exact offer, renders a merchant CTA, attribution, and its national share path', () => {
+  it('retains exact active offers without approved art and renders their official source and share path', () => {
     on('2026-12-20T18:00:00Z');
     const root = render('/national-deals?coupon=dunkin-six-meal');
-    expect(root.root.findAllByType('li').filter(li=>String(li.props.id||'').startsWith('coupon-'))).toHaveLength(5);
-    const first = root.root.findAllByType('li').filter(li=>String(li.props.id||'').startsWith('coupon-'))[0];
-    expect(first.props.id).toBe('coupon-dunkin-six-meal');
-    expect(first.findAllByType('img')).toHaveLength(1);
+    expect(root.root.findAllByType('li').filter(li=>String(li.props.id||'').startsWith('coupon-'))).toHaveLength(2);
+    expect(root.root.findAllByType('li').filter(li=>li.props['data-official-restaurant-source'])).toHaveLength(3);
+    const first = root.root.findAllByType('li').find(li=>li.props['data-official-restaurant-source']==='dunkin-six-meal')!;
+    expect(first).toBeDefined();
+    expect(first.findAllByType('img')).toHaveLength(0);
     const links = first.findAllByType('a').map(link => link.props.href);
     expect(links.some(link => link.startsWith('https://news.dunkindonuts.com/'))).toBe(true);
-    expect(links.some(link => link.startsWith('https://commons.wikimedia.org/'))).toBe(true);
+    expect(links.some(link => link.startsWith('https://commons.wikimedia.org/'))).toBe(false);
     expect(first.findAll(node => node.props.path === '/national-deals?coupon=dunkin-six-meal')).toHaveLength(1);
   });
   it('tells an expired exact-link visitor and only renders still-current offers', () => {
     on('2026-12-26T18:00:00Z');
     const root = render('/national-deals?coupon=wendys-friday-fries');
-    expect(root.root.findAllByType('li').filter(li=>String(li.props.id||'').startsWith('coupon-')).map(li => li.props.id)).toEqual(['coupon-mcd-medium-fries', 'coupon-dunkin-six-meal']);
+    expect(root.root.findAllByType('li').filter(li=>String(li.props.id||'').startsWith('coupon-')).map(li => li.props.id)).toEqual(['coupon-mcd-medium-fries']);
+    expect(root.root.findAllByType('li').some(li=>li.props['data-official-restaurant-source']==='dunkin-six-meal')).toBe(true);
     expect(JSON.stringify(root.toJSON())).toContain('That offer is no longer listed.');
   });
   it('keeps the exact-link message and navigation when no coupon remains', () => {
@@ -52,19 +54,21 @@ describe('national merchant coupons', () => {
   });
 });
 
-it('shows verified dated fast-food coupons through March with the licensed real breakfast image',()=>{
+it('shows verified dated fast-food coupons through March with the verified merchant logo',()=>{
  on('2026-12-30T12:00:00Z');const root=render('/national-deals');
  const card=root.root.findAllByType('li').find(li=>li.props.id==='coupon-mcd-breakfast-sandwich');
- expect(card).toBeDefined();expect(card!.findAllByType('img')[0].props.src).toBe('/deal-art/real-chain/mcd-breakfast.webp');
+ expect(card).toBeDefined();expect(card!.findAllByType('img')[0].props.src).toBe('/deal-art/approved-merchants/mcdonalds.png');
  expect(JSON.stringify(root.toJSON())).toContain('Mar 31, 2027');
 });
 
-it('renders real photos on Dollywood and Topgolf and offers regional browsing',()=>{
+it('renders Dollywood photo, holds wrong-location Topgolf visual with source link, and offers regional browsing',()=>{
  on('2026-12-31T13:52:00Z');const root=render('/national-deals');
- for(const [id,name] of [['pigeon-forge-dollywood-pass-2027','dollywood-eagle.webp'],['west-des-moines-topgolf-daly-2027','topgolf-vegas.webp']]){
- const card=root.root.findAllByType('article').find(n=>n.props['data-destination-offer']===id);
- expect(card!.findAllByType('img').some(n=>n.props.src.endsWith(name))).toBe(true);
- }
+ const dolly=root.root.findAllByType('article').find(n=>n.props['data-destination-offer']==='pigeon-forge-dollywood-pass-2027');
+ expect(dolly!.findAllByType('img').some(n=>n.props.src.endsWith('dollywood-eagle.webp'))).toBe(true);
+ expect(root.root.findAllByType('article').some(n=>n.props['data-destination-offer']==='west-des-moines-topgolf-daly-2027')).toBe(false);
+ const topgolf=root.root.findByProps({'data-attraction-source':'west-des-moines-topgolf-daly-2027'});
+ expect(topgolf.findAllByType('img')).toHaveLength(0);
+ expect(topgolf.findAllByType('a').some(n=>n.props.href==='https://topgolf.com/us/des-moines/')).toBe(true);
  const select=root.root.findByProps({'aria-label':'Explore by region'});act(()=>select.props.onChange({currentTarget:{value:'Midwest'}}));
  expect(root.root.findAllByType('article').some(n=>n.props['data-destination-offer']==='pigeon-forge-dollywood-pass-2027')).toBe(false);
  expect(root.root.findAllByType('article').some(n=>n.props['data-destination-offer']==='chicago-field-museum-museums-for-all')).toBe(true);

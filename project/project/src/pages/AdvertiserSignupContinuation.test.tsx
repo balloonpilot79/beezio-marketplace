@@ -1,0 +1,67 @@
+import React from 'react';
+import {act,create,type ReactTestRenderer} from 'react-test-renderer';
+import {afterEach,beforeEach,expect,it,vi} from 'vitest';
+const fx=vi.hoisted(()=>({navigate:vi.fn(),signUp:vi.fn(),rpc:vi.fn(),values:new Map<string,string>(),params:new URLSearchParams('intent=sell&next=%2Fbusiness%2Fpromotions')}));
+vi.mock('react-router-dom',()=>({useNavigate:()=>fx.navigate,useSearchParams:()=>[fx.params],Link:({children,to}:any)=><a href={to}>{children}</a>,Navigate:()=>null}));
+vi.mock('../contexts/AuthContextMultiRole',()=>({useAuth:()=>({user:null,profile:null,userRoles:[],currentRole:'buyer',loading:false,signUp:fx.signUp,signIn:vi.fn(),signOut:vi.fn(),resendVerificationEmail:vi.fn()})}));
+vi.mock('../lib/supabase',()=>({supabase:{rpc:fx.rpc,from:()=>{const q={select:()=>q,eq:()=>q,maybeSingle:async()=>({data:null,error:null})};return q;}}}));
+vi.mock('../components/RecruitInviteNotice',()=>({default:()=>null,useRecruitInvite:()=>null,requireRecruitInviter:async()=>''}));
+vi.mock('../utils/freeHostingSignup',()=>({paymentsAvailable:false}));
+vi.mock('../lib/visitorConversionAnalytics',()=>({trackVisitorAction:vi.fn()}));
+vi.mock('./JoinPage',()=>({default:()=>null}));
+vi.mock('../utils/influencerReferrals',()=>({assignInfluencerReferral:vi.fn()}));
+import SignUpPage from './SignUpPage';
+import {advertisingInquiryContinuation,publicSharePath,signupContinuationPath,signupFromBusinessLogin,verifiedSignupReturn} from '../utils/shareAndEarnLinks';
+let view:ReactTestRenderer|undefined;
+beforeEach(()=>{
+  vi.useFakeTimers();fx.params=new URLSearchParams('intent=sell&next=%2Fbusiness%2Fpromotions');fx.values.clear();fx.navigate.mockReset();fx.signUp.mockReset().mockResolvedValue({user:{id:'fixture-user'},session:null});fx.rpc.mockReset().mockResolvedValue({data:true,error:null});
+  vi.stubEnv('VITE_ADVERTISING_INQUIRIES_ENABLED','true');vi.stubEnv('VITE_PAYMENTS_ENABLED','false');
+  vi.stubGlobal('localStorage',{getItem:(k:string)=>fx.values.get(k)||null,setItem:(k:string,v:string)=>fx.values.set(k,v),removeItem:(k:string)=>fx.values.delete(k)});
+  vi.stubGlobal('window',{location:{origin:'http://127.0.0.1:3188'},setTimeout,clearTimeout,localStorage});
+  vi.stubGlobal('fetch',vi.fn(()=>{throw Error('Network forbidden')}));
+});
+afterEach(async()=>{if(view)await act(async()=>view!.unmount());vi.useRealTimers();vi.unstubAllGlobals();vi.unstubAllEnvs();});
+it('preserves the exact inquiry destination through real mounted free merchant signup',async()=>{
+ await act(async()=>{view=create(<SignUpPage/>);});
+ const fields={email:'fixture@beezio-qa.local',password:'FixturePass123!',fullName:'Fixture merchant',storeName:'Fixture Store',streetAddress:'100 Fixture Lane',city:'Ottumwa',state:'IA',zipCode:'52501'};
+ for(const [name,value] of Object.entries(fields))await act(async()=>view!.root.findAllByType('input').find(i=>i.props.name===name)!.props.onChange({target:{name,value}}));
+ const checks=view!.root.findAllByType('input').filter(x=>x.props.type==='checkbox');
+ await act(async()=>{checks[0].props.onChange({target:{checked:true}});checks.at(-1)!.props.onChange({target:{checked:true}});await vi.advanceTimersByTimeAsync(1000);});
+ await act(async()=>view!.root.findByType('form').props.onSubmit({preventDefault(){}}));
+ expect(fx.signUp).toHaveBeenCalledOnce();
+ expect(fx.signUp).toHaveBeenCalledWith(fields.email,fields.password,expect.objectContaining({role:'seller',storeName:fields.storeName,paypalEmail:'',paypalConfirmed:false}));
+ expect(fx.navigate).toHaveBeenCalledWith('/auth/verify?flow=signup&email_sent=1&share_next=%2Fbusiness%2Fpromotions',{replace:true});
+ expect(JSON.parse(fx.values.get('beezio-signup-share-return:fixture-user')!).path).toBe('/business/promotions');
+ expect(fetch).not.toHaveBeenCalled();
+});
+it('allows only the exact relative inquiry path, never a public share, checkout or unrestricted destination',()=>{
+ const path='/business/promotions';
+ expect(advertisingInquiryContinuation(path)).toBe(path);
+ expect(signupContinuationPath(path)).toBe(path);
+ expect(signupFromBusinessLogin(path)).toBe('/signup?intent=sell&next=%2Fbusiness%2Fpromotions');
+ expect(publicSharePath(path)).toBeNull();
+ expect(verifiedSignupReturn(path,'seller')).toBe(path);
+ for(const role of ['buyer','affiliate','admin',undefined,null])expect(verifiedSignupReturn(path,role)).toBeNull();
+ for(const bad of ['/business/promotions?x=1','/business/promotions#foo','/business/promotions/','https://beezio.co/business/promotions','//beezio.co/business/promotions','/business/%70romotions','/business/promote','/checkout','/admin/advertising-inquiries','/business/promotions/../checkout',' /business/promotions','/business\\promotions',null])expect(advertisingInquiryContinuation(bad)).toBeNull();
+ vi.stubEnv('VITE_ADVERTISING_INQUIRIES_ENABLED','false');
+ expect(advertisingInquiryContinuation(path)).toBeNull();expect(signupContinuationPath(path)).toBeNull();
+ vi.stubEnv('VITE_ADVERTISING_INQUIRIES_ENABLED','true');vi.stubEnv('VITE_PAYMENTS_ENABLED','true');
+ expect(advertisingInquiryContinuation(path)).toBeNull();expect(signupContinuationPath(path)).toBeNull();
+ vi.stubEnv('VITE_PAYMENTS_ENABLED','');
+ expect(advertisingInquiryContinuation(path)).toBeNull();
+});
+
+it('preserves a classified listing type and town through the actual free seller signup',async()=>{
+ const path='/business/listings?kind=property&category=rentals&state=IA&city=Ottumwa&zip=52501';
+ fx.params=new URLSearchParams({intent:'sell',next:path});
+ await act(async()=>{view=create(<SignUpPage/>);});
+ const fields={email:'fixture@beezio-qa.local',password:'FixturePass123!',fullName:'Fixture owner',storeName:'Fixture Store',streetAddress:'100 Fixture Lane',city:'Ottumwa',state:'IA',zipCode:'52501'};
+ for(const [name,value] of Object.entries(fields))await act(async()=>view!.root.findAllByType('input').find(i=>i.props.name===name)!.props.onChange({target:{name,value}}));
+ const checks=view!.root.findAllByType('input').filter(x=>x.props.type==='checkbox');
+ await act(async()=>{checks[0].props.onChange({target:{checked:true}});checks.at(-1)!.props.onChange({target:{checked:true}});await vi.advanceTimersByTimeAsync(1000);});
+ await act(async()=>view!.root.findByType('form').props.onSubmit({preventDefault(){}}));
+ expect(fx.signUp).toHaveBeenCalledOnce();
+ expect(JSON.parse(fx.values.get('beezio-signup-share-return:fixture-user')!).path).toBe(path);
+ expect(new URL(fx.navigate.mock.calls[0][0],'https://beezio.co').searchParams.get('share_next')).toBe(path);
+ expect(fetch).not.toHaveBeenCalled();
+});

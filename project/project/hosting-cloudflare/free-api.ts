@@ -17,6 +17,7 @@ const publicRead={
   'public-business-sitemap':()=>import('../netlify/functions/public-business-sitemap'),
 };
 const privateRead={
+  'referral-account-summary':()=>import('../netlify/functions/referral-account-summary'),
   'account-owned-products':()=>import('../netlify/functions/account-owned-products'),
   'seller-dashboard-sales':()=>import('../netlify/functions/seller-dashboard-sales'),
   'buyer-orders':()=>import('../netlify/functions/buyer-orders'),
@@ -25,6 +26,7 @@ const accountActions={
   'business-follows':()=>import('../netlify/functions/business-follows'),
   'business-engagement':()=>import('../netlify/functions/business-engagement'),
   'business-community':()=>import('../netlify/functions/business-community'),
+  'business-advertising-inquiries':()=>import('../netlify/functions/business-advertising-inquiries'),
   'directory-claims':()=>import('../netlify/functions/directory-claims'),
   'seller-add-product':()=>import('../netlify/functions/seller-add-product'),
   'seller-activate-product':()=>import('../netlify/functions/seller-activate-product'),
@@ -45,6 +47,7 @@ const readMethod=(m:string)=>m==='GET'||m==='HEAD';
 // header is not itself identity; each account handler must validate the JWT.
 export function classifyFreeApi(name:string,method:string,action:string,hasBearer:boolean,bodyAction:string='') {
   if(own(publicRead,name)) return readMethod(method)?'public':'deny';
+  if(name==='referral-account-summary')return method==='GET'&&hasBearer?'account':'deny';
   if(own(privateRead,name))return readMethod(method)&&hasBearer?'account':'deny';
   if(!own(accountActions,name))return 'deny';
   if(name==='business-engagement'&&method==='POST'&&bodyAction==='read')return 'public';
@@ -53,6 +56,7 @@ export function classifyFreeApi(name:string,method:string,action:string,hasBeare
   if(name==='directory-claims'&&method==='GET'&&action==='listing')return 'public';
   // Do not allow any payment or ad checkout within a multiplexed route.
   if(name==='directory-claims'&&(action==='checkout'||bodyAction==='checkout'))return 'deny';
+  if(name==='business-advertising-inquiries')return hasBearer&&((method==='GET'&&['mine','review'].includes(action))||(method==='POST'&&['submit','status'].includes(action)))?'account':'deny';
   if(name==='business-follows'&&(action==='track'||bodyAction==='track'))return 'deny';
   if(!hasBearer)return 'deny';
   return method==='GET'||method==='POST'?'account':'deny';

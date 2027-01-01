@@ -1,3 +1,4 @@
+import { nationalDealSitemapUrls } from '../shared/nationalDealSeoPaths';
 import { dealCardAsset,DEAL_SHARE_INVITE,DEAL_SHARE_RETURN } from '../shared/dealShareCards';
 import { townDirectDealSearchData, townDirectDealSitemapUrls, townIndividualDealSitemapUrls } from '../shared/townDirectDeals';
 import { injectSearchPage, escapeHtml } from '../shared/searchMetadata';
@@ -10,7 +11,7 @@ export async function couponSeo(request: Request, env: Env, now=Date.now()): Pro
   const method = request.method;
   if (method !== 'GET' && method !== 'HEAD') return env.ASSETS.fetch(request);
   if (url.pathname === '/coupon-sitemap.xml') {
-    const urls = preview ? [] : [...new Set([...townDirectDealSitemapUrls(now), ...townIndividualDealSitemapUrls(now)])];
+    const urls = preview ? [] : [...new Set([...townDirectDealSitemapUrls(now), ...townIndividualDealSitemapUrls(now), ...nationalDealSitemapUrls(now)])];
     return new Response(method === 'HEAD' ? null : '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls.map(u=>'<url><loc>'+escapeHtml(u)+'</loc></url>').join('')+'</urlset>',{headers:{'content-type':'application/xml; charset=utf-8','cache-control':'public, max-age=60',...(preview?{'x-robots-tag':'noindex, nofollow'}:{})}});
   }
   const match = pathPattern.exec(url.pathname);

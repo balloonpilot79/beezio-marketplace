@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { isNetlifyDirectoryPreviewUrl, missingDirectoryPreviewView } from '../../shared/directoryPreviewFallback';
 import { eventFields, promotionFields, type PublicActivity } from '../../shared/publicBusinessActivity';
 
+import {currentPublicActivity,shouldRefreshPublicActivity} from '../utils/publicActivityRefresh';
 export type Activity = PublicActivity;
 
 type Kind = 'events' | 'daily_deal' | 'featured' | 'deals';
@@ -11,14 +12,24 @@ export function useBusinessActivity(kind: Kind, state?: string, ownerId?: string
   const key = [kind, state, ownerId, city].join(':');
   const enabled = active && Boolean(state || ownerId || kind === 'deals' || kind === 'events' || kind === 'featured');
   const [result, setResult] = useState<{ key: string; rows: Activity[]; failed: boolean }>();
-  const [minute, setMinute] = useState(() => Math.floor(Date.now() / 60000));
+  const [clock, setClock] = useState(Date.now);
+  const [refresh,setRefresh] = useState(0);
+  const lastRequest = useRef(0);
   useEffect(() => {
     if (!enabled) return;
-    const timer = window.setInterval(() => setMinute(Math.floor(Date.now() / 60000)), 30000);
-    return () => window.clearInterval(timer);
+    const tick=()=>{
+      const now=Date.now();setClock(now);
+      if(shouldRefreshPublicActivity(lastRequest.current,now,document.visibilityState!=='hidden')){
+        lastRequest.current=now;setRefresh(v=>v+1);
+      }
+    };
+    const timer=window.setInterval(tick,30_000);
+    document.addEventListener('visibilitychange',tick);
+    return ()=>{window.clearInterval(timer);document.removeEventListener('visibilitychange',tick);};
   }, [enabled]);
   useEffect(() => {
     if (!enabled) return;
+    lastRequest.current=Date.now();
     const controller = new AbortController();
     const now = new Date().toISOString();
     const query = (legacy = false) => {
@@ -46,8 +57,8 @@ export function useBusinessActivity(kind: Kind, state?: string, ownerId?: string
       }
     })();
     return () => controller.abort();
-  }, [kind, state, ownerId, key, minute, enabled, city]);
+  }, [kind, state, ownerId, key, refresh, enabled, city]);
   if (!enabled) return { rows: [], loading: false, failed: false };
   const current = result?.key === key ? result : undefined;
-  return { rows: current?.rows || [], loading: !current, failed: current?.failed ?? false };
+  return { rows: currentPublicActivity(current?.rows || [],kind,clock), loading: !current, failed: current?.failed ?? false };
 }

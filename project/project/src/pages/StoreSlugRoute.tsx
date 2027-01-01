@@ -1,6 +1,7 @@
+import { publicReviewRead } from '../utils/publicReviewRead';
 import { trackFollowActivity } from '../lib/businessFollows';
 import React, { Suspense, useEffect, useRef, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Navigate, useLocation, useParams } from 'react-router-dom';
 import StorefrontLoading from '../components/storefront/StorefrontLoading';
 import { initialStorePreview } from '../lib/initialStorePreview';
 import { requestPublicStore } from '../lib/publicStoreRequest';
@@ -21,6 +22,7 @@ interface StoreSlugRouteProps {
 
 const StoreSlugRoute: React.FC<StoreSlugRouteProps> = ({ mode = 'store' }) => {
   const { storeSlug } = useParams<{ storeSlug: string }>();
+  const location=useLocation();
   const [loading, setLoading] = useState(true);
   const [storeType, setStoreType] = useState<'seller' | 'affiliate' | null>(null);
   const [storeId, setStoreId] = useState<string | null>(null);
@@ -36,6 +38,7 @@ const StoreSlugRoute: React.FC<StoreSlugRouteProps> = ({ mode = 'store' }) => {
   const normalizedSlug = normalizeStoreSlug(storeSlug);
   const lastTrackedPage = useRef('');
   useEffect(() => {
+    if (import.meta.env.VITE_RELEASE_PREVIEW === 'true') return;
     if (mode !== 'store' || loading || loadError || !storeId || !storeType ||
       resolvedSlug !== normalizedSlug || isUuid(normalizedSlug)) return;
     const key = `${storeId}:${normalizedSlug}`;
@@ -75,9 +78,7 @@ const StoreSlugRoute: React.FC<StoreSlugRouteProps> = ({ mode = 'store' }) => {
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 7500);
     try {
-      const resp = await fetch(`/api/public/store/resolve?slug=${encodeURIComponent(cleanSlug)}`, {
-        signal: controller.signal,
-      });
+      const resp = await fetch(`/api/public/store/resolve?slug=${encodeURIComponent(cleanSlug)}`, publicReviewRead({ signal: controller.signal }));
       if (resp.status === 404) return 'not-found';
       if (!resp.ok) return 'unavailable';
       const payload: any = await resp.json().catch(() => ({}));
@@ -139,6 +140,7 @@ const StoreSlugRoute: React.FC<StoreSlugRouteProps> = ({ mode = 'store' }) => {
   };
 
   useEffect(() => {
+    if (import.meta.env.VITE_RELEASE_PREVIEW === 'true' && normalizedSlug==='christiansicecream' && mode==='about') return;
     if (!storeSlug) {
       setLoading(false);
       setStoreType(null);
@@ -165,6 +167,21 @@ const StoreSlugRoute: React.FC<StoreSlugRouteProps> = ({ mode = 'store' }) => {
           setStoreId(null);
           setLoading(false);
           return;
+        }
+
+        if (import.meta.env.VITE_RELEASE_PREVIEW === 'true') {
+          // The guarded preview never falls through to legacy settings,
+          // profile or storefront tables. An exact public seller projection
+          // can recover a resolver outage without widening SDK access.
+          const payload = mode === 'store' ? await requestPublicStore(cleanSlug) : null;
+          if (!active) return;
+          if (payload?.ok && normalizeStoreSlug(payload.store_slug) === cleanSlug && isUuid(payload.seller_id)) {
+            setPreview({slug:cleanSlug,name:payload.seller?.full_name});
+            setStoreType('seller');setStoreId(payload.seller_id!);setResolvedSlug(cleanSlug);
+            setLoadError(null);setLoading(false);return;
+          }
+          setLoadError('The public storefront is temporarily unavailable in this review. Please try again.');
+          setStoreType(null);setStoreId(null);setLoading(false);return;
         }
 
         if (isUuid(cleanSlug)) {
@@ -329,6 +346,7 @@ const StoreSlugRoute: React.FC<StoreSlugRouteProps> = ({ mode = 'store' }) => {
   }, [loading, timeoutRetryCount]);
 
   const storePreview = preview?.slug === normalizedSlug ? preview : initialStorePreview(normalizedSlug);
+  if (import.meta.env.VITE_RELEASE_PREVIEW === 'true' && normalizedSlug==='christiansicecream' && mode==='about') return <Navigate replace to={'/store/christiansicecream'+location.search+'#store-about'}/>;
   if (loading) return <StorefrontLoading name={storePreview?.name} description={storePreview?.description} />;
 
   if (loadError) {

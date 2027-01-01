@@ -60,9 +60,32 @@ def publix_candidate(seed,now,get=fetch):
     row={'id':f"{slug(city)}-publix-{store}-club-welcome-{cutoff.year}-{cutoff.month:02d}-{cutoff.day:02d}",'city':city,'state':state,'merchant':'Publix','title':'Join Club Publix: $5 off a $20+ purchase','description':f'New Club Publix members: the {name} location at {address} advertises $5 off your next qualifying in-store purchase of $20 or more. Register by {cutoff.strftime("%b %d")}; check your Club Publix account for redemption deadline, restrictions and checkout requirements.','priceLabel':'$5 off $20+','startsAt':stamp,'endsAt':end.isoformat(timespec='seconds'),'timezone':seed['timezone'],'sourceUrl':selected,'verifiedAt':stamp,'availabilityLabel':f'Sign up by {cutoff.strftime("%b %d")} · new members · in-store only','category':'grocery'}
     return {'offer':row,'review':{'verifiedOfferTerms':True,'verifiedLocalRedemption':True,'rightsCleared':False,'approvedForPublication':False,'locationEvidenceUrl':loc,'offerEvidenceUrl':selected},'registryCandidate':{'city':city,'state':state,'merchant':'Publix','timezone':seed['timezone'],'url':selected,'sourceType':'official-merchant','approvedForScout':True,'sourceScope':'chain','offerAppliesToStoreVerified':True,'storeId':store,'locationEvidenceUrl':loc,'adapter':'reviewed-publix-v1','evidenceTerms':[name,f'{postal}, {state}','$5 off your next purchase of $20+',f'must sign up by {match.group(1)}'],'locationEvidenceTerms':loc_terms,'reviewCandidate':row}}
 
+def bounded_priority(jobs,score,offset,limit):
+    """Allocate 1/4 of the existing cap to all jobs, 3/4 to largest gaps.
+    The full rotation advances by its allocated slots, not the entire cap.
+    This prevents a 20-job list/20-slot daily offset from starving low tiers.
+    """
+    n=min(max(0,limit),len(jobs))
+    if not n:return []
+    fairness=max(1,n//4); priority_slots=n-fairness
+    run=max(0,offset)//max(1,limit)
+    def rotate(items,step):
+        if not items:return []
+        start=step%len(items);return items[start:]+items[:start]
+    fair=rotate(jobs,run*fairness)
+    max_score=max(map(score,jobs))
+    high=[job for job in jobs if score(job)==max_score and max_score>0]
+    priority=rotate(high,run*max(1,priority_slots))
+    selected=fair[:fairness]
+    for job in [*priority,*fair]:
+        if job not in selected:selected.append(job)
+        if len(selected)==n:break
+    return selected[:n]
+
 def plan(towns,coverage,registry,local_export,seeds,now,live=False,limit=12,offset=0,get=fetch):
-    no_local={(r['state'],r['slug']) for r in coverage.get('towns',[]) if r.get('needsLocalOffers')}
-    ordered=sorted(towns,key=lambda k:(k not in no_local,k))
+    shortfalls={(r['state'],r['slug']):r.get('localOfferShortfall',6 if r.get('needsLocalOffers') else 0) for r in coverage.get('towns',[])}
+    no_local={k for k,v in shortfalls.items() if v>0}
+    ordered=sorted(towns,key=lambda k:(-shortfalls.get(k,0),k))
     searches=[{'state':s,'slug':c,'townUrl':towns[(s,c)],'queries':[f'{c.replace("-"," ")} {s} {cat} official merchant' for cat in CATEGORIES]} for s,c in ordered if (s,c) in no_local]
     known={(x['state'],slug(x['city']),x.get('url')) for x in registry.get('sources',[])}
     sources=[]; seen=set()
@@ -73,9 +96,9 @@ def plan(towns,coverage,registry,local_export,seeds,now,live=False,limit=12,offs
             seen.add((key,url));sources.append({**item,'url':url})
         except (ValueError,KeyError,TypeError):continue
     jobs=[('publix',x) for x in seeds.get('publixStores',[]) if (x['state'],slug(x['city'])) in towns]+[('index',x) for x in sources]
-    jobs.sort(key=lambda j:((j[1]['state'],slug(j[1]['city'])) not in no_local,j[1]['state'],slug(j[1]['city'])))
-    if jobs:
-        off=offset%len(jobs);jobs=jobs[off:]+jobs[:off]
+    jobs.sort(key=lambda j:(j[1]['state'],slug(j[1]['city']),j[0]))
+    total=len(jobs)
+    jobs=bounded_priority(jobs,lambda j:shortfalls.get((j[1]['state'],slug(j[1]['city'])),0),offset,limit)
     held=[]; verified=[]; discovered=[]
     for kind,item in jobs[:limit]:
         if not live:continue
@@ -85,7 +108,7 @@ def plan(towns,coverage,registry,local_export,seeds,now,live=False,limit=12,offs
                 if (item['state'],slug(item['city']),link) not in known:
                     discovered.append({'state':item['state'],'city':item['city'],'merchant':item.get('merchant'),'sourceUrl':link,'discoveredFrom':item['url'],'corporateOnly':True,'reviewStatus':'needs-offer-location-and-date-review','approvedForPublication':False})
         except Exception as e:held.append({'city':item['city'],'state':item['state'],'source':item.get('url') or item.get('locationUrl'),'reason':str(e)})
-    return {'asOf':now.isoformat(timespec='seconds'),'towns':len(towns),'gapTownCount':len(searches),'researchQueries':searches,'configuredDiscoveryJobs':len(jobs),'processedJobs':min(limit,len(jobs)) if live else 0,'nextOffset':(offset+limit)%len(jobs) if jobs else 0,'officialOfferCandidates':verified,'discoveredOfficialPages':discovered,'held':held,'publication':'Review only; no database writes; no copied creative; location, terms and rights required.'}
+    return {'asOf':now.isoformat(timespec='seconds'),'towns':len(towns),'gapTownCount':len(searches),'researchQueries':searches,'configuredDiscoveryJobs':total,'queuedSourceJobs':[{'kind':kind,'state':item['state'],'city':item['city'],'merchant':item.get('merchant'),'url':item.get('url') or item.get('locationUrl'),'localOfferShortfall':shortfalls.get((item['state'],slug(item['city'])),0)} for kind,item in jobs],'processedJobs':min(limit,len(jobs)) if live else 0,'nextOffset':offset+limit if total else 0,'officialOfferCandidates':verified,'discoveredOfficialPages':discovered,'held':held,'publication':'Review only; no database writes; no copied creative; location, terms and rights required.'}
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--sitemap',required=True);p.add_argument('--coverage',required=True);p.add_argument('--registry',required=True);p.add_argument('--seeds',required=True);p.add_argument('--business-export');p.add_argument('--out',required=True);p.add_argument('--live',action='store_true');p.add_argument('--limit',type=int,default=8);p.add_argument('--offset',type=int,default=0);a=p.parse_args()
