@@ -51,9 +51,13 @@ describe('individual daily deal share cards',()=>{
   expect(data[band]).toBeGreaterThan(240);
  });
  it('uses compact photo credits in normal flow on shadow-root, direct and national savings cards',()=>{
-  const get=(path:string,selector:string,property:string)=>{
+  const get=(path:string,selector:string,property:string,width=760)=>{
    const declarations:string[]=[];
    postcss.parse(readFileSync(path,'utf8')).walkRules(rule=>{
+    if(rule.parent?.type==='atrule'){
+      const max=/max-width:\s*(\d+)px/.exec(rule.parent.params),min=/min-width:\s*(\d+)px/.exec(rule.parent.params);
+      if(max&&width>Number(max[1])||min&&width<Number(min[1]))return;
+    }
     if(rule.selectors?.includes(selector))rule.walkDecls(property,decl=>{declarations.push(decl.value);});
    });
    return declarations.at(-1);
@@ -67,6 +71,9 @@ describe('individual daily deal share cards',()=>{
    expect(get(path,selector,'background')).toBe('#fff');
   }
   expect(get(shadow,'.market.town-main-street .deal-flyer-main','grid-template-columns')).toBe('minmax(0,1fr)');
+  expect(get(shadow,'.market.town-main-street .deal-flyer-main','grid-template-columns',390)).toBe('minmax(0,1fr) minmax(96px,34%)');
+  expect(get(shadow,shadowCaption,'position',390)).toBe('static');
+  expect(get(shadow,shadowCaption,'font-size',390)).toBe('11px');
   expect(get(shadow,'.market.town-main-street .deal-flyer .post-media img','position')).toBe('static');
   expect(get(savings,savingsCaption,'grid-row')).toBe('2');
   expect(get(direct,'.bz-offer-visual','grid-template-columns')).toBe('minmax(0,1fr)');

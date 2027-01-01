@@ -3,10 +3,15 @@ import { normalizeUsState } from './locationMatching';
 
 export function loadApproximateShoppingArea(signal: AbortSignal) {
   return fetch('/.netlify/functions/shopping-area', { signal }).then(async response => {
-    if (!response.ok) return null;
-    const area = await response.json();
-    return area ? readDirectoryLocation(new URLSearchParams(area)) : null;
-  });
+    if (!response.ok || signal.aborted) return null;
+    const raw = await response.json();
+    const area = raw ? readDirectoryLocation(new URLSearchParams(raw)) : null;
+    if (!area?.city || signal.aborted) return null;
+    // Server hints can be imprecise; confirm it is a real US postal city
+    // from the bundled static index before auto-selecting. Never persist it.
+    const exact = (await loadCityIndex()).get(cityKey(area.city))?.find(choice => choice.state === area.state);
+    return exact && !signal.aborted ? {city:exact.city,state:exact.state,zip:''} : null;
+  }).catch(() => null);
 }
 
 async function resolvePostalShoppingArea(input: string) {

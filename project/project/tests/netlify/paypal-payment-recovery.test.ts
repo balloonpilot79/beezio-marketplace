@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-const state = vi.hoisted(() => ({ finalize: vi.fn(), order: {} as any, updateError: null as any, duplicate: false }));
+const state = vi.hoisted(() => ({ finalize: vi.fn(), order: {} as any, updateError: null as any, duplicate: false, stateChanged:false }));
 vi.mock('../../netlify/functions/_lib/paypal-order-finalization', () => ({ finalizePayPalOrderPayment: state.finalize }));
 vi.mock('../../netlify/functions/_lib/paypal', () => ({ getPayPalEnv: async () => 'live', verifyPayPalWebhookSignature: async () => true }));
 vi.mock('../../netlify/functions/_lib/supabase', () => ({ createSupabaseAdmin: () => db }));
 const update = vi.fn();
 const db: any = { from: (table: string) => {
-  const q: any = { select: () => q, eq: () => q,
-    maybeSingle: async () => ({ data: table === 'business_ad_checkouts' ? null : state.order, error: null }),
-    update: (payload: any) => { update(payload); return q; },
+  let updating=false;
+  const q: any = { select: () => q, eq: () => q, is: () => q,
+    maybeSingle: async () => updating ? ({ data:state.stateChanged?null:state.order,error:state.updateError }) : ({ data: table === 'business_ad_checkouts' ? null : state.order, error: null }),
+    update: (payload: any) => { updating=true; update(payload); return q; },
     insert: async () => ({ error: state.duplicate ? { code: '23505', message: 'duplicate' } : null }),
     then: (resolve: any) => resolve({ error: state.updateError }),
   }; return q;
@@ -19,7 +20,7 @@ const event: any = { httpMethod: 'POST', headers: {}, body: JSON.stringify({ id:
 describe('payment recovery after browser or database failures', () => {
   beforeEach(() => {
     state.order = { id: 'beezio-order', total_charged: 12, currency: 'USD' };
-    state.updateError = null; state.duplicate = false;
+    state.updateError = null; state.duplicate = false; state.stateChanged=false;
     state.finalize.mockReset().mockResolvedValue({ ok: true }); update.mockClear();
   });
   it('repairs a signed completion without submitting a new charge', async () => {
@@ -39,10 +40,15 @@ describe('payment recovery after browser or database failures', () => {
     expect((await handler(event, {} as any, () => {}) as any).statusCode).toBe(500);
     expect(state.finalize).not.toHaveBeenCalled();
   });
-  it.each([{ status: 'refunded' }, { payment_status: 'refunded' }, { dispute_status: 'OPEN' }])('preserves reversals and dispute holds: %j', async fields => {
+  it.each([{ status: 'refunded',payment_status:'paid' }, { payment_status: 'refunded' }, { payment_status:'refund_pending' }, { dispute_status: 'OPEN' },{dispute_status:'LOST'},{status:'voided',payment_status:'paid'},{status:'declined'},{payment_status:'chargeback'},{status:'disputed'}])('preserves reversals and dispute holds: %j', async fields => {
     Object.assign(state.order, fields);
     await recoverCompletedPayPalPayment({ supabaseAdmin: db, resource });
     expect(update).not.toHaveBeenCalled(); expect(state.finalize).not.toHaveBeenCalled();
+  });
+  it('holds for review when refund/dispute changes state between read and update',async()=>{
+    state.stateChanged=true;
+    expect(await recoverCompletedPayPalPayment({supabaseAdmin:db,resource})).toMatchObject({skipped:true,review_required:true,review_reason:'order-state-changed'});
+    expect(state.finalize).not.toHaveBeenCalled();
   });
   it('preserves shipped fulfillment on a delayed completed event', async () => {
     state.order.status = 'shipped';

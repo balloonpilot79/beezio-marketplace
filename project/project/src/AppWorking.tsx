@@ -1,4 +1,5 @@
 import { paymentsAvailable } from './utils/freeHostingSignup';
+import { advertisingInquiryEnabled } from './utils/advertisingInquiryClient';
 import DiscoverGiveawayPage from './pages/DiscoverGiveawayPage';
 import AdminDiscoverGiveawayPage from './pages/AdminDiscoverGiveawayPage';
 import { legacyNationalCouponTarget } from './utils/nationalDealLinks';
@@ -91,7 +92,9 @@ const CheckoutUnavailable = () => <section className="mx-auto max-w-xl space-y-4
   <Link className="bz-button" to="/deals">Browse current deals</Link>
 </section>;
 
-const AdvertisingInquiry = () => <section className="mx-auto max-w-xl space-y-4 p-8">
+const AdvertisingInquiryPage = lazy(() => import('./pages/AdvertisingInquiryPage'));
+const AdminAdvertisingInquiries = lazy(() => import('./pages/AdminAdvertisingInquiries'));
+const AdvertisingInquiry = () => advertisingInquiryEnabled ? <AdvertisingInquiryPage /> : <section className="mx-auto max-w-xl space-y-4 p-8">
   <h1 className="text-2xl font-bold">Advertise with Beezio</h1>
   <p>Tell us about your business and where you would like to reach shoppers. No payment is required to inquire.</p>
   <a className="bz-button" href="mailto:support@beezio.co?subject=Beezio%20advertising%20inquiry">Contact Beezio</a>
@@ -628,6 +631,7 @@ const AppWorking: React.FC = () => {
         ) : null}
 
         <main className={hidePlatformChrome ? '' : showPersistentDashboardSubNav ? 'pb-16 pt-0 xl:pb-0' : (compactHeader ? '' : 'pb-20 pt-[6.375rem] xl:pb-0')}>
+          {import.meta.env.VITE_RELEASE_PREVIEW === 'true' && import.meta.env.VITE_DIRECTORY_STATIC_MIRROR === 'true' && <p data-static-pilot-review className="mx-auto max-w-7xl bg-amber-100 px-3 py-2 text-sm font-semibold text-slate-900" role="note">Read-only review: static directory pilot covers Ottumwa, IA and the Iowa nearby-lookup index only. Other towns use the existing directory route. No nationwide bandwidth savings have been verified.</p>}
           {children}
         </main>
 
@@ -750,6 +754,7 @@ const AppWorking: React.FC = () => {
                     <Route path="/plans" element={<Navigate to="/pricing" replace />} />
                     <Route path="/join-business" element={paymentsAvailable ? <JoinBusinessBillingPage /> : <Navigate to="/signup?intent=sell" replace />} />
                     <Route path="/business/claims" element={<DirectoryClaimsDashboard />} />
+                    {advertisingInquiryEnabled&&<Route path="/admin/advertising-inquiries" element={<AdminRoute><AdminAdvertisingInquiries /></AdminRoute>} />}
                     <Route path="/admin/directory-claims" element={<AdminRoute><AdminDirectoryClaims /></AdminRoute>} />
                     <Route path="/business/community" element={<BusinessRoute><BusinessCommunityPage /></BusinessRoute>} />
                     <Route path="/business/audience" element={<BusinessRoute><FollowingDashboardPage /></BusinessRoute>} />

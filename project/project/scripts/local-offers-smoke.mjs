@@ -1,7 +1,7 @@
 // Read-only production checks and a separate, opt-in sandbox capture workflow.
 // Sandbox target must set BEEZIO_LOCAL_OFFERS_SANDBOX_DB_REF to its own Supabase project ref.
 // Prepare uses LOCAL_OFFERS_ORDER_FILE (the checkout request JSON) and LOCAL_OFFERS_BUYER_TOKEN.
-// Capture uses LOCAL_OFFERS_PAYPAL_ORDER after manual approval by a PayPal sandbox buyer.
+// Capture uses LOCAL_OFFERS_PAYPAL_ORDER and the same LOCAL_OFFERS_BUYER_TOKEN after manual PayPal sandbox approval.
 // Verify uses LOCAL_OFFERS_ADMIN_TOKEN, LOCAL_OFFERS_BEEZIO_ORDER and LOCAL_OFFERS_EXPECTED_AFFILIATE_CENTS.
 // Run verify with LOCAL_OFFERS_VERIFY_PHASE=fulfilled after confirming a service or redeeming all meals.
 
@@ -74,7 +74,7 @@ if (mode === 'live-readonly') {
     approval.searchParams.set('token', created.orderID);
     console.log(JSON.stringify({ approval: approval.href, paypalOrder: created.orderID, beezioOrder: created.beezioOrderId }));
   } else if (mode === 'capture') {
-    const result = await request('/api/paypal/capture-order', { body: { orderID: required('LOCAL_OFFERS_PAYPAL_ORDER') } });
+    const result = await request('/api/paypal/capture-order', { body: { orderID: required('LOCAL_OFFERS_PAYPAL_ORDER') }, token: required('LOCAL_OFFERS_BUYER_TOKEN') });
     assert.equal(result.ok, true, 'PayPal sandbox capture did not finalize');
     console.log('PayPal sandbox capture finalized.');
   } else if (mode === 'verify') {
