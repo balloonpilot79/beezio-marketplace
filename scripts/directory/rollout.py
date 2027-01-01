@@ -108,7 +108,12 @@ def read_checkpoint(storage):
     return data
 
 
-def run(size, output, storage=None, delay=20, refresh_geoids=()):
+def run(size, output, storage=None, delay=20, refresh_geoids=(), *, receipt_observer=None):
+    # Review-only injection point; the CLI and scheduled workflow never supply it.
+    if receipt_observer is not None and (storage is None or refresh_geoids or not 1 <= size <= 3):
+        raise ValueError("Receipt review requires the existing bounded three-town publisher shape")
+    if receipt_observer is not None:
+        receipt_observer.require_fixture_storage(storage)
     places = load_national_places(request, include_hawaii=os.environ.get("DIRECTORY_HAWAII_CDP_ENABLED") == "true")
     if len(places) < 1000:
         raise ValueError("Incomplete national Census registry")
@@ -133,6 +138,8 @@ def run(size, output, storage=None, delay=20, refresh_geoids=()):
     selected = list(dict.fromkeys(refresh_geoids)) if refresh_geoids else select_batch(
         places, checkpoint, size, time.time(), covered_states=covered_states
     )
+    if receipt_observer is not None:
+        receipt_observer.start(places, selected)
     print("Selected municipality IDs: " + (", ".join(selected) or "none"), flush=True)
     pilot_slugs = {geoid: slug for slug, (geoid, _) in PILOT.items()}
     checkpoint["runs"] += 1
@@ -155,6 +162,8 @@ def run(size, output, storage=None, delay=20, refresh_geoids=()):
         checkpoint["markets"][geoid] = {"next_attempt": int(time.time()) + wait}
         if storage:
             storage.write("directory-source", CHECKPOINT, encode(checkpoint), manifest=True)
+        if receipt_observer is not None:
+            receipt_observer.record(geoid, error)
 
     from extract import download_extract, extract_markets
 
@@ -204,7 +213,10 @@ def run(size, output, storage=None, delay=20, refresh_geoids=()):
                             print(f"::warning::{market['slug']}: paid spotlight deferred; publishing the directory", flush=True)
                         else:
                             published_spotlights.add(market["slug"])
-                    publish(*snapshot, storage=storage, **indexnow_options)
+                    if receipt_observer is None:
+                        publish(*snapshot, storage=storage, **indexnow_options)
+                    else:
+                        receipt_observer.publish(publish, snapshot, storage, **indexnow_options)
                     print(f"Verified Storage publication: {market['slug']}", flush=True)
                 else:
                     print(f"Built snapshot without publishing: {market['slug']}", flush=True)
@@ -221,6 +233,8 @@ def run(size, output, storage=None, delay=20, refresh_geoids=()):
             print("::warning::Paid spotlight rotation deferred; directory rollout was not affected", flush=True)
     print(f"{len(selected) - failures}/{len(selected)} municipalities completed, "
           f"{len(places) - len(checkpoint['markets'].keys() & places.keys())} awaiting first attempt", flush=True)
+    if receipt_observer is not None:
+        receipt_observer.finish_rollout(failures)
     return failures
 
 
