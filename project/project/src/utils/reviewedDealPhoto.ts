@@ -1,3 +1,4 @@
+import { isAttractionPhotoHeld } from './attractionPhotoReview';
 type Photo = { identity?: true; url: string; alt: string; source?: string; credit?: string; license?: string; licenseLabel?: string };
 type CouponArt = Photo & { logo: string; source: string; credit: string };
 const folder = '/daytona-market/national-coupon/';
@@ -149,6 +150,7 @@ export const realChainPhoto: Record<string,Photo> = {
  'fuel':{url:'/deal-art/real-chain/gas-pump.webp',alt:'Actual photo of a driver refueling a vehicle; representative, not a specific station',source:commons('Gas_Pump_(54558514650).jpg'),credit:'Tony Webster · representative photo · resized',license:'https://creativecommons.org/licenses/by/2.0/',licenseLabel:'CC BY 2.0'},
 };
 export function reviewedDealPhoto(deal: { id: string; image?: string; offer?: string }): Photo | null {
+  if (isAttractionPhotoHeld(deal.id)) return null;
   if (deal.image && /^https:\/\//.test(deal.image)) return { url: deal.image, alt: deal.offer || '' };
   if(/(?:^|-)publix-/.test(deal.id))return realChainPhoto.publix;
   if (deal.id === 'orlando-gatorland-fl-resident-2026' || deal.id === 'orlando-gatorland-online-admission') return localArt['orlando-gatorland-visit-orlando-2026'];

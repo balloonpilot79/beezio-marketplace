@@ -19,6 +19,8 @@ import TownVisitorGuide from './TownVisitorGuide';
 import TownDirectStays from './TownDirectStays';
 import TownSourcedListings, { useSourcedTownCards } from './TownSourcedListings';
 import { normalizeSourcedTitle } from '../../shared/sourcedTownListings';
+import AttractionSourceLinks from './AttractionSourceLinks';
+import { isAttractionPhotoHeld } from '../utils/attractionPhotoReview';
 import { reviewedDealPhoto } from '../utils/reviewedDealPhoto';
 import { townCardPhoto } from '../utils/townCardPhoto';
 import HomeLocalOffers, { useHomeLocalOffers, useLocalFulfillment } from './HomeLocalOffers';
@@ -248,9 +250,9 @@ export default function UnifiedStandardTownHome({
         <TownSourcedListings rows={sourcedCards} stays />
       </section>
       {(allSpecials.some(d=>couponPlacement(d.category)==='attractions') || Boolean(directPage?.regionalAttractions.length)) && <section className="unified-town-section"><div className="hm-section-heading"><h2>Attractions · Deals &amp; savings</h2></div><div className="bz-flyer-grid">
-        {allSpecials.filter(d=>couponPlacement(d.category)==='attractions').map(deal=><SpecialCard key={deal.id} deal={deal} city={location.city} state={location.state} upcoming={false}/>)}
-        {directPage?.regionalAttractions.map(deal=><div key={deal.id}><p>{deal.destination.city}, {deal.destination.state}</p><SpecialCard deal={deal} city={deal.destination.city} state={deal.destination.state} upcoming={false}/></div>)}
-      </div></section>}
+        {allSpecials.filter(d=>couponPlacement(d.category)==='attractions'&&!isAttractionPhotoHeld(d.id)).map(deal=><SpecialCard key={deal.id} deal={deal} city={location.city} state={location.state} upcoming={false}/>)}
+        {directPage?.regionalAttractions.filter(deal=>!isAttractionPhotoHeld(deal.id)).map(deal=><div key={deal.id}><p>{deal.destination.city}, {deal.destination.state}</p><SpecialCard deal={deal} city={deal.destination.city} state={deal.destination.state} upcoming={false}/></div>)}
+      </div><AttractionSourceLinks rows={[...allSpecials.filter(d=>couponPlacement(d.category)==='attractions'&&isAttractionPhotoHeld(d.id)).map(deal=>({id:deal.id,title:deal.title,merchant:deal.merchant,sourceUrl:deal.sourceUrl,place:location.city+', '+location.state,terms:deal.availabilityLabel})),...(directPage?.regionalAttractions||[]).filter(deal=>isAttractionPhotoHeld(deal.id)).map(deal=>({id:deal.id,title:deal.title,merchant:deal.merchant,sourceUrl:deal.sourceUrl,place:deal.destination.city+', '+deal.destination.state,terms:deal.availabilityLabel}))]}/></section>}
       <section className="unified-town-section town-nearby-inventory" aria-label={`${location.city} homes, land, cars, trucks and rentals`}>
         <div className="hm-section-heading"><h2>Homes, Land, Cars, Trucks &amp; Rentals</h2></div>
         <nav className="unified-town-classified-links town-home-realty" aria-label={`Browse ${location.city} listings`}>

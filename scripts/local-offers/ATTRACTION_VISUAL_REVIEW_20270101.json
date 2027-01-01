@@ -1,0 +1,596 @@
+{
+  "asOf": "2027-01-01T15:00:00Z",
+  "baseCommit": "4a7660b2eb3d301f0b3f391208b9ef3ce30005c9",
+  "baseTree": "727c422d157cc6ba4dd1a400403e61f95aee3663",
+  "corporateVisibleActiveAttractionRows": 32,
+  "heldRows": 10,
+  "heldVenues": 9,
+  "retainedRows": 22,
+  "note": "Exact existing file hashes and original checked-in provenance; no new merchant logos copied and no offer records modified. Original source author/license data preserved. Visual review does not imply venue approval or a new current-photo date. Existing licensed alternate Dollywood sign is informational only.",
+  "rightsEvidence": [
+    {
+      "url": "https://press.topgolf.com/image-gallery",
+      "finding": "Permission required for media images."
+    },
+    {
+      "url": "https://www.k1speed.com/terms-of-use.html",
+      "finding": "No commercial use of site images or intellectual property without prior written consent."
+    },
+    {
+      "url": "https://www.skyzone.com/faqs/",
+      "finding": "Commercial photography/filming requires prior written authorization."
+    },
+    {
+      "url": "https://www.flickr.com/photos/pelicanpetesphotos/55042112199",
+      "finding": "Actual Fury-related photographer source, all rights reserved."
+    },
+    {
+      "url": "https://www.flickr.com/photos/200044571@N02/55362496445/",
+      "finding": "Actual Egans Creek trail image, all rights reserved."
+    }
+  ],
+  "alternateReferenceNotActivated": {
+    "id": "pigeon-forge-dollywood-pass-2027",
+    "url": "https://commons.wikimedia.org/wiki/File:Dollywood_sign_-_October_2023_-_Sarah_Stierch.jpg",
+    "author": "Sarah Stierch",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "photoDate": "2023-10-26",
+    "reason": "Optional accurate signage photograph from original creator with explicit use license. Existing exact Wild Eagle ride photo is accurate and remains in place. No new file or activation."
+  },
+  "rows": [
+    {
+      "idx": 1,
+      "id": "west-des-moines-topgolf-daly-2027",
+      "merchant": "Topgolf",
+      "city": "West Des Moines",
+      "sourceUrl": "https://topgolf.com/us/des-moines/",
+      "asset": "/deal-art/verified-local/topgolf-vegas.webp",
+      "sha256": "e5fcfa52c1287b69b5bee22b6c30e35f440b7e5c2910c8febb0b26239896bb6c",
+      "fileSize": 72302,
+      "dimensions": [
+        1000,
+        750
+      ],
+      "originalPhotoProvenance": "{\"url\": \"/deal-art/verified-local/topgolf-vegas.webp\", \"alt\": \"Topgolf hitting bay at MGM Grand Las Vegas (2023), representative branch, not West Des Moines\", \"source\": \"https://commons.wikimedia.org/wiki/File:TopGolf_bay_at_MGM_Grand_Las_Vegas_in_October_2023.jpg\", \"credit\": \"Gatorfan252525 · representative branch · resized\", \"licenseLabel\": \"CC BY-SA 4.0\", \"license\": \"https://creativecommons.org/licenses/by-sa/4.0/\"}",
+      "visualDisposition": "hold-promotion-keep-offer",
+      "holdReason": "Las Vegas branch; primary pressroom requires permission",
+      "visuallyInspected": true
+    },
+    {
+      "idx": 2,
+      "id": "altoona-adventureland-season-pass-2027",
+      "merchant": "Adventureland Resort",
+      "city": "Altoona",
+      "sourceUrl": "https://www.adventurelandpark.com/buy-tickets/season-passes/",
+      "asset": "/deal-art/verified-local/adventureland.webp",
+      "sha256": "bc577c41a9642baf8c3ba04a9f275ecf429c1dc603b3f7b8df65a5bfe936cfdf",
+      "fileSize": 155828,
+      "dimensions": [
+        780,
+        750
+      ],
+      "originalPhotoProvenance": "{\"url\": \"/deal-art/verified-local/adventureland.webp\", \"alt\": \"Monster roller coaster at Adventureland in Altoona, Iowa, archival 2019 photo\", \"source\": \"https://commons.wikimedia.org/wiki/File:Monster_at_Adventureland_from_the_line.jpg\", \"credit\": \"TheCatalyst31 · venue · resized\", \"licenseLabel\": \"CC BY-SA 4.0\", \"license\": \"https://creativecommons.org/licenses/by-sa/4.0/\", \"identity\": true}",
+      "visualDisposition": "retain-approved-exact-venue-or-included-attraction",
+      "visuallyInspected": true
+    },
+    {
+      "idx": 3,
+      "id": "des-moines-sky-zone-annual-pass-2027",
+      "merchant": "Sky Zone",
+      "city": "Des Moines",
+      "sourceUrl": "https://www.skyzone.com/desmoines/annual-pass-2027/",
+      "asset": "/deal-art/verified-local/sky-zone-active.webp",
+      "sha256": "ce334a2d4cc0bd8cef84d2793b43d53c06c914f7bc9080aa1abe9cffbc3b42ab",
+      "fileSize": 64036,
+      "dimensions": [
+        788,
+        591
+      ],
+      "originalPhotoProvenance": "{\"url\": \"/deal-art/verified-local/sky-zone-active.webp\", \"alt\": \"Trampolines at Sky Zone in Colorado Springs (2015); representative branch, not Des Moines\", \"source\": \"https://commons.wikimedia.org/wiki/File:SAI_program_embraces_Colorado_climate_%284458381%29.jpg\", \"credit\": \"U.S. Air Force photo by Halle Thornton · representative branch · resized\", \"licenseLabel\": \"Public domain\"}",
+      "visualDisposition": "hold-promotion-keep-offer",
+      "holdReason": "Colorado Springs branch; official commercial photo use restricted",
+      "visuallyInspected": true
+    },
+    {
+      "idx": 4,
+      "id": "grimes-k1-speed-eligible-id-discount",
+      "merchant": "K1 Speed",
+      "city": "Grimes",
+      "sourceUrl": "https://www.k1speed.com/des-moines-location/pricing.html",
+      "asset": "/deal-art/verified-local/k1-speed.webp",
+      "sha256": "2c5e5bddc2e77c73b6a186ac567569d37d6bf9c4ee117c62c265fdafdbd4918f",
+      "fileSize": 62994,
+      "dimensions": [
+        1000,
+        750
+      ],
+      "originalPhotoProvenance": "{\"url\": \"/deal-art/verified-local/k1-speed.webp\", \"alt\": \"K1 Speed indoor kart track (2018), representative branch, not Grimes\", \"source\": \"https://commons.wikimedia.org/wiki/File:K1_Speed_1_2018-07-24.jpg\", \"credit\": \"FASTILY · representative branch · resized\", \"licenseLabel\": \"CC BY-SA 4.0\", \"license\": \"https://creativecommons.org/licenses/by-sa/4.0/\"}",
+      "visualDisposition": "hold-promotion-keep-offer",
+      "holdReason": "Different K1 branch; official intellectual property terms require written authorization",
+      "visuallyInspected": true
+    },
+    {
+      "idx": 5,
+      "id": "des-moines-blank-park-zoo-membership-credit",
+      "merchant": "Blank Park Zoo",
+      "city": "Des Moines",
+      "sourceUrl": "https://www.blankparkzoo.com/memberships",
+      "asset": "/deal-art/verified-local/blank-park-zoo.webp",
+      "sha256": "a9a703e360559ddaa48651e392a03e9b1c6abcf8bdb1ef7bf072cbf1ec6e9dcb",
+      "fileSize": 106592,
+      "dimensions": [
+        1000,
+        750
+      ],
+      "originalPhotoProvenance": "{\"url\": \"/deal-art/verified-local/blank-park-zoo.webp\", \"alt\": \"Entrance to Blank Park Zoo in Des Moines, archival 2019 photo\", \"source\": \"https://commons.wikimedia.org/wiki/File:Blank_Park_Zoo_Entrance.jpg\", \"credit\": \"Lawrence Lansing · archival venue · resized\", \"licenseLabel\": \"CC BY-SA 4.0\", \"license\": \"https://creativecommons.org/licenses/by-sa/4.0/\", \"identity\": true}",
+      "visualDisposition": "retain-approved-exact-venue-or-included-attraction",
+      "visuallyInspected": true
+    },
+    {
+      "idx": 6,
+      "id": "myrtle-beach-ripleys-tree-2026",
+      "merchant": "Ripley’s Entertainment",
+      "city": "Myrtle Beach",
+      "sourceUrl": "https://www.ripleys.com/attractions/ripleys-aquarium-of-myrtle-beach/events/tree-mendous-savings",
+      "asset": "/deal-art/verified-local/ripleys.webp",
+      "sha256": "6db0fcad63b6e22c7470abcb95f0d09e4bdea5e7efa06eb52c005b681756aae6",
+      "fileSize": 79792,
+      "dimensions": [
+        1000,
+        750
+      ],
+      "originalPhotoProvenance": "{\"url\": \"/deal-art/verified-local/ripleys.webp\", \"alt\": \"Shark tunnel at Ripley’s Aquarium, Myrtle Beach (2015)\", \"source\": \"https://commons.wikimedia.org/wiki/File:Shark_Cave_Ripley%27s_Aquarium_Myrtle_Beach.JPG\", \"credit\": \"MusikAnimal · archival venue · resized\", \"licenseLabel\": \"CC BY-SA 4.0\", \"license\": \"https://creativecommons.org/licenses/by-sa/4.0/\", \"identity\": true}",
+      "visualDisposition": "retain-approved-exact-venue-or-included-attraction",
+      "visuallyInspected": true
+    },
+    {
+      "idx": 7,
+      "id": "pigeon-forge-dollywood-pass-2027",
+      "merchant": "Dollywood",
+      "city": "Pigeon Forge",
+      "sourceUrl": "https://www.dollywood.com/deals/special-offers/new-passholder-season-pass-offer-info/",
+      "asset": "/deal-art/verified-local/dollywood-eagle.webp",
+      "sha256": "ffdc06c527114088e20961a41122c507535096d3be76a14a972628a78f528d8f",
+      "fileSize": 149238,
+      "dimensions": [
+        1000,
+        589
+      ],
+      "originalPhotoProvenance": "{\"url\": \"/deal-art/verified-local/dollywood-eagle.webp\", \"alt\": \"Wild Eagle roller coaster at Dollywood, Pigeon Forge; archival 2012 venue photo\", \"source\": \"https://commons.wikimedia.org/wiki/File:DW_Wild_Eagle.JPG\", \"credit\": \"McDoobAU93 · venue · resized\", \"licenseLabel\": \"CC BY-SA 3.0\", \"license\": \"https://creativecommons.org/licenses/by-sa/3.0/\", \"identity\": true}",
+      "visualDisposition": "retain-approved-exact-venue-or-included-attraction",
+      "visuallyInspected": true
+    },
+    {
+      "idx": 8,
+      "id": "gatlinburg-anakeesta-vip-annual-pass",
+      "merchant": "Anakeesta",
+      "city": "Gatlinburg",
+      "sourceUrl": "https://anakeesta.com/annual-passes/",
+      "asset": "/deal-art/verified-local/anakeesta.webp",
+      "sha256": "7cbb8dc7ab0ef2c3ca83672617474c68316c574eaa797084544062af4b2e851b",
+      "fileSize": 165112,
+      "dimensions": [
+        1000,
+        750
+      ],
+      "originalPhotoProvenance": "{\"url\": \"/deal-art/verified-local/anakeesta.webp\", \"alt\": \"Anakeesta entrance along US 441 in Gatlinburg (2023)\", \"source\": \"https://commons.wikimedia.org/wiki/File:Anakeesta_-_October_2023_-_Sarah_Stierch.jpg\", \"credit\": \"Sarah Stierch (Missvain) · archival venue · resized\", \"licenseLabel\": \"CC BY 4.0\", \"license\": \"https://creativecommons.org/licenses/by/4.0/\", \"identity\": true}",
+      "visualDisposition": "retain-approved-exact-venue-or-included-attraction",
+      "visuallyInspected": true
+    },
+    {
+      "idx": 9,
+      "id": "orlando-gatorland-online-admission",
+      "merchant": "Gatorland",
+      "city": "Orlando",
+      "sourceUrl": "https://www.gatorland.com/tickets/",
+      "asset": "/deal-art/verified-local/gatorland.webp",
+      "sha256": "6b5b871b7daa2dd65a3d8516d50b966861f23599fa3077089c0a2cbcf4d36d01",
+      "fileSize": 87694,
+      "dimensions": [
+        640,
+        428
+      ],
+      "originalPhotoProvenance": "{identity:true,url:'/deal-art/verified-local/gatorland.webp',\n    alt:'Gatorland’s entrance in Orlando, archival venue photo (2012)', source:commons('Gatorland,_2012-11-23.jpg'),\n    credit:'Rusty Clark · archival venue (2012) · resized', license:'https://creativecommons.org/licenses/by/2.0/', licenseLabel:'CC BY 2.0'}",
+      "visualDisposition": "retain-approved-exact-venue-or-included-attraction",
+      "visuallyInspected": true
+    },
+    {
+      "idx": 10,
+      "id": "orlando-universal-fl-resident-3day",
+      "merchant": "Universal Orlando Resort",
+      "city": "Orlando",
+      "sourceUrl": "https://www.universalorlando.com/web/en/us/plan-your-visit/florida-resident-guide",
+      "asset": "/deal-art/verified-local/universal.webp",
+      "sha256": "400e2d53a85137db286dfb1bcda3a66bf149392598211aab3bbe2ef6636dec50",
+      "fileSize": 56712,
+      "dimensions": [
+        1000,
+        632
+      ],
+      "originalPhotoProvenance": "{\"url\": \"/deal-art/verified-local/universal.webp\", \"alt\": \"Entrance to Universal Orlando Resort (archival photo)\", \"source\": \"https://commons.wikimedia.org/wiki/File:Universal01.jpg\", \"credit\": \"Priwo · archival venue · resized\", \"licenseLabel\": \"Public domain\", \"identity\": true}",
+      "visualDisposition": "retain-approved-exact-venue-or-included-attraction",
+      "visuallyInspected": true
+    },
+    {
+      "idx": 11,
+      "id": "orlando-fun-spot-season-pass-2027",
+      "merchant": "Fun Spot America",
+      "city": "Orlando",
+      "sourceUrl": "https://fun-spot.com/about/fun-spot-season-pass-benefits/",
+      "asset": "/deal-art/verified-local/fun-spot.webp",
+      "sha256": "71c024dd09dcd5d88b56d44fc04a6c572751abc40afb3d3947594f1873657604",
+      "fileSize": 123832,
+      "dimensions": [
+        1000,
+        563
+      ],
+      "originalPhotoProvenance": "{\"url\": \"/deal-art/verified-local/fun-spot.webp\", \"alt\": \"Carousel at Fun Spot America in Orlando (2023)\", \"source\": \"https://commons.wikimedia.org/wiki/File:Fun_Spot_America_Orlando_Carousel.jpg\", \"credit\": \"Kiran891 · archival venue · resized\", \"licenseLabel\": \"CC BY-SA 4.0\", \"license\": \"https://creativecommons.org/licenses/by-sa/4.0/\", \"identity\": true}",
+      "visualDisposition": "retain-approved-exact-venue-or-included-attraction",
+      "visuallyInspected": true
+    },
+    {
+      "idx": 12,
+      "id": "key-west-fury-birthday-free",
+      "merchant": "Fury Water Adventures",
+      "city": "Key West",
+      "sourceUrl": "https://www.furycat.com/key-west/things-to-do-for-birthdays",
+      "asset": "/deal-art/verified-local/key-west-sailing.webp",
+      "sha256": "08c3d6b62637dfc51c2ecb81627c493d698221eec55d527d303270988b70d997",
+      "fileSize": 35822,
+      "dimensions": [
+        900,
+        559
+      ],
+      "originalPhotoProvenance": "{url:'/deal-art/verified-local/key-west-sailing.webp',\n    alt:\"Sailing ship off Key West, Florida; representative destination photo, not a Fury boat\", source:commons(\"Gfp-florida-keys-key-west-sailing-ship.jpg\"),\n    credit:\"Yinan Chen · representative destination (2013) · resized\", licenseLabel:\"Public domain\"}",
+      "visualDisposition": "hold-promotion-keep-offer",
+      "holdReason": "Different vessel, not Fury; exact photographer example all rights reserved",
+      "visuallyInspected": true
+    },
+    {
+      "idx": 13,
+      "id": "albuquerque-balloon-museum-free-admission",
+      "merchant": "Anderson Abruzzo Albuquerque International Balloon Museum",
+      "city": "Albuquerque",
+      "sourceUrl": "https://www.cabq.gov/artsculture/balloonmuseum/about/visitor-info/admission-online-ticketings",
+      "asset": "/deal-art/verified-local/balloon-museum.webp",
+      "sha256": "14e2e9bf6dfab14b9e351a1109750540b88332fc7918e9f0fe468bc16e552f0d",
+      "fileSize": 25246,
+      "dimensions": [
+        900,
+        355
+      ],
+      "originalPhotoProvenance": "{identity:true,url:'/deal-art/verified-local/balloon-museum.webp',\n    alt:\"Anderson-Abruzzo Albuquerque International Balloon Museum, archival exterior (2008)\", source:commons(\"Albuquerque balloon museum.jpg\"),\n    credit:\"PerryPlanet · archival venue (2008) · resized\", licenseLabel:\"Public domain\"}",
+      "visualDisposition": "retain-approved-exact-venue-or-included-attraction",
+      "visuallyInspected": true
+    },
+    {
+      "idx": 14,
+      "id": "chicago-field-museum-museums-for-all",
+      "merchant": "Field Museum",
+      "city": "Chicago",
+      "sourceUrl": "https://www.fieldmuseum.org/tickets-and-pricing",
+      "asset": "/deal-art/verified-local/field-museum.webp",
+      "sha256": "27e7f17ee2b87694dd6bc64b7737ad7c1157594b55c0a6b4b0b3e26631d7d4b7",
+      "fileSize": 48024,
+      "dimensions": [
+        900,
+        400
+      ],
+      "originalPhotoProvenance": "{identity:true,url:'/deal-art/verified-local/field-museum.webp',\n    alt:\"SUE at the Field Museum, archival exhibit photo (2013; not the current layout)\", source:commons(\"Sue side full (Field museum).png\"),\n    credit:\"Dallas Krentzel · archival exhibit (2013) · resized\", license:\"https://creativecommons.org/licenses/by/2.0/\", licenseLabel:\"CC BY 2.0\"}",
+      "visualDisposition": "retain-approved-exact-venue-or-included-attraction",
+      "visuallyInspected": true
+    },
+    {
+      "idx": 15,
+      "id": "myrtle-beach-skywheel-vip-savings",
+      "merchant": "SkyWheel Myrtle Beach",
+      "city": "Myrtle Beach",
+      "sourceUrl": "https://skywheelmb.com/",
+      "asset": "/deal-art/verified-local/myrtle-skywheel.webp",
+      "sha256": "ff6cc1802c023055d0f8f7ed07936b962dc346d4d5ac0b9b3c0bee0571955ed1",
+      "fileSize": 51382,
+      "dimensions": [
+        900,
+        675
+      ],
+      "originalPhotoProvenance": "{identity:true,url:'/deal-art/verified-local/myrtle-skywheel.webp',\n    alt:\"SkyWheel Myrtle Beach at night, archival venue photo (2011)\", source:commons(\"Skywheel.JPG\"),\n    credit:\"Mtvjock · archival venue (2011) · resized\", license:\"https://creativecommons.org/publicdomain/zero/1.0/\", licenseLabel:\"CC0\"}",
+      "visualDisposition": "retain-approved-exact-venue-or-included-attraction",
+      "visuallyInspected": true
+    },
+    {
+      "idx": 16,
+      "id": "daytona-rolex-24-2027-govx",
+      "merchant": "Daytona International Speedway",
+      "city": "Daytona Beach",
+      "sourceUrl": "https://www.daytonainternationalspeedway.com/special-offers-rolex-24/",
+      "asset": "/deal-art/verified-local/daytona-grandstands.webp",
+      "sha256": "7b0c56573b23d82593fb2caff43ede021ba6b453882a997a8b86beb8c6471f0b",
+      "fileSize": 108434,
+      "dimensions": [
+        900,
+        600
+      ],
+      "originalPhotoProvenance": "{identity:true,url:'/deal-art/verified-local/daytona-grandstands.webp',\n    alt:\"Daytona International Speedway grandstands, 2024 archival photo (not the 2027 race)\", source:commons(\"Daytona-International-Speedway-June-30-2024.jpg\"),\n    credit:\"GT3Simon · archival venue (2024) · resized\", license:\"https://creativecommons.org/licenses/by/4.0/\", licenseLabel:\"CC BY 4.0\"}",
+      "visualDisposition": "retain-approved-exact-venue-or-included-attraction",
+      "visuallyInspected": true
+    },
+    {
+      "idx": 17,
+      "id": "boston-citypass-four-attractions",
+      "merchant": "Boston CityPASS",
+      "city": "Boston",
+      "sourceUrl": "https://www.citypass.com/boston",
+      "asset": "/deal-art/verified-local/boston-aquarium-citypass.webp",
+      "sha256": "2472e481edfe943ccd2a100a7668d684c84236fe4611c8b59422b6933eb4608a",
+      "fileSize": 80114,
+      "dimensions": [
+        1000,
+        750
+      ],
+      "originalPhotoProvenance": "{\"url\": \"/deal-art/verified-local/boston-aquarium-citypass.webp\", \"alt\": \"New England Aquarium in Boston, one of the pass choices, archival 2010 photo\", \"source\": \"https://commons.wikimedia.org/wiki/File:2010_aquarium_BostonMA_5445801293.jpg\", \"credit\": \"MassDEP Photographs · archival included attraction · resized\", \"licenseLabel\": \"CC BY 2.0\", \"license\": \"https://creativecommons.org/licenses/by/2.0/\"}",
+      "visualDisposition": "retain-approved-exact-venue-or-included-attraction",
+      "visuallyInspected": true
+    },
+    {
+      "idx": 18,
+      "id": "philadelphia-citypass-c3",
+      "merchant": "Philadelphia CityPASS",
+      "city": "Philadelphia",
+      "sourceUrl": "https://www.citypass.com/philadelphia",
+      "asset": "/deal-art/verified-local/philadelphia-franklin-citypass.webp",
+      "sha256": "f21614dba17a7e52e42ac19f389b12613566ca9fd505c475d78f07c37449db8e",
+      "fileSize": 125602,
+      "dimensions": [
+        1100,
+        451
+      ],
+      "originalPhotoProvenance": "{\"url\": \"/deal-art/verified-local/philadelphia-franklin-citypass.webp\", \"alt\": \"Franklin Institute in Philadelphia, one of the pass choices, archival 2007 photo\", \"source\": \"https://commons.wikimedia.org/wiki/File:Philly042107-010-FranklinInstitute.jpg\", \"credit\": \"Bobak Ha'Eri · archival included attraction · resized\", \"licenseLabel\": \"CC BY 3.0\", \"license\": \"https://creativecommons.org/licenses/by/3.0/\"}",
+      "visualDisposition": "retain-approved-exact-venue-or-included-attraction",
+      "visuallyInspected": true
+    },
+    {
+      "idx": 19,
+      "id": "seattle-citypass-five-attractions",
+      "merchant": "Seattle CityPASS",
+      "city": "Seattle",
+      "sourceUrl": "https://www.citypass.com/seattle",
+      "asset": "/deal-art/verified-local/seattle-space-needle-citypass.webp",
+      "sha256": "c3c89b87e51f172d5b63e55098797677c48b4605c5f2495445114255570508d0",
+      "fileSize": 73372,
+      "dimensions": [
+        1100,
+        594
+      ],
+      "originalPhotoProvenance": "{\"url\": \"/deal-art/verified-local/seattle-space-needle-citypass.webp\", \"alt\": \"Seattle skyline with the Space Needle and Mount Rainier, archival 2014 photo; Space Needle is included\", \"source\": \"https://commons.wikimedia.org/wiki/File:Seattle_skyline.jpeg\", \"credit\": \"Tiffany Von Arnim · archival included attraction · resized\", \"licenseLabel\": \"CC BY 2.0\", \"license\": \"https://creativecommons.org/licenses/by/2.0/\"}",
+      "visualDisposition": "retain-approved-exact-venue-or-included-attraction",
+      "visuallyInspected": true
+    },
+    {
+      "idx": 20,
+      "id": "san-diego-citypass-seaworld-three",
+      "merchant": "San Diego CityPASS",
+      "city": "San Diego",
+      "sourceUrl": "https://www.citypass.com/san-diego",
+      "asset": "/deal-art/verified-local/san-diego-seaworld-citypass.webp",
+      "sha256": "7daf4d248e5739f520253d33380d7a704ba133bd98f09f84a3e0eb20c6a6fbf5",
+      "fileSize": 147162,
+      "dimensions": [
+        1000,
+        750
+      ],
+      "originalPhotoProvenance": "{\"url\": \"/deal-art/verified-local/san-diego-seaworld-citypass.webp\", \"alt\": \"Manta roller coaster at SeaWorld San Diego, archival 2012 photo\", \"source\": \"https://commons.wikimedia.org/wiki/File:Manta_roller_coaster_at_Sea_World_San_Diego.jpg\", \"credit\": \"Rockclaw1030 · archival included attraction · resized\", \"licenseLabel\": \"CC0\", \"license\": \"https://creativecommons.org/publicdomain/zero/1.0/\"}",
+      "visualDisposition": "retain-approved-exact-venue-or-included-attraction",
+      "visuallyInspected": true
+    },
+    {
+      "idx": 21,
+      "id": "boston-museum-science-ebt-wic",
+      "merchant": "Museum of Science Boston",
+      "city": "Boston",
+      "sourceUrl": "https://www.mos.org/visit/community-access",
+      "asset": "/deal-art/verified-local/boston-museum-science.webp",
+      "sha256": "f4fb99d7612e3abd2d18703fb2af575c367abf5b43c645c7b4d0dea839e1d364",
+      "fileSize": 45170,
+      "dimensions": [
+        1000,
+        750
+      ],
+      "originalPhotoProvenance": "{\"url\": \"/deal-art/verified-local/boston-museum-science.webp\", \"alt\": \"Museum of Science in Boston, archival exterior photo from 2009\", \"source\": \"https://commons.wikimedia.org/wiki/File:Museum_of_Science%2C_Boston_-_IMG_3975.jpg\", \"credit\": \"Daderot · archival venue · resized\", \"licenseLabel\": \"Public domain\", \"identity\": true}",
+      "visualDisposition": "retain-approved-exact-venue-or-included-attraction",
+      "visuallyInspected": true
+    },
+    {
+      "idx": 22,
+      "id": "monterey-bay-aquarium-museums-for-all",
+      "merchant": "Monterey Bay Aquarium",
+      "city": "Monterey",
+      "sourceUrl": "https://www.montereybayaquarium.org/visit/other-ways-to-visit/museums-for-all-at-the-aquarium",
+      "asset": "/deal-art/verified-local/monterey-bay-aquarium.webp",
+      "sha256": "ffa801d0dd2a71f8a4fcc297a938415c711fe492373d5ed9625356d993e1cbec",
+      "fileSize": 82286,
+      "dimensions": [
+        1036,
+        750
+      ],
+      "originalPhotoProvenance": "{\"url\": \"/deal-art/verified-local/monterey-bay-aquarium.webp\", \"alt\": \"Kelp Forest tank at Monterey Bay Aquarium, archival 2012 exhibit photo\", \"source\": \"https://commons.wikimedia.org/wiki/File:Kelp_Forest_-_MBA_-_DSC07001.JPG\", \"credit\": \"Daderot · archival venue exhibit · resized\", \"licenseLabel\": \"CC0\", \"identity\": true, \"license\": \"https://creativecommons.org/publicdomain/zero/1.0/\"}",
+      "visualDisposition": "retain-approved-exact-venue-or-included-attraction",
+      "visuallyInspected": true
+    },
+    {
+      "idx": 23,
+      "id": "fernandina-beach-amelia-museum-free-fridays",
+      "merchant": "Amelia Island Museum of History",
+      "city": "Fernandina Beach",
+      "sourceUrl": "https://ameliamuseum.org/about/",
+      "asset": "/deal-art/verified-local/amelia-island-museum.webp",
+      "sha256": "45b0f2539c85dc5fff970c91d949327d2a9a2759571c2c024bbf342b636d38d5",
+      "fileSize": 241018,
+      "dimensions": [
+        1000,
+        750
+      ],
+      "originalPhotoProvenance": "{\"url\": \"/deal-art/verified-local/amelia-island-museum.webp\", \"alt\": \"Amelia Island Museum of History in the former Nassau County jail, archival 2010 photo\", \"source\": \"https://commons.wikimedia.org/wiki/File:Fernandina_Beach_FL_Amelia_Island_MoH01.jpg\", \"credit\": \"Ebyabe · archival venue (2010) · resized\", \"licenseLabel\": \"CC BY-SA 3.0\", \"license\": \"https://creativecommons.org/licenses/by-sa/3.0/\", \"identity\": true}",
+      "visualDisposition": "retain-approved-exact-venue-or-included-attraction",
+      "visuallyInspected": true
+    },
+    {
+      "idx": 24,
+      "id": "new-smyrna-beach-marine-discovery-eco-tour",
+      "merchant": "Marine Discovery Center",
+      "city": "New Smyrna Beach",
+      "sourceUrl": "https://marinediscoverycenter.org/home/",
+      "asset": "/deal-art/verified-local/nsb-lagoon-heron.webp",
+      "sha256": "0b04aaa606435d95f84c2ca6060d395ddb17966ae11dea13daefbf1ecf8f9165",
+      "fileSize": 94706,
+      "dimensions": [
+        973,
+        750
+      ],
+      "originalPhotoProvenance": "{\"url\": \"/deal-art/verified-local/nsb-lagoon-heron.webp\", \"alt\": \"Night heron photographed at Indian River Lagoon in New Smyrna Beach, 2008; destination wildlife, not guaranteed on a tour\", \"source\": \"https://commons.wikimedia.org/wiki/File:Night_Heron_at_Indian_River_Lagoon%2C_New_Smyrna_Beach%2C_Florida_-_Flickr_-_Andrea_Westmoreland.jpg\", \"credit\": \"Andrea Westmoreland · destination wildlife · resized\", \"licenseLabel\": \"CC BY-SA 2.0\", \"license\": \"https://creativecommons.org/licenses/by-sa/2.0/\"}",
+      "visualDisposition": "hold-promotion-keep-offer",
+      "holdReason": "Regional heron, not the operator or tour",
+      "visuallyInspected": true
+    },
+    {
+      "idx": 25,
+      "id": "new-smyrna-beach-marine-discovery-free-grounds",
+      "merchant": "Marine Discovery Center",
+      "city": "New Smyrna Beach",
+      "sourceUrl": "https://marinediscoverycenter.org/about/marine-discovery-center-location/",
+      "asset": "/deal-art/verified-local/indian-river-lagoon.webp",
+      "sha256": "0a076b4bcc96507267da791b316fdc7df82f786d31b8e5771d9552aabf1cc444",
+      "fileSize": 74240,
+      "dimensions": [
+        1100,
+        729
+      ],
+      "originalPhotoProvenance": "{\"url\": \"/deal-art/verified-local/indian-river-lagoon.webp\", \"alt\": \"Aerial view of Florida’s Indian River Lagoon ecosystem; regional destination, not an exact view of the center\", \"source\": \"https://commons.wikimedia.org/wiki/File:IndianRiverLagoon.jpg\", \"credit\": \"U.S. Fish and Wildlife Service · regional lagoon · resized\", \"licenseLabel\": \"Public domain\"}",
+      "visualDisposition": "hold-promotion-keep-offer",
+      "holdReason": "Regional estuary aerial, not the facility",
+      "visuallyInspected": true
+    },
+    {
+      "idx": 26,
+      "id": "fernandina-anchor-trolley-kids-eligible",
+      "merchant": "Anchor Trolley & Transport",
+      "city": "Fernandina Beach",
+      "sourceUrl": "https://anchortrolleys.com/amelia-island/historic-tour/",
+      "asset": "/deal-art/verified-local/fernandina-historic-centre.webp",
+      "sha256": "183730e27ba7dbe72abb6fb25d224e4b77e0e16590b773a41e88fecf13517038",
+      "fileSize": 87562,
+      "dimensions": [
+        1000,
+        580
+      ],
+      "originalPhotoProvenance": "{\"url\": \"/deal-art/verified-local/fernandina-historic-centre.webp\", \"alt\": \"Centre Street in historic Fernandina Beach, archival district view, not the trolley\", \"source\": \"https://commons.wikimedia.org/wiki/File:Fernandina_Beach_FL_HD_Centre_Street_pano01.jpg\", \"credit\": \"Ebyabe · archival town · resized\", \"licenseLabel\": \"CC BY-SA 3.0\", \"license\": \"https://creativecommons.org/licenses/by-sa/3.0/\"}",
+      "visualDisposition": "hold-promotion-keep-offer",
+      "holdReason": "Street, not this trolley/operator",
+      "visuallyInspected": true
+    },
+    {
+      "idx": 27,
+      "id": "fernandina-egans-creek-free-trails",
+      "merchant": "Egans Creek Greenway",
+      "city": "Fernandina Beach",
+      "sourceUrl": "https://www.ameliaisland.com/blog/hidden-in-plain-sight-explore-egans-creek-and-greenway/",
+      "asset": "/deal-art/verified-local/amelia-island-marshes.webp",
+      "sha256": "5426ccd04a44e637c812d27d50e9d41efdaede15c833b06508c3bc5322f5271d",
+      "fileSize": 31750,
+      "dimensions": [
+        1000,
+        667
+      ],
+      "originalPhotoProvenance": "{\"url\": \"/deal-art/verified-local/amelia-island-marshes.webp\", \"alt\": \"Amelia Island salt marsh landscape, representative island habitat, not confirmed Egans Creek trail\", \"source\": \"https://commons.wikimedia.org/wiki/File:Amelia_Island_Marshes.jpg\", \"credit\": \"Razvan Orendovici · representative island habitat · resized\", \"licenseLabel\": \"CC BY 2.0\", \"license\": \"https://creativecommons.org/licenses/by/2.0/\"}",
+      "visualDisposition": "hold-promotion-keep-offer",
+      "holdReason": "Regional marsh, exact trail not established; actual trail photographer all rights reserved",
+      "visuallyInspected": true
+    },
+    {
+      "idx": 28,
+      "id": "mount-dora-rusty-anchor-under-six-free",
+      "merchant": "Rusty Anchor Mount Dora",
+      "city": "Mount Dora",
+      "sourceUrl": "https://www.rustyanchormountdora.com/tours/dora-canal-tour-from-mount-dora/",
+      "asset": "/deal-art/verified-local/lake-dora.webp",
+      "sha256": "3bd72e1b4fb6716904c65fad3d07f1fc8dc17665c2cb1b717ca12aa33b96ef60",
+      "fileSize": 46478,
+      "dimensions": [
+        960,
+        720
+      ],
+      "originalPhotoProvenance": "{\"url\": \"/deal-art/verified-local/lake-dora.webp\", \"alt\": \"Lake Dora north shore, archival 2010 regional view, not a tour boat\", \"source\": \"https://commons.wikimedia.org/wiki/File:Lake_Dora_FL01.jpg\", \"credit\": \"Ebyabe · destination lake · resized\", \"licenseLabel\": \"CC BY-SA 3.0\", \"license\": \"https://creativecommons.org/licenses/by-sa/3.0/\"}",
+      "visualDisposition": "hold-promotion-keep-offer",
+      "holdReason": "Lake not actual operator or tour",
+      "visuallyInspected": true
+    },
+    {
+      "idx": 29,
+      "id": "new-smyrna-beach-museum-free-eligibility",
+      "merchant": "New Smyrna Museum of History",
+      "city": "New Smyrna Beach",
+      "sourceUrl": "https://nsbhistory.org/",
+      "asset": "/deal-art/verified-local/nsb-museum-history.webp",
+      "sha256": "b194b2324a5084fced5ef761cfc7011879039933a04626629841f74535be48b8",
+      "fileSize": 53648,
+      "dimensions": [
+        960,
+        720
+      ],
+      "originalPhotoProvenance": "{\"url\": \"/deal-art/verified-local/nsb-museum-history.webp\", \"alt\": \"New Smyrna Museum of History in the former post office, archival 2009 venue\", \"source\": \"https://commons.wikimedia.org/wiki/File:NSB_FL_Museum_of_History01.jpg\", \"credit\": \"Ebyabe · archival venue · resized\", \"licenseLabel\": \"CC BY-SA 3.0\", \"license\": \"https://creativecommons.org/licenses/by-sa/3.0/\", \"identity\": true}",
+      "visualDisposition": "retain-approved-exact-venue-or-included-attraction",
+      "visuallyInspected": true
+    },
+    {
+      "idx": 30,
+      "id": "new-smyrna-beach-sugar-mill-free-entry",
+      "merchant": "Sugar Mill Ruins",
+      "city": "New Smyrna Beach",
+      "sourceUrl": "https://www.volusia.org/services/community-services/parks-recreation-and-culture/parks-and-trails/park-facilities-and-locations/historical-parks/sugar-mill-ruins.stml",
+      "asset": "/deal-art/verified-local/nsb-sugar-mill.webp",
+      "sha256": "b028b92ca95071792836055e65eb00a9dc192cc252dda208b16ed0335bf2f127",
+      "fileSize": 206126,
+      "dimensions": [
+        960,
+        720
+      ],
+      "originalPhotoProvenance": "{\"url\": \"/deal-art/verified-local/nsb-sugar-mill.webp\", \"alt\": \"New Smyrna Sugar Mill Ruins, archival 2007 photograph\", \"source\": \"https://commons.wikimedia.org/wiki/File:New_Smyrna_Sugar_Mill_Ruins08.jpg\", \"credit\": \"Ebyabe · archival venue · resized\", \"licenseLabel\": \"CC BY-SA 3.0\", \"license\": \"https://creativecommons.org/licenses/by-sa/3.0/\", \"identity\": true}",
+      "visualDisposition": "retain-approved-exact-venue-or-included-attraction",
+      "visuallyInspected": true
+    },
+    {
+      "idx": 31,
+      "id": "new-smyrna-beach-dunes-annual-pass",
+      "merchant": "Smyrna Dunes Park",
+      "city": "New Smyrna Beach",
+      "sourceUrl": "https://www.volusia.org/services/public-works/coastal-division/coastal-parks/smyrna-dunes-park.stml",
+      "asset": "/deal-art/verified-local/nsb-dunes-boardwalk.webp",
+      "sha256": "4234ad4d5b57aa1b4eae174dd6399060451e45708451bc154bb6c6a991551726",
+      "fileSize": 96072,
+      "dimensions": [
+        960,
+        720
+      ],
+      "originalPhotoProvenance": "{\"url\": \"/deal-art/verified-local/nsb-dunes-boardwalk.webp\", \"alt\": \"Smyrna Dunes Park boardwalk, archival 2014 park photo\", \"source\": \"https://commons.wikimedia.org/wiki/File:Smyrna_Dunes_Park_Boardwalk_-_panoramio.jpg\", \"credit\": \"nick hoke · archival park · resized\", \"licenseLabel\": \"CC BY 3.0\", \"license\": \"https://creativecommons.org/licenses/by/3.0/\", \"identity\": true}",
+      "visualDisposition": "retain-approved-exact-venue-or-included-attraction",
+      "visuallyInspected": true
+    },
+    {
+      "idx": 32,
+      "id": "new-smyrna-addicted-charters-service-discount",
+      "merchant": "Addicted Fishing Charters",
+      "city": "New Smyrna Beach",
+      "sourceUrl": "https://addictedcharters.com/tours/",
+      "asset": "/deal-art/verified-local/nsb-ponce-inlet.webp",
+      "sha256": "2769a73d7d0e07ff7ee292d26a3cfa2015de4824bd250525fac3e3c8be7fbe7d",
+      "fileSize": 84562,
+      "dimensions": [
+        960,
+        638
+      ],
+      "originalPhotoProvenance": "{\"url\": \"/deal-art/verified-local/nsb-ponce-inlet.webp\", \"alt\": \"Ponce Inlet at New Smyrna Beach in 2009; destination waterway, not the charter boat\", \"source\": \"https://commons.wikimedia.org/wiki/File:Ponce_Inlet,_New_Smyrna_Beach.jpg\", \"credit\": \"Ola Christian Gundelsby · destination waterway · resized\", \"licenseLabel\": \"CC BY-SA 2.0\", \"license\": \"https://creativecommons.org/licenses/by-sa/2.0/\"}",
+      "visualDisposition": "hold-promotion-keep-offer",
+      "holdReason": "Ponce Inlet not actual charter",
+      "visuallyInspected": true
+    }
+  ]
+}

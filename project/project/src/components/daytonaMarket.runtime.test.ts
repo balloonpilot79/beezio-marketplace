@@ -76,6 +76,14 @@ describe('town page with active offers', () => {
     expect(card).toContain('https://creativecommons.org/licenses/by/2.0/');
     expect(card.indexOf('/deal-art/verified-local/blank-park-animal.webp')).toBeLessThan(card.indexOf('<figcaption>'));
   });
+  it('keeps a wrong-location image out of the shadow-root promo feed but retains the official attraction link', () => {
+    const page=mountTown('Ottumwa','ottumwa','IA',Date.parse('2027-01-01T15:00:00Z'));
+    expect(page.attractions).toContain('data-attraction-source="west-des-moines-topgolf-daly-2027"');
+    expect(page.attractions).toContain('https://topgolf.com/us/des-moines/');
+    expect(page.attractions).not.toContain('topgolf-vegas.webp');
+    expect(page.attractions).not.toContain('data-feed-photo-id="west-des-moines-topgolf-daly-2027"');
+    expect(page.attractions).toContain('More verified attraction offers');
+  });
   it('does not portray a regional attraction freshness deadline as the merchant expiration', () => {
     const page=mountTown('Ottumwa','ottumwa','IA',now);
     const card=page.attractions.match(/<article[^>]+data-feed-photo-id="altoona-adventureland-season-pass-2027"[^>]*>[\s\S]*?<\/article>/)?.[0] || '';

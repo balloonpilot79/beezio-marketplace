@@ -11,6 +11,8 @@ import DailyDealShareButton from '../components/DailyDealShareButton';
 import { SpecialCard } from '../components/TownSpecials';
 import { readTownDirectorySnapshot } from '../utils/openStreetMapDirectory';
 import { couponMerchantKey, couponMerchantOptions } from '../utils/couponMerchants';
+import AttractionSourceLinks from '../components/AttractionSourceLinks';
+import { isAttractionPhotoHeld } from '../utils/attractionPhotoReview';
 import { filterDestinations, regionalDestinationList, travelRegion } from '../utils/travelRegions';
 
 export default function TownDirectDealsPage() {
@@ -81,7 +83,7 @@ export default function TownDirectDealsPage() {
     ]).filter(group=>group.rows.length).map(group=><section key={group.key} className="mt-6" data-coupon-placement={group.key}>
       {!id && <h2 className="mb-3 text-2xl font-bold">{group.title}</h2>}
       <ul className={'grid gap-4 ' + (id ? 'max-w-2xl' : 'sm:grid-cols-2')}>
-      {group.rows.filter(deal=>id || deal.photo || group.key==='attractions').map(deal => <li key={deal.id} id={'offer-' + deal.id} className="min-w-0">
+      {group.rows.filter(deal=>id || deal.photo || (group.key==='attractions'&&!isAttractionPhotoHeld(deal.id))).map(deal => <li key={deal.id} id={'offer-' + deal.id} className="min-w-0">
         <article className={'bz-panel bz-deal-card ' + (id ? 'bz-flyer-detail' : 'bz-flyer-tile bz-offer-visual bz-mobile-compact')}>
           {id && (deal.photo||couponPlacement(deal.kind)!=='attractions') && <DealCardVisual photo={deal.photo ?? null} href={deal.url} title={deal.offer} label={deal.art || 'Local offer'} kind={deal.kind} />}
           <div className="bz-flyer-content">
@@ -101,7 +103,8 @@ export default function TownDirectDealsPage() {
           {!id && (deal.photo||couponPlacement(deal.kind)!=='attractions') && <DealCardVisual photo={deal.photo ?? null} href={deal.url} title={deal.offer} label={deal.art || 'Local offer'} kind={deal.kind} />}
         </article>
       </li>)}
-    </ul>{!id && group.key!=='attractions' && group.rows.some(deal=>!deal.photo) && <details className="bz-source-list mt-4"><summary>More verified offers ({group.rows.filter(deal=>!deal.photo).length})</summary><ul>{group.rows.filter(deal=>!deal.photo).map(deal=><li key={deal.id}><Link to={deal.sharePath+carry}>{deal.offer} · {deal.merchant}</Link>{deal.sub && <small>{deal.sub}</small>}</li>)}</ul></details>}</section>) : <p className="mt-6">{id ? "This deal isn’t currently listed. See the latest local deals above." : merchant ? "No verified current coupons for this business in this town." : "No verified local deals at the moment. See current national and regional savings below."}</p>}
+    </ul>{!id && group.key==='attractions' && <AttractionSourceLinks rows={group.rows.filter(deal=>isAttractionPhotoHeld(deal.id)).map(deal=>({id:deal.id,title:deal.offer,merchant:deal.merchant,sourceUrl:deal.url,detailsPath:deal.sharePath+carry,terms:deal.sub}))}/>}
+    {!id && group.key!=='attractions'  && group.rows.some(deal=>!deal.photo) && <details className="bz-source-list mt-4"><summary>More verified offers ({group.rows.filter(deal=>!deal.photo).length})</summary><ul>{group.rows.filter(deal=>!deal.photo).map(deal=><li key={deal.id}><Link to={deal.sharePath+carry}>{deal.offer} · {deal.merchant}</Link>{deal.sub && <small>{deal.sub}</small>}<details><summary>Eligibility &amp; terms</summary><p>{deal.terms}</p><CopyOfferCode id={deal.id} url={deal.url} showMerchantLink={false}/></details><div className="flex flex-wrap gap-3"><a className="bz-text-link" href={deal.url}>Official offer</a>{deal.sharePath&&<DailyDealShareButton path={deal.sharePath} title={deal.offer+' at '+deal.merchant}/>}</div></li>)}</ul></details>}</section>) : <p className="mt-6">{id ? "This deal isn’t currently listed. See the latest local deals above." : merchant ? "No verified current coupons for this business in this town." : "No verified local deals at the moment. See current national and regional savings below."}</p>}
     {!id && !merchant && <TownSavingsFallback area={area} localCount={deals.length} brands={presence?.market===market?presence.brands:undefined}/> }
     {!id && !merchant && <section id="things-to-do" className="mt-6 space-y-3" aria-labelledby="regional-attractions-heading">
       <h2 id="regional-attractions-heading" className="text-2xl font-bold">Things to Do · Attraction savings</h2>
@@ -110,10 +113,11 @@ export default function TownDirectDealsPage() {
         <label className="text-sm font-bold">Destination coverage<select aria-label="Destination coverage" className="block w-full min-h-11 rounded-lg border p-2 font-normal" value={travelScope} onChange={event=>setTravelScope(event.currentTarget.value)}><option value="regional">{travelRegion(area.state)||'Regional'} &amp; nearby destinations</option><option value="statewide">Nearby &amp; statewide</option><option value="nationwide">Nationwide</option></select></label>
         <label className="text-sm font-bold">Search destinations<input className="block w-full min-h-11 rounded-lg border p-2 font-normal" value={destinationQuery} onChange={event=>setDestinationQuery(event.currentTarget.value)} placeholder="City, state or attraction"/></label>
       </div>
-      {travelDeals.length?<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{travelDeals.map(deal => <div key={deal.id}>
+      {travelDeals.length?<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{travelDeals.filter(deal=>!isAttractionPhotoHeld(deal.id)).map(deal => <div key={deal.id}>
         <p className="mb-2 text-sm font-bold text-slate-700">Destination: {deal.destination.city}, {deal.destination.state}{deal.audience === 'resident-only' ? ' · Resident eligibility required' : ''}</p>
         <SpecialCard deal={deal} city={deal.destination.city} state={deal.destination.state} upcoming={false}/>
       </div>)}</div>:<p className="text-slate-600">No current attraction offers for this selection. Try nationwide or another destination.</p>}
+      <AttractionSourceLinks rows={travelDeals.filter(deal=>isAttractionPhotoHeld(deal.id)).map(deal=>({id:deal.id,title:deal.title,merchant:deal.merchant,sourceUrl:deal.sourceUrl,place:deal.destination.city+', '+deal.destination.state,terms:deal.availabilityLabel}))}/>
     </section>}
     {!id && <aside className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white p-4" aria-label="Business promotion">
       <div><p className="font-bold text-slate-900">Want your business promoted?</p><p className="text-sm text-slate-600">Tell us about a real special for {area.city}. We’re connecting America’s Main Streets.</p></div>

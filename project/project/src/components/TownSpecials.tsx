@@ -10,6 +10,8 @@ import ActivityShareButton from './ActivityShareButton';
 import DailyDealShareButton from './DailyDealShareButton';
 import { townCardPhoto } from '../utils/townCardPhoto';
 import { DealCardVisual } from './LocalDealVisual';
+import AttractionSourceLinks from './AttractionSourceLinks';
+import { isAttractionPhotoHeld } from '../utils/attractionPhotoReview';
 import { reviewedDealPhoto } from '../utils/reviewedDealPhoto';
 
 type Area = { city: string; state: string };
@@ -77,6 +79,7 @@ export function SpecialCard({ deal, upcoming, city, state, compact = false, phot
   if (photosOnly && (broken || !townCardPhoto(photo?.url))) return null;
   const when = upcoming ? deal.starts : deal.ends;
   const sharePath = (!upcoming && townContentPath({city, state}, 'deals', deal.id)) || townSpecialPath(deal.id, {city, state});
+  if(isAttractionPhotoHeld(deal.id)) return <AttractionSourceLinks rows={[{id:deal.id,title:deal.title,merchant:deal.merchant,sourceUrl:deal.sourceUrl,detailsPath:sharePath,terms:deal.availabilityLabel}]}/>;
   const dailySharePath = !upcoming && deal.audience!=='resident-only' && (deal.category==='attraction'||deal.category==='lodging') ? '/national-deals?coupon='+encodeURIComponent(deal.id) : sharePath;
   if (compact) return <article className="discovery-special">
     <div className={`discovery-special-art ${artwork[deal.id] || ''}`} aria-hidden="true">
@@ -142,8 +145,9 @@ export function TownSpecials({ city, state, specials, native, more, home = false
       {more}
     </div>
     {shown.length > 0 && <div className={`grid gap-2 sm:gap-4 ${shown.length > 1 ? 'sm:grid-cols-2' : ''}`}>
-      {shown.map(deal => <SpecialCard key={deal.id} deal={deal} upcoming={isUpcoming} city={city} state={state} compact={home} />)}
+      {shown.filter(deal=>!isAttractionPhotoHeld(deal.id)).map(deal => <SpecialCard key={deal.id} deal={deal} upcoming={isUpcoming} city={city} state={state} compact={home} />)}
     </div>}
+    <AttractionSourceLinks rows={shown.filter(deal=>isAttractionPhotoHeld(deal.id)).map(deal=>({id:deal.id,title:deal.title,merchant:deal.merchant,sourceUrl:deal.sourceUrl,terms:deal.availabilityLabel}))}/>
     {native && <div className={shown.length > 0 ? 'mt-3' : undefined}>
       {shown.length > 0 && <p className="mb-2 text-sm font-semibold text-slate-600">Deals posted on Beezio</p>}{native}
     </div>}

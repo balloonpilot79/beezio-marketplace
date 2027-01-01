@@ -19,6 +19,7 @@ import townHomeBodyStyles from './townHomeBody.css?inline';
 import townSavingsStyles from './townSavings.css?inline';
 import orlandoEditorialStyles from './orlandoEditorialHome.css?inline';
 import townShowcaseStyles from './townShowcase.css?inline';
+import { isAttractionPhotoHeld, moreAttractionOffersLabel } from '../utils/attractionPhotoReview';
 import { nationalCouponArt, reviewedDealPhoto } from '../utils/reviewedDealPhoto';
 import { inferPlanning, listingSearch } from '../utils/localPlanning';
 import { businessShareStorage, isBeezioBusinessShareUrl, nextBusinessSharePackage } from '../utils/giveawayShareCaption';
@@ -214,7 +215,7 @@ export function mountDaytona(host, {preview=false,assetBase='./',now=Date.now(),
  const townIndex='https://beezio.co/site-index';
  const addItem='https://beezio.co/business/products/add?'+area;
  const root=host.shadowRoot||host.attachShadow({mode:'open'});
- const photoFor=d=>{const entry=d.photo&&townCardPhoto(d.photo.url)?d.photo:d.native&&townCardPhoto(d.image)?{url:d.image,alt:d.offer}:reviewedDealPhoto(d);return entry&&townCardPhoto(entry.url)?entry:(preview&&restaurantReviewPhotos[d.merchant]?{url:assetBase+'restaurant-review/'+restaurantReviewPhotos[d.merchant][0]+'.webp',alt:restaurantReviewPhotos[d.merchant][1],source:restaurantReviewPhotos[d.merchant][2]}:null);};
+ const photoFor=d=>{if(isAttractionPhotoHeld(d.id))return null;const entry=d.photo&&townCardPhoto(d.photo.url)?d.photo:d.native&&townCardPhoto(d.image)?{url:d.image,alt:d.offer}:reviewedDealPhoto(d);return entry&&townCardPhoto(entry.url)?entry:(preview&&restaurantReviewPhotos[d.merchant]?{url:assetBase+'restaurant-review/'+restaurantReviewPhotos[d.merchant][0]+'.webp',alt:restaurantReviewPhotos[d.merchant][1],source:restaurantReviewPhotos[d.merchant][2]}:null);};
  const pic=(f)=>safe(assetBase+f+'.webp');
  const beeURL=safe(assetBase+'beezio-bee.png');
  const bee=(className='bee-mark')=>`<img class="${className}" src="${beeURL}" width="192" height="192" alt="" aria-hidden="true">`;
@@ -473,7 +474,10 @@ ${approvedStyles}</style>`}
   const lodgingRows=allDeals.filter(({record})=>couponPlacement(record.kind)==='lodging');
   for(const [selector,rows] of [['[data-attraction-coupon-cards]',attractionRows],['[data-lodging-coupon-cards]',lodgingRows]]){
    const target=root.querySelector(selector);
-   if(target){const markup=rows.map(renderPost).filter(Boolean);target.innerHTML=groupTownFeedMarkup(markup,'coupon-flyer-grid');if(selector.includes('attraction'))target.closest('[data-attraction-coupon-section]').hidden=!markup.length;}
+   if(target){const markup=rows.map(renderPost).filter(Boolean);
+    const held=selector.includes('attraction')?Array.from(new Map(rows.filter(({record})=>isAttractionPhotoHeld(record.id)).map(({record})=>[record.id,record])).values()):[];
+    const links=held.length?`<details class="bz-source-list" data-attraction-source-list><summary>${moreAttractionOffersLabel} (${held.length})</summary><p>Current offers from their official sources. Venue photos are not yet approved.</p><ul>${held.map(x=>`<li data-attraction-source="${safe(x.id)}"><a href="${live(x.url)}">${safe(x.offer)} · ${safe(x.merchant)}</a>${x.sub?`<small>${safe(x.sub)}</small>`:''}</li>`).join('')}</ul></details>`:'';
+    target.innerHTML=groupTownFeedMarkup(markup,'coupon-flyer-grid')+links;if(selector.includes('attraction'))target.closest('[data-attraction-coupon-section]').hidden=!markup.length&&!held.length;}
   }
   const dataset=feedMode==='Deals'?visibleDeals:feedMode==='Businesses'?allBusinesses:feedMode==='Events'?events:feedMode==='Saved'?allBusinesses.filter(x=>saved.has(x.record.id)):mixed;
   feedTitle.textContent=feedMode==='All'?(unifiedTown?'Around '+city:city+' Local'):feedMode==='Businesses'?'Local Businesses':feedMode==='Deals'?'Daily Deals':feedMode==='Saved'?'Saved in this browser':'Upcoming Events';
