@@ -108,6 +108,18 @@ export function currentSavings(state?: string, now = Date.now(), allRegions = fa
   });
 }
 
+// Build-only share assets may be prepared for an explicitly scheduled, already
+// merchant-verified offer, but route/index visibility remains currentSavings(now).
+export function scheduledNationalShareOffers(now = Date.now()) {
+  const latest=now+14*86400_000;
+  return savingsCatalog.filter(entry=>{
+    const start=Date.parse(entry.startsAt||'');
+    return start>now&&start<=latest&&Date.parse(entry.checked+'T00:00:00Z')<=now&&
+      entry.reportSource==='merchant public page'&&['offer','program','official-code'].includes(entry.kind)&&
+      currentSavings(undefined,start,true).some(active=>active.id===entry.id);
+  });
+}
+
 // Rank immediately understandable value, not invented savings. A price
 // alone is never treated as a stated dollar discount.
 function statedMinimum(entry:Pick<SavingsEntry,'title'|'terms'>) {

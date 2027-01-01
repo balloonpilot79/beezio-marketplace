@@ -74,7 +74,7 @@ export function useLocalBusinessShare(onShare?:()=>void){
  </dialog>;
  return {open,panel,done,status};
 }
-export default function LocalBusinessShare({target,label='Share this so people can see it better',ariaLabel,onShare}:{target:LocalBusinessShareTarget;label?:string;ariaLabel?:string;onShare?:()=>void}){
+export default function LocalBusinessShare({target,label='Share this so people can see it better',ariaLabel,onShare,showEngagement=true}:{target:LocalBusinessShareTarget;label?:string;ariaLabel?:string;onShare?:()=>void;showEngagement?:boolean}){
  const flow=useLocalBusinessShare(onShare);
  const [currentTime,setCurrentTime]=useState(Date.now);
  // Refresh already-open pages after the campaign closes without polling the API.
@@ -92,5 +92,5 @@ export default function LocalBusinessShare({target,label='Share this so people c
   return()=>{clearTimeout(timer);window.removeEventListener?.('focus',refresh)};
  },[target.url,target.market,target.event,target.deal]);
  const giveaway=businessGiveawayShareOpen(target,currentTime);
- return <div className="local-business-share"><button type="button" className={giveaway?"town-giveaway-button business-giveaway-share":"town-giveaway-button"} aria-label={giveaway?businessGiveawayShareLabel+': '+target.title:ariaLabel||(target.event||target.deal?'Share '+target.title:'Share this business: '+target.title)} onClick={()=>void flow.open(target,giveaway)}><Share2 size={17} aria-hidden="true"/>{giveaway&&<Gift size={18} aria-hidden="true"/>}{giveaway?<span>{businessGiveawayShareLabel}</span>:label}</button>{!target.event&&!target.deal&&<BusinessEngagement key={target.url} url={target.url} title={target.title}/>}{flow.done&&<p role="status">{flow.status} {NATIONAL_GIVEAWAY_PUBLIC_ACTIVE&&<a href={entryLink(target)}>Giveaway entry &amp; rules</a>}</p>}{flow.panel}</div>;
+ return <div className="local-business-share"><button type="button" className={giveaway?"town-giveaway-button business-giveaway-share":"town-giveaway-button"} aria-label={giveaway?businessGiveawayShareLabel+': '+target.title:ariaLabel||(target.event||target.deal?'Share '+target.title:'Share this business: '+target.title)} onClick={()=>void flow.open(target,giveaway)}><Share2 size={17} aria-hidden="true"/>{giveaway&&<Gift size={18} aria-hidden="true"/>}{giveaway?<span>{businessGiveawayShareLabel}</span>:label}</button>{showEngagement&&!target.event&&!target.deal&&<BusinessEngagement key={target.url} url={target.url} title={target.title}/>}{flow.done&&<p role="status">{flow.status} {NATIONAL_GIVEAWAY_PUBLIC_ACTIVE&&<a href={entryLink(target)}>Giveaway entry &amp; rules</a>}</p>}{flow.panel}</div>;
 }

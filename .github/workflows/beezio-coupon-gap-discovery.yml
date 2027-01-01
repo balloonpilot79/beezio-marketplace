@@ -75,7 +75,7 @@ jobs:
       - name: Scan shared corporate chain sources once, map to existing town evidence
         run: |
           OFFSET=$(( ( $(date -u +%s) / 86400 ) * 20 ))
-          python scripts/local-offers/chain_source_monitor.py --master scripts/local-offers/chain-sources.json --sitemap coupon-review/sitemap.xml --business-export coupon-review/corporate-source-export.json --out coupon-review/chain-source-review.json --live --limit 20 --offset "$OFFSET"
+          python scripts/local-offers/chain_source_monitor.py --master scripts/local-offers/chain-sources.json --sitemap coupon-review/sitemap.xml --business-export coupon-review/corporate-source-export.json --coverage coupon-review/town-coverage.json --out coupon-review/chain-source-review.json --live --limit 20 --offset "$OFFSET"
       - name: Read verified chain location menus for existing town matches
         run: |
           OFFSET=$(( $(date -u +%s) / 86400 ))

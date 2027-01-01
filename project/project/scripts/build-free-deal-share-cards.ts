@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
 import { townIndividualDealSitemapUrls, townDirectDeals } from '../shared/townDirectDeals';
-import { currentSavings } from '../shared/savingsCatalog';
+import { currentSavings, scheduledNationalShareOffers } from '../shared/savingsCatalog';
 import { currentNationalCoupons } from '../shared/legacyNationalCoupons.js';
 import { realChainPhoto, nationalCouponArt, reviewedDealPhoto } from '../src/utils/reviewedDealPhoto';
 import { nationalTravelSpecials } from '../src/utils/townSpecials';
@@ -23,6 +23,13 @@ for(const url of townIndividualDealSitemapUrls(now)){
 for(const offer of currentNationalCoupons(now))add({url:'/national-deals?coupon='+offer.id,title:offer.offer,merchant:offer.merchant,terms:offer.terms,location:'National • Participating locations',photo:nationalCouponArt(offer.id)});
 for(const offer of currentSavings(undefined,now,true).filter(o=>o.kind!=='finder'))add({url:'/national-deals?coupon='+offer.id,title:offer.title,merchant:offer.merchant,terms:offer.terms,location:offer.states?'Regional • Participating locations':'National • Participating locations',photo:offer.photoKey?realChainPhoto[offer.photoKey]:undefined});
 for(const offer of nationalTravelSpecials(corporateCouponFeed(mergeCampaigns(feed)),now))add({url:'/national-deals?coupon='+offer.id,title:offer.title,merchant:offer.merchant,terms:[offer.availabilityLabel,offer.description].filter(Boolean).join(' · '),location:offer.destination.city+', '+offer.destination.state,photo:reviewedDealPhoto({id:offer.id,offer:offer.title})});
+// Keep the public manifest limited to current deals. Future assets are prebuilt
+// for the deterministic share path only; no early route, sitemap or UI link.
+const activeTargets=[...cards.keys()].sort();
+for(const offer of scheduledNationalShareOffers(now)){
+ const begins=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',dateStyle:'medium'}).format(Date.parse(offer.startsAt!));
+ add({url:'/national-deals?coupon='+offer.id,title:offer.title,merchant:offer.merchant,terms:'Available from '+begins+' · '+offer.terms,location:offer.states?'Regional • Participating locations':'National • Participating locations',photo:offer.photoKey?realChainPhoto[offer.photoKey]:undefined});
+}
 if(cards.size>5000)throw Error('Share image count exceeds free-hosting budget');
 for(const [target,entry] of cards){
  let photo:Buffer|undefined;
@@ -34,5 +41,5 @@ for(const [target,entry] of cards){
  await mkdir(path.dirname(output),{recursive:true});
  await sharp({create:{width:1200,height:630,channels:3,background:'#172c43'}}).composite([...(photo?[{input:photo,left:DEAL_SHARE_PHOTO.left,top:DEAL_SHARE_PHOTO.top}]:[]),{input:svg,left:0,top:0}]).jpeg({quality:82}).toFile(output);
 }
-await writeFile('dist/share/daily/manifest.json',JSON.stringify([...cards.keys()].sort()));
-console.log('Built',cards.size,'specific daily deal share images; no runtime image-generation charges.');
+await writeFile('dist/share/daily/manifest.json',JSON.stringify(activeTargets));
+console.log('Built',cards.size,'specific daily deal share images;',cards.size-activeTargets.length,'scheduled assets not listed early; no runtime image-generation charges.');

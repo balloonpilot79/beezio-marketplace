@@ -1,3 +1,4 @@
+import { referralPaymentBlockReason } from '../../../shared/referralPaymentState';
 import { isMarketplaceOrderPricingV3 } from '../../../shared/marketplaceOrderV3';
 import { MARKETPLACE_ITEM_PRICING_V2 } from '../../../shared/marketplaceSaleV2';
 import { resolveLifetimeAffiliate } from './lifetimeAffiliate';
@@ -179,22 +180,7 @@ async function writeOrderMoneyLedgerEntries(supabaseAdmin: any, entries: any[]) 
     return { ok: true, inserted: 0 };
   }
 
-  const rows = entries.map((entry) => ({
-    source_key: entry.sourceKey,
-    order_id: entry.orderId,
-    order_item_id: entry.orderItemId,
-    payee_type: entry.payeeType,
-    payee_id: entry.payeeId,
-    currency: entry.currency,
-    gross_amount: entry.grossAmount,
-    net_amount: entry.netAmount,
-    status: entry.status,
-    hold_until: entry.holdUntil,
-    provider: entry.provider,
-    provider_order_id: entry.providerOrderId,
-    provider_capture_id: entry.providerCaptureId,
-    metadata: entry.metadata || {},
-  }));
+  const rows = orderMoneyRows(entries);
 
   const query = supabaseAdmin.from('order_money_ledger');
   if (typeof query?.upsert !== 'function') {
@@ -218,6 +204,25 @@ async function writeOrderMoneyLedgerEntries(supabaseAdmin: any, entries: any[]) 
   }
 
   return { ok: true, inserted: rows.length };
+}
+
+function orderMoneyRows(entries:any[]) {
+  return entries.map((entry) => ({
+    source_key: entry.sourceKey,
+    order_id: entry.orderId,
+    order_item_id: entry.orderItemId,
+    payee_type: entry.payeeType,
+    payee_id: entry.payeeId,
+    currency: entry.currency,
+    gross_amount: entry.grossAmount,
+    net_amount: entry.netAmount,
+    status: entry.status,
+    hold_until: entry.holdUntil,
+    provider: entry.provider,
+    provider_order_id: entry.providerOrderId,
+    provider_capture_id: entry.providerCaptureId,
+    metadata: entry.metadata || {},
+  }));
 }
 
 function applyLegacyLedgerFallbacks(params: {
@@ -689,6 +694,7 @@ export async function finalizePayPalOrderPayment(params: {
       'order_number',
       'status',
       'payment_status',
+      'dispute_status',
       'fulfillment_method',
       'provider_capture_id',
       'seller_id',
@@ -715,6 +721,7 @@ export async function finalizePayPalOrderPayment(params: {
       'marketplace_order_processing_cents',
       'marketplace_order_platform_fee_cents',
       'founding_auto_attribution_v1',
+      'explicit_referral_snapshot_v1',
       'marketplace_seller_referrer_id',
       'marketplace_buyer_referrer_id',
     ],
@@ -729,7 +736,13 @@ export async function finalizePayPalOrderPayment(params: {
   }
   const settledSnapshot = (existingSnapshots || []).some((row: any) =>
     ['PAID', 'READY_TO_PAY', 'ON_HOLD_DISPUTE', 'CANCELED'].includes(String(row.status || '')));
-  if (settledSnapshot || ['refunded', 'canceled', 'cancelled'].includes(String(orderRow.payment_status || orderRow.status || '').toLowerCase())) {
+  const reviewReason = referralPaymentBlockReason(orderRow);
+  if (reviewReason) {
+    return { ok: false, idempotent: true, preserved_payout_state: true, review_required: true,
+      review_reason: reviewReason, order_id: orderId, provider_order_id: providerOrderId,
+      provider_capture_id: providerCaptureId, snapshots: existingSnapshots };
+  }
+  if (settledSnapshot) {
     return { ok: true, idempotent: true, preserved_payout_state: true, order_id: orderId,
       provider_order_id: providerOrderId, provider_capture_id: providerCaptureId, snapshots: existingSnapshots };
   }
@@ -935,6 +948,28 @@ export async function finalizePayPalOrderPayment(params: {
       snapshot_json: snapshot.snapshot,
     })),
   };
+
+  // New explicit V3 cohort: one locked canonical transaction, no legacy
+  // direct-write fallback or separate legacy commission mirror. Historical
+  // orders retain the previous exact reconciliation paths below.
+  if (orderRow.explicit_referral_snapshot_v1 === true) {
+    const {data,error}=await supabaseAdmin.rpc('record_explicit_v3_finalization',{
+      ...rpcPayload,p_money_rows:orderMoneyRows(plan.moneyEntries),
+    });
+    if(error)throw new Error('Explicit payment accounting requires review.');
+    if(data?.review_required===true)return {ok:false,idempotent:true,preserved_payout_state:true,
+      review_required:true,review_reason:data.review_reason||'payment-review',order_id:orderId,
+      provider_order_id:providerOrderId,provider_capture_id:providerCaptureId};
+    if(!data?.ledger_id||data.money_row_count!==plan.moneyEntries.length)throw new Error('Explicit payment accounting incomplete; review required.');
+    return {ok:true,idempotent:false,order_id:orderId,provider_order_id:providerOrderId,
+      provider_capture_id:providerCaptureId,hold_release_at:holdReleaseAt,payout:{
+        subtotal_listing:plan.aggregate.grossAmount,seller_ask_total:plan.aggregate.sellerEarnings,
+        partner_total:plan.aggregate.partnerEarnings,influencer_total:plan.aggregate.influencerEarnings,
+        beezio_fee_gross:plan.aggregate.beezioFeeGross,beezio_fee_net:plan.aggregate.beezioFeeNet,
+        beezio_profit:plan.aggregate.beezioProfit,paypal_fee_estimate:plan.aggregate.paypalFeeEstimate,
+      },ledger:data,money_ledger:{ok:true,inserted:data.money_row_count},
+      legacy_finance:{ok:true,skipped:true,reason:'explicit_v3_canonical_only'}};
+  }
 
   // The legacy RPC sets order status to completed. Repair later fulfillment
   // states locally so a delayed event cannot move shipping backwards.

@@ -27,7 +27,8 @@ export default function HomePageBZO({giveawayEmbed = false}:{giveawayEmbed?:bool
   const navigate = useNavigate();
   const { hash } = useLocation();
   const { user, profile } = useAuth();
-  const { area: location } = useResolvedShoppingArea(params, user ? profile : null);
+  const resolution = useResolvedShoppingArea(params, user ? profile : null);
+  const {area:location,approximate}=resolution;
   const showAreaEditor = params.get('changeLocation') === '1';
   function setEditLocation(open: boolean) {
     setParams(previous => {
@@ -106,7 +107,7 @@ export default function HomePageBZO({giveawayEmbed = false}:{giveawayEmbed?:bool
     }
   };
 
-  const place = location?.city ? `${location.city}, ${location.state}` : 'Explore your town';
+  const place = location?.city ? `${approximate ? 'Near ' : ''}${location.city}, ${location.state}` : 'Explore your town';
   function toggleLocation() {
     if (locationPending) return;
     if (showAreaEditor) closeAreaEditor();
@@ -115,12 +116,14 @@ export default function HomePageBZO({giveawayEmbed = false}:{giveawayEmbed?:bool
   const pilot = showAreaEditor || hash === '#site-index' ? undefined : resolvePilotTown(location?.city, location?.state);
   useTownDiscoveryView(pilot || showAreaEditor || location?.state !== 'FL' ? null : location);
   if (pilot) return <Suspense fallback={<p className="p-4" role="status">Loading local highlights…</p>}>
+    {approximate && location?.city && <p className="discovery-location-note">Showing results near {location.city}, {location.state}. Change your location anytime.</p>}
     <TownDirectoryPage key={pilot} homeTown={pilot} homeLocation={location || undefined} giveawayEmbed={giveawayEmbed} />
   </Suspense>;
   if (location?.city && location.state && !showAreaEditor && hash !== '#site-index') return <Suspense fallback={<p className="p-4" role="status">Loading local highlights…</p>}>
+    {approximate && <p className="discovery-location-note">Showing results near {location.city}, {location.state}. Change your location anytime.</p>}
     <TownDirectoryPage key={location.state + ':' + location.city} homeLocation={location} giveawayEmbed={giveawayEmbed} />
   </Suspense>;
-  if (!location?.city && !showAreaEditor && !giveawayEmbed) return <FrontDoorPage />;
+  if (!location?.city && !showAreaEditor && !giveawayEmbed) return <FrontDoorPage resolution={resolution} />;
   return <div className="hm-page discovery-page discovery-town-page main-street-location-page">
     <DiscoveryHeader area={location} showSectionLinks={false}
       locationControl={<button type="button" ref={locationButton} className="discovery-header-area"

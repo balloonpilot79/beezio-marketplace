@@ -40,13 +40,13 @@ function SavingsCardVisual({category,photoKey}: {category:SavingsEntry['category
 function SavingsCard({entry}: {entry:SavingsEntry}) {
   const facts=savingsQuickFacts(entry);
   return <article className="town-savings-card real-savings-card">
-    <div className="real-savings-copy"><div className="town-savings-card-heading"><span>{entry.category}</span><span>{entry.states ? 'Regional' : 'Nationwide'} · {entry.kind === 'finder' ? 'Finder' : entry.kind==='program'?'Rewards / menu program':entry.kind==='reported-code'?'Reported online code':entry.kind==='reported-offer'?'Reported deal':'Offer'}</span></div>
+    <div className="real-savings-copy"><div className="real-savings-heading"><div className="town-savings-card-heading"><span>{entry.category}</span><span>{entry.states ? 'Regional' : 'Nationwide'} · {entry.kind === 'finder' ? 'Finder' : entry.kind==='program'?'Rewards / menu program':entry.kind==='reported-code'?'Reported online code':entry.kind==='reported-offer'?'Reported deal':'Offer'}</span></div>
     <strong>{entry.merchant}</strong><h3>{entry.title}</h3><p>{entry.placementScope==='national-check'?(entry.states?'Regional':'National')+' offer · Local store not verified. Choose a participating location.':entry.placementScope==='directory-match'?'Chain listed in this town · Confirm participation and offer terms':entry.kind==='program'?'Official current benefit · confirm eligibility':(entry.kind==='reported-code'||entry.kind==='reported-offer')?'Reported savings · confirm in cart':'Choose your participating location'}</p>
-    {facts.length>0 && <p className="text-xs font-medium">{facts.join(' · ')}</p>}
-    <CopyOfferCode id={entry.id} url={entry.url} showMerchantLink={false}/><a onClick={()=>{if(entry.kind!=='finder')trackVisitorAction('local_offer_click',{action_kind:'official_offer',item_kind:'deal'});}} className="town-savings-primary" href={entry.url} target="_blank" rel="noopener noreferrer">{entry.kind==='finder' ? 'Check current savings' : 'Get the deal'} ↗</a>
+    {facts.length>0 && <p className="text-xs font-medium">{facts.join(' · ')}</p>}</div>
+    <div className="real-savings-actions"><CopyOfferCode id={entry.id} url={entry.url} showMerchantLink={false}/><a onClick={()=>{if(entry.kind!=='finder')trackVisitorAction('local_offer_click',{action_kind:'official_offer',item_kind:'deal'});}} className="town-savings-primary" href={entry.url} target="_blank" rel="noopener noreferrer">{entry.kind==='finder' ? 'Check current savings' : 'Get the deal'} ↗</a>
     {entry.kind!=='finder' && <DailyDealShareButton path={'/national-deals?coupon='+encodeURIComponent(entry.id)} title={entry.title+' at '+entry.merchant}/> }
     {entry.secondary && <div className="town-savings-secondary">{entry.secondary.map(link=><a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer">{link.label} ↗</a>)}</div>}
-    <details className="town-savings-qr"><summary>{(entry.kind==='reported-code'||entry.kind==='reported-offer')?'Redemption & details':'Official source & details'}</summary><p>{entry.terms}</p><OfficialOfferQR url={entry.url} label={'Open '+entry.merchant+' official link'}/></details></div>
+    <details className="town-savings-qr"><summary>{(entry.kind==='reported-code'||entry.kind==='reported-offer')?'Redemption & details':'Official source & details'}</summary><p>{entry.terms}</p><OfficialOfferQR url={entry.url} label={'Open '+entry.merchant+' official link'}/></details></div></div>
     <SavingsCardVisual category={entry.category} photoKey={entry.photoKey}/>
   </article>;
 }
