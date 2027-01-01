@@ -57,6 +57,9 @@ describe('town page with active offers', () => {
     expect(actual, 'an existing photo-backed daily coupon must exercise renderFeed').toBeDefined();
     const page = mountTown('Ottumwa','ottumwa','IA',now);
     expect(page.feed).toContain('Daily Deals');
+    expect(page.feed).toContain('deal-flyer-phone-terms');
+    expect(page.feed).toContain('Eligibility &amp; terms');
+    expect(page.html).toContain('/daytona-market/ottumwa.webp');
     expect(page.feed).toContain('data-feed-photo-id="' + actual!.id + '"');
     expect(page.feed).toContain('/directory/ia/ottumwa/deals');
     expect(page.feed).toContain('href="https://beezio.co' + actual!.sharePath + '?ref=regression123">Terms &amp; details');

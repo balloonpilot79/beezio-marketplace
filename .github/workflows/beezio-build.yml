@@ -44,6 +44,10 @@ jobs:
         working-directory: project/project
         run: npm test -- --maxWorkers=2 src/components/TownEditorialSpotlight.test.tsx src/components/TownFeaturedShowcase.test.tsx src/components/daytonaMarket.runtime.test.ts src/components/TownLocalBusinesses.test.tsx src/utils/openStreetMapDirectory.test.ts
 
+      - name: Verify location estimate, manual override and mobile layout rules
+        working-directory: project/project
+        run: npm test -- --maxWorkers=2 src/utils/homeShoppingArea.test.ts src/hooks/useResolvedShoppingArea.test.tsx src/components/phoneLayout.test.ts src/components/TownSavingsFallback.test.tsx
+
       - name: Verify actual national/local offer photography and credit placement
         working-directory: project/project
         run: npm test -- --maxWorkers=2 shared/dealShareCards.test.ts src/pages/NationalDealsPage.test.tsx src/utils/travelRegions.test.ts

@@ -13,15 +13,17 @@ export function useResolvedShoppingArea(
   const selected = useShoppingArea(params, profile);
   const [estimate, setEstimate] = useState<DirectoryLocation | null>(null);
   const needsEstimate = enabled && !selected;
+  const [estimateSettled,setEstimateSettled]=useState(false);
   useEffect(() => {
     if (!needsEstimate) return;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 3500);
+    setEstimateSettled(false);
+    const timer = setTimeout(() => { controller.abort(); setEstimateSettled(true); }, 3500);
     void loadApproximateShoppingArea(controller.signal)
       .then(result => { if (!controller.signal.aborted) setEstimate(result); })
       .catch(() => { /* Local choices are always available without a geo signal. */ })
-      .finally(() => clearTimeout(timer));
+      .finally(() => { clearTimeout(timer); if(!controller.signal.aborted)setEstimateSettled(true); });
     return () => { clearTimeout(timer); controller.abort(); };
   }, [needsEstimate]);
-  return { area: selected || (enabled ? estimate : null), approximate: enabled && !selected && Boolean(estimate) };
+  return { area: selected || (enabled ? estimate : null), approximate: enabled && !selected && Boolean(estimate), estimatePending:needsEstimate&&!estimateSettled };
 }

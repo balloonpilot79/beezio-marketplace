@@ -47,7 +47,7 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
   }
   const directoryPath='/directory/'+state.toLowerCase()+'/'+town;
   const browsePath=directoryPath+'?'+directoryParams;
-  const { stores } = usePublicStores();
+  const { stores, loading: storesLoading, error: storesError } = usePublicStores();
   const { rows: publishedDeals } = useBusinessActivity('daily_deal', state, undefined, true, name);
   const { rows: publishedEvents } = useBusinessActivity('events', state, undefined, true, name);
   const ref = useRef<HTMLDivElement>(null);
@@ -56,7 +56,7 @@ export default function DaytonaMarket({ town, location, deals, setMarketplaceTar
   eventShareOpen.current = eventShare.open;
   const area = useMemo(() => ({ city: name, state, zip }), [name, state, zip]);
   const [editorialClock,setEditorialClock]=useState(Date.now);
-  const { spotlight: editorialSpotlight, onPhotoError: hideEditorialPhoto }=useTownEditorialSpotlight(area,stores,editorialClock);
+  const { spotlight: editorialSpotlight, onPhotoError: hideEditorialPhoto }=useTownEditorialSpotlight(area,stores,editorialClock,storesLoading||storesError);
   const media = useTownHomepageMedia(area);
   const [editorialBusinessMounts,setEditorialBusinessMounts]=useState<EditorialBusinessMount[]>([]);
   const [giveawayTarget, setGiveawayTarget] = useState<Element | null>(null);

@@ -44,6 +44,29 @@ it('baked review modes cannot be reopened by absent/false runtime bindings or a 
  }
  expect(upstream).not.toHaveBeenCalled();
 });
+it('restores coarse Cloudflare-only location with no provider calls, no persistence and no trusted header override',async()=>{
+ const upstream=vi.fn(async()=>Response.json({ok:true}));
+ const endpoint='https://beezio.co/.netlify/functions/shopping-area';
+ for(const [metadata,expected] of [
+  [{country:'US',city:'Ottumwa',regionCode:'IA',postalCode:'52501',latitude:'40.9',longitude:'-92.4'}, {city:'Ottumwa',state:'IA',zip:''}],
+  [{country:'US',city:'Daytona Beach',regionCode:'FL'}, {city:'Daytona Beach',state:'FL',zip:''}],
+  [{country:'CA',city:'Ottumwa',regionCode:'IA'},null],
+  [{country:'US',city:'<script>',regionCode:'IA'},null],
+  [{country:'US',city:'Ottumwa',regionCode:'ZZ'},null], [undefined,null],
+ ] as const){
+   const request=new Request(endpoint,{headers:{'cf-ipcity':'Ottumwa','cf-ipcountry':'US','x-forwarded-for':'192.0.2.1'}});
+   if(metadata)Object.defineProperty(request,'cf',{value:metadata});
+   const response=await freePages(request,asset,upstream);
+   expect(response.status).toBe(200);expect(await response.json()).toEqual(expected);
+   expect(response.headers.get('cache-control')).toBe('private, no-store');
+   expect(response.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+ }
+ const preview=new Request('https://immutable.beezio-coupon-review.pages.dev/.netlify/functions/shopping-area');
+ const result=await freePages(preview,{...asset,BEEZIO_READ_ONLY_PREVIEW:'true'},upstream);
+ expect(result.status).toBe(200);expect(await result.json()).toBeNull();
+ expect((await freePages(new Request(endpoint,{method:'POST'}),asset,upstream)).status).toBe(405);
+ expect(upstream).not.toHaveBeenCalled();
+});
 it('never sends payment/unknown APIs upstream',async()=>{
  const fetcher=vi.fn();for(const path of ['/api/paypal/create-order','/.netlify/functions/paypal-webhook','/api/unknown']){
  expect((await freePages(new Request('https://beezio.co'+path,{method:'POST',body:'{}'}),asset,fetcher)).status).toBe(503);}

@@ -50,13 +50,13 @@ export default function NationalDealsPage() {
     {offers.length > 0 ? (
         <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {sortedOffers.map(offer => (
-            <li id={'coupon-' + offer.id} key={offer.id} className="bz-panel bz-deal-card bz-flyer-tile bz-offer-visual">
+            <li id={'coupon-' + offer.id} key={offer.id} className="bz-panel bz-deal-card bz-flyer-tile bz-offer-visual bz-mobile-compact">
               <div className="bz-flyer-content">
                 <p className="bz-offer-brand">{offer.merchant} · National offer</p>
                 <h3>{offer.offer}</h3>
                 <p className="text-xs text-slate-600">Through {new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'America/New_York'}).format(Date.parse(offer.until)-1)} · check your restaurant</p>
-                <a className="bz-button bz-button-gold bz-flyer-redeem" href={offer.url}>Get the deal</a>
-                <details className="mt-2 text-sm"><summary>Terms &amp; details</summary><p>{offer.terms}</p><OfficialOfferQR url={offer.url} label={'Open '+offer.merchant+' official offer'}/><DailyDealShareButton path={'/national-deals?coupon=' + encodeURIComponent(offer.id)} title={offer.offer + ' at ' + offer.merchant} /></details>
+                <a className="bz-button bz-button-gold bz-flyer-redeem" href={offer.url}>Get the deal</a><DailyDealShareButton path={'/national-deals?coupon=' + encodeURIComponent(offer.id)} title={offer.offer + ' at ' + offer.merchant}/>
+                <details className="mt-2 text-sm"><summary>Terms &amp; details</summary><p>{offer.terms}</p><OfficialOfferQR url={offer.url} label={'Open '+offer.merchant+' official offer'}/></details>
               </div>
               {!brokenArt.has(offer.id) && <figure className="bz-deal-photo">
                 <img src={offer.art.url} alt={offer.art.alt} width="520" height="390" loading="lazy" onError={() => markArtBroken(offer.id)} />
@@ -74,11 +74,11 @@ export default function NationalDealsPage() {
         <label className="text-sm font-bold">Search destinations<input value={destinationQuery} onChange={e=>setDestinationQuery(e.currentTarget.value)} placeholder="City, state or attraction" className="block w-full min-h-11 rounded-lg border p-2 font-normal"/></label>
       </div>
       {regionGroups.length ? regionGroups.map(group=><div key={group.region} className="space-y-3" aria-label={group.region+' destinations'}><h3 className="text-xl font-bold">{group.region} <span className="text-sm font-normal text-slate-600">· {group.offers.length} current {group.offers.length===1?'offer':'offers'}</span></h3>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{group.offers.map(deal => <article key={deal.id} className="bz-panel bz-deal-card" data-destination-offer={deal.id}>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{group.offers.map(deal => <article key={deal.id} className="bz-panel bz-deal-card bz-mobile-compact" data-destination-offer={deal.id}>
         <DealCardVisual photo={reviewedDealPhoto({id:deal.id, offer:deal.title})} label={deal.priceLabel} kind={deal.category || "attraction"} href={deal.sourceUrl} title={deal.title}/>
-        <div className="p-4"><p className="text-sm font-semibold text-slate-700">{deal.merchant} · {deal.destination.city}, {stateLabel(deal.destination.state)}</p>
+        <div className="p-4 bz-mobile-copy"><p className="text-sm font-semibold text-slate-700">{deal.merchant} · {deal.destination.city}, {stateLabel(deal.destination.state)}</p>
           <h4 className="text-lg font-bold">{deal.title}</h4><p className="text-sm font-medium">{deal.availabilityLabel}</p>
-          <p className="my-2 text-sm text-slate-600">{deal.description}</p><div className="flex flex-wrap items-center gap-3"><a className="bz-button bz-button-gold inline-flex min-h-11 items-center" href={deal.sourceUrl}>Get the deal</a>
+          <p className="my-2 text-sm text-slate-600 bz-desktop-terms">{deal.description}</p><details className="bz-phone-terms"><summary>Eligibility &amp; terms</summary><p>{deal.description}</p></details><div className="flex flex-wrap items-center gap-3"><a className="bz-button bz-button-gold inline-flex min-h-11 items-center" href={deal.sourceUrl}>Get the deal</a>
           <DailyDealShareButton path={'/national-deals?coupon='+encodeURIComponent(deal.id)} title={deal.title+' at '+deal.merchant}/></div></div>
       </article>)}</div></div>) : <p role="status">No current destination deals match that selection. Try another region or search.</p>}
     </section>}
