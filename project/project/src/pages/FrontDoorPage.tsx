@@ -165,6 +165,7 @@ function TownFrontDoor({resolution}: {resolution?: FrontDoorResolution}) {
       <section className="main-street-home-section" aria-labelledby="front-shop-local">
         <div className="hm-section-heading"><h2 id="front-shop-local">Shop Local</h2><Link className="discovery-text-link" to={local.town}>Find local stores</Link></div>
         <p>Find independent shops close to home, or browse products from sellers across America.</p>
+        <div className="discovery-cta-row mt-2"><Link className="discovery-button discovery-gold" to={localFrontDoorScopePath('nationwide', area, search)}>Browse the marketplace</Link><Link className="discovery-button" to={localFrontDoorSignupPath('sell', area, search)}>Open a free store</Link></div>
         <TownHomeProductRail area={area} marketplacePath={localFrontDoorScopePath('nationwide', area, search)} />
       </section>
       <section className="main-street-home-section" aria-labelledby="front-things">

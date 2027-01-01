@@ -46,7 +46,7 @@ jobs:
 
       - name: Verify location estimate, manual override and mobile layout rules
         working-directory: project/project
-        run: npm test -- --maxWorkers=2 src/utils/homeShoppingArea.test.ts src/hooks/useResolvedShoppingArea.test.tsx src/components/phoneLayout.test.ts src/components/TownSavingsFallback.test.tsx src/utils/publicReviewRead.test.ts src/contexts/AuthContextPreview.test.tsx src/utils/marketplaceCatalog.test.ts src/lib/publicStoreRequest.test.ts src/pages/StoreSlugRoute.preview.test.tsx src/pages/FrontDoorPage.test.tsx
+        run: npm test -- --maxWorkers=2 src/utils/homeShoppingArea.test.ts src/hooks/useResolvedShoppingArea.test.tsx src/components/phoneLayout.test.ts src/components/TownSavingsFallback.test.tsx src/utils/publicReviewRead.test.ts src/contexts/AuthContextPreview.test.tsx src/utils/marketplaceCatalog.test.ts src/utils/publicProductRequest.test.ts src/utils/publicProductStorePath.test.ts src/components/ProductCardCanonical.test.tsx src/pages/ProductDetailPage.test.tsx src/lib/publicStoreRequest.test.ts src/pages/StoreSlugRoute.preview.test.tsx src/pages/FrontDoorPage.test.tsx
 
       - name: Verify actual national/local offer photography and credit placement
         working-directory: project/project
