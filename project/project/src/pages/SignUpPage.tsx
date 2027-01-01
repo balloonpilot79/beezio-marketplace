@@ -1,11 +1,12 @@
 import { paymentsAvailable } from '../utils/freeHostingSignup';
+import { classifiedListingContinuation } from '../utils/classifiedContinuation';
 import { businessSetupContinuation } from '../utils/businessSetup';
 import {SIGNUP_DRAFT_KEY,safeSignupDraft} from '../utils/signupDraft';
 import {trackVisitorAction} from '../lib/visitorConversionAnalytics';
 import { directoryClaimRequest } from '../utils/directoryClaimsClient';
 import { businessOnboardingReturn } from '../utils/businessBillingClient';
 import { AFFILIATE_WORKSPACE } from "../utils/businessNavigation";
-import { directoryClaimContinuationPath, publicSharePath, rememberSignupShareReturn } from '../utils/shareAndEarnLinks';
+import { advertisingInquiryContinuation, directoryClaimContinuationPath, publicSharePath, rememberSignupShareReturn } from '../utils/shareAndEarnLinks';
 import { setPostAuthPath } from '../utils/storefrontScope';
 import JoinPage from "./JoinPage";
 import { readDirectoryLocation, withDirectoryLocation, type DirectoryLocation } from "../utils/directoryLocation";
@@ -623,7 +624,9 @@ function BusinessSignupForm({ intent, recruit, area, claimPath, shareReturn }: {
               <button
                 onClick={async () => {
                   await signOut();
-                  navigate(withRecruitCode("/signup", urlInfluencer), { replace: true });
+                  const listingReturn = classifiedListingContinuation(shareReturn);
+                  const signupPath = listingReturn ? "/signup?" + new URLSearchParams({ intent: "sell", next: listingReturn }) : "/signup";
+                  navigate(withRecruitCode(signupPath, urlInfluencer), { replace: true });
                 }}
                 className="inline-flex items-center justify-center px-5 py-3 rounded-lg bg-amber-500 text-black font-semibold hover:bg-amber-600 disabled:opacity-60 transition-colors"
               >
@@ -1175,6 +1178,6 @@ export default function SignUpPage({ defaultIntent }: { defaultIntent?: SignupIn
   const next = params.get("next") || "";
   const existingClaimPath = intent === "community" ? directoryClaimContinuationPath(next) : null;
   const claimPath = existingClaimPath || (intent === 'community' ? businessOnboardingReturn(next) : null);
-  const shareReturn = intent === "earn" ? publicSharePath(next) : (intent === "sell" || intent === "community") ? businessSetupContinuation(next) : null;
+  const shareReturn = intent === "earn" ? publicSharePath(next) : (intent === "sell" || intent === "community") ? classifiedListingContinuation(next) || advertisingInquiryContinuation(next) || businessSetupContinuation(next) : null;
   return intent ? <BusinessSignupForm key={JSON.stringify([intent, area, claimPath, shareReturn])} intent={intent} recruit={recruit} area={area} claimPath={claimPath} shareReturn={shareReturn} /> : <JoinPage />;
 }

@@ -49,7 +49,7 @@ describe('digital marketplace discovery', () => {
     expect(JSON.stringify(view.toJSON())).toContain('There are no products listed for sale right now.');
     act(() => view.unmount());
   });
-  it('offers a useful seller and local-discovery path only when the real public catalog is empty', async () => {
+  it('offers a useful seller and local-discovery path when the real public catalog is empty', async () => {
     catalog.fetch.mockResolvedValue([]);
     let view: any;
     await act(async () => { view = create(<MemoryRouter><MarketplacePage /></MemoryRouter>); });
@@ -59,6 +59,15 @@ describe('digital marketplace discovery', () => {
     expect(html).toContain('Explore local businesses');
     expect(html).toContain('Browse Daily Deals');
     expect(html).not.toContain('Reset filters');
+    act(() => view.unmount());
+  });
+  it('keeps a direct free-store entry even when real products are visible', async () => {
+    catalog.fetch.mockResolvedValue([physical]);
+    let view: any;
+    await act(async () => { view = create(<MemoryRouter initialEntries={['/marketplace']}><MarketplacePage /></MemoryRouter>); });
+    const html=JSON.stringify(view.toJSON());
+    expect(html).toContain('Open a free store'); expect(html).toContain('/signup?intent=sell'); expect(html).toContain(physical.title);
+    expect(html).not.toContain('There are no products listed for sale right now.');
     act(() => view.unmount());
   });
   it('retains reset filters when products exist but the search does not match', async () => {

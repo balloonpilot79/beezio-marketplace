@@ -44,7 +44,7 @@
 .town-savings-card.real-savings-card .town-savings-visual img{object-fit:contain;object-position:center;background:#fff}
 .town-savings-card.real-savings-card .town-savings-visual figcaption{font-size:11px;background:#fff;color:#475569;max-width:100%}
 .town-savings-card.real-savings-card .town-savings-visual figcaption a{color:inherit;font-weight:400;text-decoration:underline}
-.real-savings-copy>strong{color:#174868;font-size:15px;font-weight:800}
+.real-savings-copy>strong,.real-savings-heading>strong{color:#174868;font-size:15px;font-weight:800}
 .real-savings-card h3{font-size:clamp(21px,3vw,27px);line-height:1.15;font-weight:900;margin:0}
 .real-savings-card .town-savings-primary{margin-top:auto;border-radius:10px;padding:13px 14px;min-height:44px}
 .real-savings-card .town-savings-card-heading{font-size:11px;line-height:1.3}
@@ -57,3 +57,28 @@
 .bz-promo-detail{display:block;color:#38475a;font-size:12px;line-height:1.35;margin-top:8px}
 @media(max-width:720px){.town-savings-grid{grid-template-columns:minmax(0,1fr)}.real-savings-copy{padding:14px}.town-savings-card.real-savings-card .town-savings-visual{aspect-ratio:auto;min-height:0}}
 @media(max-width:360px){.bz-promo-code-row button{min-width:74px;padding:7px}.real-savings-copy{padding:12px}}
+
+/* Phone cards: thumbnail beside the offer; coupon and redemption controls
+   keep the full width, including the full code and 44px copy target. */
+.real-savings-heading,.real-savings-actions{display:contents}
+@media(max-width:600px){
+ .town-savings-grid{gap:10px}
+ .town-savings-card.real-savings-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(96px,34%);gap:6px;padding:9px;align-items:start}
+ .real-savings-copy{display:contents}
+ .real-savings-heading{display:flex;flex-direction:column;gap:4px;grid-column:1;grid-row:1;min-width:0}
+ .real-savings-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;grid-column:1/-1;grid-row:2;min-width:0}
+ .real-savings-card h3{font-size:clamp(1rem,4.3vw,1.2rem);overflow-wrap:anywhere}
+ .real-savings-card .town-savings-card-heading{font-size:10px;gap:4px;flex-wrap:wrap}
+ .real-savings-heading>p{font-size:.76rem;line-height:1.3;margin:0}
+ .town-savings-card.real-savings-card .town-savings-visual{grid-column:2;grid-row:1;align-self:start;width:100%;order:0}
+ .town-savings-card.real-savings-card .town-savings-visual img{width:100%;height:auto;aspect-ratio:1/1;object-fit:contain}
+ .real-savings-actions .town-savings-primary{margin:0;flex:1 1 45%;min-height:44px;font-size:.86rem;padding:8px}
+ .real-savings-actions .town-savings-qr{flex:1 1 100%;margin:0}
+ .real-savings-actions .town-savings-qr>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+ .real-savings-actions .bz-promo-panel{flex:1 1 100%;margin:0;padding:7px}
+ .real-savings-actions button,.real-savings-actions a{min-height:44px}
+ .real-savings-actions .bz-promo-codes{grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr));gap:4px}
+ .real-savings-actions .bz-promo-code-row{gap:4px;padding:2px 3px}
+ .real-savings-actions .bz-promo-code-row code{font-size:.81rem}
+ .real-savings-actions .bz-promo-code-row button{min-width:60px;padding:4px;font-size:.76rem}
+}

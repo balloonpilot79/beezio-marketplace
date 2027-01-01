@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import ClassifiedInventoryImport from './ClassifiedInventoryImport';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -7,6 +7,8 @@ import {
 } from '../../shared/classifiedListings';
 import ImageUploader from '../components/ImageUploader';
 import { useAuth } from '../contexts/AuthContextMultiRole';
+import { classifiedListingContinuation, classifiedListingEntry } from '../utils/classifiedContinuation';
+import { readDirectoryLocation, type DirectoryLocation } from '../utils/directoryLocation';
 import { supabase } from '../lib/supabase';
 import { inputClass, buttonClass, cardClass, readForm, type Verification } from './classifiedForms';
 
@@ -54,15 +56,17 @@ function VerificationRequest({ kind, verification, onSaved }: {
   </section>;
 }
 
-function ListingEditor({ kind, item, owner, privateOwner, config, onSaved, onCancel }: {
-  kind: ListingKind; item?: Listing; owner: string; privateOwner: boolean; config: ReachConfig; onSaved: () => void; onCancel: () => void;
+function ListingEditor({ kind, item, owner, privateOwner, config, initialLocation, initialCategory, onSaved, onCancel }: {
+  kind: ListingKind; item?: Listing; owner: string; privateOwner: boolean; config: ReachConfig; initialLocation: DirectoryLocation | null; initialCategory: string; onSaved: () => void; onCancel: () => void;
 }) {
-  const [category, setCategory] = useState(item?.category || Object.keys(categories[kind])[0]);
+  const [category, setCategory] = useState(item?.category || initialCategory || Object.keys(categories[kind])[0]);
   const [reach, setReach] = useState<ListingReach>(item?.reach || 'local');
   const [geocoding, setGeocoding] = useState(false);
   const [photos, setPhotos] = useState<string[]>(item?.photos || []);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const submitting = useRef(false);
+  const [uncertainSave, setUncertainSave] = useState(false);
   const photoLimit = LISTING_PHOTO_LIMITS[kind];
   const hasExistingExtraPhotos = photos.length > photoLimit;
   const photosChanged = photos !== item?.photos;
@@ -101,43 +105,63 @@ function ListingEditor({ kind, item, owner, privateOwner, config, onSaved, onCan
   }
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (submitting.current || uncertainSave) return;
     const value = readForm(event.currentTarget);
     if (!photos.length) { setMessage('Add at least one photo.'); return; }
     if (hasExistingExtraPhotos && photosChanged) {
       setMessage(`Keep ${photoLimit} photos or fewer when changing this gallery.`);
       return;
     }
+    if (!value('contact_email') && !value('contact_phone').replace(/[^+0-9]/g, '')) { setMessage('Enter a public contact email or phone number.'); return; }
+    if (photosChanged && value('photo_attestation') !== 'on') { setMessage('Confirm you have permission to use these listing photos.'); return; }
     const details = Object.fromEntries(fields.flatMap(key => {
       const data = value(key);
       return data ? [[key, key === 'vin' ? data.toUpperCase() : data]] : [];
     }));
     const scope = value('reach') as ListingReach;
     const radius = scope === 'custom' ? Number(value('radius_miles')) : isRadius(scope) ? Number(scope) : null;
+    submitting.current = true;
     setBusy(true);
-    const { error } = await supabase.rpc('classified_save', {
-      listing_id: item?.id || null,
-      fields: {
-        kind, category, private_owner: privateOwner, owner_attestation: value('owner_attestation') === 'on', title: value('title'), description: value('description'),
-        price_cents: Math.round(Number(value('price')) * 100),
-        city: value('city'), state: value('state').toUpperCase(), zip: value('zip'),
-        county: value('county').replace(/ County$/i, ''), address: value('address'),
-        latitude: radius === null ? null : Number(value('latitude')),
-        longitude: radius === null ? null : Number(value('longitude')),
-        photos, details, agent_name: value('agent_name'), contact_email: value('contact_email'),
-        contact_phone: value('contact_phone').replace(/[^+0-9]/g, ''), external_url: privateOwner ? '' : value('external_url'),
-        test_drive_url: privateOwner ? '' : value('test_drive_url'), reach: scope, radius_miles: radius,
-        targets: ['cities', 'counties'].includes(scope) ? value('targets').split(/\r?\n/).map(line => line.trim()).filter(Boolean) : [],
-        availability: value('availability'),
-      },
-    });
-    setBusy(false);
-    if (error) setMessage(error.message);
-    else onSaved();
+    setMessage('');
+    let mayRetry = false;
+    try {
+      const { data: savedId, error } = await supabase.rpc('classified_save', {
+        listing_id: item?.id || null,
+        fields: {
+          kind, category, private_owner: privateOwner, owner_attestation: value('owner_attestation') === 'on', title: value('title'), description: value('description'),
+          price_cents: Math.round(Number(value('price')) * 100),
+          city: value('city'), state: value('state').toUpperCase(), zip: value('zip'),
+          county: value('county').replace(/ County$/i, ''), address: value('address'),
+          latitude: radius === null ? null : Number(value('latitude')),
+          longitude: radius === null ? null : Number(value('longitude')),
+          photos, details, agent_name: value('agent_name'), contact_email: value('contact_email'),
+          contact_phone: value('contact_phone').replace(/[^+0-9]/g, ''), external_url: privateOwner ? '' : value('external_url'),
+          test_drive_url: privateOwner ? '' : value('test_drive_url'), reach: scope, radius_miles: radius,
+          targets: ['cities', 'counties'].includes(scope) ? value('targets').split(/\r?\n/).map(line => line.trim()).filter(Boolean) : [],
+          availability: value('availability'),
+        },
+      });
+      if (error && /^[0-9A-Z]{5}$/.test(error.code || '')) {
+        // A PostgreSQL rejection rolls back the call, so correction is safe.
+        mayRetry = true;
+        setMessage(error.message);
+      } else if (error || !savedId) {
+        setUncertainSave(true);
+        setMessage('Submission could not be confirmed. Check your listings before submitting again. ' + (error?.message || ''));
+      } else onSaved();
+    } catch {
+      setUncertainSave(true);
+      setMessage('Submission could not be confirmed. Check your listings before submitting again.');
+    } finally {
+      // Keep the synchronous latch closed after a success or uncertain write until unmount.
+      submitting.current = !mayRetry;
+      setBusy(false);
+    }
   }
   return <form className={cardClass} onSubmit={save}>
     <h2 className="text-xl font-bold">{item ? 'Edit listing' : kind === 'property' ? 'Add property' : 'Add vehicle'}</h2>
-    <fieldset className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" disabled={busy}>
+    <p className="text-sm text-slate-600">Use the actual property or vehicle location. Your browsing town is only a starting point. Contact information is public; buyers arrange transactions directly with you.</p>
+    <fieldset className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" disabled={busy || uncertainSave}>
       <label>Category<select className={inputClass} value={category} onChange={event => setCategory(event.target.value)}>
         {Object.entries(categories[kind]).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
       </select></label>
@@ -159,9 +183,9 @@ function ListingEditor({ kind, item, owner, privateOwner, config, onSaved, onCan
         </label>;
       })}
       <label>Street address<input className={inputClass} name="address" maxLength={200} defaultValue={item?.address} /></label>
-      <label>City<input className={inputClass} name="city" maxLength={100} defaultValue={item?.city} required /></label>
-      <label>State<input className={inputClass} name="state" pattern="[A-Za-z]{2}" maxLength={2} defaultValue={item?.state} required /></label>
-      <label>ZIP code<input className={inputClass} name="zip" pattern="[0-9]{5}" inputMode="numeric" maxLength={5} defaultValue={item?.zip} required /></label>
+      <label>City<input className={inputClass} name="city" maxLength={100} defaultValue={item?.city ?? initialLocation?.city} required /></label>
+      <label>State<input className={inputClass} name="state" pattern="[A-Za-z]{2}" maxLength={2} defaultValue={item?.state ?? initialLocation?.state} required /></label>
+      <label>ZIP code<input className={inputClass} name="zip" pattern="[0-9]{5}" inputMode="numeric" maxLength={5} defaultValue={item?.zip ?? initialLocation?.zip} required /></label>
       <label>County<input className={inputClass} name="county" maxLength={100} defaultValue={item?.county} required={land} /></label>
       {(privateOwner || kind === 'property') && <label>{privateOwner ? 'Your public contact name' : 'Agent name'}<input className={inputClass} name="agent_name" maxLength={150} defaultValue={item?.agent_name} required /></label>}
       <label>Public contact email<input className={inputClass} name="contact_email" type="email" defaultValue={item?.contact_email} /></label>
@@ -196,9 +220,9 @@ function ListingEditor({ kind, item, owner, privateOwner, config, onSaved, onCan
     </label>}
     <p className="text-sm">Enter at least one public contact method. Changes to listing content go through review.</p>
     {kind === 'property' && !config.property_targeting_enabled && <p className="text-sm">Property ads can appear on local, statewide or nationwide community pages during launch. All approved listings appear in public search.</p>}
-    <fieldset disabled={busy} className="space-y-2">
+    <fieldset disabled={busy || uncertainSave} className="space-y-2">
       <legend className="font-bold">Listing photos</legend>
-      <p className="text-sm text-slate-600">{photos.length} photos · limit {photoLimit}. The first photo is the cover image.</p>
+      <p className="text-sm text-slate-600">{photos.length} photos · limit {photoLimit}. The first photo is the cover image. Only upload your own photos or photos you have permission to use.</p>
       <div className="flex flex-wrap gap-2">
         {photos.map((photo, index) => <div key={photo + index} className="space-y-1">
           <img src={photo} alt={`Listing photo ${index + 1}`} className="h-20 w-24 rounded object-cover" />
@@ -210,12 +234,13 @@ function ListingEditor({ kind, item, owner, privateOwner, config, onSaved, onCan
       {hasExistingExtraPhotos && <p className="text-sm text-slate-600">
         You can keep the existing gallery when editing other details. To change the gallery, save with {photoLimit} photos or fewer.
       </p>}
+      {photosChanged && <label className="flex items-start gap-2"><input name="photo_attestation" type="checkbox" required /> <span>These are photos I took or have permission to use for this actual listing.</span></label>}
       {photos.length < photoLimit && <ImageUploader key={photos.length} label="Upload photo" currentImageUrl=""
         folderPath={owner + '/classifieds'} onImageUpload={photo => { if (photo) setPhotos(value => [...value, photo].slice(0, photoLimit)); }} />}
     </fieldset>
     <div className="flex flex-wrap gap-2">
-      <button className={buttonClass + ' bg-amber-400'} disabled={busy}>{busy ? 'Saving…' : 'Submit for review'}</button>
-      <button type="button" className={buttonClass} onClick={onCancel} disabled={busy}>Cancel</button>
+      <button className={buttonClass + ' bg-amber-400'} disabled={busy || uncertainSave}>{busy ? 'Saving…' : 'Submit for review'}</button>
+      <button type="button" className={buttonClass} onClick={onCancel} disabled={busy}>{uncertainSave ? 'Check my listings' : 'Cancel'}</button>
     </div>
     {message && <p role="alert">{message}</p>}
   </form>;
@@ -305,13 +330,20 @@ function AdvertisingAuthorization({ item, config }: { item: Listing; config: Rea
 
 export default function ManageClassifiedListings() {
   const { user, hasRole } = useAuth();
-  const allowed = hasRole('seller') || hasRole('admin');
   const [params] = useSearchParams();
-  const requestedKind = params.get('kind');
-  const [kind, setKind] = useState<ListingKind>(requestedKind === 'vehicle' ? 'vehicle' : 'property');
-  useEffect(() => {
-    if (requestedKind === 'vehicle' || requestedKind === 'property') setKind(requestedKind);
-  }, [requestedKind]);
+  const kind = params.get('kind') === 'vehicle' ? 'vehicle' : 'property';
+  // Remount on owner or kind changes so an editor cannot leak old account data.
+  return <OwnerListings key={JSON.stringify([user?.id, hasRole('seller'), hasRole('admin'), kind])} kind={kind} />;
+}
+
+function OwnerListings({kind}: {kind: ListingKind}) {
+  const { user, hasRole } = useAuth();
+  const allowed = hasRole('seller') || hasRole('admin');
+  const [params, setParams] = useSearchParams();
+  const continuation = classifiedListingContinuation('/business/listings?' + params.toString());
+  const entryParams = new URLSearchParams(continuation?.split('?')[1] || '');
+  const initialLocation = readDirectoryLocation(entryParams);
+  const initialCategory = entryParams.get('category') || '';
   const [refresh, setRefresh] = useState(0);
   const [page, setPage] = useState(0);
   const [loaded, setLoaded] = useState<{ scope: string; verifications: Verification[]; items: Listing[]; config: ReachConfig; balance: number }>();
@@ -341,7 +373,7 @@ export default function ManageClassifiedListings() {
     });
     return () => controller.abort();
   }, [owner, kind, page, scope, refresh]);
-  const reload = () => setRefresh(value => value + 1);
+  const reload = () => { setLoaded(undefined); setRefresh(value => value + 1); };
   const data = loaded?.scope === scope ? loaded : undefined;
   const verification = data?.verifications.find(row => row.kind === kind);
   async function changeStatus(item: Listing, availability: string, renew = false) {
@@ -364,7 +396,7 @@ export default function ManageClassifiedListings() {
     {!allowed ? <p>A seller business account is required to manage advertising listings.</p> : <>
       <div className="flex gap-2" aria-label="Listing type">
         {(Object.keys(kindName) as ListingKind[]).map(value => <button key={value} className={buttonClass + ' aria-pressed:bg-amber-300'} aria-pressed={kind === value}
-          onClick={() => { setKind(value); setEditor(undefined); setAnalytics(''); setPage(0); setMessage(''); }}>{kindName[value]}</button>)}
+          onClick={() => { if (value !== kind) setParams(new URLSearchParams(classifiedListingEntry(value, initialLocation).split('?')[1])); }}>{kindName[value]}</button>)}
       </div>
       {data && <p>{kind === 'property' ? 'Standard property listings are free. Private owners do not need a professional license to submit a listing for review.' : data.config.fees_enabled ? 'Advertising credit balance · ' + listingPrice(data.balance) : 'Advertising fees are waived during launch.'}</p>}
       {message && <p role="status">{message}</p>}
@@ -377,7 +409,7 @@ export default function ManageClassifiedListings() {
         ? <ListingEditor key={typeof editor === 'string' ? editor + kind : editor.id} kind={kind}
           item={typeof editor === 'string' ? undefined : editor}
           privateOwner={editor === 'new-private' || (typeof editor !== 'string' && editor.private_owner === true)}
-          owner={owner!} config={data.config} onCancel={() => setEditor(undefined)}
+          owner={owner!} config={data.config} initialLocation={initialLocation} initialCategory={initialCategory} onCancel={() => { setEditor(undefined); reload(); }}
           onSaved={() => { setEditor(undefined); setMessage('Listing submitted for review.'); setPage(0); reload(); }} />
         : <div className="space-y-3">
           <button className={buttonClass + ' bg-amber-400'} onClick={() => setEditor('new-private')}>
@@ -392,7 +424,7 @@ export default function ManageClassifiedListings() {
         </div>)}
       {data?.items.slice(0, 24).map(item => {
         const expired = item.expires_at !== null && Date.parse(item.expires_at) <= Date.now();
-        const publicListing = !expired && item.moderation === 'approved' && ['available', 'pending'].includes(item.availability) && (item.private_owner || verification?.status === 'verified');
+        const publicListing = Boolean(item.expires_at) && !expired && item.moderation === 'approved' && ['available', 'pending'].includes(item.availability) && (item.private_owner || verification?.status === 'verified');
         return <section className={cardClass} key={item.id}>
           <h2 className="text-lg font-bold">{item.title}</h2>
           <p>{categoryLabel(kind, item.category)} · {statuses[item.availability]} · {expired && item.moderation === 'approved' ? 'Expired' : item.moderation === 'review' ? 'Awaiting review' : item.moderation === 'approved' ? 'Approved' : 'Declined'}</p>
@@ -402,7 +434,7 @@ export default function ManageClassifiedListings() {
             <label className="flex items-center gap-2">Status<select className={inputClass} value={item.availability} disabled={busy}
               onChange={event => void changeStatus(item, event.target.value)}>{Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
             {expired && item.moderation !== 'review' && (item.private_owner || verification?.status === 'verified') && <button className={buttonClass} disabled={busy} onClick={() => void changeStatus(item, 'available', true)}>Request renewal</button>}
-            {publicListing && <Link className={buttonClass} to={listingPath(kind, item.id)}>View public listing</Link>}
+            {publicListing && <Link className={buttonClass} to={listingPath(kind, item.id)}>View &amp; share public listing</Link>}
             <button className={buttonClass} aria-expanded={analytics === item.id} onClick={() => setAnalytics(analytics === item.id ? '' : item.id)}>Analytics</button>
           </div>
           {analytics === item.id && <ListingAnalytics id={item.id} />}

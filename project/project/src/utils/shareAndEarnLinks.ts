@@ -2,6 +2,7 @@ import { isMapListingId } from '../../shared/directoryClaim';
 import { isDirectoryCategory, isDirectoryMarket } from '../../shared/directoryPilot';
 import { SEARCH_ORIGIN } from '../../shared/searchMetadata';
 import { safePostAuthPath } from './storefrontScope';
+import { classifiedListingContinuation } from './classifiedContinuation';
 import { businessSetupContinuation, businessSetupSignupPath, getBusinessIndustry } from './businessSetup';
 
 const taggedKeys = new Set(['ref', 'affiliate', 'ambassador', 'uid', 'code', 'link', 'recruit', 'influencer', 'ic', 'promo']);
@@ -87,7 +88,30 @@ export function directoryClaimContinuationPath(value: unknown): string | null {
   return '/business/claim?' + result;
 }
 
+/** Only the non-payment inquiry entry can survive seller signup verification.
+ * Exact relative destination; do not widen public share or checkout allowlists. */
+export function advertisingInquiryContinuation(value: unknown): string | null {
+  return import.meta.env.VITE_ADVERTISING_INQUIRIES_ENABLED === 'true' &&
+    import.meta.env.VITE_PAYMENTS_ENABLED === 'false' &&
+    value === '/business/promotions' ? '/business/promotions' : null;
+}
+
+export function verifiedSignupReturn(path: string | null, role: unknown): string | null {
+  // An untrusted query/local-storage hint cannot route a verified buyer or
+  // unverified role into the merchant request journey.
+  const listing = classifiedListingContinuation(path);
+  if (listing) return String(role || '') === 'seller' ? listing : null;
+  if (path === '/business/promotions') {
+    return String(role || '') === 'seller' ? advertisingInquiryContinuation(path) : null;
+  }
+  return path;
+}
+
 export function signupFromBusinessLogin(returnTo: unknown): string {
+  const listing = classifiedListingContinuation(returnTo);
+  if (listing) return '/signup?' + new URLSearchParams({ intent: 'sell', next: listing });
+  const inquiry = advertisingInquiryContinuation(returnTo);
+  if (inquiry) return '/signup?' + new URLSearchParams({ intent: 'sell', next: inquiry });
   const claim = directoryClaimContinuationPath(returnTo);
   if (claim) return '/signup?' + new URLSearchParams({ intent: 'community', next: claim });
   const setup = businessSetupContinuation(returnTo);
@@ -96,7 +120,7 @@ export function signupFromBusinessLogin(returnTo: unknown): string {
 }
 
 export function signupContinuationPath(path: string) {
-  return path === AFFILIATE_WORKSPACE ? AFFILIATE_WORKSPACE : directoryClaimContinuationPath(path) || businessSetupContinuation(path) || publicSharePath(path);
+  return path === AFFILIATE_WORKSPACE ? AFFILIATE_WORKSPACE : directoryClaimContinuationPath(path) || classifiedListingContinuation(path) || advertisingInquiryContinuation(path) || businessSetupContinuation(path) || publicSharePath(path);
 }
 
 const SIGNUP_SHARE_RETURN_KEY = 'beezio-signup-share-return:';

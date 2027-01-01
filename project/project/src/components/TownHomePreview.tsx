@@ -37,7 +37,7 @@ function TownEventImage({ src, className }: { src?: string | null; className: st
 export default function TownHomePreview({ location, fallbackDeals }: {
   location: DirectoryLocation; fallbackDeals?: ReactNode;
 }) {
-  const { stores } = usePublicStores();
+  const { stores, loading: storesLoading, error: storesError } = usePublicStores();
   const nearbyEnabled = location.state === 'FL';
   const nearbyGeo = useTownNearbyGeo(nearbyEnabled);
   const fulfillment = useLocalFulfillment(location.zip);
@@ -46,7 +46,7 @@ export default function TownHomePreview({ location, fallbackDeals }: {
   const featured = useTownFeatured(location, stores);
   const { rows, loading: eventsLoading } = useBusinessActivity('events', location.state, undefined, true, location.city);
   const [now, setNow] = useState(Date.now);
-  const { spotlight: editorialCandidate, onPhotoError: hideEditorialPhoto } = useTownEditorialSpotlight(location, stores, now);
+  const { spotlight: editorialCandidate, onPhotoError: hideEditorialPhoto } = useTownEditorialSpotlight(location, stores, now, storesLoading||storesError);
   const editorialSpotlight = editorialCandidate && !featured.some(card => card.store.businessOwnerId === editorialCandidate.store.businessOwnerId) ? editorialCandidate : null;
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 30_000);

@@ -38,6 +38,20 @@ describe('shared town savings graphics', () => {
       expect(JSON.stringify(root.toJSON())).not.toContain('Category illustration');
     } finally { act(() => root.unmount()); }
   });
+  it('retains one visible code-copy control per reported code and full terms in phone-card markup',()=>{
+    vi.spyOn(Date,'now').mockReturnValue(Date.parse('2026-12-30T18:00:00Z'));
+    const root=createRoot();
+    function createRoot(){let mounted!:ReturnType<typeof create>;act(()=>{mounted=create(<TownSavingsFallback all/>)});return mounted;}
+    try{
+      const subway=root.root.findAllByType('article').find(article=>article.findAllByType('code').some(code=>code.children.includes('FL1299')));
+      expect(subway).toBeDefined();
+      const codes=subway!.findAllByType('code').map(code=>code.children.join(''));
+      expect(codes).toContain('FL1299');
+      expect(subway!.findAllByType('button').map(button=>button.props['aria-label'])).toEqual(expect.arrayContaining(codes.map(code=>'Copy code '+code)));
+      expect(subway!.findAllByType('div').some(div=>div.props.className==='real-savings-actions')).toBe(true);
+      expect(subway!.findAllByType('summary').some(summary=>summary.children.join('').includes('Redemption & details'))).toBe(true);
+    }finally{act(()=>root.unmount())}
+  });
   it('does not displace a full set of local deals with shared offers', () => {
     let root!: ReturnType<typeof create>;
     act(() => { root = create(<TownSavingsFallback area={{ city:'Daytona Beach', state:'FL' }} localCount={4} brands={[]} />); });

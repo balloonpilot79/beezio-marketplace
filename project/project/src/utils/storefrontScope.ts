@@ -1,3 +1,4 @@
+import { publicReviewRead } from './publicReviewRead';
 import { resolveHouseBrandIdentity } from '../../shared/houseBrandIdentity';
 export type StorefrontScope =
   | { kind: 'seller'; storeId: string; raw: string }
@@ -86,7 +87,7 @@ export async function loadStorefrontBranding(scope: StorefrontScope | null): Pro
 
   try {
     if (scope.kind === 'seller') {
-      const response = await fetch(`/api/public/store/get?store=${encodeURIComponent(scope.storeId)}`);
+      const response = await fetch(`/api/public/store/get?store=${encodeURIComponent(scope.storeId)}`,publicReviewRead());
       const payload: any = await response.json().catch(() => ({}));
       const seller = payload?.seller || {};
       const slug = String(payload?.store_slug || seller?.subdomain || scope.storeId).trim();
@@ -106,7 +107,7 @@ export async function loadStorefrontBranding(scope: StorefrontScope | null): Pro
       };
     }
 
-    const response = await fetch(`/api/public/affiliate/store/get?affiliate=${encodeURIComponent(scope.storeId)}`);
+    const response = await fetch(`/api/public/affiliate/store/get?affiliate=${encodeURIComponent(scope.storeId)}`,publicReviewRead());
     const payload: any = await response.json().catch(() => ({}));
     const affiliate = payload?.affiliate || {};
     const settings = payload?.store_settings || {};
