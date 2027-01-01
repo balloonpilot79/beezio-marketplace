@@ -69,7 +69,10 @@ it('requires a verified professional, preserves approved owner edit ID, and rese
 it('never labels an unconfirmed submission as published or retries a potentially committed insert',async()=>{
  await mount();await click('List my vehicle');await click('Fixture image');fx.fields.set('contact_email','fixture@example.invalid');
  fx.rpc.mockRejectedValueOnce(new Error('network interrupted'));
- await act(async()=>submit());await act(async()=>submit());
+ const staleSubmit = form().props.onSubmit;
+ await act(async()=>submit());
+ await act(async()=>staleSubmit({preventDefault(){},currentTarget:{}}));
+ await act(async()=>submit());
  expect(saves()).toHaveLength(1);expect(button('Submit for review').props.disabled).toBe(true);
  expect(JSON.stringify(view!.toJSON())).toContain('Submission could not be confirmed');
  expect(button('Check my listings')).toBeDefined();

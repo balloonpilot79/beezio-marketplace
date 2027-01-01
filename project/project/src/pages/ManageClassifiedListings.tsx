@@ -123,6 +123,7 @@ function ListingEditor({ kind, item, owner, privateOwner, config, initialLocatio
     submitting.current = true;
     setBusy(true);
     setMessage('');
+    let mayRetry = false;
     try {
       const { data: savedId, error } = await supabase.rpc('classified_save', {
         listing_id: item?.id || null,
@@ -142,6 +143,7 @@ function ListingEditor({ kind, item, owner, privateOwner, config, initialLocatio
       });
       if (error && /^[0-9A-Z]{5}$/.test(error.code || '')) {
         // A PostgreSQL rejection rolls back the call, so correction is safe.
+        mayRetry = true;
         setMessage(error.message);
       } else if (error || !savedId) {
         setUncertainSave(true);
@@ -151,7 +153,8 @@ function ListingEditor({ kind, item, owner, privateOwner, config, initialLocatio
       setUncertainSave(true);
       setMessage('Submission could not be confirmed. Check your listings before submitting again.');
     } finally {
-      submitting.current = false;
+      // Keep the synchronous latch closed after a success or uncertain write until unmount.
+      submitting.current = !mayRetry;
       setBusy(false);
     }
   }
@@ -370,7 +373,7 @@ function OwnerListings({kind}: {kind: ListingKind}) {
     });
     return () => controller.abort();
   }, [owner, kind, page, scope, refresh]);
-  const reload = () => setRefresh(value => value + 1);
+  const reload = () => { setLoaded(undefined); setRefresh(value => value + 1); };
   const data = loaded?.scope === scope ? loaded : undefined;
   const verification = data?.verifications.find(row => row.kind === kind);
   async function changeStatus(item: Listing, availability: string, renew = false) {
