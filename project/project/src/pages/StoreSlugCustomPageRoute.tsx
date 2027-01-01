@@ -1,3 +1,4 @@
+import { isReadOnlyReleasePreview } from '../utils/releasePreviewHost';
 import React, { useEffect, useState } from 'react';
 import { Navigate, useLocation, useParams } from 'react-router-dom';
 import { publicReviewRead } from '../utils/publicReviewRead';
@@ -15,7 +16,7 @@ const StoreSlugCustomPageRoute: React.FC = () => {
   const normalizedSlug = normalizeStoreSlug(storeSlug);
 
   useEffect(() => {
-    if (import.meta.env.VITE_RELEASE_PREVIEW === 'true' && normalizedSlug==='christiansicecream' && pageSlug==='menu') return;
+    if (isReadOnlyReleasePreview() && normalizedSlug==='christiansicecream' && pageSlug==='menu') return;
     if (!storeSlug || !pageSlug) {
       setLoading(false);
       setStoreType(null);
@@ -46,7 +47,7 @@ const StoreSlugCustomPageRoute: React.FC = () => {
           // Fall back to direct client lookups if the public resolver is unavailable.
         }
 
-        if (import.meta.env.VITE_RELEASE_PREVIEW === 'true') {setStoreType(null);setStoreId(null);setLoading(false);return;}
+        if (isReadOnlyReleasePreview()) {setStoreType(null);setStoreId(null);setLoading(false);return;}
 
         const [
           { data: sellerMatch, error: sellerError },
@@ -148,7 +149,7 @@ const StoreSlugCustomPageRoute: React.FC = () => {
     void loadStore();
   }, [storeSlug, pageSlug]);
 
-  if (import.meta.env.VITE_RELEASE_PREVIEW === 'true' && normalizedSlug==='christiansicecream' && pageSlug==='menu') return <Navigate replace to={'/store/christiansicecream'+location.search+'#store-menu'}/>;
+  if (isReadOnlyReleasePreview() && normalizedSlug==='christiansicecream' && pageSlug==='menu') return <Navigate replace to={'/store/christiansicecream'+location.search+'#store-menu'}/>;
 
   if (loading) {
     return (
@@ -166,7 +167,7 @@ const StoreSlugCustomPageRoute: React.FC = () => {
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
         <div className="text-center">
           <h2 className="text-2xl font-bold text-gray-900 mb-2">Page Not Found</h2>
-          <p className="text-gray-600">{import.meta.env.VITE_RELEASE_PREVIEW === 'true' ? 'The published page could not be verified in this read-only review.' : "The page you're looking for doesn't exist."}</p>
+          <p className="text-gray-600">{isReadOnlyReleasePreview() ? 'The published page could not be verified in this read-only review.' : "The page you're looking for doesn't exist."}</p>
         </div>
       </div>
     );

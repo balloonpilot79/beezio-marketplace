@@ -20,8 +20,9 @@ function reply(statusCode: number, body: string, xml = false) {
     'Cache-Control': statusCode === 200 ? 'public, max-age=300' : 'no-store',
   } };
 }
+export function createBusinessSitemapHandler(fetcher: typeof fetch = fetch): Handler {
 async function storage(path: string, signal: AbortSignal): Promise<Row | null> {
-  const res = await fetch(townSeoStorage + path, { signal });
+  const res = await fetcher(townSeoStorage + path, { signal });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error('Sitemap source is temporarily unavailable');
   const value = record(await res.json());
@@ -104,4 +105,7 @@ const handler: Handler = async event => {
   }
 };
 
+return handler;
+}
+const handler:Handler=(event,context,callback)=>createBusinessSitemapHandler(fetch)(event,context,callback);
 export { handler };

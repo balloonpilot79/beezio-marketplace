@@ -1,3 +1,4 @@
+import { isReadOnlyReleasePreview } from '../utils/releasePreviewHost';
 import { communityPartnerContinuationPath } from '../utils/communityPartner';
 import { directoryClaimContinuationPath } from '../utils/shareAndEarnLinks';
 import { removeFollowingPushDevice } from '../lib/businessFollows';
@@ -84,7 +85,7 @@ export const useAuth = () => {
 };
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const previewReadOnly=import.meta.env.VITE_RELEASE_PREVIEW === 'true';
+  const previewReadOnly=isReadOnlyReleasePreview();
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<any>(null);
@@ -824,7 +825,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signUp = async (email: string, password: string, userData: any) => {
     try {
-      if (import.meta.env.VITE_RELEASE_PREVIEW === "true") throw new Error("This is a read-only release preview. Account creation is not enabled here.");
+      if (isReadOnlyReleasePreview()) throw new Error("This is a read-only release preview. Account creation is not enabled here.");
       email = email.trim();
       if (/@(?:example\.(?:com|net|org)|[^@]+\.(?:test|invalid|example|localhost))$/i.test(email)) {
         throw new Error('Enter an email address where you can receive your Beezio confirmation link.');
@@ -1144,7 +1145,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signIn = async (email: string, password: string) => {
     try {
-      if (import.meta.env.VITE_RELEASE_PREVIEW === "true") throw new Error("This is a read-only release preview. Sign-in is not enabled here.");
+      if (isReadOnlyReleasePreview()) throw new Error("This is a read-only release preview. Sign-in is not enabled here.");
       console.log('[AuthContext] Starting signIn with timeout protection...');
       
       const signInPromise = supabase.auth.signInWithPassword({

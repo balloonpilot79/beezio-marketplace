@@ -1,3 +1,4 @@
+import { isReadOnlyReleasePreview } from '../utils/releasePreviewHost';
 import { createClient } from '@supabase/supabase-js';
 import { previewSupabaseOptions } from './previewSupabase';
 
@@ -15,7 +16,7 @@ export const isSupabaseConfigured = (
 );
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey,
-  import.meta.env.VITE_RELEASE_PREVIEW === 'true' ? previewSupabaseOptions(supabaseUrl, supabaseAnonKey) : undefined);
+  isReadOnlyReleasePreview() ? previewSupabaseOptions(supabaseUrl, supabaseAnonKey) : undefined);
 
 export type Database = {
   public: {

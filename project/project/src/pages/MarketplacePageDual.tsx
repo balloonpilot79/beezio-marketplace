@@ -1,3 +1,4 @@
+import { isReadOnlyReleasePreview } from '../utils/releasePreviewHost';
 import { paymentsAvailable } from '../utils/freeHostingSignup';
 import { localFrontDoorSignupPath, localFrontDoorCategoryPath } from '../utils/localFrontDoorRouting';
 import DiscoveryHeader from '../components/DiscoveryHeader';
@@ -141,7 +142,7 @@ const fetchMarketplaceRows = async (signal: AbortSignal) => {
   try {
     return await fetchMarketplaceCatalog(signal, 'shopping');
   } catch (error) {
-    if (signal.aborted || import.meta.env.VITE_RELEASE_PREVIEW === 'true') throw error;
+    if (signal.aborted || isReadOnlyReleasePreview()) throw error;
     // Keep the existing public/RLS fallback, but don't truncate it to one page.
     const rows: any[] = [];
     for (let offset = 0; ; offset += PAGE_SIZE) {
@@ -266,7 +267,7 @@ const MarketplacePageDual: React.FC = () => {
 
     const fetchCategories = async () => {
       // Reviewed catalog already contains public category labels; never query legacy tables in preview.
-      if (import.meta.env.VITE_RELEASE_PREVIEW === 'true') return;
+      if (isReadOnlyReleasePreview()) return;
       try {
         const { data, error } = await supabase
           .from('categories')

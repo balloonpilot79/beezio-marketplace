@@ -1,3 +1,4 @@
+import { isReadOnlyReleasePreview } from '../utils/releasePreviewHost';
 import { readStorefrontFavorites, normalizePublicMenuLink } from '../../shared/storefrontFavorites';
 import StoreFavoriteCards from '../components/storefront/StoreFavoriteCards';
 import { readGoogleReviewLink } from '../../shared/googleReviewLink';
@@ -334,7 +335,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
           console.warn('[SellerStorePage] Public store API unavailable, falling back to Supabase client:', e);
         }
 
-        if (isProtectedBrandRequest || import.meta.env.VITE_RELEASE_PREVIEW === 'true') {
+        if (isProtectedBrandRequest || isReadOnlyReleasePreview()) {
           setLoadError('This storefront is temporarily unavailable. Please try again.');
           setLoading(false);
           return;

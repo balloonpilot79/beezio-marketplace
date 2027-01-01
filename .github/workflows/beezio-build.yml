@@ -85,7 +85,7 @@ jobs:
 
       - name: Verify public-directory quota cache and read-only preview guards
         working-directory: project/project
-        run: npm test -- --maxWorkers=2 hosting-cloudflare/public-directory-cache.test.ts hosting-cloudflare/public-directory-mirror.test.ts hosting-cloudflare/mirror-review-scope.test.ts hosting-cloudflare/public-search.test.ts hosting-cloudflare/free-pages.test.ts src/lib/previewSupabase.test.ts tests/site-index.test.ts src/utils/openStreetMapDirectory.test.ts
+        run: npm test -- --maxWorkers=2 hosting-cloudflare/production-static-mirror.test.ts tests/public-business-sitemap.test.ts hosting-cloudflare/public-directory-cache.test.ts hosting-cloudflare/public-directory-mirror.test.ts hosting-cloudflare/mirror-review-scope.test.ts hosting-cloudflare/public-search.test.ts hosting-cloudflare/free-pages.test.ts src/lib/previewSupabase.test.ts tests/site-index.test.ts src/utils/openStreetMapDirectory.test.ts
 
       - name: Vite production build
         working-directory: project/project

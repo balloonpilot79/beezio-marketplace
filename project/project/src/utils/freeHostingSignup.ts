@@ -1,6 +1,7 @@
 // The free-host release may use the existing database signup triggers instead
 // of the Netlify admin bootstrap. Never infer role from user-editable metadata.
-export const freeHostingSignup = String(import.meta.env.VITE_FREE_HOSTING_SIGNUP || 'false') === 'true';
+import { isReadOnlyReleasePreview } from './releasePreviewHost';
+export const freeHostingSignup = String(import.meta.env.VITE_FREE_HOSTING_SIGNUP || 'false') === 'true' && !isReadOnlyReleasePreview();
 export const paymentsAvailable = String(import.meta.env.VITE_PAYMENTS_ENABLED || 'true') === 'true';
 
 type VerifiedUser={id:string;email?:string;email_confirmed_at?:string};

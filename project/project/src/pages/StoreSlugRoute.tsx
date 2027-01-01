@@ -1,3 +1,4 @@
+import { isReadOnlyReleasePreview } from '../utils/releasePreviewHost';
 import { publicReviewRead } from '../utils/publicReviewRead';
 import { trackFollowActivity } from '../lib/businessFollows';
 import React, { Suspense, useEffect, useRef, useState } from 'react';
@@ -38,7 +39,7 @@ const StoreSlugRoute: React.FC<StoreSlugRouteProps> = ({ mode = 'store' }) => {
   const normalizedSlug = normalizeStoreSlug(storeSlug);
   const lastTrackedPage = useRef('');
   useEffect(() => {
-    if (import.meta.env.VITE_RELEASE_PREVIEW === 'true') return;
+    if (isReadOnlyReleasePreview()) return;
     if (mode !== 'store' || loading || loadError || !storeId || !storeType ||
       resolvedSlug !== normalizedSlug || isUuid(normalizedSlug)) return;
     const key = `${storeId}:${normalizedSlug}`;
@@ -140,7 +141,7 @@ const StoreSlugRoute: React.FC<StoreSlugRouteProps> = ({ mode = 'store' }) => {
   };
 
   useEffect(() => {
-    if (import.meta.env.VITE_RELEASE_PREVIEW === 'true' && normalizedSlug==='christiansicecream' && mode==='about') return;
+    if (isReadOnlyReleasePreview() && normalizedSlug==='christiansicecream' && mode==='about') return;
     if (!storeSlug) {
       setLoading(false);
       setStoreType(null);
@@ -169,7 +170,7 @@ const StoreSlugRoute: React.FC<StoreSlugRouteProps> = ({ mode = 'store' }) => {
           return;
         }
 
-        if (import.meta.env.VITE_RELEASE_PREVIEW === 'true') {
+        if (isReadOnlyReleasePreview()) {
           // The guarded preview never falls through to legacy settings,
           // profile or storefront tables. An exact public seller projection
           // can recover a resolver outage without widening SDK access.
@@ -346,7 +347,7 @@ const StoreSlugRoute: React.FC<StoreSlugRouteProps> = ({ mode = 'store' }) => {
   }, [loading, timeoutRetryCount]);
 
   const storePreview = preview?.slug === normalizedSlug ? preview : initialStorePreview(normalizedSlug);
-  if (import.meta.env.VITE_RELEASE_PREVIEW === 'true' && normalizedSlug==='christiansicecream' && mode==='about') return <Navigate replace to={'/store/christiansicecream'+location.search+'#store-about'}/>;
+  if (isReadOnlyReleasePreview() && normalizedSlug==='christiansicecream' && mode==='about') return <Navigate replace to={'/store/christiansicecream'+location.search+'#store-about'}/>;
   if (loading) return <StorefrontLoading name={storePreview?.name} description={storePreview?.description} />;
 
   if (loadError) {

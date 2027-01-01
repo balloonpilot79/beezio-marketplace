@@ -1,3 +1,4 @@
+import { isReadOnlyReleasePreview } from '../utils/releasePreviewHost';
 import { requestReviewProduct } from '../utils/publicProductRequest';
 import { publicProductStorePath } from '../utils/publicProductStorePath';
 import { paymentsAvailable } from '../utils/freeHostingSignup';
@@ -150,7 +151,7 @@ const ProductDetailPage: React.FC = () => {
       .filter(Boolean);
   };
   const initialPrefill = (() => {
-    if (import.meta.env.VITE_RELEASE_PREVIEW === 'true') return null;
+    if (isReadOnlyReleasePreview()) return null;
     const state = location.state as any;
     return state?.product && state?.product?.id === productId ? state.product : null;
   })();
@@ -593,7 +594,7 @@ const ProductDetailPage: React.FC = () => {
     let cancelled = false;
 
     const verifyStoreScopedProduct = async () => {
-      if (import.meta.env.VITE_RELEASE_PREVIEW === 'true') return; // public endpoint verifies store visibility
+      if (isReadOnlyReleasePreview()) return; // public endpoint verifies store visibility
       if (!product || !productId || !isStorefrontProductView) {
         if (!cancelled) setCanViewStoreScopedUnlisted(false);
         return;
@@ -877,7 +878,7 @@ const ProductDetailPage: React.FC = () => {
   }, [location.state, storeBasePath]);
 
   useEffect(() => {
-    if (!lookupStoreSlug || import.meta.env.VITE_RELEASE_PREVIEW === 'true') return;
+    if (!lookupStoreSlug || isReadOnlyReleasePreview()) return;
     let cancelled = false;
     const applyScope = (type: 'seller' | 'affiliate', scopeId: string) => {
       if (cancelled) return;
@@ -948,7 +949,7 @@ const ProductDetailPage: React.FC = () => {
 
   // Track affiliate referral on page load
   useEffect(() => {
-    if (import.meta.env.VITE_RELEASE_PREVIEW === 'true') return;
+    if (isReadOnlyReleasePreview()) return;
     const searchParams = new URLSearchParams(location.search);
     const linkCode = searchParams.get('code') || null;
     
@@ -966,7 +967,7 @@ const ProductDetailPage: React.FC = () => {
 
   useEffect(() => {
     // Track product page view and detailed product view
-    if (import.meta.env.VITE_RELEASE_PREVIEW === 'true') return;
+    if (isReadOnlyReleasePreview()) return;
     if (product) {
       trackView(product.id);
       trackClick(product.id, 'product_detail');
@@ -1072,7 +1073,7 @@ const ProductDetailPage: React.FC = () => {
 
     // The isolated preview cannot enrich from private product/store tables.
     // Revalidate exact published projection rather than displaying stale prefill.
-    if (import.meta.env.VITE_RELEASE_PREVIEW === 'true') {
+    if (isReadOnlyReleasePreview()) {
       setLoading(true); setError(null); setProduct(null); setSellerStoreSettings(null); setCanViewStoreScopedUnlisted(false);
       reviewProductRequest.current?.abort();
       const controller = new AbortController();
@@ -1312,7 +1313,7 @@ const ProductDetailPage: React.FC = () => {
 
   useEffect(() => {
     if (!productId) return;
-    if (import.meta.env.VITE_RELEASE_PREVIEW === 'true') { setReviews([]); setReviewsLoading(false); setReviewsError('Reviews are not loaded in this read-only preview.'); return; }
+    if (isReadOnlyReleasePreview()) { setReviews([]); setReviewsLoading(false); setReviewsError('Reviews are not loaded in this read-only preview.'); return; }
     let active = true;
     setReviewsLoading(true);
     setReviewsError(null);
@@ -1537,7 +1538,7 @@ const ProductDetailPage: React.FC = () => {
 
   const restaurantProductId = product?.restaurant_window && product.restaurant_special ? product.id : '';
   useEffect(() => {
-    if (!restaurantProductId || import.meta.env.VITE_RELEASE_PREVIEW === 'true') return;
+    if (!restaurantProductId || isReadOnlyReleasePreview()) return;
     let current = true;
     void supabase.rpc('get_restaurant_special_availability', { p_product_id: restaurantProductId }).then(result => {
       if (current && !result.error) setMealAvailability({
@@ -2539,7 +2540,7 @@ const ProductDetailPage: React.FC = () => {
               </div>
               <div className="flex flex-wrap items-center gap-2">
               {publicProductStorePath(product as any) && <Link className="inline-flex min-h-11 items-center rounded-lg border px-3 text-sm font-semibold underline" to={publicProductStorePath(product as any)!}>Visit seller’s store</Link>}
-              {import.meta.env.VITE_RELEASE_PREVIEW !== 'true' && <button
+              {!isReadOnlyReleasePreview() && <button
                 onClick={() => setContactModal(true)}
                 className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-200 text-sm font-semibold text-slate-700 hover:border-slate-300 hover:text-slate-900 transition-colors"
               >

@@ -1,3 +1,4 @@
+import { isReadOnlyReleasePreview, isBeezioMainPagesHost } from './releasePreviewHost';
 /**
  * Custom Domain Router
  * Automatically detects when a user visits via their custom domain
@@ -15,11 +16,11 @@ export interface DomainRouteResult {
   storeSettings?: any;
 }
 
-export function isBeezioPlatformHost(hostname: string, review = import.meta.env.VITE_RELEASE_PREVIEW === 'true') {
+export function isBeezioPlatformHost(hostname: string, review = isReadOnlyReleasePreview(hostname)) {
   const host = hostname.toLowerCase();
   return ['beezio.co', 'www.beezio.co', 'localhost', '127.0.0.1', '[::1]'].includes(host)
     || host === 'netlify.app' || host.endsWith('.netlify.app')
-    || (review && /^[a-z0-9-]+\.beezio-coupon-review\.pages\.dev$/.test(host));
+    || (review && (/^[a-z0-9-]+\.beezio-coupon-review\.pages\.dev$/.test(host) || isBeezioMainPagesHost(host)));
 }
 
 /**

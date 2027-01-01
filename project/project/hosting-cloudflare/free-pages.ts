@@ -1,3 +1,5 @@
+import { productionMirrorSitemap } from './production-mirror-sitemap';
+import { isBeezioProductionHost, isImmutableBeezioReviewHost, isBeezioMainPagesHost } from '../shared/releaseHostPolicy';
 import { publicDirectoryProxy } from './public-directory-cache';
 import { aliases } from './aliases';
 import { couponSeo } from '../cloudflare/coupon-seo';
@@ -17,12 +19,14 @@ export const readOnlyPreviewPublicApiNames=new Set([
  'public-sitemap','public-business-sitemap',
 ]);
 const fixedApiRoot = 'https://jzciypbdqkuwrepbfipx.supabase.co/functions/v1/beezio-free-api/';
-const primaryHost=(host:string)=>host==='beezio.co'||host==='www.beezio.co';
+const primaryHost=isBeezioProductionHost;
 const json=(status:number,body:unknown)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 type Env={ASSETS:{fetch(request:Request):Promise<Response>};DIRECTORY_EDGE_PROXY_ENABLED?:string;BEEZIO_READ_ONLY_PREVIEW?:string};
 declare const __BEEZIO_ISOLATED_CACHE_PREVIEW__:boolean;
 declare const __BEEZIO_READ_ONLY_BUILD_PREVIEW__:boolean;
 declare const __BEEZIO_ISOLATED_CACHE_DIAGNOSTIC__:boolean;
+declare const __BEEZIO_PRODUCTION_STATIC_MIRROR__:boolean;
+declare const __BEEZIO_DIRECTORY_STATIC_MIRROR__:boolean;
 // Cloudflare-provided, coarse city metadata only: no IP, coordinates,
  // lookup, persistence, or forwarded/request-header estimates.
 export function shoppingArea(request:Request):Response {
@@ -34,18 +38,21 @@ export function shoppingArea(request:Request):Response {
  if(!['GET','HEAD'].includes(request.method))return new Response(JSON.stringify({error:'Method not allowed'}),{status:405,headers});
  return new Response(request.method==='HEAD'?null:JSON.stringify(value),{headers});
 }
-export async function freePages(request:Request,env:Env,fetcher:typeof fetch=fetch){
+async function freePagesInternal(request:Request,env:Env,fetcher:typeof fetch){
  const url=new URL(request.url),path=url.pathname;
  const isolated=typeof __BEEZIO_ISOLATED_CACHE_PREVIEW__!=='undefined'&&__BEEZIO_ISOLATED_CACHE_PREVIEW__;
  const bakedReadOnly=typeof __BEEZIO_READ_ONLY_BUILD_PREVIEW__!=='undefined'&&__BEEZIO_READ_ONLY_BUILD_PREVIEW__;
- if((isolated||bakedReadOnly)&&!/^[a-z0-9-]+\.beezio-coupon-review\.pages\.dev$/.test(url.hostname))return json(403,{error:'Isolated review host required'});
+ if((isolated||bakedReadOnly)&&!isImmutableBeezioReviewHost(url.hostname))return json(403,{error:'Isolated review host required'});
+ const productionMirror=typeof __BEEZIO_PRODUCTION_STATIC_MIRROR__!=='undefined'&&__BEEZIO_PRODUCTION_STATIC_MIRROR__;
+ if(productionMirror&&!primaryHost(url.hostname)&&!isImmutableBeezioReviewHost(url.hostname)&&!isBeezioMainPagesHost(url.hostname))return json(403,{error:'Unrecognized Beezio release host'});
+ if(productionMirror&&!(typeof __BEEZIO_DIRECTORY_STATIC_MIRROR__!=='undefined'&&__BEEZIO_DIRECTORY_STATIC_MIRROR__))return json(503,{error:'Production mirror missing'});
  const diagnostic=isolated&&typeof __BEEZIO_ISOLATED_CACHE_DIAGNOSTIC__!=='undefined'&&__BEEZIO_ISOLATED_CACHE_DIAGNOSTIC__;
- const readOnlyPreview=isolated||bakedReadOnly||env.BEEZIO_READ_ONLY_PREVIEW==='true';
+ const readOnlyPreview=isolated||bakedReadOnly||env.BEEZIO_READ_ONLY_PREVIEW==='true'||(productionMirror&&!primaryHost(url.hostname));
  // Unlike client preview UI, this is a server-enforced gate. No provider
  // call can occur for a mutation (including unusual methods) in review mode.
  if(readOnlyPreview&&!['GET','HEAD'].includes(request.method))return json(405,{error:'Read-only release preview'});
 
- const directory=await publicDirectoryProxy(request,isolated||env.DIRECTORY_EDGE_PROXY_ENABLED==='true',fetcher,undefined,diagnostic);if(directory)return directory;
+ const directory=await publicDirectoryProxy(request,!productionMirror&&(isolated||env.DIRECTORY_EDGE_PROXY_ENABLED==='true'),fetcher,undefined,diagnostic);if(directory)return directory;
  if(path==='/__beezio/health')return json(200,{ok:true,host:'cloudflare',mode:'free-no-payment'});
  if(path.startsWith('/api/placeholder/'))return Response.redirect(new URL('/bumblebee.svg',url),302);
  if(path==='/api/health')return json(200,{ok:true,host:'cloudflare'});
@@ -60,6 +67,7 @@ export async function freePages(request:Request,env:Env,fetcher:typeof fetch=fet
 
   if(!name||!allowedFreeApiNames.has(name))return json(503,{error:'This feature is not enabled in the free release.'});
   if(!['GET','HEAD','POST'].includes(request.method))return json(405,{error:'Method not allowed'});
+  if(productionMirror&&(name==='public-sitemap'||name==='public-business-sitemap'))return productionMirrorSitemap(request,env,name==='public-business-sitemap');
   const upstream=new URL(name,fixedApiRoot);upstream.search=url.search;
   const headers=new Headers();
   for(const field of ['Authorization','Content-Type','Accept']){const value=request.headers.get(field);if(value)headers.set(field,value);}
@@ -80,5 +88,12 @@ export async function freePages(request:Request,env:Env,fetcher:typeof fetch=fet
  if(path==='/coupon-sitemap.xml'||/^\/directory\/[a-z]{2}\/[^/]+\/deals(?:\/|$)/i.test(path))return couponSeo(request,env);
  const search=await publicSearch(request,env,fetcher);if(search)return search;
  return env.ASSETS.fetch(request);
+}
+export async function freePages(request:Request,env:Env,fetcher:typeof fetch=fetch){
+ const response=await freePagesInternal(request,env,fetcher);
+ if(primaryHost(new URL(request.url).hostname))return response;
+ const headers=new Headers(response.headers);
+ headers.set('X-Robots-Tag','noindex, nofollow, noarchive');
+ return new Response(request.method==='HEAD'?null:response.body,{status:response.status,statusText:response.statusText,headers});
 }
 export default {fetch(request:Request,env:Env){return freePages(request,env)}};
