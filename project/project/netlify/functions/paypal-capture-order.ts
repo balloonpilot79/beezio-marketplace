@@ -1,7 +1,10 @@
+import { referralPaymentBlockReason } from '../../shared/referralPaymentState';
 import { isMarketplaceOrderPricingV3 } from '../../shared/marketplaceOrderV3';
 import { MARKETPLACE_ITEM_PRICING_V2, matchesMarketplacePayment } from '../../shared/marketplaceSaleV2';
 import { orderEmailNotification, resolveSaleNotificationEmail } from './_lib/order-email-notification';
 import { loadPayPalCaptureOrder } from './_lib/paypal-capture-order-record';
+import { getAuthedUser } from './_lib/auth';
+import { hasSavedPaidCapture, isCaptureOrderBuyer, isCaptureOrderIdentity, isCaptureRepairAdmin, readCaptureBuyerUserId } from './_lib/paypal-capture-authorization';
 import { isShowcaseOnlyProduct } from '../../shared/productListingMode';
 import { createHash } from 'node:crypto';
 import type { Handler } from '@netlify/functions';
@@ -181,16 +184,17 @@ export const handler: Handler = async (event) => {
     assertPost(event.httpMethod);
     if (!isPayPalEnabled()) return json(503, { error: 'Payments are temporarily unavailable.', code: 'PAYMENTS_PAUSED' });
 
-    // Explicit config check (match create-order env resolution for sandbox/live).
-    const paypalEnv = await getPayPalEnv();
-    const clientId = paypalEnv === 'live'
-      ? String(process.env.PAYPAL_LIVE_CLIENT_ID || process.env.PAYPAL_CLIENT_ID || '').trim()
-      : String(process.env.PAYPAL_SANDBOX_CLIENT_ID || process.env.PAYPAL_CLIENT_ID || '').trim();
-    const clientSecret = paypalEnv === 'live'
-      ? String(process.env.PAYPAL_LIVE_CLIENT_SECRET || process.env.PAYPAL_CLIENT_SECRET || '').trim()
-      : String(process.env.PAYPAL_SANDBOX_CLIENT_SECRET || process.env.PAYPAL_CLIENT_SECRET || '').trim();
-    if (!clientId || !clientSecret) {
-      return json(503, { error: 'PayPal is not configured.', code: 'PAYPAL_NOT_CONFIGURED' });
+    // The browser capture endpoint is not the provider webhook. A provider
+    // order ID is not a credential. Authenticate before order or provider access.
+    const authHeader = String(event.headers?.authorization || event.headers?.Authorization || '').trim();
+    if (!/^Bearer\s+\S+$/i.test(authHeader)) return json(401, { error: 'Sign in to verify your PayPal order.' });
+    let user: NonNullable<Awaited<ReturnType<typeof getAuthedUser>>['user']>;
+    try {
+      const auth = await getAuthedUser(authHeader);
+      if (auth.error || !auth.user?.id) return json(401, { error: 'Sign in again to verify your PayPal order.' });
+      user = auth.user;
+    } catch {
+      return json(401, { error: 'Sign in again to verify your PayPal order.' });
     }
 
     const body = parseJson<CaptureBody>(event.body);
@@ -199,76 +203,90 @@ export const handler: Handler = async (event) => {
     if (!providerOrderId) return json(400, { error: 'Missing orderID' });
 
     const supabaseAdmin = createSupabaseAdmin();
+    // Ordinary buyers may retry their own payments. Explicit forced repair is
+    // restricted to an administrator verified through read-only authority.
+    if (forceRepair && !await isCaptureRepairAdmin(supabaseAdmin, user)) {
+      return json(403, { error: 'Payment repair requires administrator access.' });
+    }
 
     const { data: orderRow, error: orderError } = await loadPayPalCaptureOrder(supabaseAdmin, providerOrderId);
+    if (orderError) return json(503, { error: 'Unable to verify the payment order.', code: 'ORDER_LOOKUP_FAILED' });
+    if (!orderRow?.id) return json(404, { error: 'Payment order not found.' });
+    if (!isCaptureOrderIdentity(orderRow, providerOrderId) ||
+        (forceRepair ? !await readCaptureBuyerUserId(supabaseAdmin, orderRow) : !await isCaptureOrderBuyer(supabaseAdmin, user, orderRow))) {
+      return json(403, { error: 'This PayPal order could not be verified for your account.' });
+    }
+    const orderId = String(orderRow.id);
+    const closed = ['refunded', 'canceled', 'cancelled'].some(status =>
+      String(orderRow.payment_status || '').toLowerCase() === status ||
+      String(orderRow.status || '').toLowerCase() === status);
+    if (closed) return json(409, { error: 'This order is closed. Contact support before ordering again.', code: 'PAYMENT_ORDER_CLOSED' });
 
-    if (orderError) return json(500, { error: orderError.message, code: 'ORDER_LOOKUP_FAILED' });
-    const orderId = (orderRow as any)?.id ? String((orderRow as any).id) : null;
-    if (!orderId) return json(404, { error: 'Order not found for that provider_order_id' });
+    const repairRequired = () => json(409, {
+      error: 'Payment accounting needs verification. Keep the checkout reference and contact support. Do not place another order.',
+      code: 'PAYMENT_REPAIR_REQUIRED',
+    });
+    if (referralPaymentBlockReason(orderRow)) return repairRequired();
+    const repairSavedCapture = async (adminForce: boolean) => {
+      if (!hasSavedPaidCapture(orderRow)) return repairRequired();
+      const savedCaptureId = String(orderRow.provider_capture_id).trim();
+      const repaired = await finalizePayPalOrderPayment({
+        supabaseAdmin, orderId, providerOrderId, providerCaptureId: savedCaptureId,
+        paidAt: String(orderRow.paid_at).trim(), forceRepair: adminForce,
+      });
+      if ('review_required' in repaired && repaired.review_required) return repairRequired();
+      return json(200, {
+        ok: true, order_id: orderId, provider_order_id: providerOrderId,
+        provider_capture_id: savedCaptureId, idempotent: true, repaired: true,
+        force_repair: adminForce, finalization: repaired,
+      });
+    };
+    // Explicit admin repair is bookkeeping-only for an already paid capture.
+    // It never enters provider capture, even if the ledger mirror is absent.
+    if (forceRepair) return await repairSavedCapture(true);
+
     const itemPricingV2 = (orderRow.marketplace_pricing_version === MARKETPLACE_ITEM_PRICING_V2 || isMarketplaceOrderPricingV3(orderRow.marketplace_pricing_version));
     const expectedV2 = itemPricingV2 ? { total: Number(orderRow.total_charged), currency: String(orderRow.currency || 'USD') } : undefined;
 
-
-    // Idempotency: only short-circuit when the full accounting mirror exists.
-    // Production saw partial captures where payout_ledger existed but payout_snapshots did not,
-    // which made paid orders invisible in payout-driven dashboards.
+    // A buyer retry may reconcile their own verified, saved paid capture, but
+    // a partial ledger without genuine capture evidence does not authorize
+    // recapturing or synthesizing payment state.
     try {
-      const { data: existingLedger } = await supabaseAdmin
-        .from('payout_ledger')
-        .select('id, status')
-        .eq('order_id', orderId)
-        .limit(1)
-        .maybeSingle();
-      if ((existingLedger as any)?.id) {
-        const [{ data: existingSnapshots }, { data: existingMoneyRows }] = await Promise.all([
-          supabaseAdmin
-            .from('payout_snapshots')
-            .select('id')
-            .eq('order_id', orderId)
-            .limit(1),
-          supabaseAdmin
-            .from('order_money_ledger')
-            .select('id')
-            .eq('order_id', orderId)
-            .limit(1),
+      const { data: existingLedger, error: ledgerError } = await supabaseAdmin
+        .from('payout_ledger').select('id, status').eq('order_id', orderId).limit(1).maybeSingle();
+      if (ledgerError) return json(503, { error: 'Payment accounting is unavailable. Check your existing payment later.', code: 'PAYMENT_VERIFICATION_UNAVAILABLE' });
+      if (existingLedger?.id) {
+        if (!hasSavedPaidCapture(orderRow)) return repairRequired();
+        const [{ data: existingSnapshots, error: snapshotError }, { data: existingMoneyRows, error: moneyError }] = await Promise.all([
+          supabaseAdmin.from('payout_snapshots').select('id').eq('order_id', orderId).limit(1),
+          supabaseAdmin.from('order_money_ledger').select('id').eq('order_id', orderId).limit(1),
         ]);
-
-        const hasSnapshots = Array.isArray(existingSnapshots) && existingSnapshots.length > 0;
-        const hasMoneyLedger = Array.isArray(existingMoneyRows) && existingMoneyRows.length > 0;
-
-        if (hasSnapshots && hasMoneyLedger && !forceRepair) {
+        if (snapshotError || moneyError) return json(503, { error: 'Payment accounting is unavailable. Check your existing payment later.', code: 'PAYMENT_VERIFICATION_UNAVAILABLE' });
+        if (Array.isArray(existingSnapshots) && existingSnapshots.length > 0 &&
+            Array.isArray(existingMoneyRows) && existingMoneyRows.length > 0) {
           return json(200, {
-            ok: true,
-            order_id: orderId,
-            provider_order_id: providerOrderId,
-            provider_capture_id: (orderRow as any)?.provider_capture_id ?? null,
-            idempotent: true,
+            ok: true, order_id: orderId, provider_order_id: providerOrderId,
+            provider_capture_id: orderRow.provider_capture_id, idempotent: true,
           });
         }
-
-        const repaired = await finalizePayPalOrderPayment({
-          supabaseAdmin,
-          orderId,
-          providerOrderId,
-          providerCaptureId: String((orderRow as any)?.provider_capture_id || '').trim() || null,
-          paidAt: String((orderRow as any)?.paid_at || '').trim() || new Date().toISOString(),
-          forceRepair: true,
-        });
-
-        return json(200, {
-          ok: true,
-          order_id: orderId,
-          provider_order_id: providerOrderId,
-          provider_capture_id: (orderRow as any)?.provider_capture_id ?? null,
-          idempotent: true,
-          repaired: true,
-          force_repair: forceRepair,
-          finalization: repaired,
-        });
+        return await repairSavedCapture(false);
       }
+      if (hasSavedPaidCapture(orderRow)) return await repairSavedCapture(false);
+      if (orderRow.provider_capture_id || String(orderRow.payment_status || '').toLowerCase() === 'paid') return repairRequired();
     } catch {
-      // ignore and proceed
+      return json(503, { error: 'Payment accounting is unavailable. Check your existing payment later.', code: 'PAYMENT_VERIFICATION_UNAVAILABLE' });
     }
+
+    // Explicit provider config check only for a new capture of the verified
+    // buyer's pending order; no provider access in the repair paths above.
+    const paypalEnv = await getPayPalEnv();
+    const clientId = paypalEnv === 'live'
+      ? String(process.env.PAYPAL_LIVE_CLIENT_ID || process.env.PAYPAL_CLIENT_ID || '').trim()
+      : String(process.env.PAYPAL_SANDBOX_CLIENT_ID || process.env.PAYPAL_CLIENT_ID || '').trim();
+    const clientSecret = paypalEnv === 'live'
+      ? String(process.env.PAYPAL_LIVE_CLIENT_SECRET || process.env.PAYPAL_CLIENT_SECRET || '').trim()
+      : String(process.env.PAYPAL_SANDBOX_CLIENT_SECRET || process.env.PAYPAL_CLIENT_SECRET || '').trim();
+    if (!clientId || !clientSecret) return json(503, { error: 'PayPal is not configured.', code: 'PAYPAL_NOT_CONFIGURED' });
 
     const strictCJInventory = String(process.env.CJ_STRICT_STOCK_REQUIRED || 'false').trim().toLowerCase() === 'true';
 
@@ -647,6 +665,8 @@ export const handler: Handler = async (event) => {
       paidAt,
       completedCaptureEvidence,
     });
+
+    if ('review_required' in finalization && finalization.review_required) return repairRequired();
 
     // Sellers fulfill their own orders. Payment capture must never place supplier
     // orders or dispatch customer information to an external fulfillment service.

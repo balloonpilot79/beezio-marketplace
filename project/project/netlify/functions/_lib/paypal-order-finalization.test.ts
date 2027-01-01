@@ -117,6 +117,12 @@ function createSupabaseMock(seed?: Partial<Record<string, any[]>>) {
         const row = (store.founding_attribution_fixture || []).find(candidate => candidate.order === payload.p_order_id);
         return { data: row?.referrer ?? null, error: row?.error ?? null };
       }
+      if (fn === 'record_explicit_v3_finalization') {
+        const configured=store.atomic_fixture?.[0];
+        if(configured?.error)return {data:null,error:{message:'synthetic atomic failure'}};
+        if(configured?.review)return {data:{review_required:true,review_reason:'terminal-or-disputed-order'},error:null};
+        return {data:{ledger_id:'atomic-fixture',money_row_count:payload.p_money_rows.length},error:null};
+      }
       if (fn === 'record_paypal_order_finalization') {
         store.payout_ledger.push({
           id: 'ledger-1',
@@ -150,6 +156,22 @@ describe('finalizePayPalOrderPayment', () => {
     expect(result.preserved_payout_state).toBe(true);
     expect(JSON.stringify(db.store)).toBe(before);
     expect(db.rpcCalls).toHaveLength(0);
+  });
+  it.each([
+    {status:'refunded',payment_status:'paid'},{status:'fulfilled',payment_status:'refund_pending'},
+    {status:'voided',payment_status:'paid'},{status:'declined',payment_status:'paid'},
+    {status:'fulfilled',payment_status:'chargeback'},{status:'fulfilled',payment_status:'paid',dispute_status:'OPEN'},
+  ])('terminal or disputed persisted state never posts new referral, even on forced replay: %j',async fields=>{
+    for(const historical of [false,true]){
+      const frozen={id:'order',provider_capture_id:'capture',marketplace_pricing_version:'marketplace-order-v3',
+        marketplace_buyer_referrer_id:'historically-frozen',founding_auto_attribution_v1:historical,...fields};
+      const db=createSupabaseMock({orders:[frozen],payout_snapshots:historical?[{id:'old-snapshot',order_id:'order',payee_role:'INFLUENCER',amount:1,status:'PAID'}]:[]});
+      const before=JSON.stringify(db.store);
+      const result=await finalizePayPalOrderPayment({supabaseAdmin:db,orderId:'order',providerOrderId:'paypal',providerCaptureId:'capture',forceRepair:true});
+      expect(result).toMatchObject({ok:false,preserved_payout_state:true,review_required:true});
+      expect(db.rpcCalls).toEqual([]);
+      expect(JSON.stringify(db.store)).toBe(before);
+    }
   });
   it('pays the saved recruiter once and does not grant self-referral credit for an influencer role', async () => {
     const db = createSupabaseMock({
@@ -405,6 +427,24 @@ describe('a founding purchase through the PayPal finalizer', () => {
       providerCaptureId:'unverified-capture',paidAt})).rejects.toThrow('Matching capture required');
     expect(db.rpcCalls.filter(call=>call.fn==='record_paypal_order_finalization')).toHaveLength(0);
     expect(db.store.order_money_ledger).toHaveLength(0);
+  });
+  it('new marked explicit V3 routes only through the atomic canonical RPC, no historical mirror/fallback',async()=>{
+    for(const mode of ['success','failure','review']){
+      const db=createSupabaseMock({orders:[{...order,founding_auto_attribution_v1:false,
+        explicit_referral_snapshot_v1:true,marketplace_seller_referrer_id:null,marketplace_buyer_referrer_id:null}],
+        order_items:[item],atomic_fixture:[{error:mode==='failure',review:mode==='review'}]});
+      const before=JSON.stringify(db.store);
+      const request=finalizePayPalOrderPayment({supabaseAdmin:db,orderId:'order',providerOrderId:'paypal',
+        providerCaptureId:'verified-capture',paidAt,paypalFeeAmount:2,completedCaptureEvidence:{amount:45,currency:'USD'}});
+      if(mode==='failure')await expect(request).rejects.toThrow('requires review');
+      else if(mode==='review')expect(await request).toMatchObject({ok:false,review_required:true});
+      else expect(await request).toMatchObject({ok:true,legacy_finance:{skipped:true,reason:'explicit_v3_canonical_only'}});
+      expect(db.rpcCalls.map(row=>row.fn)).toEqual(['record_explicit_v3_finalization']);
+      const payload=db.rpcCalls[0].payload;
+      expect(payload.p_money_rows.filter((row:any)=>row.payee_type==='influencer')).toEqual([]);
+      expect(payload.p_snapshots.filter((row:any)=>row.payee_role==='INFLUENCER')).toEqual([]);
+      expect(JSON.stringify(db.store)).toBe(before);
+    }
   });
   it('does not invoke the new resolver for v3 orders frozen without the opt-in marker', async () => {
     const db=createSupabaseMock({orders:[{...order,founding_auto_attribution_v1:false}],order_items:[item]});

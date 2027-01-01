@@ -18,7 +18,8 @@ import FollowBusinessButton from '../components/FollowBusinessButton';
 import BusinessShareAd from '../components/BusinessShareAd';
 import { readBusinessDirectoryListing } from '../../shared/businessDirectoryListing';
 import { useSearchHead } from '../hooks/useSearchHead';
-import { plainText, storeSearchUrl } from '../../shared/searchMetadata';
+import { storeSearchUrl } from '../../shared/searchMetadata';
+import { storePublicSearchText } from '../../shared/storePublicSearchText';
 import MareBelleCollectionHero from '../components/storefront/MareBelleCollectionHero';
 import CompactStoreHeader from '../components/storefront/CompactStoreHeader';
 import { isPublicStoreProduct } from '../../shared/publicProductVisibility';
@@ -65,7 +66,8 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
   const sellerId = propSellerId || paramSellerId;
   const { user, profile } = useAuth();
   const [seller, setSeller] = useState<any>(null);
-  useSearchHead(seller?.subdomain ? { title: `${seller.full_name || 'Store'} | Beezio`, description: plainText(seller.bio || `Explore ${seller.full_name || 'this store'} on Beezio.`).slice(0,300), canonical: storeSearchUrl(seller.subdomain), content: '', schema: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: seller.full_name || 'Store', url: storeSearchUrl(seller.subdomain) } } : null);
+  const searchText=storePublicSearchText(seller?.full_name||'Store',seller?.bio,seller?.layout_config?.business_directory);
+  useSearchHead(seller?.subdomain ? { title: searchText.title, description: searchText.description, canonical: storeSearchUrl(seller.subdomain), content: '', schema: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: seller.full_name || 'Store', url: storeSearchUrl(seller.subdomain) } } : null);
   const [products, setProducts] = useState<any[]>([]);
   const [insuranceListings, setInsuranceListings] = useState<any[]>([]);
   const [canonicalSellerId, setCanonicalSellerId] = useState<string | null>(null);
@@ -332,7 +334,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
           console.warn('[SellerStorePage] Public store API unavailable, falling back to Supabase client:', e);
         }
 
-        if (isProtectedBrandRequest) {
+        if (isProtectedBrandRequest || import.meta.env.VITE_RELEASE_PREVIEW === 'true') {
           setLoadError('This storefront is temporarily unavailable. Please try again.');
           setLoading(false);
           return;
@@ -932,7 +934,7 @@ const SellerStorePage: React.FC<SellerStorePageProps> = ({ sellerId: propSellerI
     if (sectionId === 'about' && showAboutCard) {
       return (
         <div id="about" key="about" className="mb-4 scroll-mt-28 rounded-[24px] border bg-white p-5 shadow-sm" style={{ borderColor: secondaryColor }}>
-          <div className="text-xs font-semibold uppercase tracking-[0.2em]" style={{ color: accentColor }}>Brand story</div>
+          <div id="store-about" className="scroll-mt-28 text-xs font-semibold uppercase tracking-[0.2em]" style={{ color: accentColor }}>Brand story</div>
           <p className="mt-2 text-sm leading-6" style={{ color: textColor }}>
             {aboutSummary}
           </p>

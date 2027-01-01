@@ -1,3 +1,4 @@
+import { publicReviewRead } from '../utils/publicReviewRead';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { allowsProductDistribution } from '../../shared/marketplaceDistribution';
@@ -45,7 +46,7 @@ async function loadPreviewCatalog(signal: AbortSignal) {
   const products = new Map<string, PreviewProduct>();
   let offset: number | null = 0;
   while (offset !== null) {
-    const response = await fetch('/api/public/marketplace/products?page_size=160&view=shopping&offset=' + offset, { signal });
+    const response = await fetch('/api/public/marketplace/products?page_size=160&view=shopping&offset=' + offset, publicReviewRead({ signal }));
     if (!response.ok) throw new Error('Catalog unavailable');
     const payload = await response.json();
     if (!Array.isArray(payload?.products)) throw new Error('Catalog unavailable');
