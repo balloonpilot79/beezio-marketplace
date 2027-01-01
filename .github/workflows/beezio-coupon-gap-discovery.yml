@@ -1,117 +1,69 @@
-# Review-only discovery. No deployment or writes to the live site or database.
-name: Beezio corporate coupon gap discovery
+# INERT TEMPLATE ONLY. Never install on main or alter the prior batch0 branch.
+# Use a new isolated branch after one exact consolidated owner approval.
+# Per-run inputs/files must be independently reviewed and sealed in order.
+name: Beezio remaining public mirror export (isolated review)
 on:
-  schedule:
-    - cron: '37 10 * * *'
-    - cron: '37 13 * * 1'
   workflow_dispatch:
     inputs:
-      directory_run_id:
-        description: Optional prior directory snapshot run ID (existing artifact only)
-        required: false
+      batch:
+        description: Next unsealed remaining batch index (0 through 15)
+        type: number
+        required: true
+      plan_sha256:
+        description: Exact reviewed continuation plan SHA
         type: string
-      directory_artifact_name:
-        description: Existing directory-pilot or directory-town artifact name
-        required: false
-        default: directory-pilot
+        required: true
+      approval:
+        description: Consolidated approved public-directory export
         type: string
+        required: true
 permissions:
   contents: read
-  actions: read
 concurrency:
-  group: beezio-coupon-discovery
-  cancel-in-progress: true
+  group: beezio-public-mirror-export-review
+  cancel-in-progress: false
 jobs:
-  discover:
+  public-export:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/review/public-mirror-remaining' && inputs.approval == 'APPROVED_REMAINING_PUBLIC_MIRROR' && inputs.plan_sha256 == '4efd265257c06a610bfdba75ebe5c2cffce5ec159133c9ce918a2b97fea624ae' && inputs.batch >= 0 && inputs.batch <= 15
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
-      - name: Test discovery and expiry gates
-        run: python -m unittest discover -s scripts/local-offers -p 'test_*.py'
-      - name: Read existing town URLs once
-        run: |
-          mkdir -p coupon-review
-          curl --fail --silent --show-error --max-time 30 https://beezio.co/sitemap.xml -o coupon-review/sitemap.xml
-          python scripts/local-offers/town_coverage.py --feed project/project/public/data/local-specials.json --sitemap coupon-review/sitemap.xml --registry scripts/local-offers/sources.json --out coupon-review/town-coverage.json --corporate-only
-      - name: Locate a recent existing public directory snapshot (optional)
-        id: snapshot
+          persist-credentials: false
+      - name: Check exact prior receipt ledger and bounded public-only read
         env:
-          GH_TOKEN: ${{ github.token }}
-          INPUT_RUN: ${{ inputs.directory_run_id }}
-          INPUT_NAME: ${{ inputs.directory_artifact_name }}
-        shell: bash
+          BATCH: ${{ inputs.batch }}
+          PLAN_SHA: ${{ inputs.plan_sha256 }}
+          APPROVAL: ${{ inputs.approval }}
         run: |
           set -euo pipefail
-          if [[ -n "$INPUT_RUN" && "$INPUT_RUN" =~ ^[0-9]+$ && "$INPUT_NAME" =~ ^directory-[a-z0-9-]+$ ]]; then
-            printf 'run=%s\nname=%s\n' "$INPUT_RUN" "$INPUT_NAME" >> "$GITHUB_OUTPUT"
-          else
-            # Only existing public directory-layout artifacts with a small size;
-            # no inaccessible file retries or fresh geodata ingestion.
-            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" --jq '[.artifacts[] | select(.expired == false and (.name | test("^directory-[a-z0-9-]+$")) and .size_in_bytes < 5000000)][0] // {} | if .workflow_run.id then "run=\(.workflow_run.id)\nname=\(.name)" else "" end' >> "$GITHUB_OUTPUT" || true
-          fi
-      - uses: actions/download-artifact@v4
-        if: steps.snapshot.outputs.run != ''
-        continue-on-error: true
-        with:
-          name: ${{ steps.snapshot.outputs.name }}
-          path: directory-snapshot
-          run-id: ${{ steps.snapshot.outputs.run }}
-          github-token: ${{ github.token }}
-      - name: Reuse approved corporate domains from the existing offline snapshot
-        run: |
-          if [ -d directory-snapshot ]; then
-            python scripts/local-offers/corporate_directory_export.py --directory-output directory-snapshot --sitemap coupon-review/sitemap.xml --out coupon-review/corporate-source-export.json
-          else
-            echo '[]' > coupon-review/corporate-source-export.json
-          fi
-      - name: Discover next batch of official corporate sources and exact store offers
-        run: |
-          OFFSET=$(( ( $(date -u +%s) / 86400 ) * 20 ))
-          python scripts/local-offers/discover_coupon_sources.py --sitemap coupon-review/sitemap.xml --coverage coupon-review/town-coverage.json --registry scripts/local-offers/sources.json --seeds scripts/local-offers/discovery-seeds.json --business-export coupon-review/corporate-source-export.json --live --limit 20 --offset "$OFFSET" --out coupon-review/discovery-queue.json
-      - name: Scan shared corporate chain sources once, map to existing town evidence
-        run: |
-          OFFSET=$(( ( $(date -u +%s) / 86400 ) * 20 ))
-          python scripts/local-offers/chain_source_monitor.py --master scripts/local-offers/chain-sources.json --sitemap coupon-review/sitemap.xml --business-export coupon-review/corporate-source-export.json --out coupon-review/chain-source-review.json --live --limit 20 --offset "$OFFSET"
-      - name: Read verified chain location menus for existing town matches
-        run: |
-          OFFSET=$(( $(date -u +%s) / 86400 ))
-          python scripts/local-offers/chain_location_menu_scout.py --sitemap coupon-review/sitemap.xml --out coupon-review/chain-menu-review.json --max-pages 15 --offset "$OFFSET"
-      - name: Read Subway exact location menu evidence
-        run: |
-          OFFSET=$(( $(date -u +%s) / 86400 ))
-          python scripts/local-offers/subway_location_menu_scout.py --sitemap coupon-review/sitemap.xml --out coupon-review/subway-menu-review.json --limit 15 --offset "$OFFSET"
-      - name: Recheck previously reviewed exact official offers weekly
-        if: vars.BEEZIO_CLOUDFLARE_RELEASE_ENABLED != 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '37 13 * * 1')
-        continue-on-error: true
-        timeout-minutes: 10
-        run: |
-          python scripts/local-offers/local_offer_scout.py --sitemap coupon-review/sitemap.xml --registry scripts/local-offers/sources.json --out coupon-review/weekly-offer-recheck.json --live --corporate-only
-          python scripts/local-offers/build_review_feed.py --existing project/project/public/data/local-specials.json --reviewed scripts/local-offers/reviewed-offers.json --sitemap coupon-review/sitemap.xml --out coupon-review/refreshed-local-specials.json --validator project/project/scripts/validate-local-specials.mjs --scouted coupon-review/weekly-offer-recheck.json --corporate-only
-      - name: Compile positive chain coverage from the existing directory
-        timeout-minutes: 4
-        continue-on-error: true
-        run: python scripts/local-offers/coupon_chain_presence.py --sitemap coupon-review/sitemap.xml --output coupon-review/couponChainPresence.json
-      - name: Generate refreshed exact-location registry and metro coverage
-        run: |
-          python scripts/local-offers/sync_menu_registry.py --registry project/project/shared/corporateMenuCampaigns.json --report coupon-review/subway-menu-review.json --sitemap coupon-review/sitemap.xml --output coupon-review/corporateMenuCampaigns.json
-          python scripts/local-offers/menu_metro_coverage.py --registry coupon-review/corporateMenuCampaigns.json --zip-coordinates project/project/public/data/us-zcta-2024.csv --market-zips project/project/public/data/us-promotion-market-zips.tsv --postal-cities project/project/public/data/us-postal-cities.tsv --output coupon-review/menuMetroCoverage.json
+          [[ "$BATCH" =~ ^[0-9]+$ ]]
+          [[ "$PLAN_SHA" =~ ^[a-f0-9]{64}$ ]]
+          test "$APPROVAL" = APPROVED_REMAINING_PUBLIC_MIRROR
+          # The operator must stage exact current batch metadata and the
+          # reviewed sealed-receipt ledger on this request's reviewed ref.
+          python3 - "$BATCH" <<'PY'
+          import json,sys
+          sys.path.insert(0,'scripts/directory')
+          from continue_public_mirror import validate_batch_metadata
+          p=json.load(open('scripts/directory/review-remaining-plan.json'))
+          l=json.load(open('scripts/directory/review-remaining-ledger.json'))
+          i=int(sys.argv[1])
+          assert l['plan_sha256']=='4efd265257c06a610bfdba75ebe5c2cffce5ec159133c9ce918a2b97fea624ae'
+          assert l['next_batch']==i and l['sealed_batches']==i
+          assert len(l['attempt_sha256'])==64 and set(l['attempt_sha256'])<=set('0123456789abcdef')
+          assert len(l['receipt_sha256'])==i and len(set(l['receipt_sha256']))==i
+          assert all(len(x)==64 and set(x)<=set('0123456789abcdef') for x in l['receipt_sha256'])
+          assert p['objects_upper']==3662 and p['payload_bytes_upper']==23781423
+          assert l['captured_calls']+p['batches'][i]['calls_upper']<=p['objects_upper']
+          assert l['captured_payload_bytes']+p['batches'][i]['bytes_upper']<=p['payload_bytes_upper']
+          validate_batch_metadata(p,i,json.load(open('scripts/directory/review-before.json')))
+          PY
+          python3 scripts/directory/fetch_public_mirror_batch.py --plan scripts/directory/review-remaining-plan.json --before scripts/directory/review-before.json --batch "$BATCH" --plan-sha256 "$PLAN_SHA" --approval APPROVED_PUBLIC_GET_BATCH --output public-mirror-capture
       - uses: actions/upload-artifact@v4
         with:
-          name: beezio-corporate-gap-review
-          path: |
-            coupon-review/town-coverage.json
-            coupon-review/corporate-source-export.json
-            coupon-review/discovery-queue.json
-            coupon-review/chain-source-review.json
-            coupon-review/chain-menu-review.json
-            coupon-review/subway-menu-review.json
-            coupon-review/corporateMenuCampaigns.json
-            coupon-review/menuMetroCoverage.json
-            coupon-review/couponChainPresence.json
-            coupon-review/weekly-offer-recheck.json
-            coupon-review/refreshed-local-specials.json
-          retention-days: 8
+          name: public-mirror-remaining-unsealed-${{ inputs.batch }}
+          path: public-mirror-capture/
+          retention-days: 1
+          if-no-files-found: error
