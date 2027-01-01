@@ -14,7 +14,7 @@ import SignUpPage from './SignUpPage';
 import {advertisingInquiryContinuation,publicSharePath,signupContinuationPath,signupFromBusinessLogin,verifiedSignupReturn} from '../utils/shareAndEarnLinks';
 let view:ReactTestRenderer|undefined;
 beforeEach(()=>{
-  vi.useFakeTimers();fx.values.clear();fx.navigate.mockReset();fx.signUp.mockReset().mockResolvedValue({user:{id:'fixture-user'},session:null});fx.rpc.mockReset().mockResolvedValue({data:true,error:null});
+  vi.useFakeTimers();fx.params=new URLSearchParams('intent=sell&next=%2Fbusiness%2Fpromotions');fx.values.clear();fx.navigate.mockReset();fx.signUp.mockReset().mockResolvedValue({user:{id:'fixture-user'},session:null});fx.rpc.mockReset().mockResolvedValue({data:true,error:null});
   vi.stubEnv('VITE_ADVERTISING_INQUIRIES_ENABLED','true');vi.stubEnv('VITE_PAYMENTS_ENABLED','false');
   vi.stubGlobal('localStorage',{getItem:(k:string)=>fx.values.get(k)||null,setItem:(k:string,v:string)=>fx.values.set(k,v),removeItem:(k:string)=>fx.values.delete(k)});
   vi.stubGlobal('window',{location:{origin:'http://127.0.0.1:3188'},setTimeout,clearTimeout,localStorage});
@@ -49,4 +49,19 @@ it('allows only the exact relative inquiry path, never a public share, checkout 
  expect(advertisingInquiryContinuation(path)).toBeNull();expect(signupContinuationPath(path)).toBeNull();
  vi.stubEnv('VITE_PAYMENTS_ENABLED','');
  expect(advertisingInquiryContinuation(path)).toBeNull();
+});
+
+it('preserves a classified listing type and town through the actual free seller signup',async()=>{
+ const path='/business/listings?kind=property&category=rentals&state=IA&city=Ottumwa&zip=52501';
+ fx.params=new URLSearchParams({intent:'sell',next:path});
+ await act(async()=>{view=create(<SignUpPage/>);});
+ const fields={email:'fixture@beezio-qa.local',password:'FixturePass123!',fullName:'Fixture owner',storeName:'Fixture Store',streetAddress:'100 Fixture Lane',city:'Ottumwa',state:'IA',zipCode:'52501'};
+ for(const [name,value] of Object.entries(fields))await act(async()=>view!.root.findAllByType('input').find(i=>i.props.name===name)!.props.onChange({target:{name,value}}));
+ const checks=view!.root.findAllByType('input').filter(x=>x.props.type==='checkbox');
+ await act(async()=>{checks[0].props.onChange({target:{checked:true}});checks.at(-1)!.props.onChange({target:{checked:true}});await vi.advanceTimersByTimeAsync(1000);});
+ await act(async()=>view!.root.findByType('form').props.onSubmit({preventDefault(){}}));
+ expect(fx.signUp).toHaveBeenCalledOnce();
+ expect(JSON.parse(fx.values.get('beezio-signup-share-return:fixture-user')!).path).toBe(path);
+ expect(new URL(fx.navigate.mock.calls[0][0],'https://beezio.co').searchParams.get('share_next')).toBe(path);
+ expect(fetch).not.toHaveBeenCalled();
 });

@@ -75,6 +75,10 @@ jobs:
         working-directory: project/project
         run: npm test -- --maxWorkers=2 server/advertisingInquiriesMigration.test.ts shared/advertisingInquiry.test.ts src/pages/AdvertisingInquiryPage.test.tsx src/utils/advertisingInquiryEstimate.test.ts tests/netlify/business-advertising-inquiries.test.ts src/pages/AdvertiserSignupContinuation.test.tsx src/pages/AdvertiserAuthConfirm.test.tsx src/pages/AdvertiserInquiryJourney.test.tsx src/pages/AuthConfirmPage.test.tsx src/utils/freeHostingSignup.test.ts
 
+      - name: Verify private and professional classified onboarding and owner scope
+        working-directory: project/project
+        run: npm test -- --maxWorkers=2 src/utils/classifiedContinuation.test.ts src/pages/ClassifiedMarketplaceEntry.test.tsx src/pages/ClassifiedOwnerJourney.test.tsx tests/powerhouse-classified-import-ui.test.tsx tests/powerhouse-classified-inventory.test.ts tests/b2b-classified-entitlements.test.ts
+
       - name: Verify integrated free-release routing and disabled paid surface
         working-directory: project/project
         run: npm test -- --maxWorkers=2 hosting-cloudflare/integrated-monetization-boundary.test.ts
