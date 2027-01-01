@@ -2,7 +2,7 @@ import { injectSearchPage } from '../../shared/searchMetadata.ts';
 import { siteIndexSearchData, siteIndexState } from '../../shared/siteIndexSeo.ts';
 import { townSeoStorage } from '../../shared/townSeo.ts';
 
-export default async (request: Request, context: { next: () => Promise<Response> }) => {
+export default async (request: Request, context: { next: () => Promise<Response> }, fetcher: typeof fetch = fetch) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (!/^\/site-index\/?$/.test(url.pathname)) return;
@@ -10,7 +10,7 @@ export default async (request: Request, context: { next: () => Promise<Response>
   const signal = AbortSignal.timeout(3200);
   const read = async (name: string) => {
     try {
-      const result = await fetch(townSeoStorage + name, { signal });
+      const result = await fetcher(townSeoStorage + name, { signal });
       if (result.ok) return await result.json();
     } catch { /* fallback to the normal public app */ }
   };

@@ -16,7 +16,7 @@ function makeNode(): LookupNode {
     querySelectorAll: () => [], querySelector: (_selector:string) => null,
   };
 }
-function mountTown(city:string, slug:string, state:string, now:number) {
+function mountTown(city:string, slug:string, state:string, now:number, campaignMarkers=false, reviewOrigin?:string) {
   vi.stubGlobal('location', { search: '?ref=regression123', hash: '' });
   vi.stubGlobal('navigator', {});
   const feed = makeNode(), heading = makeNode(), savings = makeNode(), search = makeNode();
@@ -34,9 +34,14 @@ function mountTown(city:string, slug:string, state:string, now:number) {
     ...root, querySelector: (selector:string) => elements[selector] || null, getElementById: () => null,
   };
   mountDaytona({ shadowRoot: shadow } as unknown as HTMLElement, {
-    town: slug, identity: { city, state, zip: '' }, now, assetBase: '/daytona-market/',
+    town: slug, identity: { city, state, zip: '' }, now, assetBase: '/daytona-market/', campaignMarkers, reviewOrigin,
   });
-  return { html: shadow.innerHTML + feed.innerHTML, feed: feed.innerHTML, attractions: attractions.innerHTML, localCount: savings.dataset.localCount };
+  return { html: shadow.innerHTML + feed.innerHTML, feed: feed.innerHTML, attractions: attractions.innerHTML, localCount: savings.dataset.localCount,
+    publishDeals: (rows:unknown[]) => {
+      const handler=shadow.addEventListener.mock.calls.find(([name])=>name==='beezio:published-town-deals')?.[1];
+      handler({detail:rows}); return feed.innerHTML;
+    },
+  };
 }
 
 describe('town page with active offers', () => {
@@ -52,6 +57,10 @@ describe('town page with active offers', () => {
     expect(actual, 'an existing photo-backed daily coupon must exercise renderFeed').toBeDefined();
     const page = mountTown('Ottumwa','ottumwa','IA',now);
     expect(page.feed).toContain('Daily Deals');
+    expect(page.feed).toContain('deal-flyer-phone-terms');
+    expect(page.feed).toContain('Eligibility &amp; terms');
+    expect(page.html).toContain('/daytona-market/ottumwa.webp');
+    expect(page.html).toContain('class="main-street-wordmark">beezio');
     expect(page.feed).toContain('data-feed-photo-id="' + actual!.id + '"');
     expect(page.feed).toContain('/directory/ia/ottumwa/deals');
     expect(page.feed).toContain('href="https://beezio.co' + actual!.sharePath + '?ref=regression123">Terms &amp; details');
@@ -67,11 +76,65 @@ describe('town page with active offers', () => {
     expect(card).toContain('https://creativecommons.org/licenses/by/2.0/');
     expect(card.indexOf('/deal-art/verified-local/blank-park-animal.webp')).toBeLessThan(card.indexOf('<figcaption>'));
   });
+  it('does not portray a regional attraction freshness deadline as the merchant expiration', () => {
+    const page=mountTown('Ottumwa','ottumwa','IA',now);
+    const card=page.attractions.match(/<article[^>]+data-feed-photo-id="altoona-adventureland-season-pass-2027"[^>]*>[\s\S]*?<\/article>/)?.[0] || '';
+    expect(card).toContain('Holiday sale; check current pass price');
+    expect(card).toContain('Recheck by Jan');
+    expect(card).not.toContain('Ends Jan');
+  });
+  it('links exact filtered directory categories from the town highlights header', () => {
+    const page = mountTown('Ottumwa','ottumwa','IA',now);
+    expect(page.html).toContain('/directory/ia/ottumwa?view=directory&amp;category=retail&amp;ref=regression123#businesses');
+    expect(page.html).toContain('/directory/ia/ottumwa?view=directory&amp;category=restaurants&amp;ref=regression123#businesses');
+  });
+  it('keeps review navigation on the exact preview host, without rewriting merchant or canonical share URLs', () => {
+    const actual=townDirectDeals('IA','ottumwa',now)?.deals.find(row=>couponPlacement(row.kind)==='daily'&&row.kind!==nationalOfferKind&&row.photo?.url)!;
+    const base='https://review.beezio-coupon-review.pages.dev';
+    const page=mountTown('Ottumwa','ottumwa','IA',now,false,base);
+    expect(page.html).toContain('href="'+base+'/signup?intent=sell');
+    expect(page.feed).toContain('href="'+base+actual.sharePath+'?ref=regression123">Terms &amp; details');
+    expect(page.feed).toContain(actual.url.replaceAll('&','&amp;'));
+    expect(page.feed).toContain('data-share="https://beezio.co'+actual.sharePath+'"');
+    const invalid=mountTown('Ottumwa','ottumwa','IA',now,false,'https://review.beezio-coupon-review.pages.dev.evil.test');
+    expect(invalid.html).toContain('href="https://beezio.co/signup?intent=sell');
+    expect(invalid.html).not.toContain('pages.dev.evil.test');
+  });
   it('mounts a different Iowa town without leaking Ottumwa deal links or Christian’s listing', () => {
     const page = mountTown('Pella','pella','IA',now);
     expect(page.feed).toContain('Daily Deals');
     expect(page.feed).toContain('/directory/ia/pella/deals');
     expect(page.feed).not.toContain('/directory/ia/ottumwa/deals');
     expect(page.html).not.toContain('/store/christiansicecream');
+  });
+});
+
+describe('native campaign marker in the actual shopper shadow renderer',()=>{
+  const now=Date.parse('2026-12-31T15:15:00Z');
+  const id='00000000-0000-4000-8000-000000000101';
+  const fixture={
+    id:'beezio-'+id,merchant:'Isolated test business',offer:'Isolated test deal',kind:'On Beezio',
+    theme:'gold',sub:'Ottumwa · On Beezio',terms:'Synthetic fixture',url:'https://beezio.co/deals/'+id,
+    image:'/deal-art/verified-local/blank-park-animal.webp',
+    endsAt:'2026-12-31T23:59:00Z',native:true,measurementPromotionId:id,
+  };
+  afterEach(()=>vi.unstubAllGlobals());
+  it('marks only the trusted active native campaign and its two destination anchors; never the share button or other deals',()=>{
+    const page=mountTown('Ottumwa','ottumwa','IA',now,true);
+    expect(page.feed).not.toContain('data-campaign-id');
+    const backup={...fixture,id:'beezio-00000000-0000-4000-8000-000000000102',url:'https://beezio.co/deals/00000000-0000-4000-8000-000000000102',measurementPromotionId:undefined};
+    const html=page.publishDeals([fixture,backup]);
+    const cards=[...html.matchAll(/<article[^>]*>[\s\S]*?<\/article>/g)].map(match=>match[0]);
+    const measured=cards.filter(card=>card.includes('data-campaign-id='));
+    expect(measured).toHaveLength(1);
+    expect(measured[0]).toContain('data-campaign-id="'+id+'"');
+    expect(measured[0].match(/<a[^>]+data-campaign-action/g)).toHaveLength(2);
+    expect(measured[0].match(/<button[^>]+data-campaign-action/g)).toBeNull();
+    expect(cards.some(card=>card.includes(backup.id)&&!card.includes('data-campaign-id'))).toBe(true);
+  });
+  it('default-off shopper never exposes measurement markers even for native deal',()=>{
+    const page=mountTown('Ottumwa','ottumwa','IA',now);
+    expect(page.publishDeals([fixture])).not.toContain('data-campaign-id');
+    expect(page.publishDeals([fixture])).not.toContain('data-campaign-action');
   });
 });

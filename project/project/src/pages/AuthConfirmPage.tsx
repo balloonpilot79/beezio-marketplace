@@ -1,6 +1,6 @@
 import { freeHostingSignup, verifyTriggeredFreeSignup } from '../utils/freeHostingSignup';
 import { communityPartnerContinuationPath } from '../utils/communityPartner';
-import { clearSignupShareReturn, directoryClaimContinuationPath, pendingSignupShareReturn, signupContinuationPath } from '../utils/shareAndEarnLinks';
+import { clearSignupShareReturn, directoryClaimContinuationPath, pendingSignupShareReturn, signupContinuationPath, verifiedSignupReturn } from '../utils/shareAndEarnLinks';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CheckCircle2, Loader2, Mail, XCircle } from 'lucide-react';
@@ -118,8 +118,8 @@ const AuthConfirmPage: React.FC = () => {
     const current = await supabase.auth.getSession().catch(() => null);
     const sessionUser = current?.data.session?.user;
     const signedIn = sessionUser?.id === payload.userId && sessionUser.email?.trim().toLowerCase() === payload.email;
-    const next = pendingSignupShareReturn(payload.userId) || (payload.role === 'buyer' ? communityPartnerContinuationPath(storedPayload?.communityPartnerReturn) : null) || shareReturn;
     const signup = { ...payload, role: bootstrapData?.role || payload.role };
+    const next = verifiedSignupReturn(pendingSignupShareReturn(payload.userId) || (payload.role === 'buyer' ? communityPartnerContinuationPath(storedPayload?.communityPartnerReturn) : null) || shareReturn, bootstrapData?.role);
     const path = signedIn ? resolveDashboardTarget(signup, next) : resolveSignInTarget(signup, next);
     if (signal.aborted) return;
     try {
@@ -233,7 +233,7 @@ const AuthConfirmPage: React.FC = () => {
       // Verified auth metadata is a navigation hint, never proof of ownership.
       const claimReturn = metadata.community_business_signup === true ? directoryClaimContinuationPath(metadata.directory_claim_return) : null;
       const partnerReturn = signup.role === 'buyer' ? communityPartnerContinuationPath(metadata.community_partner_return) : null;
-      const next = claimReturn || partnerReturn || pendingSignupShareReturn(confirmedUser.id) || shareReturn;
+      const next = verifiedSignupReturn(claimReturn || partnerReturn || pendingSignupShareReturn(confirmedUser.id) || shareReturn, bootstrapData?.role);
       const path = signedIn ? resolveDashboardTarget(signup, next) : resolveSignInTarget(signup, next);
       if (!active) return;
       if (next) clearSignupShareReturn(confirmedUser.id);

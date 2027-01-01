@@ -40,3 +40,30 @@ national catalog uses clearly labeled official rewards/programs and offer
 finders, with review-by dates for undated advertised benefits. No external
 independent merchant coupons are automatically imported. No Supabase access,
 paid API or site deploy is needed to run discovery.
+
+### Six genuine local campaigns per town (coverage and gap discovery)
+
+The coverage artifact's target is six distinct currently active, reviewed
+corporate **exact-local dated campaigns** per existing town. Branch duplicates
+and repeated campaign titles/price terms do not fill the target; disabled,
+expired, past-14-day evidence, invalid location/source, reported codes/finder
+rows and travel-only offers do not count. Exact and nearby verified menu
+campaigns (one per shared menu campaign, not one per price tier), scoped regional
+attractions and national travel are separate fields. Nationwide everyday
+catalog counts remain unavailable in this audit; chain directory matches
+or national availability do not independently verify local redemption.
+No measure of consumer preference, live merchant posts or sales is implied.
+
+`needsLocalOffers` now means fewer than six, not zero.
+`withoutDatedLocalOffers` still means exactly zero, while `belowLocalTarget`
+and `totalLocalShortfall` expose actual depth gaps. Existing discovery uses this
+numeric shortfall to prioritize sources and shared chain checks, with at least
+one quarter (minimum one) of the existing batch allocated to a rotating
+all-source window; this gives lower-gap towns and sources a turn. The existing
+directory export, request caps, cadence and publication/review gates remain.
+This is discovery scheduling and reporting, not automatic publication or proof
+of six eligible deals. An omitted/absent directory export is not proof a
+chain is absent. The gap workflow uses checked-in feed evidence; the weekly
+release report reads its newly validated refreshed data.
+
+Longstanding free public attraction access must use explicit `permanentFreeAccess: true` in the reviewed feed row and matching `reviewCandidate`. It remains discoverable and subject to the same 14-day evidence refresh, but is counted as `permanentFreeLocalAttractions`, not one of the six promotional/conditional savings. Recurring limited free-admission hours and eligibility-based admission reductions remain genuine savings. The audit deduplicates both categories by campaign identity.

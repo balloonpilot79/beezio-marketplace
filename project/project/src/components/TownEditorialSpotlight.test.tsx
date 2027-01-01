@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import type { PublicStore } from '../hooks/usePublicStores';
-import TownEditorialSpotlight, { selectEditorialSpotlight } from './TownEditorialSpotlight';
+import TownEditorialSpotlight, { selectEditorialSpotlight, selectEditorialFirstPaint } from './TownEditorialSpotlight';
 
 vi.mock('./LocalBusinessShare', () => ({ default: ({ ariaLabel }: { ariaLabel: string }) => <button>{ariaLabel}</button> }));
 const ottumwa = {city: 'Ottumwa',state:'IA',zip:'52501'};
@@ -27,6 +27,19 @@ describe('free editorial storefront spotlight', () => {
     expect(selectEditorialSpotlight(ottumwa,[{ ...store, directoryOnly:true }],now)).not.toBeNull();
     expect(selectEditorialSpotlight(ottumwa,[store],Date.parse('2027-01-14T06:00:00Z'))).toBeNull();
     expect(selectEditorialSpotlight(ottumwa,[{...store,cover:undefined,gallery:[photo]}],now)).not.toBeNull();
+  });
+  it('shows only the reviewed town during loading and suppresses after a successful negative response', () => {
+    expect(selectEditorialFirstPaint(ottumwa,[],now,true)?.pending).toBe(true);
+    expect(selectEditorialFirstPaint(ottumwa,[],now,false)).toBeNull();
+    expect(selectEditorialFirstPaint(ottumwa,[{...store,directory:{...store.directory!,enabled:false}}],now,true)).toBeNull();
+    expect(selectEditorialFirstPaint({...ottumwa,city:'Pella'},[],now,true)).toBeNull();
+    expect(selectEditorialFirstPaint({...ottumwa,state:'FL'},[],now,true)).toBeNull();
+    expect(selectEditorialFirstPaint(ottumwa,[],Date.parse('2027-01-14T06:00:00Z'),true)).toBeNull();
+    const snapshot=selectEditorialFirstPaint(ottumwa,[],now,true)!;
+    const national=renderToStaticMarkup(<MemoryRouter><TownEditorialSpotlight spotlight={snapshot} location={ottumwa} national onPhotoError={()=>{}} /></MemoryRouter>);
+    expect(national).toContain('Meet a Main Street business in Ottumwa, IA');
+    expect(national).toContain('Reviewed business profile');
+    expect(national).toContain(photo);
   });
   it('renders a photo, truthful editorial disclosure, scoped storefront and explicit share control', () => {
     const spotlight = selectEditorialSpotlight(ottumwa,[store],now)!;
