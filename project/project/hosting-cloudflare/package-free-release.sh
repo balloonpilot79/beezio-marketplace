@@ -15,6 +15,7 @@ readonly_define=false
 diagnostic_define=false
 mirror_define=false
 export VITE_DIRECTORY_DIAGNOSTICS=false VITE_DIRECTORY_STATIC_MIRROR=false
+unset VITE_DIRECTORY_MIRROR_TOWN_COUNT VITE_DIRECTORY_MIRROR_SCOPE_DESCRIPTION
 if [[ "${BEEZIO_ISOLATED_CACHE_PREVIEW:-false}" == true ]]; then
   isolated_define=true
   if [[ "${BEEZIO_DIRECTORY_STATIC_MIRROR:-false}" == true ]]; then
@@ -22,6 +23,9 @@ if [[ "${BEEZIO_ISOLATED_CACHE_PREVIEW:-false}" == true ]]; then
     test -s "$BEEZIO_DIRECTORY_MIRROR_DIR/index.json"
     mirror_define=true
     export VITE_DIRECTORY_STATIC_MIRROR=true
+    scope_info=$(node hosting-cloudflare/mirror-review-scope.mjs "$BEEZIO_DIRECTORY_MIRROR_DIR/index.json")
+    export VITE_DIRECTORY_MIRROR_TOWN_COUNT="${scope_info%%|*}"
+    export VITE_DIRECTORY_MIRROR_SCOPE_DESCRIPTION="${scope_info#*|}"
   fi
   export BEEZIO_READ_ONLY_PREVIEW=true VITE_DIRECTORY_EDGE_PROXY_ENABLED=true
   if [[ "${BEEZIO_ISOLATED_CACHE_DIAGNOSTIC:-false}" == true ]]; then

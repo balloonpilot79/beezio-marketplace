@@ -17,6 +17,13 @@ class TestMirror(unittest.TestCase):
   report=pack(self.source,self.root/'mirror');self.assertEqual(report['objects'],3);self.assertEqual(report['files'],3)
   index=json.loads((self.root/'mirror/ottumwa-ia/index.json').read_text());path=f'ottumwa-ia/{V}/restaurants/1.json';shard=index['objects'][path]
   obj=json.loads((self.root/f'mirror/ottumwa-ia/{shard}.json').read_text());self.assertEqual(obj[path],(self.source/path).read_text())
+ def test_global_catalog_schema_contract(self):
+  self.market('ottumwa-ia');self.put('business-seo-sitemap/manifest.json',{'schema':2,'towns':[]});self.put('business-seo-sitemap-ia/manifest.json',{'schema':2,'towns':[]});self.put('site-index/manifest.json',{'schema':1,'towns':[]})
+  self.assertEqual(pack(self.source,self.root/'mirror')['scopes'],4)
+  self.put('business-seo-sitemap-ia/manifest.json',{'schema':1,'towns':[]})
+  with self.assertRaisesRegex(ValueError,'Invalid global'):pack(self.source,self.root/'bad-business')
+  self.put('business-seo-sitemap-ia/manifest.json',{'schema':2,'towns':[]});self.put('site-index/manifest.json',{'schema':2,'towns':[]})
+  with self.assertRaisesRegex(ValueError,'Invalid global'):pack(self.source,self.root/'bad-site')
  def test_incomplete_and_private_rejected(self):
   self.market('ottumwa-ia');(self.source/f'ottumwa-ia/{V}/restaurants/1.json').unlink()
   with self.assertRaisesRegex(ValueError,'Incomplete'):pack(self.source,self.root/'mirror')
